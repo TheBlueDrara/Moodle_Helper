@@ -83,6 +83,7 @@ footer {
 }
 
 .quick a {
+  box-sizing: border-box;
   flex: 1 0 30%;
   padding: 6px 4px;
   border: 1px solid light-dark(#ccc, #555);
@@ -106,6 +107,7 @@ footer {
 }
 
 .course-links {
+  display: block;
   padding-block-end: 8px;
   font-size: 0.8125rem;
 }

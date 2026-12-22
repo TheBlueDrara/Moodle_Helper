@@ -6,3 +6,7 @@ package-lock.json
 tests/fixtures/
 tools/
 moodle-m0-discovery.json
+moodle-recon*.json
+yedion-recon*.json
+test-results/
+playwright-report/

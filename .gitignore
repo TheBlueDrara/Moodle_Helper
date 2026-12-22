@@ -6,5 +6,9 @@ dist/
 tests/fixtures/raw/
 *.discovery.json
 moodle-m0-discovery.json
+moodle-recon*.json
+yedion-recon*.json
 .playwright-profile/
 .env*
+test-results/
+playwright-report/

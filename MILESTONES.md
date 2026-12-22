@@ -159,20 +159,20 @@ popup (+ optional side panel) ── reads cache instantly, asks SW to refresh
 
 ### M7: Testing and hardening (2 days)
 1. **Unit (Vitest):** all pure logic, aiming for ≥80% coverage on `moodleClient` and `normalize`.
-2. **Local Moodle integration:** `moodlehq/moodle-docker` (pgsql) at `http://localhost:8000`, seeded by `tests/moodle/seed.feature` via `admin/tool/generator/cli/runtestscenario.php`. Seed a student, 3 courses (some with Hebrew names) and assignments (overdue, due today, next week, already submitted).
-3. **E2E (Playwright):** `launchPersistentContext` with `--load-extension` (chromium channel). Use a test build with `host_permissions: ["http://localhost:8000/*"]`, since a test can't click the permission prompt. Log in as the test student, open `chrome-extension://<id>/popup.html` and assert the list, groups, course names and links. Capture screenshots in `he` and `en`.
+2. *(Not done, optional: the mock Moodle and the real site cover this so far.)* **Local Moodle integration:** `moodlehq/moodle-docker` (pgsql) at `http://localhost:8000`, seeded by `tests/moodle/seed.feature` via `admin/tool/generator/cli/runtestscenario.php`. Seed a student, 3 courses (some with Hebrew names) and assignments (overdue, due today, next week, already submitted).
+3. **E2E (Playwright), done:** `npm run test:e2e` runs the built extension in Chromium against a mock Moodle (`tests/e2e/mockMoodle.ts`): HTTPS, cookie login, SSO redirect, sesskey checks and paging, with the anonymized fixtures. The `e2e` build has access to `https://moodle.test/*`, since a test can't click the permission prompt.
 4. **Real-site smoke test (manual, my account):** use a persistent Playwright/Chrome profile where *I* log in by hand through SSO. **No credentials in code, env files or the repo.**
 5. **Manual checklist:**
-   - [ ] First run: URL, then the permission prompt
-   - [ ] Logged out, then the login prompt; log in, then data appears
-   - [ ] Session expires while the popup is open
-   - [ ] 0 items / many items (50+, paging)
+   - [x] First run: URL, then the permission prompt (real Chrome)
+   - [x] Logged out, then the login prompt; log in, then data appears (E2E)
+   - [x] Session expires while the popup is open (E2E)
+   - [x] 0 items / many items (50+, paging) (E2E)
    - [ ] Overdue items flagged
    - [ ] Badge count correct and clears
-   - [ ] No duplicate notifications
+   - [x] No duplicate notifications (unit + E2E)
    - [ ] Browser restart: alarm still fires
    - [ ] Permission revoked: clear message
-   - [ ] Third-party cookies blocked: fallback works
+   - [x] Third-party cookies blocked: fallback works (E2E; direct fetch still works, no fallback needed)
    - [ ] RTL plus long mixed Hebrew/English course names
    - [ ] Dark mode
 - **Exit:** all automated tests are green and the checklist passes on the real site, so **DoD met**.
@@ -181,6 +181,42 @@ popup (+ optional side panel) ── reads cache instantly, asks SW to refresh
 - [ ] README (setup, permissions explained, privacy: "data never leaves your browser").
 - [ ] `npm run zip`. Personal use: load unpacked. Optional: Chrome Web Store unlisted ($5 fee, privacy policy).
 - [ ] CI with GitHub Actions: lint, unit tests, and E2E against moodle-docker.
+
+### Recon: what does the site offer? (before choosing new features)
+**Goal:** know what Moodle can give a student at Colman, so new features rest on data that really exists.
+
+1. **Collect (done 2026-12-22):** the user runs `tools/recon.js` in the console on `/my/` (about a minute) and puts `moodle-recon.json` in the project root. It is read-only, sends one request at a time, never opens an activity, and saves field names and counts instead of grades or messages.
+2. **Map (Moodle done, see [FEATURES.md](FEATURES.md); מידע-נט next):** for each area, record what exists, how to read it (AJAX call or page) and how reliable it is.
+
+| Area | Question | Source |
+|---|---|---|
+| Site | Version, mobile service, disabled features | `tool_mobile_get_public_config` |
+| Course content | Which activity types does each course use? | `core_courseformat_get_state` |
+| Submission status and grades | Can we show submitted / graded / grade per assignment? | `core_courseformat_get_overview_information` |
+| What's new | Can we show new files and changes since the last visit? | `core_course_get_updates_since` |
+| Notifications | Which kinds does Colman send? | `message_popup_get_popup_notifications` |
+| Zoom | Schedule, recordings | `/mod/zoom/index.php?id=` |
+| Other pages | Menus, tabs, blocks, college links such as מידע-נט | page scan |
+
+3. **Choose:** list candidate features with value, effort and risk; the user picks; then write milestones.
+- **Exit:** a feature map in this repo and a chosen list of next features.
+
+### v2: one dashboard for Moodle and מידע-נט (DRAFT, waiting for the user's approval)
+**Goal:** one full-page dashboard with Today, Homework, Grades and exams, and What's new. The popup stays the quick view.
+
+**Rules for מידע-נט:** the extension reads only pages the user opened. It sends no requests there, never touches the login, and shows when the data was last read. Hidden form fields (ID number, token) are never read. A "delete my data" button clears everything.
+
+- **D1: Dashboard page and assignment tracker.** Full-page view opened from the popup. All assignments and quizzes per course with due date, status and grade. The grade and status fields are confirmed (FEATURES.md, deep recon). Fetched when the dashboard opens, not every 30 minutes.
+  - **Exit:** status and grades match Moodle's own activity page for three courses.
+- **D2: What's new.** New files, posts and grades per course since the last look, with a "seen" button.
+  - **Exit:** a new file in a real course shows up once, then clears.
+- **D3: מידע-נט timetable and messages.** Separate permission for `wwwi.colman.ac.il`, asked for only when the user turns this on (needs the `scripting` permission). Reads classes and message titles from the home page. "Today" shows classes with rooms, matching Zoom links and what is due.
+  - **Exit:** Today matches the מידע-נט home page, and the page still works with this turned off.
+- **D4: Grades, average and exams from מידע-נט.** Needs the four result pages first. Exam dates get reminders.
+  - **Exit:** values match the site, and a changed page layout gives a clear message instead of wrong data.
+- **D5: Alerts and search.** New grade alert, and search over all course files and activities. Optional: latest Zoom recordings and videos per course.
+
+Each step: plan with a strong model, code with the `coder` agent, ponytail review, browser tests, then a check on the real site.
 
 ### Later (post-DoD ideas)
 - Exact submission status per assignment (scrape `/mod/assign/index.php?id=C`)

@@ -1,0 +1,100 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createServer } from 'node:https';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const fixture = (name: string) =>
+  JSON.parse(readFileSync(join(import.meta.dirname, '../fixtures', `${name}.json`), 'utf8'));
+
+const CAPTURED = Date.parse('2027-01-19T18:41:43Z') / 1000;
+
+type Event = Record<string, unknown> & { id: number; timesort: number };
+
+/** The captured timeline, moved so that its "now" is the real now. */
+export function timeline(): Event[] {
+  const shift = Math.floor(Date.now() / 1000) - CAPTURED;
+  return fixture('timesort-60d')[0].data.events.map((e: Event) => ({
+    ...e,
+    timesort: e.timesort + shift,
+  }));
+}
+
+export function assignment(id: number, hours: number): Event {
+  const timesort = Math.floor(Date.now() / 1000) + hours * 3600;
+  return { ...timeline().find((e) => e.modulename === 'assign')!, id, timesort };
+}
+
+function certificate() {
+  const dir = mkdtempSync(join(tmpdir(), 'moodle-e2e-'));
+  const [key, cert] = [join(dir, 'key.pem'), join(dir, 'cert.pem')];
+  const args = 'req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 2';
+  execFileSync(
+    'openssl',
+    [...args.split(' '), '-subj', '/CN=moodle.test', '-keyout', key, '-out', cert],
+    { stdio: 'ignore' },
+  );
+  const result = { key: readFileSync(key), cert: readFileSync(cert) };
+  rmSync(dir, { recursive: true });
+  return result;
+}
+
+/** Behaves like Colman's Moodle: cookie login, SSO redirect, sesskey checks and paging. */
+export async function startMoodle() {
+  const state = { events: timeline(), sesskey: 'key1', calls: [] as string[] };
+  const server = createServer(certificate(), (req, res) => {
+    const url = new URL(req.url!, 'https://moodle.test');
+    const loggedIn = req.headers.cookie?.includes('MoodleSession=valid');
+    const json = (value: unknown) =>
+      res.setHeader('Content-Type', 'application/json').end(JSON.stringify(value));
+
+    if (url.pathname === '/login') {
+      res.setHeader('Set-Cookie', 'MoodleSession=valid; Path=/; Secure; HttpOnly').end('ok');
+    } else if (url.pathname === '/my/') {
+      if (!loggedIn) return res.writeHead(303, { Location: 'https://sso.test/login' }).end();
+      res.end(`<script>M.cfg = {"sesskey":"${state.sesskey}","userId":7};</script>`);
+    } else if (url.pathname === '/lib/ajax/service.php') {
+      let body = '';
+      req.on('data', (chunk) => (body += chunk));
+      req.on('end', () => {
+        const [{ methodname, args }] = JSON.parse(body);
+        state.calls.push(methodname);
+        if (!loggedIn) return json(fixture('error-servicerequireslogin'));
+        if (url.searchParams.get('sesskey') !== state.sesskey)
+          return json(fixture('error-invalidsesskey'));
+        switch (methodname) {
+          case 'core_calendar_get_action_events_by_timesort': {
+            const start = state.events.findIndex((e) => e.id === args.aftereventid) + 1;
+            const events = state.events.slice(start, start + args.limitnum);
+            const lastid = events.at(-1)?.id ?? null;
+            return json([
+              { error: false, data: { events, firstid: events[0]?.id ?? null, lastid } },
+            ]);
+          }
+          case 'core_course_get_enrolled_courses_by_timeline_classification':
+            return json(fixture('courses-inprogress'));
+          case 'core_message_get_unread_conversations_count':
+            return json([{ error: false, data: 0 }]);
+          case 'message_popup_get_unread_popup_notification_count':
+            return json(
+              args.useridto === 7 ? [{ error: false, data: 2 }] : fixture('error-accessdenied'),
+            );
+          default:
+            return json(fixture('error-servicenotavailable'));
+        }
+      });
+    } else {
+      res.writeHead(404).end();
+    }
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return {
+    state,
+    url: `https://moodle.test:${(server.address() as AddressInfo).port}`,
+    close: () => {
+      server.closeAllConnections();
+      server.close();
+    },
+  };
+}

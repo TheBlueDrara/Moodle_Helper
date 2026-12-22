@@ -130,3 +130,19 @@ test('background keeps one 30-minute alarm, and alerts even when Moodle is unrea
   expect(fetchMock).toHaveBeenCalledOnce();
   expect(notify).toHaveBeenCalledOnce();
 });
+
+test('an address saved during a running update is not missed', async () => {
+  let finishFirst!: (value: boolean) => void;
+  vi.mocked(browser.permissions.contains).mockReturnValueOnce(
+    new Promise<boolean>((resolve) => (finishFirst = resolve)) as never,
+  );
+  fetchMock.mockRejectedValue(new TypeError('offline'));
+  await browser.storage.local.set({ baseUrl: 'https://old.example.com' });
+  background.main();
+  const alarm = { name: 'refresh', scheduledTime: NOW, persistAcrossSessions: true };
+  await fakeBrowser.alarms.onAlarm.trigger(alarm);
+  await vi.waitFor(() => expect(browser.permissions.contains).toHaveBeenCalled());
+  await browser.storage.local.set({ baseUrl: BASE });
+  finishFirst(true);
+  await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledWith(`${BASE}/my/`, expect.anything()));
+});

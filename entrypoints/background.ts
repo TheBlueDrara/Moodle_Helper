@@ -22,6 +22,12 @@ function update(): Promise<RefreshResult> {
   return running;
 }
 
+/** A run already under way may have read the old settings, so let it finish and run again. */
+async function updateAfterChange() {
+  await running;
+  await update();
+}
+
 export default defineBackground(() => {
   browser.runtime.onInstalled.addListener(({ reason }) => {
     if (reason === 'install') void browser.runtime.openOptionsPage();
@@ -32,9 +38,9 @@ export default defineBackground(() => {
   browser.alarms.onAlarm.addListener(({ name }) => {
     if (name === ALARM) void update();
   });
-  browser.permissions.onRemoved.addListener(() => void update());
+  browser.permissions.onRemoved.addListener(() => void updateAfterChange());
   browser.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && (changes.baseUrl || changes.reminders)) void update();
+    if (area === 'local' && (changes.baseUrl || changes.reminders)) void updateAfterChange();
   });
   browser.notifications.onClicked.addListener((key) => void openReminder(key));
 

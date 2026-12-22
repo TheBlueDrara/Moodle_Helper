@@ -110,9 +110,6 @@
   "linkCalendar": {
     "message": "לוח שנה"
   },
-  "linkGrades": {
-    "message": "ציונים"
-  },
   "linkMessages": {
     "message": "הודעות"
   },
@@ -127,5 +124,11 @@
   },
   "courseAssignments": {
     "message": "מטלות"
+  },
+  "reminderTitle": {
+    "message": "מועד הגשה"
+  },
+  "remindersLabel": {
+    "message": "תזכורת 3 ימים לפני מועד הגשה"
   }
 }

@@ -110,9 +110,6 @@
   "linkCalendar": {
     "message": "Calendar"
   },
-  "linkGrades": {
-    "message": "Grades"
-  },
   "linkMessages": {
     "message": "Messages"
   },
@@ -127,5 +124,11 @@
   },
   "courseAssignments": {
     "message": "Assignments"
+  },
+  "reminderTitle": {
+    "message": "Homework due"
+  },
+  "remindersLabel": {
+    "message": "Remind me 3 days before a deadline"
   }
 }

@@ -7,6 +7,11 @@ export async function getBaseUrl(): Promise<string | undefined> {
   return typeof baseUrl === 'string' ? baseUrl : undefined;
 }
 
+export async function remindersEnabled(): Promise<boolean> {
+  const { reminders } = await browser.storage.local.get('reminders');
+  return reminders !== false;
+}
+
 export function hasAccess(baseUrl: string): Promise<boolean> {
   return browser.permissions.contains({ origins: [originPattern(baseUrl)] });
 }

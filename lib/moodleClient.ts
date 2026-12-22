@@ -88,8 +88,9 @@ export async function call(
   retry = true,
 ): Promise<unknown> {
   const { sesskey } = await getSession(baseUrl);
+  // nosessionupdate: background refreshes must not keep the login alive past Moodle's own timeout.
   const text = await request(
-    `${baseUrl}/lib/ajax/service.php?sesskey=${sesskey}&info=${methodname}`,
+    `${baseUrl}/lib/ajax/service.php?sesskey=${sesskey}&info=${methodname}&nosessionupdate=true`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

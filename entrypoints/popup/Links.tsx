@@ -5,7 +5,6 @@ const QUICK_LINKS = [
   ['linkDashboard', '/my/'],
   ['linkCourses', '/my/courses.php'],
   ['linkCalendar', '/calendar/view.php?view=upcoming'],
-  ['linkGrades', '/grade/report/overview/index.php'],
   ['linkMessages', '/message/index.php', 'unreadMessages'],
   ['linkNotifications', '/message/output/popup/notifications.php', 'unreadNotifications'],
 ] as const;

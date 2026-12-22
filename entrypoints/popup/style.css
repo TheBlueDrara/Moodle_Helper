@@ -77,12 +77,13 @@ footer {
 }
 
 .quick {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
 .quick a {
+  flex: 1 0 30%;
   padding: 6px 4px;
   border: 1px solid light-dark(#ccc, #555);
   border-radius: 6px;

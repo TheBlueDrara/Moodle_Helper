@@ -4,7 +4,7 @@
 
 **Definition of Done (v1):**
 1. The popup shows a report of all open assignments/activities, with **course name**, **due date** and **time remaining**, sorted by deadline, with overdue items flagged.
-2. Quick links open the main Moodle functions (dashboard, courses, calendar, grades, messages, notifications, per-course assignments).
+2. Quick links open the main Moodle functions (dashboard, courses, calendar, messages, notifications, per-course assignments).
 3. Works with my real college Moodle using my normal browser login. No password is stored.
 4. Unit and E2E tests pass, and the manual checklist (M7) has been run against the real site.
 
@@ -42,7 +42,7 @@ Other useful AJAX methods: `core_course_get_enrolled_courses_by_timeline_classif
 | Dashboard | `/my/` |
 | My courses | `/my/courses.php` |
 | Calendar (upcoming) | `/calendar/view.php?view=upcoming` |
-| Grades overview | `/grade/report/overview/index.php` |
+| Grades overview (not used, see M5) | `/grade/report/overview/index.php` |
 | Messages | `/message/index.php` |
 | Notifications | `/message/output/popup/notifications.php` |
 | Course page | `/course/view.php?id={C}` |
@@ -140,19 +140,21 @@ popup (+ optional side panel) ── reads cache instantly, asks SW to refresh
 - **Exit:** DoD #1 met on the real site.
 
 ### M5: Quick access to Moodle functions (DoD #2) (½–1 day)
-- [x] Quick-link bar: Dashboard, Courses, Calendar, Grades, Messages, Notifications.
+- [x] Quick-link bar: Dashboard, Courses, Calendar, Messages, Notifications.
 - [x] Unread counts on Messages/Notifications (the two count methods).
 - [x] "My courses" section from `core_course_get_enrolled_courses_by_timeline_classification` (`inprogress`), with links per course: course page and assignments. No per-course grades link: `/grade/report/user/index.php` fails with "משתמש שגוי" when a course hides its gradebook (`showgrades` off), and the course list does not expose that setting. The assignments page shows assignment grades.
-- [x] (user) Checked links on the real site, 2026-12-22. Only the per-course grades link failed, and it was removed.
+- [x] (user) Checked links on the real site, 2026-12-22. Only the per-course grades link failed, and it was removed. The Grades overview opens but is empty, so that quick link was removed too: Colman keeps grades in מידע-נט.
 - **Exit:** DoD #2 met.
 
 ### M6: Background refresh and alerts (1 day)
-- [ ] `chrome.alarms` every 30 min. Recreate the alarm on SW startup if it's missing.
-- [ ] Badge: count of items due within 48 h (red if any are overdue). Clear it on zero.
-- [ ] Notifications 3 days before a deadline (user's choice; no 24 h or 3 h reminders by default). Store the IDs already sent to avoid duplicates.
-- [ ] Settings: refresh interval, notification thresholds, on/off.
+- [x] `chrome.alarms` every 30 min. Recreate the alarm on SW startup if it's missing.
+- [x] Badge: count of open homework that is overdue or due within 48 h (red if any is overdue). Closed work never counts. Clear it on zero.
+- [x] Notifications 3 days before a deadline (user's choice; no 24 h or 3 h reminders by default). Store the IDs already sent to avoid duplicates.
+- [x] Settings: reminders on/off.
+- [ ] *(Optional)* Settings: refresh interval, reminder timing.
 - [ ] *(Optional)* iCal export fallback for when logged out.
 - [ ] *(Optional)* side panel view reusing the popup component.
+- [x] (user) Checked the alarm and a notification in Chrome, 2026-12-22.
 - **Tests:** unit tests for badge logic and notification dedupe with fake timers.
 
 ### M7: Testing and hardening (2 days)

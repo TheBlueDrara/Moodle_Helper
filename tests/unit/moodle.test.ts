@@ -43,6 +43,7 @@ test('a stale sesskey is replaced and the call retried once', async () => {
   expect((await refresh()).ok).toBe(true);
   expect(urls()[0]).toContain('sesskey=old');
   expect(urls()[2]).toContain('sesskey=new');
+  expect(urls()[2]).toContain('nosessionupdate=true');
 });
 
 /** Answers each Moodle call by method name, with the given overrides. */

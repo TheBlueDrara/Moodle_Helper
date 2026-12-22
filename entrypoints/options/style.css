@@ -22,10 +22,16 @@ button {
   font: inherit;
 }
 
-input {
+input[type='url'] {
   inline-size: 100%;
 }
 
 .error {
   color: light-dark(#b3261e, #ffb4ab);
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }

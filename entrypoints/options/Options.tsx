@@ -1,7 +1,7 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { DEFAULT_MOODLE_URL } from '../../lib/moodleUrl';
 import { t } from '../../lib/page';
-import { saveMoodleUrl, type SaveResult } from '../../lib/settings';
+import { remindersEnabled, saveMoodleUrl, type SaveResult } from '../../lib/settings';
 import { useSetup } from '../../lib/useSetup';
 
 const ERROR_KEYS = {
@@ -10,6 +10,26 @@ const ERROR_KEYS = {
   denied: 'accessDenied',
   failed: 'saveFailed',
 } as const;
+
+function Reminders() {
+  const [enabled, setEnabled] = useState<boolean>();
+  useEffect(() => void remindersEnabled().then(setEnabled), []);
+  return (
+    <label class="toggle">
+      <input
+        type="checkbox"
+        checked={enabled ?? true}
+        disabled={enabled === undefined}
+        onChange={(e) => {
+          const reminders = e.currentTarget.checked;
+          setEnabled(reminders);
+          void browser.storage.local.set({ reminders });
+        }}
+      />
+      {t('remindersLabel')}
+    </label>
+  );
+}
 
 export function Options() {
   const setup = useSetup();
@@ -59,6 +79,7 @@ export function Options() {
           ))}
         {!error && setup.state === 'noAccess' && t('accessMissing')}
       </p>
+      <Reminders />
     </main>
   );
 }

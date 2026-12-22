@@ -110,11 +110,23 @@ test('popup links to Moodle pages, unread counts and courses', async () => {
   });
   render(<App />, root);
   await shows('קורס לדוגמה');
-  expect(root.querySelectorAll('nav a')).toHaveLength(6);
+  expect(root.querySelectorAll('nav a')).toHaveLength(5);
   expect([...root.querySelectorAll('.badge')].map((b) => b.textContent)).toEqual(['2']);
   const links = [...root.querySelectorAll('.courses a')].map((a) => a.getAttribute('href'));
   expect(links).toEqual([
     `${baseUrl}/course/view.php?id=101`,
     `${baseUrl}/mod/assign/index.php?id=101`,
   ]);
+});
+
+test('settings page turns reminders off', async () => {
+  render(<Options />, root);
+  await shows(he.remindersLabel.message);
+  const box = root.querySelector<HTMLInputElement>('input[type=checkbox]')!;
+  await vi.waitFor(() => expect(box.disabled).toBe(false));
+  expect(box.checked).toBe(true);
+  box.click();
+  await vi.waitFor(async () =>
+    expect(await browser.storage.local.get('reminders')).toEqual({ reminders: false }),
+  );
 });

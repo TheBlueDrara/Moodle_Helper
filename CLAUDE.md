@@ -5,7 +5,7 @@ Context handed over from an earlier Claude Code session (Windows, 2026-12-22). R
 ## Goal / DoD (v1)
 Chrome MV3 extension for **https://moodle.colman.ac.il** that:
 1. Shows a report of open homework: course name, due date, time remaining, sorted by deadline, overdue flagged.
-2. Gives quick links to main Moodle functions (dashboard, courses, calendar, grades, messages, notifications, per-course assignments).
+2. Gives quick links to main Moodle functions (dashboard, courses, calendar, messages, notifications, per-course assignments).
 3. Works with the user's normal browser login. **Never store or ask for the Moodle password.**
 4. Unit + E2E tests pass, manual checklist (M7) run on the real site.
 
@@ -32,7 +32,10 @@ Chrome MV3 extension for **https://moodle.colman.ac.il** that:
 - [x] **M3 + M4:** fetching (`lib/moodleClient.ts`, `lib/refresh.ts`) and popup list (`entrypoints/popup/Report.tsx`) work on the real site (user checked 2026-12-22).
       Service-worker `fetch` gets the login cookies (user tested 2026-12-22), so the open-tab fallback and the `scripting` permission were dropped.
 - [x] **M5:** quick links, unread counts and course list (`entrypoints/popup/Links.tsx`), checked on the real site.
-- [ ] **M6 (next):** background refresh, badge, reminder 3 days before a deadline.
+- [x] **M6:** 30-minute refresh, badge and 3-day reminder (`lib/alerts.ts`, `entrypoints/background.ts`), checked in Chrome.
+      Moodle calls send `nosessionupdate=true` so the refresh does not extend the login.
+- [ ] **M7 (next):** E2E tests and manual checklist.
+- No Grades link (user's decision, 2026-12-22): Colman keeps grades in מידע-נט, and the Moodle grades page is empty.
 - Commands: `npm run dev`, `npm run build`, `npm test`, `npm run lint`, `npm run compile`, `npm run format`.
 - User choices (2026-12-22): closed overdue work in a collapsed section, Zoom meetings in their own section, one reminder 3 days before a deadline.
 - Timesort hides completed items (user confirmed with a finished quiz), so it is the only homework source needed.

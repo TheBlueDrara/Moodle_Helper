@@ -1,0 +1,198 @@
+# Moodle Helper: Chrome Extension Milestones
+
+**Goal:** a Chrome extension that shows my open Moodle homework, which course each item belongs to and how much time is left, plus one-click access to the main Moodle functions.
+
+**Definition of Done (v1):**
+1. The popup shows a report of all open assignments/activities, with **course name**, **due date** and **time remaining**, sorted by deadline, with overdue items flagged.
+2. Quick links open the main Moodle functions (dashboard, courses, calendar, grades, messages, notifications, per-course assignments).
+3. Works with my real college Moodle using my normal browser login. No password is stored.
+4. Unit and E2E tests pass, and the manual checklist (M7) has been run against the real site.
+
+---
+
+## 0. Research summary (why the plan looks like this)
+
+| Finding | Consequence |
+|---|---|
+| Israeli college Moodles are Hebrew/RTL and mostly sit behind SSO (SAML / NetIQ / OIDC / F5 gateways). **Colman** (`moodle.colman.ac.il`) uses a NetIQ gateway plus a SAML "משתמש מכללה" (college user) button. Confirmed in M0. | Username/password login and `/login/token.php` are unreliable. **Use the existing browser session.** |
+| Moodle's own JS calls `POST /lib/ajax/service.php?sesskey=…` with JSON. It needs only the session cookie and the `sesskey` (found in `M.cfg.sesskey` on every page). It works even when web services are off. | This is the **primary data source**. |
+| `core_calendar_get_action_events_by_timesort` is what the dashboard's Timeline block uses. It returns `name, course.fullname, timesort, overdue, url, action.actionable, modulename`. Submitted items usually drop out of the list. | One call (paged) gives the whole homework report. |
+| `mod_assign_get_submission_status` is **not** AJAX-enabled (it needs a mobile WS token). | Submission status comes from `action.actionable`/`overdue`. Exact status per assignment is a later, optional step (scrape `/mod/assign/index.php?id=C`). |
+| The iCal export (`/calendar/export_execute.php?userid&authtoken…`) works without a session. This is what Technion++ uses. | **Fallback** when logged out (optional, M6). |
+| MV3 service-worker `fetch` sends cookies to hosts the extension has permission for. **Caveat:** this may fail if "Block third-party cookies" is on. | Fallback: run the fetch inside an open Moodle tab via `chrome.scripting.executeScript({world:'MAIN'})`. |
+| Prior art: Technion++ (GPL-3, iCal), technion-deadlines (AJAX timesort, cleanest pattern), Moodle Buddy (AGPL, DOMParser + HTML-fixture test suite, has telemetry). | Borrow ideas, not code, unless we accept GPL/AGPL. No telemetry. |
+
+### Key endpoints
+
+```
+POST {base}/lib/ajax/service.php?sesskey={sesskey}&info={method}
+Body: [{"index":0,"methodname":"core_calendar_get_action_events_by_timesort",
+        "args":{"timesortfrom":<now-60d>,"timesortto":<now+60d>,"limitnum":50,
+                "limittononsuspendedevents":true,"aftereventid":0}}]
+→ [{"error":false,"data":{"events":[...],"firstid":..,"lastid":..}}]
+Errors: servicerequireslogin (logged out) | invalidsesskey (re-fetch sesskey, retry once)
+```
+
+Other useful AJAX methods: `core_course_get_enrolled_courses_by_timeline_classification` (course list), `core_message_get_unread_conversations_count` and `message_popup_get_unread_popup_notification_count` (`{useridto:0}` works for messages only; notifications need the real user ID), `core_session_time_remaining`.
+
+### Quick-link URLs
+
+| Function | Path |
+|---|---|
+| Dashboard | `/my/` |
+| My courses | `/my/courses.php` |
+| Calendar (upcoming) | `/calendar/view.php?view=upcoming` |
+| Grades overview | `/grade/report/overview/index.php` |
+| Messages | `/message/index.php` |
+| Notifications | `/message/output/popup/notifications.php` |
+| Course page | `/course/view.php?id={C}` |
+| Course assignments | `/mod/assign/index.php?id={C}` |
+| Course grades | `/grade/report/user/index.php?id={C}` |
+| Profile / Files | `/user/profile.php`, `/user/files.php` |
+
+---
+
+## Tech stack
+
+- **WXT** (Vite + TypeScript, MV3, generates the manifest, built-in i18n, fake-browser for tests)
+- UI: **Preact** (or vanilla TS), CSS logical properties for RTL
+- **zod** to validate Moodle responses
+- **Vitest** (unit), **Playwright** (E2E with the unpacked extension), **moodle-docker** (local test Moodle)
+- Permissions: `storage`, `alarms`, `notifications`, `scripting`, plus `optional_host_permissions: ["https://*/*"]`, requested for the one Moodle origin at setup
+
+### Architecture
+
+```
+options page ──(user enters Moodle URL → chrome.permissions.request)──► storage.local.baseUrl
+service worker (background)
+  ├─ moodleClient.getSesskey()   fetch /my/ → regex "sesskey":"…"   (cache in storage.session)
+  ├─ moodleClient.call(method,args)  POST service.php, retry once on invalidsesskey
+  ├─ refresh()  → normalize events → storage.local.cache {items, fetchedAt}
+  ├─ chrome.alarms 'refresh' every 30 min → refresh() → badge + notifications
+  └─ fallback: executeScript(world:'MAIN') in an open Moodle tab
+popup (+ optional side panel) ── reads cache instantly, asks SW to refresh
+```
+
+---
+
+## Milestones
+
+### M0: Discovery on the real site — DONE (2026-12-22)
+- [x] Base URL `https://moodle.colman.ac.il`, no sub-path. Theme `annona`, Hebrew/RTL, Bootstrap 5. Error links point to the Moodle 5.2 docs (`/502/`), so it is probably 5.2.
+- [x] Ran `tools/m0-discovery.js` on `/my/`; anonymized fixtures are in `tests/fixtures/`.
+
+**Confirmed**
+- Timesort, course list, upcoming view, unread messages and `core_session_time_remaining` all work over AJAX. The session lasts 8 h.
+- `"sesskey":"…"` is present in the fetched `/my/` HTML.
+- Every API error is HTTP 200 with `error: true`; the code is in `exception.errorcode` (`invalidsesskey`, `servicerequireslogin`, `servicenotavailable`, `accessdenied`).
+- Logged-out `/my/` redirects.
+
+**Findings that change the design**
+1. **Timesort is not only homework.** 6 of 8 events were Zoom meetings (`modulename: zoom`, recurring, same URL). Show them in their own section, not in the homework list.
+2. **Timesort hides completed items.** A quiz closing in 2 days was only in `core_calendar_get_calendar_upcoming_view` (`eventtype: close`, no `action`). The user confirmed they had already done it, so timesort is the right source for open homework. Do not merge in the upcoming view: it would bring back finished work.
+3. **14 days back is too short.** Two overdue assignments (15 and 29 days old) appeared only with the 60-day lookback.
+4. **`actionable: false` does not mean submitted.** Both overdue assignments had `overdue: true, actionable: false`, which probably means submissions are closed.
+5. **Names contain HTML entities**, encoded differently per method (`&#34;` vs `&quot;`), so decode them. Use `activityname` as the title: `name` has a "יש להגיש את" prefix.
+6. **`message_popup_get_unread_popup_notification_count` rejects `useridto: 0`** (`accessdenied`). Pass the real user ID (`M.cfg.userId`, or `userid` from `core_session_time_remaining`).
+7. **Event `editurl` contains the live sesskey.** Never cache or log raw events.
+8. `inprogress` and `all` returned the same 9 courses, and `enddate` is 0, so semester filtering can't rely on dates.
+
+**Not tested yet:** whether a service-worker `fetch` gets the login cookies (check early in M3), and the logged-out `/my/` redirect target. `timesort-empty.json` is hand-written, and there is no `/my/` HTML fixture yet.
+
+### M1: Project skeleton (½ day)
+- [ ] `npx wxt@latest init` (TypeScript, Preact), `git init`, ESLint/Prettier, Vitest.
+- [ ] Manifest: name, icons, permissions above, `_locales/he` + `_locales/en`.
+- [ ] Load unpacked in `chrome://extensions` and check that the empty popup opens.
+- **Exit:** `npm run dev` hot-reloads the extension, and `npm test` runs.
+
+### M2: Settings and permissions (½ day)
+- [ ] Options page: Moodle URL input, normalized to the origin plus an optional path (e.g. Ariel's `/moodlestandalone`).
+- [ ] Call `chrome.permissions.request({origins:[origin+'/*']})` on click, and handle denial and `permissions.onRemoved`.
+- [ ] Open the options page automatically on first install.
+- **Tests:** unit tests for URL normalization and validation.
+- **Exit:** the URL is saved and host permission is granted.
+
+### M3: Moodle client (core) (1–2 days)
+- [ ] `getSesskey()`: fetch `/my/`, then regex. Detect a redirect to the login page or SSO gateway and return `NOT_LOGGED_IN`.
+- [ ] `call(method,args)`: POST to service.php and parse `{error,data,exception}`. On `invalidsesskey`, clear the sesskey and retry once.
+- [ ] `getOpenItems()`: paged timesort (`aftereventid=lastid`) from now−60d to now+60d. Return `zoom` events separately from homework.
+- [ ] `normalize()`: produce `{id, title, course:{id,name,url}, dueAt, overdue, actionable, type, url}`. Title comes from `activityname`, with HTML entities decoded. Strip HTML (no `innerHTML`) and only allow URLs under the base.
+- [ ] zod schemas, plus typed errors: `NOT_LOGGED_IN | NO_PERMISSION | NETWORK | UNEXPECTED_SHAPE`.
+- [ ] Fallback when the SW fetch fails because of cookie blocking: `executeScript({world:'MAIN'})` in a Moodle tab.
+- **Tests (Vitest):** sesskey regex on HTML fixtures, normalization from JSON fixtures, retry-on-invalidsesskey, login detection, paging, malicious HTML in `name`.
+- **Exit:** from the SW console, `refresh()` returns my real homework list.
+
+### M4: Homework report UI (DoD #1) (1–2 days)
+- [ ] Popup lists items grouped as **Overdue / Today / This week / Later**, each with title, course name, due date (`Intl.DateTimeFormat('he-IL')`) and time remaining (`Intl.RelativeTimeFormat`).
+- [ ] Overdue items that still accept submissions (`actionable: true`) go at the top. Closed ones (`overdue: true, actionable: false`) go in a collapsed section at the bottom.
+- [ ] Separate "next Zoom meeting" section with a join link, apart from homework.
+- [ ] Clicking an item opens it in Moodle. Optional filter by course.
+- [ ] States: loading, empty ("No open tasks 🎉"), not logged in (button "Open Moodle to log in"), error, "last updated X min ago" with a refresh button.
+- [ ] Cache shows instantly, then a background refresh runs.
+- [ ] Hebrew RTL by default (`dir="rtl"`), `dir="auto"` on Moodle titles, English toggle, dark mode via `prefers-color-scheme`.
+- **Tests:** component tests for grouping and countdown with fake timers (DST and the Asia/Jerusalem timezone).
+- **Exit:** DoD #1 met on the real site.
+
+### M5: Quick access to Moodle functions (DoD #2) (½–1 day)
+- [ ] Quick-link bar: Dashboard, Courses, Calendar, Grades, Messages, Notifications.
+- [ ] Unread counts on Messages/Notifications (the two count methods).
+- [ ] "My courses" section from `core_course_get_enrolled_courses_by_timeline_classification` (`inprogress`), with links per course: course page, assignments, grades.
+- **Exit:** DoD #2 met.
+
+### M6: Background refresh and alerts (1 day)
+- [ ] `chrome.alarms` every 30 min. Recreate the alarm on SW startup if it's missing.
+- [ ] Badge: count of items due within 48 h (red if any are overdue). Clear it on zero.
+- [ ] Notifications 3 days before a deadline (user's choice; no 24 h or 3 h reminders by default). Store the IDs already sent to avoid duplicates.
+- [ ] Settings: refresh interval, notification thresholds, on/off.
+- [ ] *(Optional)* iCal export fallback for when logged out.
+- [ ] *(Optional)* side panel view reusing the popup component.
+- **Tests:** unit tests for badge logic and notification dedupe with fake timers.
+
+### M7: Testing and hardening (2 days)
+1. **Unit (Vitest):** all pure logic, aiming for ≥80% coverage on `moodleClient` and `normalize`.
+2. **Local Moodle integration:** `moodlehq/moodle-docker` (pgsql) at `http://localhost:8000`, seeded by `tests/moodle/seed.feature` via `admin/tool/generator/cli/runtestscenario.php`. Seed a student, 3 courses (some with Hebrew names) and assignments (overdue, due today, next week, already submitted).
+3. **E2E (Playwright):** `launchPersistentContext` with `--load-extension` (chromium channel). Use a test build with `host_permissions: ["http://localhost:8000/*"]`, since a test can't click the permission prompt. Log in as the test student, open `chrome-extension://<id>/popup.html` and assert the list, groups, course names and links. Capture screenshots in `he` and `en`.
+4. **Real-site smoke test (manual, my account):** use a persistent Playwright/Chrome profile where *I* log in by hand through SSO. **No credentials in code, env files or the repo.**
+5. **Manual checklist:**
+   - [ ] First run: URL, then the permission prompt
+   - [ ] Logged out, then the login prompt; log in, then data appears
+   - [ ] Session expires while the popup is open
+   - [ ] 0 items / many items (50+, paging)
+   - [ ] Overdue items flagged
+   - [ ] Badge count correct and clears
+   - [ ] No duplicate notifications
+   - [ ] Browser restart: alarm still fires
+   - [ ] Permission revoked: clear message
+   - [ ] Third-party cookies blocked: fallback works
+   - [ ] RTL plus long mixed Hebrew/English course names
+   - [ ] Dark mode
+- **Exit:** all automated tests are green and the checklist passes on the real site, so **DoD met**.
+
+### M8: Packaging (½ day)
+- [ ] README (setup, permissions explained, privacy: "data never leaves your browser").
+- [ ] `npm run zip`. Personal use: load unpacked. Optional: Chrome Web Store unlisted ($5 fee, privacy policy).
+- [ ] CI with GitHub Actions: lint, unit tests, and E2E against moodle-docker.
+
+### Later (post-DoD ideas)
+- Exact submission status per assignment (scrape `/mod/assign/index.php?id=C`)
+- Export deadlines to Google Calendar
+- New grades / new course material alerts
+- Firefox build (WXT supports it)
+
+---
+
+## Security and privacy rules
+- Never store or ask for the Moodle password. Rely only on the browser session; keep the sesskey in `storage.session`.
+- Host access is limited to the single Moodle origin. No `<all_urls>`, `cookies`, `tabs` or `webRequest`.
+- Render Moodle data with `textContent` only and validate every link's origin.
+- No analytics or remote code. Keep the MV3 default CSP.
+- Low-frequency polling (≥15 min) to be gentle on the college server.
+
+## Estimated total: ~8–11 working days part-time
+
+## Sources
+- Moodle 4.4 source: `lib/db/services.php`, `lib/ajax/service.php`, `calendar/externallib.php`, `mod/assign/db/services.php`, `calendar/export_execute.php` (github.com/moodle/moodle, MOODLE_404_STABLE)
+- https://docs.moodle.org/en/Moodle_app_guide_for_admins · https://docs.moodle.org/404/en/Calendar_export
+- https://developer.chrome.com/docs/extensions/develop/concepts/network-requests · …/storage-and-cookies · …/reference/api/alarms · …/reference/api/sidePanel
+- https://playwright.dev/docs/chrome-extensions · https://wxt.dev · https://github.com/moodlehq/moodle-docker · https://moodledev.io/general/development/tools/generator
+- Prior art: github.com/TheBooker66/Technion-Plus-Plus · github.com/RomeoCoding/technion-deadlines · github.com/marcelreppi/moodle-buddy

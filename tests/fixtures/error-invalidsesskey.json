@@ -1,0 +1,11 @@
+[
+  {
+    "error": true,
+    "exception": {
+      "message": "שגיאת מערכת! הנתונים אשר נשלחו למערכת לא נקלטו<br />אנא נסו לחזור לעמוד הקודם (כפתור \"חזרה\" בדפדפן) ולרענן את העמוד (מקש F5 במקלדת) או להזדהות שוב למערכת.",
+      "errorcode": "invalidsesskey",
+      "link": "https://moodle.example.ac.il/my/",
+      "moreinfourl": "https://docs.moodle.org/502/he/error/moodle/invalidsesskey"
+    }
+  }
+]

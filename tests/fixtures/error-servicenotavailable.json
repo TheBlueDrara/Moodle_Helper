@@ -1,0 +1,11 @@
+[
+  {
+    "error": true,
+    "exception": {
+      "message": "שרות-מקוון לא זמין ( אינו קיים או לא מאופשר)",
+      "errorcode": "servicenotavailable",
+      "link": "https://moodle.example.ac.il/my/",
+      "moreinfourl": "https://docs.moodle.org/502/he/error/webservice/servicenotavailable"
+    }
+  }
+]

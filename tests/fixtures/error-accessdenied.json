@@ -1,0 +1,11 @@
+[
+  {
+    "error": true,
+    "exception": {
+      "message": "הגישה נדחתה",
+      "errorcode": "accessdenied",
+      "link": "https://moodle.example.ac.il/my/",
+      "moreinfourl": "https://docs.moodle.org/502/he/error/admin/accessdenied"
+    }
+  }
+]

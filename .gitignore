@@ -1,0 +1,10 @@
+node_modules/
+.output/
+.wxt/
+dist/
+# Raw Moodle data contains personal info — only anonymized fixtures are committed
+tests/fixtures/raw/
+*.discovery.json
+moodle-m0-discovery.json
+.playwright-profile/
+.env*

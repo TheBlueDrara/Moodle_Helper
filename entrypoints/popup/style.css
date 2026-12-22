@@ -75,3 +75,43 @@ footer {
 footer {
   margin-block-start: 16px;
 }
+
+.quick {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.quick a {
+  padding: 6px 4px;
+  border: 1px solid light-dark(#ccc, #555);
+  border-radius: 6px;
+  color: inherit;
+  font-size: 0.8125rem;
+  text-align: center;
+  text-decoration: none;
+}
+
+.quick a:hover {
+  background: light-dark(#eee, #333);
+}
+
+.badge {
+  padding-inline: 6px;
+  border-radius: 999px;
+  background: #b3261e;
+  color: #fff;
+  font-size: 0.75rem;
+}
+
+.course-links {
+  padding-block-end: 8px;
+  font-size: 0.8125rem;
+}
+
+.courses .course-links a {
+  padding: 0;
+  border: 0;
+  color: light-dark(#1d4e89, #9cc4f5);
+  text-decoration: underline;
+}

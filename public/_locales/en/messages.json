@@ -97,5 +97,35 @@
   },
   "unexpectedError": {
     "message": "Moodle sent an unexpected response."
+  },
+  "quickLinks": {
+    "message": "Quick links"
+  },
+  "linkDashboard": {
+    "message": "Dashboard"
+  },
+  "linkCourses": {
+    "message": "Courses"
+  },
+  "linkCalendar": {
+    "message": "Calendar"
+  },
+  "linkGrades": {
+    "message": "Grades"
+  },
+  "linkMessages": {
+    "message": "Messages"
+  },
+  "linkNotifications": {
+    "message": "Notifications"
+  },
+  "unread": {
+    "message": "Unread"
+  },
+  "myCourses": {
+    "message": "My courses"
+  },
+  "courseAssignments": {
+    "message": "Assignments"
   }
 }

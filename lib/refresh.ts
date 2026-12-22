@@ -1,11 +1,22 @@
-import { toItem, type Item } from './items';
-import { getTimelineEvents, MoodleError, type MoodleErrorCode } from './moodleClient';
+import { plainText, toItem, type Item } from './items';
+import {
+  getCourses,
+  getTimelineEvents,
+  getUnreadMessages,
+  getUnreadNotifications,
+  MoodleError,
+  type MoodleErrorCode,
+} from './moodleClient';
 import { getBaseUrl, hasAccess } from './settings';
 
 export interface Cache {
   baseUrl: string;
   items: Item[];
   fetchedAt: number;
+  /** Extras: missing when Moodle did not return them. */
+  courses?: { id: number; name: string }[];
+  unreadMessages?: number;
+  unreadNotifications?: number;
 }
 
 export type RefreshResult = { ok: true; cache: Cache } | { ok: false; error: MoodleErrorCode };
@@ -22,7 +33,28 @@ export async function refresh(): Promise<RefreshResult> {
     if (!baseUrl || !(await hasAccess(baseUrl))) throw new MoodleError('NO_PERMISSION');
     const now = Date.now();
     const events = await getTimelineEvents(baseUrl, now);
-    const cache = { baseUrl, items: events.map((e) => toItem(e, baseUrl)), fetchedAt: now };
+    // The homework list must not fail because of an extra. These run after it, so they share its
+    // session instead of each loading the dashboard page.
+    const optional = <T>(promise: Promise<T>) =>
+      promise.catch((error) => {
+        console.warn('Optional Moodle call failed', error);
+        return undefined;
+      });
+    const [courses, unreadMessages, unreadNotifications] = await Promise.all([
+      optional(getCourses(baseUrl)),
+      optional(getUnreadMessages(baseUrl)),
+      optional(getUnreadNotifications(baseUrl)),
+    ]);
+    const cache: Cache = {
+      baseUrl,
+      items: events.map((e) => toItem(e, baseUrl)),
+      fetchedAt: now,
+      courses:
+        courses?.map((c) => ({ id: c.id, name: plainText(c.fullname) })) ??
+        (await readCache(baseUrl))?.courses,
+      unreadMessages,
+      unreadNotifications,
+    };
     await browser.storage.local.set({ cache });
     return { ok: true, cache };
   } catch (error) {

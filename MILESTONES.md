@@ -47,7 +47,7 @@ Other useful AJAX methods: `core_course_get_enrolled_courses_by_timeline_classif
 | Notifications | `/message/output/popup/notifications.php` |
 | Course page | `/course/view.php?id={C}` |
 | Course assignments | `/mod/assign/index.php?id={C}` |
-| Course grades | `/grade/report/user/index.php?id={C}` |
+| Course grades (not used, see M5) | `/grade/report/user/index.php?id={C}` |
 | Profile / Files | `/user/profile.php`, `/user/files.php` |
 
 ---
@@ -140,9 +140,10 @@ popup (+ optional side panel) ── reads cache instantly, asks SW to refresh
 - **Exit:** DoD #1 met on the real site.
 
 ### M5: Quick access to Moodle functions (DoD #2) (½–1 day)
-- [ ] Quick-link bar: Dashboard, Courses, Calendar, Grades, Messages, Notifications.
-- [ ] Unread counts on Messages/Notifications (the two count methods).
-- [ ] "My courses" section from `core_course_get_enrolled_courses_by_timeline_classification` (`inprogress`), with links per course: course page, assignments, grades.
+- [x] Quick-link bar: Dashboard, Courses, Calendar, Grades, Messages, Notifications.
+- [x] Unread counts on Messages/Notifications (the two count methods).
+- [x] "My courses" section from `core_course_get_enrolled_courses_by_timeline_classification` (`inprogress`), with links per course: course page and assignments. No per-course grades link: `/grade/report/user/index.php` fails with "משתמש שגוי" when a course hides its gradebook (`showgrades` off), and the course list does not expose that setting. The assignments page shows assignment grades.
+- [x] (user) Checked links on the real site, 2026-12-22. Only the per-course grades link failed, and it was removed.
 - **Exit:** DoD #2 met.
 
 ### M6: Background refresh and alerts (1 day)

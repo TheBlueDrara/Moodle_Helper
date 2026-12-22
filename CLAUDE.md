@@ -31,7 +31,8 @@ Chrome MV3 extension for **https://moodle.colman.ac.il** that:
 - [x] **M2:** settings page works with Chrome's real permission prompt.
 - [x] **M3 + M4:** fetching (`lib/moodleClient.ts`, `lib/refresh.ts`) and popup list (`entrypoints/popup/Report.tsx`) work on the real site (user checked 2026-12-22).
       Service-worker `fetch` gets the login cookies (user tested 2026-12-22), so the open-tab fallback and the `scripting` permission were dropped.
-- [ ] **M5 (next):** quick links, unread counts, course list.
+- [x] **M5:** quick links, unread counts and course list (`entrypoints/popup/Links.tsx`), checked on the real site.
+- [ ] **M6 (next):** background refresh, badge, reminder 3 days before a deadline.
 - Commands: `npm run dev`, `npm run build`, `npm test`, `npm run lint`, `npm run compile`, `npm run format`.
 - User choices (2026-12-22): closed overdue work in a collapsed section, Zoom meetings in their own section, one reminder 3 days before a deadline.
 - Timesort hides completed items (user confirmed with a finished quiz), so it is the only homework source needed.

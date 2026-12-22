@@ -59,18 +59,26 @@ async function request(url: string, init?: RequestInit): Promise<string> {
   return text;
 }
 
-async function getSesskey(baseUrl: string): Promise<string> {
+interface Session {
+  baseUrl: string;
+  sesskey: string;
+  userId: number;
+}
+
+async function getSession(baseUrl: string): Promise<Session> {
   const { session } = await browser.storage.session.get('session');
-  const cached = session as { baseUrl: string; sesskey: string } | undefined;
-  if (cached?.baseUrl === baseUrl) return cached.sesskey;
+  const cached = session as Session | undefined;
+  if (cached?.baseUrl === baseUrl && cached.userId) return cached;
 
   const html = await request(`${baseUrl}/my/`);
   // Guests get a sesskey too, but their user ID is 0.
-  if (!/"userId":"?[1-9]/.test(html)) throw new MoodleError('NOT_LOGGED_IN');
+  const userId = Number(/"userId":"?(\d+)/.exec(html)?.[1]);
+  if (!userId) throw new MoodleError('NOT_LOGGED_IN');
   const sesskey = /"sesskey":"([A-Za-z0-9]+)"/.exec(html)?.[1];
   if (!sesskey) throw new MoodleError('UNEXPECTED_SHAPE');
-  await browser.storage.session.set({ session: { baseUrl, sesskey } });
-  return sesskey;
+  const fresh: Session = { baseUrl, sesskey, userId };
+  await browser.storage.session.set({ session: fresh });
+  return fresh;
 }
 
 export async function call(
@@ -79,7 +87,7 @@ export async function call(
   args: object,
   retry = true,
 ): Promise<unknown> {
-  const sesskey = await getSesskey(baseUrl);
+  const { sesskey } = await getSession(baseUrl);
   const text = await request(
     `${baseUrl}/lib/ajax/service.php?sesskey=${sesskey}&info=${methodname}`,
     {
@@ -126,6 +134,34 @@ export async function getTimelineEvents(baseUrl: string, now: number): Promise<M
     after = lastid;
   }
   return all;
+}
+
+const coursesSchema = z.object({
+  courses: z.array(z.object({ id: z.number(), fullname: z.string() })),
+});
+
+export async function getCourses(baseUrl: string) {
+  const data = await call(baseUrl, 'core_course_get_enrolled_courses_by_timeline_classification', {
+    classification: 'inprogress',
+    limit: 0,
+    offset: 0,
+    sort: 'fullname',
+  });
+  return parse(coursesSchema, data).courses;
+}
+
+export async function getUnreadMessages(baseUrl: string): Promise<number> {
+  const data = await call(baseUrl, 'core_message_get_unread_conversations_count', { useridto: 0 });
+  return parse(z.number(), data);
+}
+
+export async function getUnreadNotifications(baseUrl: string): Promise<number> {
+  // Unlike the messages call, this one rejects 0 as "the current user".
+  const { userId } = await getSession(baseUrl);
+  const data = await call(baseUrl, 'message_popup_get_unread_popup_notification_count', {
+    useridto: userId,
+  });
+  return parse(z.number(), data);
 }
 
 function parse<T>(schema: z.ZodType<T>, value: unknown): T {

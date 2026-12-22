@@ -97,5 +97,35 @@
   },
   "unexpectedError": {
     "message": "התקבלה מ-Moodle תשובה לא צפויה."
+  },
+  "quickLinks": {
+    "message": "קישורים מהירים"
+  },
+  "linkDashboard": {
+    "message": "לוח בקרה"
+  },
+  "linkCourses": {
+    "message": "קורסים"
+  },
+  "linkCalendar": {
+    "message": "לוח שנה"
+  },
+  "linkGrades": {
+    "message": "ציונים"
+  },
+  "linkMessages": {
+    "message": "הודעות"
+  },
+  "linkNotifications": {
+    "message": "התראות"
+  },
+  "unread": {
+    "message": "לא נקראו"
+  },
+  "myCourses": {
+    "message": "הקורסים שלי"
+  },
+  "courseAssignments": {
+    "message": "מטלות"
   }
 }

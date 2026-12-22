@@ -4,6 +4,8 @@ import { getTimelineEvents } from '../../lib/moodleClient';
 import { readCache, refresh } from '../../lib/refresh';
 import loggedOut from '../fixtures/error-servicerequireslogin.json';
 import badKey from '../fixtures/error-invalidsesskey.json';
+import denied from '../fixtures/error-accessdenied.json';
+import courses from '../fixtures/courses-inprogress.json';
 import empty from '../fixtures/timesort-empty.json';
 import timeline from '../fixtures/timesort-60d.json';
 
@@ -33,7 +35,7 @@ test('refresh fetches, cleans and caches the timeline without raw Moodle data', 
 });
 
 test('a stale sesskey is replaced and the call retried once', async () => {
-  await browser.storage.session.set({ session: { baseUrl: BASE, sesskey: 'old' } });
+  await browser.storage.session.set({ session: { baseUrl: BASE, sesskey: 'old', userId: 7 } });
   fetchMock
     .mockResolvedValueOnce(json(badKey))
     .mockResolvedValueOnce(page('new'))
@@ -41,6 +43,45 @@ test('a stale sesskey is replaced and the call retried once', async () => {
   expect((await refresh()).ok).toBe(true);
   expect(urls()[0]).toContain('sesskey=old');
   expect(urls()[2]).toContain('sesskey=new');
+});
+
+/** Answers each Moodle call by method name, with the given overrides. */
+function serve(overrides: Record<string, unknown> = {}) {
+  const replies: Record<string, unknown> = {
+    core_calendar_get_action_events_by_timesort: timeline,
+    core_course_get_enrolled_courses_by_timeline_classification: courses,
+    core_message_get_unread_conversations_count: [{ error: false, data: 3 }],
+    message_popup_get_unread_popup_notification_count: [{ error: false, data: 2 }],
+    ...overrides,
+  };
+  fetchMock.mockImplementation(async (url) => {
+    const method = new URL(String(url)).searchParams.get('info');
+    return method ? json(replies[method]) : page('abc');
+  });
+}
+
+test('refresh adds courses and unread counts, loading the dashboard once', async () => {
+  serve();
+  const result = await refresh();
+  expect(result).toMatchObject({ ok: true, cache: { unreadMessages: 3, unreadNotifications: 2 } });
+  expect(result.ok && result.cache.courses).toHaveLength(9);
+  expect(urls().filter((u) => u.endsWith('/my/'))).toHaveLength(1);
+  const call = fetchMock.mock.calls.find(([u]) => String(u).includes('popup_notification'))!;
+  expect(JSON.parse(String(call[1]!.body))[0].args).toEqual({ useridto: 7 });
+});
+
+test('a failing extra does not hide homework, and saved courses survive', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  serve();
+  await refresh();
+  serve({
+    core_course_get_enrolled_courses_by_timeline_classification: denied,
+    message_popup_get_unread_popup_notification_count: denied,
+  });
+  const result = await refresh();
+  expect(result.ok && result.cache.items).toHaveLength(10);
+  expect(result.ok && result.cache.courses).toHaveLength(9);
+  expect(result.ok && result.cache.unreadNotifications).toBeUndefined();
 });
 
 test('gives up after one retry', async () => {

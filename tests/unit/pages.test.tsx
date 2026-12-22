@@ -92,3 +92,29 @@ test('popup celebrates an empty list', async () => {
   render(<App />, root);
   await shows(he.noHomework.message);
 });
+
+test('popup links to Moodle pages, unread counts and courses', async () => {
+  const baseUrl = 'https://moodle.example.ac.il';
+  await browser.storage.local.set({ baseUrl });
+  const courses = [{ id: 101, name: 'קורס לדוגמה' }];
+  sendMessage.mockResolvedValue({
+    ok: true,
+    cache: {
+      baseUrl,
+      items: [],
+      fetchedAt: Date.now(),
+      courses,
+      unreadMessages: 0,
+      unreadNotifications: 2,
+    },
+  });
+  render(<App />, root);
+  await shows('קורס לדוגמה');
+  expect(root.querySelectorAll('nav a')).toHaveLength(6);
+  expect([...root.querySelectorAll('.badge')].map((b) => b.textContent)).toEqual(['2']);
+  const links = [...root.querySelectorAll('.courses a')].map((a) => a.getAttribute('href'));
+  expect(links).toEqual([
+    `${baseUrl}/course/view.php?id=101`,
+    `${baseUrl}/mod/assign/index.php?id=101`,
+  ]);
+});

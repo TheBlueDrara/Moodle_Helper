@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'preact/hooks';
 import { groupHomework, nextMeeting, relativeTime, type Item } from '../../lib/items';
 import type { MoodleErrorCode } from '../../lib/moodleClient';
 import { t } from '../../lib/page';
+import { Courses, QuickLinks } from './Links';
 import { readCache, type Cache, type RefreshResult } from '../../lib/refresh';
 
 const ERROR_KEYS: Record<MoodleErrorCode, string> = {
@@ -70,6 +71,7 @@ export function Report({ baseUrl }: { baseUrl: string }) {
 
   return (
     <>
+      <QuickLinks baseUrl={baseUrl} cache={cache} />
       {error && (
         <div role="alert" class="notice">
           <p>{t(ERROR_KEYS[error])}</p>
@@ -112,6 +114,9 @@ export function Report({ baseUrl }: { baseUrl: string }) {
             ))}
           </ul>
         </details>
+      )}
+      {cache?.courses && cache.courses.length > 0 && (
+        <Courses baseUrl={baseUrl} courses={cache.courses} />
       )}
       <footer>
         <span>

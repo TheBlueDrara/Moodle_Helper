@@ -1,0 +1,31 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+main {
+  max-inline-size: 32rem;
+  margin: 3rem auto;
+  padding-inline: 1rem;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+}
+
+input,
+button {
+  box-sizing: border-box;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+}
+
+input {
+  inline-size: 100%;
+}
+
+.error {
+  color: light-dark(#b3261e, #ffb4ab);
+}

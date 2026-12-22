@@ -1,0 +1,88 @@
+import type { MoodleEvent } from './moodleClient';
+
+export interface Item {
+  id: number;
+  kind: 'homework' | 'meeting';
+  title: string;
+  course: { id: number; name: string };
+  /** Deadline, or start time for a meeting (ms). */
+  at: number;
+  durationMs: number;
+  /** Whether Moodle still accepts a submission. */
+  actionable: boolean;
+  url: string;
+}
+
+const ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+};
+
+/** Moodle names are HTML. The service worker has no DOM, so strip tags and decode entities here. */
+export function plainText(html: string): string {
+  return html
+    .replace(/<\/?[a-z][^>]*>/gi, '')
+    .replace(/&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi, (match, dec, hex, name) => {
+      if (name) return ENTITIES[name.toLowerCase()] ?? match;
+      const code = dec ? Number(dec) : parseInt(hex, 16);
+      return code <= 0x10ffff ? String.fromCodePoint(code) : match;
+    })
+    .trim();
+}
+
+function safeUrl(url: string, baseUrl: string): string {
+  return url.startsWith(`${baseUrl}/`) ? url : `${baseUrl}/my/`;
+}
+
+export function toItem(event: MoodleEvent, baseUrl: string): Item {
+  return {
+    id: event.id,
+    kind: event.modulename === 'zoom' ? 'meeting' : 'homework',
+    title: plainText(event.activityname || event.name),
+    course: { id: event.course.id, name: plainText(event.course.fullname) },
+    at: event.timesort * 1000,
+    durationMs: event.timeduration * 1000,
+    actionable: event.action?.actionable ?? false,
+    url: safeUrl(event.url, baseUrl),
+  };
+}
+
+export type Group = 'overdue' | 'today' | 'week' | 'later' | 'closed';
+
+export function groupHomework(items: Item[], now: number): Record<Group, Item[]> {
+  // Calendar days, not 24-hour steps, so clock changes don't shift the boundary.
+  const midnight = (days: number) => {
+    const d = new Date(now);
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days).getTime();
+  };
+  const groups: Record<Group, Item[]> = { overdue: [], today: [], week: [], later: [], closed: [] };
+  const homework = items.filter((i) => i.kind === 'homework').sort((a, b) => a.at - b.at);
+  for (const item of homework) {
+    if (item.at < now) groups[item.actionable ? 'overdue' : 'closed'].push(item);
+    else if (item.at < midnight(1)) groups.today.push(item);
+    else if (item.at < midnight(8)) groups.week.push(item);
+    else groups.later.push(item);
+  }
+  return groups;
+}
+
+/** The meeting happening now, or else the next one. */
+export function nextMeeting(items: Item[], now: number): Item | undefined {
+  return items
+    .filter((i) => i.kind === 'meeting' && i.at + i.durationMs > now)
+    .sort((a, b) => a.at - b.at)[0];
+}
+
+/** "in 6 days", "3 hours ago". Rounds down, so it never overstates the time left. */
+export function relativeTime(at: number, now: number, locale: string): string {
+  const minutes = Math.trunc((at - now) / 60_000);
+  const format = new Intl.RelativeTimeFormat(locale);
+  if (Math.abs(minutes) < 60) return format.format(minutes, 'minute');
+  const hours = Math.trunc(minutes / 60);
+  if (Math.abs(hours) < 48) return format.format(hours, 'hour');
+  return format.format(Math.trunc(hours / 24), 'day');
+}

@@ -1,0 +1,101 @@
+{
+  "lang": {
+    "message": "he"
+  },
+  "dir": {
+    "message": "rtl"
+  },
+  "extName": {
+    "message": "עוזר Moodle"
+  },
+  "extDescription": {
+    "message": "מטלות פתוחות, מועדי הגשה וקישורים מהירים ל-Moodle"
+  },
+  "setupNeeded": {
+    "message": "צריך להגדיר את כתובת ה-Moodle לפני שמתחילים."
+  },
+  "accessMissing": {
+    "message": "לתוסף אין כרגע גישה לאתר ה-Moodle. אפשר לאשר אותה בהגדרות."
+  },
+  "openSettings": {
+    "message": "פתיחת ההגדרות"
+  },
+  "settingsTitle": {
+    "message": "הגדרות עוזר Moodle"
+  },
+  "urlLabel": {
+    "message": "כתובת ה-Moodle"
+  },
+  "urlHint": {
+    "message": "Chrome יבקש אישור גישה לאתר הזה בלבד. התוסף משתמש בהתחברות הרגילה שלך ולא מבקש סיסמה."
+  },
+  "saveButton": {
+    "message": "שמירה ואישור גישה"
+  },
+  "accessGranted": {
+    "message": "הכתובת נשמרה והגישה אושרה:"
+  },
+  "accessDenied": {
+    "message": "הגישה לא אושרה, ולכן הכתובת לא נשמרה."
+  },
+  "urlInvalid": {
+    "message": "הכתובת לא תקינה. לדוגמה: https://moodle.colman.ac.il"
+  },
+  "urlNotHttps": {
+    "message": "הכתובת צריכה להתחיל ב-https://"
+  },
+  "saveFailed": {
+    "message": "השמירה נכשלה. כדאי לנסות שוב."
+  },
+  "locale": {
+    "message": "he-IL"
+  },
+  "loading": {
+    "message": "טוען…"
+  },
+  "refresh": {
+    "message": "רענון"
+  },
+  "updated": {
+    "message": "עודכן"
+  },
+  "updatedNow": {
+    "message": "עודכן עכשיו"
+  },
+  "noHomework": {
+    "message": "אין מטלות פתוחות 🎉"
+  },
+  "group_overdue": {
+    "message": "באיחור, עדיין אפשר להגיש"
+  },
+  "group_today": {
+    "message": "היום"
+  },
+  "group_week": {
+    "message": "7 הימים הקרובים"
+  },
+  "group_later": {
+    "message": "בהמשך"
+  },
+  "group_closed": {
+    "message": "באיחור, ההגשה סגורה"
+  },
+  "nextMeeting": {
+    "message": "מפגש Zoom הבא"
+  },
+  "meetingNow": {
+    "message": "מתקיים עכשיו"
+  },
+  "notLoggedIn": {
+    "message": "צריך להתחבר ל-Moodle כדי לעדכן את הרשימה."
+  },
+  "openMoodle": {
+    "message": "פתיחת Moodle והתחברות"
+  },
+  "networkError": {
+    "message": "אין חיבור ל-Moodle כרגע."
+  },
+  "unexpectedError": {
+    "message": "התקבלה מ-Moodle תשובה לא צפויה."
+  }
+}

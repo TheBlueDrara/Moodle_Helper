@@ -1,0 +1,94 @@
+import { render } from 'preact';
+import { beforeEach, expect, test, vi } from 'vitest';
+import { fakeBrowser } from 'wxt/testing/fake-browser';
+import { Options } from '../../entrypoints/options/Options';
+import { App } from '../../entrypoints/popup/App';
+import { toItem } from '../../lib/items';
+import timeline from '../fixtures/timesort-60d.json';
+import he from '../../public/_locales/he/messages.json';
+
+const contains = vi.fn();
+const request = vi.fn();
+const sendMessage = vi.fn();
+const removed = new Set<() => void>();
+const event = (set = new Set<() => void>()) => ({
+  addListener: (f: () => void) => set.add(f),
+  removeListener: (f: () => void) => set.delete(f),
+});
+
+let root: HTMLElement;
+beforeEach(() => {
+  fakeBrowser.reset();
+  removed.clear();
+  contains.mockReset().mockResolvedValue(true);
+  request.mockReset().mockResolvedValue(true);
+  Object.assign(browser.permissions, {
+    contains,
+    request,
+    onAdded: event(),
+    onRemoved: event(removed),
+  });
+  vi.spyOn(browser.i18n, 'getMessage').mockImplementation(
+    (key: string) => he[key as keyof typeof he]?.message ?? '',
+  );
+  sendMessage.mockReset().mockResolvedValue({ ok: false, error: 'NOT_LOGGED_IN' });
+  Object.assign(browser.runtime, { sendMessage });
+  if (root) render(null, root);
+  root = document.createElement('div');
+  document.body.replaceChildren(root);
+});
+
+const shows = (text: string) => vi.waitFor(() => expect(root.textContent).toContain(text));
+
+test('popup asks for setup on first run', async () => {
+  render(<App />, root);
+  await shows(he.setupNeeded.message);
+});
+
+test('popup reacts when site access is revoked', async () => {
+  await browser.storage.local.set({ baseUrl: 'https://moodle.colman.ac.il' });
+  render(<App />, root);
+  await shows(he.notLoggedIn.message);
+  await vi.waitFor(() => expect(removed.size).toBe(1));
+  contains.mockResolvedValue(false);
+  removed.forEach((f) => f());
+  await shows(he.accessMissing.message);
+});
+
+test('settings page saves the prefilled Colman address', async () => {
+  render(<Options />, root);
+  await shows(he.settingsTitle.message);
+  expect(root.querySelector('input')!.value).toBe('https://moodle.colman.ac.il');
+  root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+  await shows(he.accessGranted.message);
+});
+
+test('settings page explains a denied prompt', async () => {
+  request.mockResolvedValue(false);
+  render(<Options />, root);
+  await shows(he.settingsTitle.message);
+  root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+  await shows(he.accessDenied.message);
+});
+
+test('popup keeps showing saved homework when logged out', async () => {
+  const baseUrl = 'https://moodle.example.ac.il';
+  const items = timeline[0]!.data.events.map((e) => toItem(e, baseUrl));
+  const now = Date.parse('2027-01-19T18:41:43Z');
+  vi.spyOn(Date, 'now').mockReturnValue(now);
+  await browser.storage.local.set({ baseUrl, cache: { baseUrl, items, fetchedAt: now } });
+  render(<App />, root);
+  await shows(he.notLoggedIn.message);
+  await shows(he.group_week.message);
+  expect(root.querySelector('details li')).not.toBeNull();
+  expect(root.querySelectorAll('section')).toHaveLength(3);
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('popup celebrates an empty list', async () => {
+  const baseUrl = 'https://moodle.example.ac.il';
+  await browser.storage.local.set({ baseUrl });
+  sendMessage.mockResolvedValue({ ok: true, cache: { baseUrl, items: [], fetchedAt: Date.now() } });
+  render(<App />, root);
+  await shows(he.noHomework.message);
+});

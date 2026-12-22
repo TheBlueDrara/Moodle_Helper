@@ -1,0 +1,101 @@
+{
+  "lang": {
+    "message": "en"
+  },
+  "dir": {
+    "message": "ltr"
+  },
+  "extName": {
+    "message": "Moodle Helper"
+  },
+  "extDescription": {
+    "message": "Open homework, deadlines and quick links for Moodle"
+  },
+  "setupNeeded": {
+    "message": "Set your Moodle address to get started."
+  },
+  "accessMissing": {
+    "message": "The extension has no access to your Moodle site. You can allow it in settings."
+  },
+  "openSettings": {
+    "message": "Open settings"
+  },
+  "settingsTitle": {
+    "message": "Moodle Helper settings"
+  },
+  "urlLabel": {
+    "message": "Moodle address"
+  },
+  "urlHint": {
+    "message": "Chrome will ask to allow access to this site only. The extension uses your normal login and never asks for your password."
+  },
+  "saveButton": {
+    "message": "Save and allow access"
+  },
+  "accessGranted": {
+    "message": "Address saved and access allowed:"
+  },
+  "accessDenied": {
+    "message": "Access was not allowed, so the address was not saved."
+  },
+  "urlInvalid": {
+    "message": "That address is not valid. Example: https://moodle.colman.ac.il"
+  },
+  "urlNotHttps": {
+    "message": "The address must start with https://"
+  },
+  "saveFailed": {
+    "message": "Saving failed. Please try again."
+  },
+  "locale": {
+    "message": "en-GB"
+  },
+  "loading": {
+    "message": "Loading…"
+  },
+  "refresh": {
+    "message": "Refresh"
+  },
+  "updated": {
+    "message": "Updated"
+  },
+  "updatedNow": {
+    "message": "Updated just now"
+  },
+  "noHomework": {
+    "message": "No open homework 🎉"
+  },
+  "group_overdue": {
+    "message": "Overdue, still open"
+  },
+  "group_today": {
+    "message": "Today"
+  },
+  "group_week": {
+    "message": "Next 7 days"
+  },
+  "group_later": {
+    "message": "Later"
+  },
+  "group_closed": {
+    "message": "Overdue, submissions closed"
+  },
+  "nextMeeting": {
+    "message": "Next Zoom meeting"
+  },
+  "meetingNow": {
+    "message": "Happening now"
+  },
+  "notLoggedIn": {
+    "message": "Log in to Moodle to update the list."
+  },
+  "openMoodle": {
+    "message": "Open Moodle to log in"
+  },
+  "networkError": {
+    "message": "Could not reach Moodle."
+  },
+  "unexpectedError": {
+    "message": "Moodle sent an unexpected response."
+  }
+}

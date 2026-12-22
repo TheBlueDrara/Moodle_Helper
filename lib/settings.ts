@@ -1,0 +1,28 @@
+import { normalizeMoodleUrl, originPattern } from './moodleUrl';
+
+export type SaveResult = 'saved' | 'invalid' | 'notHttps' | 'denied';
+
+export async function getBaseUrl(): Promise<string | undefined> {
+  const { baseUrl } = await browser.storage.local.get('baseUrl');
+  return typeof baseUrl === 'string' ? baseUrl : undefined;
+}
+
+export function hasAccess(baseUrl: string): Promise<boolean> {
+  return browser.permissions.contains({ origins: [originPattern(baseUrl)] });
+}
+
+/** Must be called directly from a click: Chrome only shows the permission prompt then. */
+export async function saveMoodleUrl(input: string): Promise<SaveResult> {
+  const result = normalizeMoodleUrl(input);
+  if (!result.ok) return result.error;
+  const pattern = originPattern(result.baseUrl);
+  // Nothing may be awaited before this call, or the click no longer counts.
+  if (!(await browser.permissions.request({ origins: [pattern] }))) return 'denied';
+
+  const previous = await getBaseUrl();
+  await browser.storage.local.set({ baseUrl: result.baseUrl });
+  if (previous && originPattern(previous) !== pattern) {
+    await browser.permissions.remove({ origins: [originPattern(previous)] });
+  }
+  return 'saved';
+}

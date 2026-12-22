@@ -1,0 +1,8 @@
+.output/
+.wxt/
+node_modules/
+package-lock.json
+*.md
+tests/fixtures/
+tools/
+moodle-m0-discovery.json

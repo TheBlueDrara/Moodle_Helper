@@ -58,7 +58,7 @@ Other useful AJAX methods: `core_course_get_enrolled_courses_by_timeline_classif
 - UI: **Preact** (or vanilla TS), CSS logical properties for RTL
 - **zod** to validate Moodle responses
 - **Vitest** (unit), **Playwright** (E2E with the unpacked extension), **moodle-docker** (local test Moodle)
-- Permissions: `storage`, `alarms`, `notifications`, `scripting`, plus `optional_host_permissions: ["https://*/*"]`, requested for the one Moodle origin at setup
+- Permissions: `storage`, `alarms`, `notifications`, plus `optional_host_permissions: ["https://*/*"]`, requested for the one Moodle origin at setup
 
 ### Architecture
 
@@ -86,6 +86,7 @@ popup (+ optional side panel) ── reads cache instantly, asks SW to refresh
 - `"sesskey":"…"` is present in the fetched `/my/` HTML.
 - Every API error is HTTP 200 with `error: true`; the code is in `exception.errorcode` (`invalidsesskey`, `servicerequireslogin`, `servicenotavailable`, `accessdenied`).
 - Logged-out `/my/` redirects.
+- A service-worker `fetch` gets the login cookies (tested by the user, 2026-12-22).
 
 **Findings that change the design**
 1. **Timesort is not only homework.** 6 of 8 events were Zoom meetings (`modulename: zoom`, recurring, same URL). Show them in their own section, not in the homework list.
@@ -97,40 +98,45 @@ popup (+ optional side panel) ── reads cache instantly, asks SW to refresh
 7. **Event `editurl` contains the live sesskey.** Never cache or log raw events.
 8. `inprogress` and `all` returned the same 9 courses, and `enddate` is 0, so semester filtering can't rely on dates.
 
-**Not tested yet:** whether a service-worker `fetch` gets the login cookies (check early in M3), and the logged-out `/my/` redirect target. `timesort-empty.json` is hand-written, and there is no `/my/` HTML fixture yet.
+**Not tested yet:** the logged-out `/my/` redirect target. `timesort-empty.json` is hand-written, and there is no `/my/` HTML fixture yet.
 
 ### M1: Project skeleton (½ day)
-- [ ] `npx wxt@latest init` (TypeScript, Preact), `git init`, ESLint/Prettier, Vitest.
-- [ ] Manifest: name, icons, permissions above, `_locales/he` + `_locales/en`.
-- [ ] Load unpacked in `chrome://extensions` and check that the empty popup opens.
+- [x] `npx wxt@latest init` (TypeScript, Preact), `git init`, ESLint/Prettier, Vitest.
+- [x] Manifest: name, icons, permissions above, `_locales/he` + `_locales/en`.
+- [x] Loaded unpacked in `chrome://extensions` (user, 2026-12-22).
 - **Exit:** `npm run dev` hot-reloads the extension, and `npm test` runs.
 
 ### M2: Settings and permissions (½ day)
-- [ ] Options page: Moodle URL input, normalized to the origin plus an optional path (e.g. Ariel's `/moodlestandalone`).
-- [ ] Call `chrome.permissions.request({origins:[origin+'/*']})` on click, and handle denial and `permissions.onRemoved`.
-- [ ] Open the options page automatically on first install.
+- [x] Options page: Moodle URL input, normalized to the origin plus an optional path (e.g. Ariel's `/moodlestandalone`).
+- [x] Call `chrome.permissions.request({origins:[origin+'/*']})` on click, and handle denial and `permissions.onRemoved`.
+- [x] Open the options page automatically on first install.
 - **Tests:** unit tests for URL normalization and validation.
+- [x] (user) Try the real permission prompt in Chrome.
 - **Exit:** the URL is saved and host permission is granted.
 
 ### M3: Moodle client (core) (1–2 days)
-- [ ] `getSesskey()`: fetch `/my/`, then regex. Detect a redirect to the login page or SSO gateway and return `NOT_LOGGED_IN`.
-- [ ] `call(method,args)`: POST to service.php and parse `{error,data,exception}`. On `invalidsesskey`, clear the sesskey and retry once.
-- [ ] `getOpenItems()`: paged timesort (`aftereventid=lastid`) from now−60d to now+60d. Return `zoom` events separately from homework.
-- [ ] `normalize()`: produce `{id, title, course:{id,name,url}, dueAt, overdue, actionable, type, url}`. Title comes from `activityname`, with HTML entities decoded. Strip HTML (no `innerHTML`) and only allow URLs under the base.
-- [ ] zod schemas, plus typed errors: `NOT_LOGGED_IN | NO_PERMISSION | NETWORK | UNEXPECTED_SHAPE`.
-- [ ] Fallback when the SW fetch fails because of cookie blocking: `executeScript({world:'MAIN'})` in a Moodle tab.
+- [x] `getSesskey()`: fetch `/my/`, then regex. Detect a redirect to the login page or SSO gateway and return `NOT_LOGGED_IN`.
+- [x] `call(method,args)`: POST to service.php and parse `{error,data,exception}`. On `invalidsesskey`, clear the sesskey and retry once.
+- [x] `getOpenItems()`: paged timesort (`aftereventid=lastid`) from now−60d to now+60d. Return `zoom` events separately from homework.
+- [x] `normalize()`: produce `{id, title, course:{id,name,url}, dueAt, overdue, actionable, type, url}`. Title comes from `activityname`, with HTML entities decoded. Strip HTML (no `innerHTML`) and only allow URLs under the base.
+- [x] zod schemas, plus typed errors: `NOT_LOGGED_IN | NO_PERMISSION | NETWORK | UNEXPECTED_SHAPE`.
+- [ ] *(Dropped unless needed: direct fetch works in the user's Chrome)* Fallback when the SW fetch fails because of cookie blocking: `executeScript({world:'MAIN'})` in a Moodle tab.
 - **Tests (Vitest):** sesskey regex on HTML fixtures, normalization from JSON fixtures, retry-on-invalidsesskey, login detection, paging, malicious HTML in `name`.
+- [x] (user) Checked on the real site, 2026-12-22.
 - **Exit:** from the SW console, `refresh()` returns my real homework list.
 
 ### M4: Homework report UI (DoD #1) (1–2 days)
-- [ ] Popup lists items grouped as **Overdue / Today / This week / Later**, each with title, course name, due date (`Intl.DateTimeFormat('he-IL')`) and time remaining (`Intl.RelativeTimeFormat`).
-- [ ] Overdue items that still accept submissions (`actionable: true`) go at the top. Closed ones (`overdue: true, actionable: false`) go in a collapsed section at the bottom.
-- [ ] Separate "next Zoom meeting" section with a join link, apart from homework.
-- [ ] Clicking an item opens it in Moodle. Optional filter by course.
-- [ ] States: loading, empty ("No open tasks 🎉"), not logged in (button "Open Moodle to log in"), error, "last updated X min ago" with a refresh button.
-- [ ] Cache shows instantly, then a background refresh runs.
-- [ ] Hebrew RTL by default (`dir="rtl"`), `dir="auto"` on Moodle titles, English toggle, dark mode via `prefers-color-scheme`.
+- [x] Popup lists items grouped as **Overdue / Today / This week / Later**, each with title, course name, due date (`Intl.DateTimeFormat('he-IL')`) and time remaining (`Intl.RelativeTimeFormat`).
+- [x] Overdue items that still accept submissions (`actionable: true`) go at the top. Closed ones (`overdue: true, actionable: false`) go in a collapsed section at the bottom.
+- [x] Separate "next Zoom meeting" section with a join link, apart from homework.
+- [x] Clicking an item opens it in Moodle.
+- [ ] *(Optional)* Filter by course.
+- [x] States: loading, empty ("No open tasks 🎉"), not logged in (button "Open Moodle to log in"), error, "last updated X min ago" with a refresh button.
+- [x] Cache shows instantly, then a background refresh runs.
+- [x] Hebrew RTL by default (`dir="rtl"`), `dir="auto"` on Moodle titles, dark mode via `prefers-color-scheme`.
+- [ ] English toggle. For now the language follows Chrome.
 - **Tests:** component tests for grouping and countdown with fake timers (DST and the Asia/Jerusalem timezone).
+- [x] (user) Checked on the real site, 2026-12-22.
 - **Exit:** DoD #1 met on the real site.
 
 ### M5: Quick access to Moodle functions (DoD #2) (½–1 day)

@@ -27,5 +27,11 @@ Chrome MV3 extension for **https://moodle.colman.ac.il** that:
 - [x] Research + MILESTONES.md
 - [x] **M0:** discovery done 2026-12-22. Findings are in MILESTONES.md; anonymized fixtures are in `tests/fixtures/`.
       The raw `moodle-m0-discovery.json` in the project root is git-ignored: never commit it.
-- [ ] **M1 (next):** project skeleton (`npx wxt@latest init`).
+- [x] **M1:** skeleton built and loaded in the user's Chrome.
+- [x] **M2:** settings page works with Chrome's real permission prompt.
+- [x] **M3 + M4:** fetching (`lib/moodleClient.ts`, `lib/refresh.ts`) and popup list (`entrypoints/popup/Report.tsx`) work on the real site (user checked 2026-12-22).
+      Service-worker `fetch` gets the login cookies (user tested 2026-12-22), so the open-tab fallback and the `scripting` permission were dropped.
+- [ ] **M5 (next):** quick links, unread counts, course list.
+- Commands: `npm run dev`, `npm run build`, `npm test`, `npm run lint`, `npm run compile`, `npm run format`.
+- User choices (2026-12-22): closed overdue work in a collapsed section, Zoom meetings in their own section, one reminder 3 days before a deadline.
 - Timesort hides completed items (user confirmed with a finished quiz), so it is the only homework source needed.

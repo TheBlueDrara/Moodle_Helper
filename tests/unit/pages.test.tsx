@@ -5,6 +5,7 @@ import { App as Dashboard } from '../../entrypoints/dashboard/App';
 import { Options } from '../../entrypoints/options/Options';
 import { App } from '../../entrypoints/popup/App';
 import { toItem } from '../../lib/moodle/items';
+import { askText } from '../../lib/yedion/ask';
 import timeline from '../fixtures/timesort-60d.json';
 import { sheet, type Cell } from '../fixtures/xlsx';
 import he from '../../public/_locales/he/messages.json';
@@ -646,4 +647,158 @@ test('dashboard points to the official average once something was read', async (
   render(null, root);
   await dashboard({ readAt: 1, tests: [] });
   await shows(he.averageHint.message);
+});
+
+const ASK_BASE = 'https://moodle.example.ac.il';
+const contactForm = { action: 'https://wwwi.colman.ac.il/yedion/login.aspx', code: 'FAKE000123' };
+const head = (i = 0) => root.querySelectorAll<HTMLButtonElement>('.course-head button')[i]!;
+const panel = () => root.querySelector('.ask')?.textContent ?? '';
+
+/** Two courses: one with a card, one in the list without assignments. */
+async function askPage(reply: unknown = { form: contactForm }) {
+  const activity = { id: 1, kind: 'assign', title: 'מטלה', url: `${ASK_BASE}/y`, grade: '7' };
+  const courses = [
+    course(1, { activities: [activity] }),
+    course(2, { activities: [], changesFailed: false }),
+  ];
+  sendMessage.mockImplementation(async (message: unknown) =>
+    typeof message === 'string' ? { ok: false, error: 'NETWORK' } : reply,
+  );
+  await browser.storage.local.set({
+    baseUrl: ASK_BASE,
+    tracker: { baseUrl: ASK_BASE, fetchedAt: 1, courses },
+  });
+  render(<Dashboard />, root);
+  await vi.waitFor(() => expect(root.querySelectorAll('.course-head button')).toHaveLength(2));
+}
+
+const posted: Record<string, string>[] = [];
+function stubTab(tab: object | null = {}) {
+  posted.length = 0;
+  vi.spyOn(window, 'open').mockReturnValue(tab as Window | null);
+  vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(function (
+    this: HTMLFormElement,
+  ) {
+    posted.push({
+      action: this.action,
+      target: this.target,
+      ...(Object.fromEntries(
+        [...this.elements].map((e) => [
+          (e as HTMLInputElement).name,
+          (e as HTMLInputElement).value,
+        ]),
+      ) as Record<string, string>),
+    });
+  });
+}
+
+test('ask: posts the form once, keeps focus, and leaves no code behind', async () => {
+  const tab = { opener: window as Window | null };
+  await askPage();
+  stubTab(tab);
+  head().focus();
+  head().click();
+  // While busy, more presses on any course are ignored.
+  head().click();
+  head(1).click();
+  await vi.waitFor(() => expect(panel()).toContain(he.askOpened.message));
+  expect(posted).toEqual([
+    {
+      action: contactForm.action,
+      target: expect.stringMatching(/^ask/),
+      WhatToDo: 'SendMailToTeacher',
+      CourseCode: 'FAKE000123',
+    },
+  ]);
+  // The second click of a double click.
+  head().dispatchEvent(new MouseEvent('click', { detail: 2, bubbles: true }));
+  expect(sendMessage.mock.calls.filter(([m]) => typeof m !== 'string')).toEqual([
+    [{ ask: { courseId: 1, courseName: 'קורס 1' } }],
+  ]);
+  expect(document.activeElement).toBe(head());
+  expect(head().getAttribute('aria-label')).toBe(`${he.askButton.message}: קורס 1`);
+  expect(document.body.innerHTML).not.toContain('FAKE000123');
+  expect(tab.opener).toBeNull();
+  vi.mocked(window.open).mockRestore();
+});
+
+test('ask: loading while busy, then copy and a refused copy', async () => {
+  let answer!: (reply: unknown) => void;
+  await askPage(new Promise((resolve) => (answer = resolve)));
+  stubTab();
+  head().click();
+  await vi.waitFor(() => expect(head().getAttribute('aria-disabled')).toBe('true'));
+  expect(head().disabled).toBe(false);
+  expect(head().getAttribute('aria-label')).toBe(`${he.loading.message}: קורס 1`);
+  answer({ form: contactForm });
+  await vi.waitFor(() => expect(panel()).toContain(he.askOpened.message));
+
+  const writeText = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValue(new Error('no'));
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+  const copy = root.querySelector<HTMLButtonElement>('.ask button')!;
+  copy.click();
+  await vi.waitFor(() => expect(copy.textContent).toBe(he.askCopied.message));
+  expect(writeText).toHaveBeenCalledWith(askText('קורס 1'));
+  copy.click();
+  await vi.waitFor(() =>
+    expect(root.querySelector('.ask-text')!.textContent).toBe(askText('קורס 1')),
+  );
+  vi.mocked(window.open).mockRestore();
+});
+
+test('ask: not connected opens nothing and offers to connect', async () => {
+  contains.mockImplementation(async ({ origins }) => !origins[0].includes('wwwi'));
+  await askPage();
+  stubTab();
+  head().click();
+  await vi.waitFor(() => expect(panel()).toContain(he.askConnect.message));
+  expect(window.open).not.toHaveBeenCalled();
+  expect(sendMessage.mock.calls.every(([m]) => typeof m === 'string')).toBe(true);
+  root.querySelector<HTMLButtonElement>('.ask button')!.click();
+  expect(request).toHaveBeenCalledWith({ origins: ['https://wwwi.colman.ac.il/*'] });
+  // Connected: nothing left to press here.
+  contains.mockResolvedValue(true);
+  await browser.storage.local.set({ changed: 1 });
+  await vi.waitFor(() => expect(root.querySelector('.ask button')).toBeNull());
+  vi.mocked(window.open).mockRestore();
+});
+
+test.each([
+  ['askLogin', `${ASK_BASE}/my/`],
+  ['networkError', undefined],
+  ['askManual', `${ASK_BASE}/course/view.php?id=2`],
+] as const)('ask: %s is a notice, under the course that was pressed', async (state, href) => {
+  await askPage({ state });
+  stubTab();
+  head(1).click();
+  await vi.waitFor(() => expect(panel()).toContain(he[state].message));
+  expect(root.querySelector('li .ask.notice')).not.toBeNull();
+  expect(root.querySelector('.ask a')?.getAttribute('href')).toBe(href);
+  expect(window.open).not.toHaveBeenCalled();
+  vi.mocked(window.open).mockRestore();
+});
+
+test.each([
+  ['the click no longer counts', {}, false],
+  ['no tab opens', null, true],
+])('ask: manual when %s', async (_, tab, isActive) => {
+  await askPage();
+  stubTab(tab);
+  Object.defineProperty(navigator, 'userActivation', {
+    value: { isActive },
+    configurable: true,
+  });
+  head().click();
+  await vi.waitFor(() => expect(panel()).toContain(he.askManual.message));
+  expect(posted).toEqual([]);
+  Object.defineProperty(navigator, 'userActivation', { value: undefined, configurable: true });
+  vi.mocked(window.open).mockRestore();
+});
+
+test('ask: the date the form was last opened', async () => {
+  await browser.storage.local.set({ asked: { 2: Date.parse('2027-01-10T08:00:00Z') } });
+  await askPage();
+  await shows(he.askLast.message);
+  expect(root.querySelectorAll('.ask-date')).toHaveLength(1);
+  expect(root.querySelector('li .ask-date bdi')!.textContent).toContain('2027');
 });

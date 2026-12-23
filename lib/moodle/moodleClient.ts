@@ -272,6 +272,36 @@ function attribute(tag: string | undefined, name: string): string | undefined {
   return new RegExp(`\\s${name}=(["'])(.*?)\\1`, 's').exec(tag ?? '')?.[2];
 }
 
+export interface ContactForm {
+  action: string;
+  code: string;
+}
+
+/**
+ * The course page's "פניה למרצה" form. The code can hold a personal ID number: pass it straight on,
+ * and never store it, log it or put it in an error or an address.
+ */
+export async function getContactForm(
+  baseUrl: string,
+  courseId: number,
+): Promise<ContactForm | undefined> {
+  const html = await request(`${baseUrl}/course/view.php?id=${courseId}`);
+  for (const [form, tag] of html.matchAll(/(<form\b[^>]*>)[\s\S]*?<\/form>/g)) {
+    const action = attribute(tag, 'action');
+    if (!action?.startsWith('https://wwwi.colman.ac.il/yedion/')) continue;
+    const inputs = form.match(/<input\b[^>]*>/g) ?? [];
+    const value = (name: string) =>
+      attribute(
+        inputs.find((input) => attribute(input, 'name') === name),
+        'value',
+      );
+    const code = value('CourseCode');
+    if (value('WhatToDo') === 'SendMailToTeacher' && code && /^[0-9A-Za-z-]+$/.test(code)) {
+      return { action, code };
+    }
+  }
+}
+
 const GRADE_TITLE = /ציו[ןנ]|\bgrades?\b/i;
 // "עם ציון" is part of an exercise's name ("exercise with a grade"), not published grades.
 export const isGradeTitle = (title: string) => GRADE_TITLE.test(title.replaceAll('עם ציון', ''));

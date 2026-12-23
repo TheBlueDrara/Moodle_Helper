@@ -42,6 +42,8 @@ const post = (id: number, title: string) => `
     <td><time id="time-created-${id}" data-timestamp="1796630400">x</time></td>
   </tr>`;
 
+export const COURSE_CODE = 'FAKE000123';
+
 export function certificate() {
   const dir = mkdtempSync(join(tmpdir(), 'moodle-e2e-'));
   const [key, cert] = [join(dir, 'key.pem'), join(dir, 'cert.pem')];
@@ -69,6 +71,10 @@ export async function startMoodle() {
     /** When course 101's board and files last changed (seconds). */
     changedAt: Math.floor(Date.now() / 1000) - 3600,
     files: ['סיכום הרצאה 1'],
+    /** A long English name for course 102, for the screenshots. */
+    longName: '',
+    /** A course page without the "פניה למרצה" button. */
+    noContact: false,
   };
   // Fixed, or every load would look like a moved deadline.
   const lateDue = Math.floor(Date.now() / 1000) - 432000;
@@ -86,6 +92,13 @@ export async function startMoodle() {
     } else if (url.pathname === '/my/') {
       if (!loggedIn) return res.writeHead(303, { Location: 'https://sso.test/login' }).end();
       res.end(`<script>M.cfg = {"sesskey":"${state.sesskey}","userId":7};</script>`);
+    } else if (url.pathname === '/course/view.php') {
+      if (!loggedIn) return res.writeHead(303, { Location: 'https://sso.test/login' }).end();
+      if (state.noContact) return res.end('<p>x</p>');
+      // Mixed quotes, as on the real site. The code is invented.
+      res.end(
+        `<form method=post target=_blank action="https://wwwi.colman.ac.il/yedion/login.aspx"><input type='hidden' name='WhatToDo' value='SendMailToTeacher'><input type="hidden" name="CourseCode" value="${COURSE_CODE}-${url.searchParams.get('id')}"><button class="contact-lecturer-btn">x</button></form>`,
+      );
     } else if (url.pathname === '/mod/assign/view.php' && url.searchParams.get('id') === '501') {
       if (!loggedIn) return res.writeHead(303, { Location: 'https://sso.test/login' }).end();
       res.end('<td>95.00&nbsp;/&nbsp;100.00</td>');
@@ -113,8 +126,12 @@ export async function startMoodle() {
               { error: false, data: { events, firstid: events[0]?.id ?? null, lastid } },
             ]);
           }
-          case 'core_course_get_enrolled_courses_by_timeline_classification':
-            return json(fixture('courses-inprogress'));
+          case 'core_course_get_enrolled_courses_by_timeline_classification': {
+            const courses = fixture('courses-inprogress');
+            const second = courses[0].data.courses.find((c: { id: number }) => c.id === 102);
+            if (state.longName) second.fullname = state.longName;
+            return json(courses);
+          }
           case 'core_message_get_unread_conversations_count':
             return json([{ error: false, data: 0 }]);
           case 'message_popup_get_unread_popup_notification_count':

@@ -493,5 +493,53 @@
   },
   "averageHint": {
     "message": "Your official average is in מידע-נט‎: ציונים‎ → ‎ציון ממוצע, then \"ביצוע\". It may be empty until grades are published."
+  },
+  "askButton": {
+    "message": "Ask for a session"
+  },
+  "askLast": {
+    "message": "Request form last opened:"
+  },
+  "askOpened": {
+    "message": "The form opened in a new tab. Nothing is sent until you press \"ביצוע\" there. If a login page appears, log in, and if the form doesn't open, press here again."
+  },
+  "askConnect": {
+    "message": "To have the message filled in, connect מידע-נט, then press \"Ask for a session\" again."
+  },
+  "askLogin": {
+    "message": "Log in to Moodle, then press here again."
+  },
+  "askManual": {
+    "message": "The form could not be opened from here. On the course page, press \"פניה למרצה\" and the message will be filled in there."
+  },
+  "askCoursePage": {
+    "message": "Open the course page"
+  },
+  "askCopy": {
+    "message": "Copy message"
+  },
+  "askCopied": {
+    "message": "Message copied"
+  },
+  "askFilled": {
+    "message": "Moodle Helper filled in this message. It asks in Hebrew for a session and a link. Add a topic and times that suit you, check the lecturer and your email, then press \"ביצוע\"."
+  },
+  "askNotSent": {
+    "message": "Your request has not been sent yet."
+  },
+  "askWrong": {
+    "message": "If this form is for a different course or lecturer, don't send it."
+  },
+  "askNotEmpty": {
+    "message": "The box already has text, so it was not changed. You can copy the message and paste it in."
+  },
+  "askNotFilled": {
+    "message": "The message was not filled in. Copy it and paste it into the message box."
+  },
+  "askFor": {
+    "message": "Message written for:"
+  },
+  "askBefore": {
+    "message": "The form for this course was already opened on the date below. If you sent the request then, there is no need to send it again:"
   }
 }

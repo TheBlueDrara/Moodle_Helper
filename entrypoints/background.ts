@@ -1,6 +1,7 @@
 import { openReminder, updateAlerts } from '../lib/alerts';
 import { refresh, type RefreshResult } from '../lib/moodle/refresh';
 import { loadTracker, type TrackerResult } from '../lib/moodle/tracker';
+import { handOut, prepareAsk } from '../lib/yedion/ask';
 import { connectYedion } from '../lib/yedion/yedionAccess';
 
 const ALARM = 'refresh';
@@ -65,7 +66,19 @@ export default defineBackground(() => {
   });
   browser.notifications.onClicked.addListener((key) => void openReminder(key));
 
-  browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    const asking = message as {
+      ask?: { courseId: number; courseName: string };
+      takeAsk?: { hasBox: boolean };
+    };
+    if (asking?.ask) {
+      void prepareAsk(asking.ask.courseId, asking.ask.courseName).then(sendResponse);
+      return true;
+    }
+    if (asking?.takeAsk) {
+      void handOut(sender, asking.takeAsk.hasBox).then(sendResponse);
+      return true;
+    }
     if (message !== 'refresh' && message !== 'tracker') return;
     void (message === 'refresh' ? update() : track()).then(sendResponse);
     return true; // the response is sent later

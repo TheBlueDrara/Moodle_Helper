@@ -1,0 +1,44 @@
+# Definition of Done: checklist with proof
+
+"Real" means checked on the real Moodle or מידע-נט with the user's data. "Test" means only automated tests against the mock sites. A line is done only when it was seen on the real site, or when that can't be done safely and a test covers it.
+
+Last run: 2026-12-23, by Claude in the test window (`tools/browser.mjs`), unless it says "user".
+
+## v1
+
+| Line | Status | Proof |
+| --- | --- | --- |
+| Homework with course, date, time left, sorted | Done | Real: the popup matches Moodle's own calendar. The one extra item there is a quiz the user has finished |
+| Overdue items flagged | **Open** | Test only: no open overdue item exists right now. Closed ones show in their own section (real) |
+| Quick links | Done | Real: all five open. "Courses" lands on the Moodle home page, because Colman redirects it |
+| Links per course | Done | Real (user) |
+| Normal login, no password | Done | Real. The code has no password field or storage |
+| Unit and browser tests | Done | 243 unit, 18 browser |
+| First run and permission prompt | Done | Real (user) |
+| Logged out, session expiry, many items, cookies blocked | Done | Test |
+| Badge correct and clears | **Open** | Test. Real: empty is right today. Should show 1 from 26 December 23:59 until מטלה 8 is submitted |
+| Reminder 3 days before | **Open** | Test. The first real one is due about 25 December 23:59 |
+| Refresh after a browser restart | **Open** | Test, and the 30-minute alarm runs in the real window. A real restart is for the user |
+| Permission removed: clear message | Done | Real: popup and dashboard say so and link to settings, which gives it back |
+| Long mixed Hebrew and English names, right to left | Done | Test screenshots, and real names in the English interface |
+| Dark mode | Done | Real |
+
+## Dashboard (v2)
+
+| Line | Status | Proof |
+| --- | --- | --- |
+| Assignment status and grades (D1) | Done | Real (user) |
+| Tests list, both file buttons | Done | Real: the files are identical to the ones from the site's own buttons |
+| Test score from the sheet | Done | Real: right result through the form |
+| What's new, Seen, Undo | Done | Real: 36 changes, cleared, brought back, still clear after a reload. Moved deadline and new grade: test only |
+| What's next: lessons, task, exam | Done | Real. Found and fixed here: the site fills in the lessons a second after loading, so none were read |
+| Marathons | Done | Real: right date, opens the right post |
+| Exam reminder | **Open** | Test. The first real one is due 2 January 2027 |
+| Exam calculator | Done | Real window |
+| Ask for a שעת קבלה (D7) | **Open** | Real up to the filled-in form: right lecturer, text in place, course code not saved. Never sent: the exit needs one real request by the user |
+| Final grades | Waiting | No number exists in מידע-נט yet |
+
+## Not in the DoD, not done
+
+- English toggle: the language follows Chrome.
+- Test coverage was never measured (M7 aims for 80% on `moodleClient`).

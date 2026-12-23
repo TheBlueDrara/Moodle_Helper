@@ -9,7 +9,7 @@ import {
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser } from 'wxt/browser';
-import { assignment, startMoodle } from './mockMoodle';
+import { assignment, COURSE_CODE, startMoodle } from './mockMoodle';
 import { startYedion } from './mockYedion';
 import { sheet } from '../fixtures/xlsx';
 
@@ -654,5 +654,121 @@ for (const language of ['en', 'he']) {
       he ? /מועדי המבחנים/ : /Exam dates update/,
     );
     await shoot(options, info, `options-reminders-${language}`);
+  });
+}
+
+for (const language of ['en', 'he']) {
+  test(`ask for a session, ${language}`, async ({ moodle }, info) => {
+    const he = language === 'he';
+    moodle.state.longName =
+      'Introduction to Advanced Illustrative Methods in Organisational Decision Making 2027';
+    const yedion = await startYedion();
+    const extension = await start(info.outputPath('profile'), language, [], yedion.port);
+    const { context } = extension;
+    await login(context, moodle.url);
+    await configure(extension, moodle.url);
+    const url = `chrome-extension://${extension.id}/dashboard.html`;
+    const button = he ? 'בקשת שעת קבלה' : 'Ask for a session';
+    const shootBoth = async (page: Page, name: string) => {
+      for (const [width, suffix] of [
+        [1100, ''],
+        [400, '-400'],
+      ] as const) {
+        await page.setViewportSize({ width, height: 700 });
+        expect(await fitsWidth(page)).toBe(true);
+        await shoot(page, info, `${name}-${language}${suffix}`);
+      }
+      await page.setViewportSize({ width: 1100, height: 700 });
+    };
+
+    // The e2e build has the access built in, so this page only pretends it is missing.
+    const unconnected = await context.newPage();
+    await unconnected.addInitScript(() => {
+      const contains = chrome.permissions.contains.bind(chrome.permissions);
+      chrome.permissions.contains = (async (p: { origins?: string[] }) =>
+        !p.origins?.[0]?.includes('wwwi') && contains(p)) as typeof chrome.permissions.contains;
+    });
+    await unconnected.goto(url);
+    await unconnected
+      .getByRole('button', { name: `${button}: ` })
+      .first()
+      .click();
+    await expect(unconnected.locator('.ask button.primary')).toBeVisible();
+    await shootBoth(unconnected, 'ask-connect');
+    await unconnected.close();
+
+    const dashboard = await context.newPage();
+    await dashboard.setViewportSize({ width: 1100, height: 700 });
+    await dashboard.goto(url);
+    await dashboard.bringToFront();
+    const ask = dashboard.locator('.course-head button').first();
+    await expect(ask).toBeVisible();
+    await expect(dashboard.getByText(moodle.state.longName).first()).toBeVisible();
+    const name = (
+      await dashboard.locator('.course-head > :first-child').first().innerText()
+    ).trim();
+
+    /** Presses the button and returns the college's page that opens. */
+    const open = async () => {
+      await dashboard.bringToFront();
+      const opened = context.waitForEvent('page');
+      await ask.click();
+      const page = await opened;
+      await expect(page.getByRole('heading', { name: 'פניה למרצה' })).toBeVisible();
+      return page;
+    };
+    const message = (page: Page) => page.locator('#editor').innerText();
+
+    const first = await open();
+    await expect(first.getByRole('status')).toContainText(he ? 'עוזר Moodle' : 'Moodle Helper');
+    await expect(first.getByRole('status')).toContainText(name);
+    await expect(first.getByRole('status')).not.toContainText(he ? 'כבר נפתח' : 'already opened');
+    expect((await message(first)).split('\n')).toHaveLength(4);
+    expect(await message(first)).toContain(`בקורס "${name}"`);
+    expect(await first.locator('#R1C4').inputValue()).toContain('<br>');
+    await expect(dashboard.locator('.ask')).toBeVisible();
+    await expect(dashboard.locator('.ask-date')).toHaveCount(1);
+    await expect(ask).toBeFocused();
+    await shootBoth(dashboard, 'ask-opened');
+    expect(yedion.contacts).toEqual([
+      { WhatToDo: 'SendMailToTeacher', CourseCode: expect.stringMatching(`^${COURSE_CODE}-`) },
+    ]);
+
+    // The text was used up: the same form again gets nothing, and no note.
+    await first.reload();
+    await first.waitForTimeout(1000);
+    await expect(first.getByRole('status')).toHaveCount(0);
+    expect(await message(first)).toBe('');
+    await first.close();
+
+    const second = await open();
+    await expect(second.getByRole('status')).toContainText(he ? 'כבר נפתח' : 'already opened');
+    await expect(second.getByRole('status')).toContainText(he ? 'עוזר Moodle' : 'Moodle Helper');
+    await shootBoth(second, 'ask-note-filled');
+    await second.close();
+
+    yedion.form.text = 'טיוטה שלי';
+    const third = await open();
+    await expect(third.getByRole('status')).toContainText(he ? 'כבר יש טקסט' : 'already has text');
+    expect(await message(third)).toBe('טיוטה שלי');
+    await shootBoth(third, 'ask-note-not-filled');
+
+    await third.close();
+
+    // No button on the course page: nothing opens, and the text waits for the student's own press.
+    moodle.state.noContact = true;
+    await dashboard.bringToFront();
+    await ask.click();
+    await expect(dashboard.locator('.ask.notice a')).toHaveAttribute('href', /course\/view\.php/);
+    await shootBoth(dashboard, 'ask-manual');
+
+    expect(yedion.sent).toEqual([]);
+    const stored = await extension.worker.evaluate(async () =>
+      JSON.stringify([await chrome.storage.local.get(), await chrome.storage.session.get()]),
+    );
+    expect(stored).toContain('asked');
+    expect(stored).not.toContain(COURSE_CODE);
+    expect(await dashboard.content()).not.toContain(COURSE_CODE);
+    yedion.close();
   });
 }

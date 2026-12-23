@@ -1,4 +1,5 @@
 /** Runs inside מידע-נט pages, once the user has connected it. Makes no requests of its own. */
+import { fillAsked } from '../lib/yedion/askNote';
 import { readExams, readLessons } from '../lib/yedion/schedule';
 import { findButton, readTests, type FileKind } from '../lib/yedion/yedion';
 
@@ -21,8 +22,22 @@ async function save() {
   ]);
 }
 
+/** The site fills in the lessons table about a second after the page has loaded. */
+function waitForLessons() {
+  const table = document.querySelector('.TimeTable_tbl');
+  if (!table || table.childElementCount) return;
+  const observer = new MutationObserver(() => {
+    if (!table.childElementCount) return;
+    observer.disconnect();
+    void keep('lessons', 'items', readLessons(document));
+  });
+  observer.observe(table, { childList: true });
+}
+
 export default defineUnlistedScript(() => {
   void save();
+  waitForLessons();
+  void fillAsked();
   browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     const request = message as 'yedionPing' | { press?: FileKind; key: string };
     if (request === 'yedionPing') {

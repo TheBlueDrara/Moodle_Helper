@@ -171,10 +171,11 @@ popup (+ optional side panel) ── reads cache instantly, asks SW to refresh
    - [ ] Badge count correct and clears
    - [x] No duplicate notifications (unit + E2E)
    - [ ] Browser restart: alarm still fires
-   - [ ] Permission revoked: clear message
+   - [x] Permission revoked: clear message (real site, 2026-12-23)
    - [x] Third-party cookies blocked: fallback works (E2E; direct fetch still works, no fallback needed)
-   - [ ] RTL plus long mixed Hebrew/English course names
-   - [ ] Dark mode
+   - [x] RTL plus long mixed Hebrew/English course names (E2E screenshots)
+   - [x] Dark mode (real site, 2026-12-23)
+   - The proof for each line is in [DOD.md](DOD.md).
 - **Exit:** all automated tests are green and the checklist passes on the real site, so **DoD met**.
 
 ### M8: Packaging (½ day)

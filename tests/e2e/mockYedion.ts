@@ -26,15 +26,22 @@ function day(ahead: number) {
   return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
 }
 
-/** The home page's lessons, today's dates shifted so they are always ahead. */
-const homePage = () =>
-  `<meta charset="utf-8"><div class="Table TimeTable_tbl">${[
+/**
+ * The home page's lessons, today's dates shifted so they are always ahead. Like the real site, it
+ * loads with an empty table and fills it in a second later.
+ */
+const homePage = () => {
+  const rows = [
     ['תאריך ושעה', 'כותרת', 'כיתה'],
     [`${day(1)} 10:00 - 12:00`, 'מבוא לדוגמאות גב` פלונית', '305ב בניין ב'],
     [`${day(3)} 14:00 - 16:00`, 'ניתוח בדיות מר אלמוני', 'כיתה ורטואלית'],
-  ]
-    .map((row) => `<div class="row">${col(row)}</div>`)
-    .join('')}</div>`;
+  ].map((row) => `<div class="row">${col(row)}</div>`);
+  return `<meta charset="utf-8"><div class="Table TimeTable_tbl"></div><script>
+setTimeout(() => {
+  document.querySelector('.TimeTable_tbl').innerHTML = ${JSON.stringify(rows.join(''))};
+}, 1000);
+</script>`;
+};
 
 const examsPage = () => `<meta charset="utf-8"><h2>תוכנית בחינות והגשות</h2><div class="Table">
 <div class="Th row">${col(['מועד', 'שם קורס', 'סוג מקצוע', 'תאריך', 'שעת התחלה', 'חדר בחינה'])}</div>
@@ -46,7 +53,33 @@ ${[
   .map((row) => `<div class="Father Tr row">${col(row)}</div>`)
   .join('')}</div>`;
 
+/** The college's form, with a stand-in for TinyMCE over the hidden textarea. */
+const contactPage = (boxText: string) => `<meta charset="utf-8"><body dir="rtl"><h2>פניה למרצה</h2>
+<form method="post" action="/yedion/send">
+<div><textarea id="R1C4" name="R1C4" style="display:none"></textarea>
+<div id="editor" style="border:1px solid #888;min-height:8em;padding:8px"></div></div>
+<button name="send">ביצוע</button></form>
+<script>
+const box = document.getElementById('R1C4');
+const editor = document.getElementById('editor');
+editor.textContent = ${JSON.stringify(boxText)};
+setTimeout(() => {
+  window.tinymce = { get: (id) => id === 'R1C4' ? {
+    initialized: true,
+    getContent: (o) => o ? editor.innerText : editor.innerHTML,
+    setContent: (html) => (editor.innerHTML = html),
+    save: () => (box.value = editor.innerHTML),
+  } : null };
+}, 500);
+</script>`;
+
 export async function startYedion() {
+  /** The fields of every press on "פניה למרצה". */
+  const contacts: Record<string, string>[] = [];
+  /** Submissions of the college's form: the extension must never cause one. */
+  const sent: string[] = [];
+  /** What the next contact form already has in its box. */
+  const form = { text: '' };
   /** The button argument of every POST. */
   const posts: string[] = [];
   /** Every request, of any kind. */
@@ -58,6 +91,15 @@ export async function startYedion() {
       let body = '';
       req.on('data', (chunk) => (body += chunk));
       req.on('end', () => {
+        if (req.url === '/yedion/login.aspx') {
+          contacts.push(Object.fromEntries(new URLSearchParams(body)));
+          // The real address stays on fireflyweb.aspx.
+          return res.writeHead(303, { Location: '/yedion/fireflyweb.aspx?form' }).end();
+        }
+        if (req.url === '/yedion/send') {
+          sent.push(body);
+          return res.end('sent');
+        }
         const argument = new URLSearchParams(body).get('ARGUMENTS')!.split(',')[0]!;
         posts.push(argument);
         if (argument.startsWith('solution')) {
@@ -67,6 +109,8 @@ export async function startYedion() {
       });
     } else if (req.url!.endsWith('?probe')) {
       res.end(`<script>document.title = window.open('about:blank') ? 'open' : 'blocked'</script>`);
+    } else if (req.url === '/yedion/fireflyweb.aspx?form') {
+      res.end(contactPage(form.text));
     } else if (req.url === '/yedion/home') {
       res.end(homePage());
     } else if (req.url === '/yedion/exams') {
@@ -79,6 +123,9 @@ export async function startYedion() {
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   return {
+    contacts,
+    sent,
+    form,
     posts,
     requests,
     port: (server.address() as AddressInfo).port,

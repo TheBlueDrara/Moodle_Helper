@@ -9,7 +9,8 @@ import {
   type Tracker,
   type TrackerResult,
 } from '../../lib/moodle/tracker';
-import { CourseLink, Grade, GradePosts } from './GradePosts';
+import { CourseHead, useAsk } from './Ask';
+import { Grade, GradePosts } from './GradePosts';
 import { Needed } from './Needed';
 import { Tests } from './Tests';
 import { WhatsNew } from './WhatsNew';
@@ -35,7 +36,12 @@ function Status({ activity, now }: { activity: Activity; now: number }) {
   );
 }
 
-function Course({ baseUrl, course }: { baseUrl: string; course: Tracker['courses'][number] }) {
+function Course(props: {
+  baseUrl: string;
+  course: Tracker['courses'][number];
+  asking: ReturnType<typeof useAsk>;
+}) {
+  const { baseUrl, course, asking } = props;
   const format = new Intl.DateTimeFormat(t('locale'), {
     day: 'numeric',
     month: 'short',
@@ -46,9 +52,7 @@ function Course({ baseUrl, course }: { baseUrl: string; course: Tracker['courses
   const now = Date.now();
   return (
     <section class="card">
-      <h2>
-        <CourseLink baseUrl={baseUrl} course={course} />
-      </h2>
+      <CourseHead baseUrl={baseUrl} course={course} as="h2" asking={asking} />
       {course.failed ? (
         <div class="notice">
           <p>{t('courseFailed')}</p>
@@ -106,6 +110,7 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
   } = useMoodleData(baseUrl, 'tracker', loadedTracker, readTracker);
   // The popup's homework list, for the next task. Its failure must not hide the rest, or the reverse.
   const tasks = useMoodleData(baseUrl, 'refresh', loadedCache, readCache);
+  const asking = useAsk();
   const refreshAll = () => void Promise.all([refresh(), tasks.refresh()]);
   const courses =
     tracker &&
@@ -135,7 +140,7 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
       <Needed />
       {tracker?.courses.length === 0 && <p>{t('noActivities')}</p>}
       {courses?.map((course) => (
-        <Course key={course.id} baseUrl={baseUrl} course={course} />
+        <Course key={course.id} baseUrl={baseUrl} course={course} asking={asking} />
       ))}
       <GradePosts baseUrl={baseUrl} courses={tracker?.courses} loading={loading} />
       {empty && empty.length > 0 && (
@@ -146,7 +151,7 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
           <ul>
             {empty.map((course) => (
               <li key={course.id}>
-                <CourseLink baseUrl={baseUrl} course={course} />
+                <CourseHead baseUrl={baseUrl} course={course} as="span" asking={asking} />
               </li>
             ))}
           </ul>

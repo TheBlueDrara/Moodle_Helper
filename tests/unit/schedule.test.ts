@@ -40,6 +40,8 @@ test('reads lessons in Israel time, winter and summer', () => {
 test('tells no lessons, another page and a changed table apart', () => {
   expect(readLessons(lessons([]))).toEqual([]);
   expect(readLessons(parse('<p>דף אחר</p>'))).toBeUndefined();
+  // The real page starts like this and is filled in a second later.
+  expect(readLessons(parse('<div class="TimeTable_tbl"></div>'))).toBeUndefined();
   expect(readLessons(lessons([], ['אחר', 'כותרת', 'כיתה']))).toBe('unreadable');
   for (const when of ['25/12/2026', '31/02/2027 08:00 - 10:00', '25/12/2026 08:00 - 25:00'])
     expect(readLessons(lessons([[when, 'x', 'y']]))).toBe('unreadable');

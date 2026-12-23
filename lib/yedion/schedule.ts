@@ -57,10 +57,10 @@ function at([, day, month, year]: RegExpMatchArray, [hour, minute]: (string | un
   );
 }
 
-/** Undefined when this page has no lessons table. */
+/** Undefined when this page has no lessons table, or the site has not filled it in yet. */
 export function readLessons(document: Document): Lesson[] | 'unreadable' | undefined {
   const table = document.querySelector('.TimeTable_tbl');
-  if (!table) return undefined;
+  if (!table?.childElementCount) return undefined;
 
   const rows = [...table.querySelectorAll(':scope > .row')].map((row) =>
     [...row.children].map(cellText),

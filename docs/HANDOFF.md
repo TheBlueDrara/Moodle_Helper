@@ -28,7 +28,7 @@ Working today:
 - **What's new:** `lib/moodle/changes.ts`, `entrypoints/dashboard/WhatsNew.tsx`. New files, posts, grades and moved deadlines since the last "Seen". Moodle gives no date for files.
 - **What's next, with marathons:** `lib/next.ts`, `entrypoints/dashboard/WhatsNext.tsx`, `lib/yedion/schedule.ts`, `lib/moodle/marathons.ts`. Lessons and exams are saved when the user opens those מידע-נט pages. The readers were checked on the real pages. Not checked there: lessons and exams inside the card, because the test window has no מידע-נט permission (only the user can approve Chrome's prompt).
 
-**D4, done and committed after that (2026-12-23):**
+**D4, done and committed (`c4d3d30`, 2026-12-23):**
 - **Exam reminders:** `lib/alerts.ts`. One, 3 days before, same setting as homework. Works without Moodle, but only while מידע-נט is connected. A click opens the dashboard. Dates are as old as the last visit to the exam plan, and the reminder says so. Not seen yet: a real exam notification (does Chrome cut its text off?). The first is expected on 2 January 2027.
 - **"What do I need in the exam?":** `lib/needed.ts`, `entrypoints/dashboard/Needed.tsx`. Nothing is stored. Tried in the test window.
 - **Not built: final grades.** Wait until the first number appears on the grades list. No calculated average: a line in Tests points to מידע-נט's own "ציון ממוצע" screen.
@@ -37,7 +37,7 @@ Working today:
 
 The user asked (2026-12-23) to keep going step by step without stopping, ask only real questions, and commit at the end with a summary.
 
-**State of the code (2026-12-23, 22:07):** all checks pass at the D4 commit (219 unit, 16 browser tests), and the production build matches it.
+**State of the code (2026-12-23, 22:25):** all checks pass (243 unit, 18 browser tests), and the production build matches the last commit (D7 and the lessons fix).
 
 After each: ponytail review, `ux-expert` screenshots, all checks, build, a look in the real site with `tools/browser.mjs`, handoff update.
 
@@ -57,7 +57,13 @@ Rules for every recon script: the user runs it, it asks before opening pages, ne
 
 The user asked (2026-12-23) that Claude gets site data itself. Pages behind the login can't be reached from here, so use captures, Moodle's source and public pages first, and ask the user only as a last resort.
 
-**In progress (user, 2026-12-23): D7, ask a lecturer for a שעת קבלה.** Moved before D5 and D6, because the user asked for it directly. Designed and planned, being built by `coder`. One press beside a course reads the course page's two form fields, opens the college's form in a new tab and fills in a ready Hebrew message. The user presses the site's own "ביצוע"; the extension never sends. The text is used once and dropped after 15 minutes, so it can't land in another lecturer's form. Only the date the form was opened is saved. Open question: does the form open when the post comes from the extension's page? If not, open the course page and let the user press "פניה למרצה"; the text is filled in the same way.
+**D7, ask a lecturer for a שעת קבלה: built and committed (2026-12-23).** `lib/yedion/ask.ts`, `lib/yedion/askNote.ts`, `entrypoints/dashboard/Ask.tsx`. One press beside a course reads the course page's two form fields, opens the college's form in a new tab and fills in a ready Hebrew message. The user presses the site's own "ביצוע"; the extension never sends. The text is used once and dropped after 15 minutes. Only the date the form was opened is saved. Checked on the real site up to the filled-in form: right lecturer, text in place, course code not saved. Left: one real request by the user.
+
+**After D7: D5, search and a new grade alert.** Designed, not started. Search runs locally over the names from `core_courseformat_get_state` (one call per course: name, section, link), plus a short fixed list of מידע-נט screens. The alert covers Moodle assignments and quizzes only, and needs two calls per course, so it may run only a few times a day, not in the 30-minute refresh. Grades in מידע-נט and in message board posts can't be watched in the background. Then D6 (study tools).
+
+**Closing the DoD gaps first (user, 2026-12-23), before D5.** The checklist with proof is in [DOD.md](DOD.md). Still open, all waiting for a date or for the user: a real reminder, badge and overdue item, a browser restart, and one real שעת קבלה request.
+
+**Lesson from these checks:** the site fills in the home page's lessons about a second after loading. The mock had them ready from the start, so every test passed while nothing was read. Mocks must copy the real page's timing, not only its markup.
 
 **Browser checks by Claude (2026-12-23):** `node tools/browser.mjs --window-position=1540,60` opens a Chromium window with the extension (the position matters on the user's three screens). Rules are in CLAUDE.md. Results:
 - Dashboard with real data works: all 9 courses, grades with maximums, 8 grade posts, nothing "not checked".

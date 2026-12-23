@@ -331,3 +331,55 @@ td .muted {
     font-weight: 400;
   }
 }
+
+.course-head {
+  display: flex;
+  align-items: baseline;
+  margin-block-end: var(--s1);
+  gap: var(--s2);
+}
+
+.course-head > :first-child {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.course-head button {
+  flex: none;
+  min-inline-size: 8.5rem; /* stays put while loading */
+}
+
+.course-head button[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.card li .course-head button {
+  font-weight: 400;
+}
+
+.ask-date {
+  margin-block: 0 var(--s2);
+}
+
+.ask {
+  margin-block: var(--s2);
+  padding: var(--s3);
+  border-radius: var(--radius);
+}
+
+.ask:not(.notice) {
+  background: var(--info-bg);
+}
+
+.ask > p {
+  margin-block: 0 var(--s2);
+}
+
+.ask > .ask-text {
+  margin-block: var(--s2) 0;
+  text-align: right;
+  white-space: pre-wrap;
+  user-select: all;
+}

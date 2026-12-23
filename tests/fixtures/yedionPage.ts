@@ -32,7 +32,7 @@ export const ROWS = [
     button('notebook1', '_blank'),
     APPEAL,
   ],
-  ['900002 ניתוח בדיות', 'מר אלמוני', 'מבחן סופי', 'ב`', '', 'טרם', '', NO_APPEAL, NO_APPEAL],
+  ['900002 ניתוח בדיות', 'מר אלמוני', 'מבחן סופי', 'ב`', '', 'טרם', button('solution2'), NO_APPEAL, NO_APPEAL],
 ];
 
 export function yedionPage({

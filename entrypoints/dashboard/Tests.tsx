@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'preact/hooks';
+import { Fragment } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../../lib/page';
 import {
   YEDION_LOGIN,
@@ -8,6 +9,8 @@ import {
   type TestsData,
 } from '../../lib/yedion/yedion';
 import { disconnectYedion } from '../../lib/yedion/yedionAccess';
+import { readScores, saveScore, type Score } from '../../lib/yedion/score';
+import { ScoreForm, ScoreResult } from './Score';
 
 const COLUMNS = [
   'columnCourse',
@@ -21,14 +24,15 @@ const FILES = [
   ['solution', 'fileSolution'],
 ] as const;
 
-function useYedion() {
-  const [state, setState] = useState<{ access: boolean; data?: TestsData }>();
+/** The connection to מידע-נט and what was saved from it. `read` must be a stable function. */
+export function useYedion<T>(read: () => Promise<T>) {
+  const [state, setState] = useState<T & { access: boolean }>();
   useEffect(() => {
     let active = true;
     const refresh = async () => {
       const access = await browser.permissions.contains({ origins: [YEDION_ORIGIN] });
-      const { tests } = await browser.storage.local.get('tests');
-      if (active) setState({ access, data: tests as TestsData | undefined });
+      const saved = await read();
+      if (active) setState({ ...saved, access });
     };
     const changed = () => void refresh();
     changed();
@@ -41,8 +45,13 @@ function useYedion() {
       browser.permissions.onAdded.removeListener(changed);
       browser.permissions.onRemoved.removeListener(changed);
     };
-  }, []);
+  }, [read]);
   return state;
+}
+
+async function readSaved() {
+  const { tests } = await browser.storage.local.get('tests');
+  return { data: tests as TestsData | undefined, scores: await readScores() };
 }
 
 /**
@@ -64,7 +73,7 @@ async function pressInTab(key: string, press: FileKind): Promise<boolean> {
   return false;
 }
 
-function YedionLink({ button }: { button?: boolean }) {
+export function YedionLink({ button }: { button?: boolean }) {
   return (
     <a
       class={button ? 'button primary' : undefined}
@@ -77,9 +86,19 @@ function YedionLink({ button }: { button?: boolean }) {
   );
 }
 
-function TestsTable({ tests }: { tests: Test[] }) {
+function TestsTable({ tests, scores }: { tests: Test[]; scores: Record<string, Score> }) {
   const [busy, setBusy] = useState(false);
   const [notFound, setNotFound] = useState(false);
+
+  // One score form at a time, by the test's key.
+  const [open, setOpen] = useState<string>();
+  // The element to focus once it is on screen: `button:<key>` or `result:<key>`.
+  const focusNext = useRef<string | undefined>(undefined);
+  const focus = (id: string) => (element: HTMLElement | null) => {
+    if (!element || focusNext.current !== id) return;
+    focusNext.current = undefined;
+    element.focus();
+  };
 
   async function press(key: string, kind: FileKind) {
     setBusy(true);
@@ -112,50 +131,92 @@ function TestsTable({ tests }: { tests: Test[] }) {
             </tr>
           </thead>
           <tbody>
-            {tests.map((test) => (
-              <tr key={test.key}>
-                <td>
-                  <bdi>{test.course}</bdi>
-                </td>
-                <td data-label={t('columnTest')}>
-                  <bdi>{test.name}</bdi>
-                  {test.sitting && (
-                    <>
-                      {' · '}
-                      <bdi>{test.sitting}</bdi>
-                    </>
+            {tests.map((test) => {
+              const official = /^\d+([.,]\d+)?$/.test(test.grade);
+              const canCalculate = test.solution && !official;
+              const score = canCalculate ? scores[test.key] : undefined;
+              const expanded = canCalculate && !score && open === test.key;
+              return (
+                <Fragment key={test.key}>
+                  <tr>
+                    <td>
+                      <bdi>{test.course}</bdi>
+                    </td>
+                    <td data-label={t('columnTest')}>
+                      <bdi>{test.name}</bdi>
+                      {test.sitting && (
+                        <>
+                          {' · '}
+                          {t('nextSitting')} <bdi>{test.sitting}</bdi>
+                        </>
+                      )}
+                    </td>
+                    <td class={official ? 'score' : undefined} data-label={t('columnGradeStatus')}>
+                      <bdi>{test.grade || '—'}</bdi>
+                      {canCalculate && (
+                        <div class="calc">
+                          {score ? (
+                            <ScoreResult
+                              score={score}
+                              labelRef={focus(`result:${test.key}`)}
+                              onRemove={() => {
+                                focusNext.current = `button:${test.key}`;
+                                void saveScore(test.key, undefined);
+                              }}
+                            />
+                          ) : (
+                            <button
+                              type="button"
+                              ref={focus(`button:${test.key}`)}
+                              aria-expanded={expanded}
+                              onClick={() => setOpen(expanded ? undefined : test.key)}
+                            >
+                              {t('scoreOpen')}
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </td>
+                    <td class="num" data-label={t('columnAppealBy')}>
+                      <bdi>{test.appealBy || '—'}</bdi>
+                    </td>
+                    <td class="files" data-label={t('columnFiles')}>
+                      <div>
+                        {FILES.map(
+                          ([kind, label]) =>
+                            test[kind] && (
+                              <button
+                                key={kind}
+                                type="button"
+                                disabled={busy}
+                                // The second click of a double click must not press again.
+                                onClick={(e) => e.detail > 1 || void press(test.key, kind)}
+                              >
+                                {t(label)}
+                              </button>
+                            ),
+                        )}
+                        {!test.notebook && !test.solution && '—'}
+                      </div>
+                    </td>
+                  </tr>
+                  {expanded && (
+                    <ScoreForm
+                      course={test.course}
+                      onCancel={() => {
+                        focusNext.current = `button:${test.key}`;
+                        setOpen(undefined);
+                      }}
+                      onScore={async (score) => {
+                        focusNext.current = `result:${test.key}`;
+                        await saveScore(test.key, score);
+                        setOpen(undefined);
+                      }}
+                    />
                   )}
-                </td>
-                <td
-                  class={/^\d+([.,]\d+)?$/.test(test.grade) ? 'score' : undefined}
-                  data-label={t('columnGradeStatus')}
-                >
-                  <bdi>{test.grade || '—'}</bdi>
-                </td>
-                <td class="num" data-label={t('columnAppealBy')}>
-                  <bdi>{test.appealBy || '—'}</bdi>
-                </td>
-                <td class="files" data-label={t('columnFiles')}>
-                  <div>
-                    {FILES.map(
-                      ([kind, label]) =>
-                        test[kind] && (
-                          <button
-                            key={kind}
-                            type="button"
-                            disabled={busy}
-                            // The second click of a double click must not press again.
-                            onClick={(e) => e.detail > 1 || void press(test.key, kind)}
-                          >
-                            {t(label)}
-                          </button>
-                        ),
-                    )}
-                    {!test.notebook && !test.solution && '—'}
-                  </div>
-                </td>
-              </tr>
-            ))}
+                </Fragment>
+              );
+            })}
           </tbody>
         </table>
       </div>
@@ -164,11 +225,11 @@ function TestsTable({ tests }: { tests: Test[] }) {
 }
 
 export function Tests() {
-  const state = useYedion();
+  const state = useYedion(readSaved);
   if (!state) return null;
-  const { access, data } = state;
+  const { access, data, scores } = state;
   return (
-    <section class="tests card">
+    <section id="tests" class="tests card">
       <h2>{t('tests')}</h2>
       {!access ? (
         <>
@@ -197,7 +258,7 @@ export function Tests() {
                 </p>
               )}
               {data.tests.length > 0 ? (
-                <TestsTable tests={data.tests} />
+                <TestsTable tests={data.tests} scores={scores} />
               ) : (
                 !data.unreadable && <p>{t('noTests')}</p>
               )}

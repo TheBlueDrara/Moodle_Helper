@@ -42,7 +42,7 @@ const COLUMNS = {
 type Column = keyof typeof COLUMNS;
 const REQUIRED: Column[] = ['course', 'name', 'grade', 'solution', 'notebook'];
 
-function cellText(cell: Element | undefined): string {
+export function cellText(cell: Element | undefined): string {
   if (!cell) return '';
   const copy = cell.cloneNode(true) as Element;
   copy.querySelectorAll('.LabelIn').forEach((label) => label.remove());

@@ -171,13 +171,13 @@
     "message": "חיבור מידע-נט"
   },
   "testsOpenHint": {
-    "message": "צריך לפתוח את מידע-נט ואז בחינות ← הצגת מחברות - בחינה. המבחנים יופיעו כאן."
+    "message": "צריך לפתוח את מידע-נט, לבחור בחינות ← הצגת מחברות - בחינה וללחוץ על \"ביצוע\". המבחנים יופיעו כאן."
   },
   "testsOpenYedion": {
     "message": "פתיחת מידע-נט"
   },
   "testsNotFound": {
-    "message": "צריך לפתוח במידע-נט את בחינות ← הצגת מחברות - בחינה, ואז ללחוץ שוב."
+    "message": "צריך לפתוח במידע-נט את בחינות ← הצגת מחברות - בחינה, ללחוץ על \"ביצוע\", ואז ללחוץ כאן שוב."
   },
   "testsUnreadable": {
     "message": "לא ניתן היה לקרוא את דף המבחנים: ייתכן שהוא ריק או השתנה. מבחנים שמוצגים כאן הם מקריאה קודמת."
@@ -253,5 +253,170 @@
   },
   "gradePostsAllFailed": {
     "message": "הודעות על ציונים לא נבדקו. כדאי לבדוק את לוחות ההודעות ב-Moodle."
+  },
+  "scoreOpen": {
+    "message": "חישוב ציון"
+  },
+  "scoreIntro": {
+    "message": "למבחן רב-ברירה בלבד."
+  },
+  "scoreStep1": {
+    "message": "1. מס' השאלון שלך, למשל 072. הוא מופיע במחברת הבחינה."
+  },
+  "scoreStep2": {
+    "message": "2. קובץ ה-Excel שהורדת מ\"שאלון ופתרון\""
+  },
+  "scorePrivacy": {
+    "message": "הקובץ נקרא במחשב שלך בלבד. נשמרת רק התוצאה שלך."
+  },
+  "scoreSubmit": {
+    "message": "חישוב"
+  },
+  "cancel": {
+    "message": "ביטול"
+  },
+  "scoreCalculated": {
+    "message": "חישוב:"
+  },
+  "scoreCorrect": {
+    "message": "תשובות נכונות:"
+  },
+  "scoreUnofficial": {
+    "message": "לא ציון רשמי. לפי משקל שווה לכל שאלה."
+  },
+  "scoreRemove": {
+    "message": "מחיקת החישוב"
+  },
+  "scoreNotInFile": {
+    "message": "המספר לא נמצא בקובץ. כדאי לבדוק אותו במחברת."
+  },
+  "scoreDuplicate": {
+    "message": "המספר מופיע בקובץ יותר מפעם אחת, ולכן אי אפשר לדעת איזו תוצאה שלך."
+  },
+  "scoreWrongCourse": {
+    "message": "הקובץ שייך לקורס אחר. צריך לבחור את הקובץ של המבחן הזה."
+  },
+  "scoreUnreadable": {
+    "message": "לא ניתן לקרוא את הקובץ. צריך את קובץ ה-Excel מ\"שאלון ופתרון\"."
+  },
+  "whatsNew": {
+    "message": "מה חדש"
+  },
+  "newSince": {
+    "message": "שינויים מאז"
+  },
+  "newFirstRun": {
+    "message": "מועדים שהוזזו וציונים חדשים יופיעו מהביקור הבא."
+  },
+  "newDeadline": {
+    "message": "מועד השתנה"
+  },
+  "newGrade": {
+    "message": "ציון חדש"
+  },
+  "newFile": {
+    "message": "קובץ חדש או מעודכן"
+  },
+  "newPost": {
+    "message": "הודעה"
+  },
+  "newPostLink": {
+    "message": "הודעה חדשה בלוח ההודעות"
+  },
+  "newWas": {
+    "message": "היה:"
+  },
+  "newNow": {
+    "message": "עכשיו:"
+  },
+  "newNoDate": {
+    "message": "ללא מועד"
+  },
+  "newMore": {
+    "message": "שינויים נוספים"
+  },
+  "newSeen": {
+    "message": "סימון הכול כנצפה"
+  },
+  "newUndo": {
+    "message": "ביטול הסימון"
+  },
+  "newSeenDone": {
+    "message": "סומן כנצפה."
+  },
+  "newNone": {
+    "message": "אין שינויים."
+  },
+  "newNotChecked": {
+    "message": "לא נבדק. ייתכן שיש שינויים בקורסים:"
+  },
+  "newAllFailed": {
+    "message": "לא ניתן היה לבדוק מה חדש. כדאי לבדוק ב-Moodle."
+  },
+  "whatsNext": {
+    "message": "מה הלאה"
+  },
+  "nextLesson": {
+    "message": "השיעור הבא"
+  },
+  "nextTask": {
+    "message": "המטלה הבאה"
+  },
+  "nextExam": {
+    "message": "המבחן הבא"
+  },
+  "nextMarathons": {
+    "message": "מרתונים"
+  },
+  "nextSitting": {
+    "message": "מועד"
+  },
+  "nextWhere": {
+    "message": "מיקום:"
+  },
+  "nextMoreLessons": {
+    "message": "שיעורים נוספים"
+  },
+  "nextMoreExams": {
+    "message": "מועדי מבחנים נוספים"
+  },
+  "nextDateInPost": {
+    "message": "המועד בתוך ההודעה"
+  },
+  "nextConnect": {
+    "message": "כדי לראות כאן שיעורים ומבחנים:"
+  },
+  "nextLessonsHint": {
+    "message": "השיעורים יופיעו כאן אחרי פתיחת דף הבית של מידע-נט."
+  },
+  "nextExamsHint": {
+    "message": "במידע-נט: בחינות ← תוכנית בחינות והגשות, ואז \"ביצוע\". המועדים יופיעו כאן."
+  },
+  "nextLessonsPast": {
+    "message": "השיעורים שנשמרו כבר עברו. לעדכון, צריך לפתוח את דף הבית של מידע-נט."
+  },
+  "nextExamsPast": {
+    "message": "כל המבחנים שנשמרו כבר עברו."
+  },
+  "nextNoLessons": {
+    "message": "לא מופיעים שיעורים בדף הבית של מידע-נט."
+  },
+  "nextNoExams": {
+    "message": "לא מופיעים מבחנים בתוכנית הבחינות."
+  },
+  "nextOld": {
+    "message": "המידע לא עודכן לאחרונה. ייתכן שמועד או חדר השתנו."
+  },
+  "nextUnreadable": {
+    "message": "לא ניתן היה לקרוא את הדף במידע-נט. מה שמוצג כאן הוא מקריאה קודמת."
+  },
+  "nextTaskFailed": {
+    "message": "לא ניתן היה לעדכן את המטלות. כדאי לבדוק ב-Moodle."
+  },
+  "nextMarathonsUnchecked": {
+    "message": "לא כל לוחות ההודעות נבדקו. ייתכן שיש מרתונים נוספים."
+  },
+  "nextMarathonsHint": {
+    "message": "השעה והקישור בתוך ההודעה."
   }
 }

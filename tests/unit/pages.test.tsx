@@ -6,6 +6,7 @@ import { Options } from '../../entrypoints/options/Options';
 import { App } from '../../entrypoints/popup/App';
 import { toItem } from '../../lib/moodle/items';
 import timeline from '../fixtures/timesort-60d.json';
+import { sheet, type Cell } from '../fixtures/xlsx';
 import he from '../../public/_locales/he/messages.json';
 
 const contains = vi.fn();
@@ -164,8 +165,10 @@ test('dashboard shows saved data together with the error', async () => {
   ]);
   expect(root.querySelector('tbody bdi[dir]')!.getAttribute('dir')).toBe('ltr');
   expect(root.textContent).toContain(he.courseFailed.message);
-  expect(root.querySelectorAll('section:not(.tests, .grade-posts) h2 a')).toHaveLength(2);
-  const empty = [...root.querySelectorAll('section.card:not(.grade-posts) li a')];
+  expect(root.querySelectorAll('section:not(.tests, .grade-posts, .whats-new) h2 a')).toHaveLength(
+    2,
+  );
+  const empty = [...root.querySelectorAll('section.card:not(.grade-posts, .whats-new) li a')];
   expect(empty.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
     ['קורס ריק', `${baseUrl}/course/view.php?id=3`],
   ]);
@@ -284,4 +287,294 @@ test('grade posts: loading, not "not checked", during the first load', async () 
 test('grade posts: logged out with nothing saved', async () => {
   await dashboard();
   await vi.waitFor(() => expect(posts()).toContain(he.gradePostsAllFailed.message));
+});
+
+const unit = { lecturer: '', sitting: '', appealBy: '', notebook: false, solution: true };
+const graded = (grade: string, extra: object = {}) => ({
+  readAt: 1,
+  tests: [{ ...unit, key: 'a', course: '900002 קורס', name: 'מבחן', grade, ...extra }],
+});
+const element = <T extends Element = HTMLElement>(selector: string) =>
+  vi.waitFor(() => {
+    const found = root.querySelector<T>(selector);
+    expect(found).not.toBeNull();
+    return found!;
+  });
+const focused = (selector: string) =>
+  vi.waitFor(() => expect(document.activeElement).toBe(root.querySelector(selector) ?? false));
+
+const answers = (course: string, ...rows: Cell[][]) =>
+  new Blob([sheet([[course], ['שאלון', 'Qst 1', 'Qst 2', 'Qst 3', 'Correct'], ...rows])]);
+const good = answers('900002', [72, '1', '2', '3', 2]);
+
+async function calculate(number: string, file: Blob) {
+  const numberInput = await element<HTMLInputElement>('.score-form input[inputmode]');
+  numberInput.value = number;
+  const input = root.querySelector('.score-form input[type=file]')!;
+  Object.defineProperty(input, 'files', { value: [file], configurable: true });
+  root.querySelector('.score-form form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+}
+
+test('score: form opens with focus, and Cancel and Escape give it back', async () => {
+  await dashboard(graded('טרם'));
+  const open = await element<HTMLButtonElement>('.calc button');
+  for (const close of [
+    () => root.querySelector<HTMLButtonElement>('.score-form button[type=button]')!.click(),
+    () =>
+      root
+        .querySelector('.score-form form')!
+        .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
+  ]) {
+    open.click();
+    await focused('.score-form input[inputmode]');
+    expect(open.getAttribute('aria-expanded')).toBe('true');
+    close();
+    await vi.waitFor(() => expect(root.querySelector('.score-form')).toBeNull());
+    await focused('.calc button');
+  }
+});
+
+test.each([
+  ['scoreNotInFile', 'input[inputmode]', '5', good],
+  [
+    'scoreDuplicate',
+    'input[inputmode]',
+    '72',
+    answers('900002', [72, '1', '2', '3', 2], [72, '1', '2', '3', 1]),
+  ],
+  ['scoreWrongCourse', 'input[type=file]', '72', answers('111111', [72, '1', '2', '3', 2])],
+  ['scoreUnreadable', 'input[type=file]', '72', new Blob(['text'])],
+] as const)('score: %s', async (key, input, number, file) => {
+  await dashboard(graded('טרם'));
+  (await element<HTMLButtonElement>('.calc button')).click();
+  await calculate(number, file);
+  await shows(he[key].message);
+  await focused(`.score-form ${input}`);
+  const field = root.querySelector(`.score-form ${input}`)!;
+  await vi.waitFor(() => expect(field.getAttribute('aria-describedby')).toBe('score-error'));
+  expect(field.getAttribute('aria-invalid')).toBe('true');
+  expect(root.querySelector<HTMLInputElement>('.score-form input[inputmode]')!.value).toBe(number);
+  expect(await browser.storage.local.get('scores')).toEqual({});
+});
+
+test('score: result is shown, saved and removed', async () => {
+  await dashboard(graded('טרם'));
+  (await element<HTMLButtonElement>('.calc button')).click();
+  await calculate('072', good);
+  await shows(he.scoreUnofficial.message);
+  expect(root.querySelector('.calc .label')!.textContent).toBe(
+    `${he.scoreCalculated.message} 66.7`,
+  );
+  expect(root.querySelector('.calc bdi[dir=ltr]')!.textContent).toBe('2 / 3');
+  expect(root.querySelector('.score')).toBeNull();
+  await focused('.calc .label');
+  expect(await browser.storage.local.get('scores')).toEqual({
+    scores: { a: { correct: 2, total: 3 } },
+  });
+  root.querySelector<HTMLButtonElement>('.calc button')!.click();
+  await focused('.calc button[aria-expanded]');
+  expect(await browser.storage.local.get('scores')).toEqual({ scores: {} });
+});
+
+test.each([
+  ['an official grade', graded('88')],
+  ['no solution file', graded('טרם', { solution: false })],
+])('score: nothing to show with %s', async (_, tests) => {
+  await browser.storage.local.set({ scores: { a: { correct: 2, total: 3 } } });
+  await dashboard(tests);
+  await shows('900002 קורס');
+  expect(root.querySelector('.calc')).toBeNull();
+  expect(root.textContent).not.toContain(he.scoreCalculated.message);
+});
+
+const fresh = () => root.querySelector('.whats-new')!.textContent;
+const activityRows = () => [
+  ...root.querySelectorAll('.whats-new > ul li, .whats-new > details li'),
+];
+const files = (n: number) =>
+  Array.from({ length: n }, (_, i) => ({ id: 100 + i, title: `קובץ ${i}`, url: 'https://x/f' }));
+const changed = (n: number) => ({ changes: { at: 1, files: files(n), posts: [] } });
+const button = () => root.querySelector<HTMLButtonElement>('.whats-new > button');
+
+test('what’s new: empty only when every course was checked', async () => {
+  await withCourses([course(1, changed(0))]);
+  await vi.waitFor(() => expect(fresh()).toContain(he.newNone.message));
+  expect(button()).toBeNull();
+});
+
+test('what’s new: some courses not checked, all failed, and loading', async () => {
+  await withCourses([course(1, changed(0)), course(2, { ...changed(1), changesFailed: true })]);
+  await vi.waitFor(() => expect(fresh()).toContain(he.newNotChecked.message));
+  expect(fresh()).toContain(he.savedData.message);
+  expect(fresh()).not.toContain(he.newNone.message);
+  expect(root.querySelector('.whats-new .notice a')!.textContent).toBe('קורס 2');
+  // Nothing checked is on the list, so there is nothing to mark.
+  expect(button()).toBeNull();
+
+  render(null, root);
+  await withCourses([course(1, {})]);
+  await vi.waitFor(() => expect(fresh()).toContain(he.newAllFailed.message));
+
+  render(null, root);
+  await withCourses([course(1, {})], true);
+  await vi.waitFor(() => expect(fresh()).toContain(he.loading.message));
+  expect(fresh()).not.toContain(he.newAllFailed.message);
+});
+
+test('what’s new: the cap never hides a grade, then Seen and Undo', async () => {
+  const activities = Array.from({ length: 12 }, (_, i) => ({
+    id: i,
+    kind: 'assign',
+    title: `מטלה ${i}`,
+    url: 'https://x/a',
+    grade: '8',
+  }));
+  const seen = {
+    baseUrl: 'https://moodle.example.ac.il',
+    courses: { 1: { since: 0, baseline: {} } },
+  };
+  await browser.storage.local.set({ seen });
+  await withCourses([course(1, { ...changed(3), activities })]);
+  await vi.waitFor(() => expect(activityRows()).toHaveLength(15));
+  expect(root.querySelectorAll('.whats-new details li')).toHaveLength(3);
+  expect(fresh()).toContain(`${he.whatsNew.message} (15)`);
+
+  const toggle = button()!;
+  // The second click of a double click does nothing.
+  toggle.dispatchEvent(new MouseEvent('click', { detail: 2 }));
+  toggle.dispatchEvent(new MouseEvent('click', { detail: 1 }));
+  await vi.waitFor(() => expect(toggle.textContent).toBe(he.newUndo.message));
+  expect(activityRows()).toHaveLength(0);
+  expect(root.querySelector('.whats-new [role=status]')!.textContent).toBe(he.newSeenDone.message);
+  toggle.click();
+  await vi.waitFor(() => expect(activityRows()).toHaveLength(15));
+  expect(button()).toBe(toggle);
+  expect(await browser.storage.local.get('seen')).toEqual({ seen });
+});
+
+test('what’s new: Seen keeps what an unchecked course still shows', async () => {
+  await withCourses([course(1, changed(2)), course(2, { ...changed(1), changesFailed: true })]);
+  await vi.waitFor(() => expect(activityRows()).toHaveLength(3));
+  button()!.click();
+  await vi.waitFor(() => expect(button()!.textContent).toBe(he.newUndo.message));
+  expect(activityRows()).toHaveLength(1);
+});
+
+const card = () => root.querySelector('.next')!.textContent;
+const TODAY = Date.parse('2027-01-10T08:00:00Z');
+const hour = 3_600_000;
+const saved = (items: object[], extra: object = {}) => ({ items, readAt: TODAY, ...extra });
+const lessonAt = (start: number) => ({
+  title: 'שיעור לדוגמה',
+  room: '101',
+  start,
+  end: start + hour,
+});
+const examAt = (start: number) => ({
+  course: 'קורס במבחן',
+  type: 'מבחן',
+  sitting: 'א',
+  room: '',
+  start,
+  timed: true,
+});
+
+async function next(storage: object, reply?: object) {
+  vi.spyOn(Date, 'now').mockReturnValue(TODAY);
+  const baseUrl = 'https://moodle.example.ac.il';
+  await browser.storage.local.set({ baseUrl, ...storage });
+  if (reply) sendMessage.mockResolvedValue(reply);
+  render(<Dashboard />, root);
+  await shows(he.whatsNext.message);
+}
+const says = (key: keyof typeof he) => vi.waitFor(() => expect(card()).toContain(he[key].message));
+const silent = (...keys: (keyof typeof he)[]) =>
+  keys.forEach((key) => expect(card()).not.toContain(he[key].message));
+
+test('what’s next: not connected shows only the connect line for מידע-נט', async () => {
+  contains.mockImplementation(async ({ origins }) => !origins[0].includes('wwwi'));
+  await next({});
+  await says('nextConnect');
+  await says('nextTaskFailed');
+  silent('nextLesson', 'nextExam', 'savedData');
+  expect(root.querySelector('.next a')!.getAttribute('href')).toBe('#tests');
+  expect(root.querySelector('#tests')).not.toBeNull();
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('what’s next: connected and never read', async () => {
+  const baseUrl = 'https://moodle.example.ac.il';
+  await next({}, { ok: true, cache: { baseUrl, items: [], fetchedAt: TODAY } });
+  await says('nextLessonsHint');
+  await says('nextExamsHint');
+  await says('noHomework');
+  silent('testsReadAt', 'nextConnect');
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('what’s next: filled', async () => {
+  const baseUrl = 'https://moodle.example.ac.il';
+  const item = (id: number, at: number) => ({
+    id,
+    kind: 'homework',
+    title: `מטלה ${id}`,
+    course: { id: 1, name: 'קורס' },
+    at,
+    actionable: true,
+    url: `${baseUrl}/a`,
+  });
+  const marathons = [{ id: 7, title: 'מרתון', at: TODAY }];
+  const courses = [{ id: 1, name: 'קורס', activities: [], marathons }];
+  const lessons = saved([lessonAt(TODAY + 24 * hour), lessonAt(TODAY + 48 * hour)]);
+  const exams = saved([examAt(TODAY + 72 * hour), examAt(TODAY - 72 * hour)]);
+  const tracker = { baseUrl, fetchedAt: TODAY, courses };
+  await browser.storage.local.set({
+    tracker,
+    cache: { baseUrl, items: [item(1, TODAY - hour), item(2, TODAY + hour)], fetchedAt: TODAY },
+  });
+  sendMessage.mockReturnValue(new Promise(() => {}));
+  await next({ lessons, exams });
+  await says('nextDateInPost');
+  await shows('מטלה 2');
+  await shows('קורס במבחן');
+  expect(card()).toContain('מחר');
+  expect(card()).toContain(`${he.nextMoreLessons.message} (1)`);
+  expect(card()).toContain(`${he.group_overdue.message} (1)`);
+  expect(root.querySelector<HTMLDetailsElement>('.next details[open]')).toBeNull();
+  expect(card()).not.toContain(he.nextMoreExams.message);
+  silent('nextOld', 'nextExamsPast', 'nextMarathonsUnchecked', 'nextTaskFailed');
+  expect(root.querySelector('.next a[href$="d=7"]')).not.toBeNull();
+  vi.mocked(Date.now).mockRestore();
+});
+
+test.each([
+  ['nextUnreadable', saved([lessonAt(TODAY + hour)], { unreadable: true }), 'שיעור לדוגמה'],
+  ['nextLessonsPast', saved([lessonAt(TODAY - 2 * hour)]), he.testsReadAt.message],
+  ['nextOld', saved([lessonAt(TODAY + hour)], { readAt: TODAY - 8 * 86_400_000 }), 'שיעור לדוגמה'],
+  ['nextNoLessons', saved([]), he.testsReadAt.message],
+] as const)('what’s next: %s', async (key, lessons, also) => {
+  await next({ lessons });
+  await says(key);
+  expect(card()).toContain(also);
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('what’s next: past exams, a failed refresh with saved tasks, unchecked boards', async () => {
+  const baseUrl = 'https://moodle.example.ac.il';
+  const at = TODAY + 5 * hour;
+  const task = { id: 1, kind: 'homework', title: 'מטלה', url: 'x', course: { name: 'קורס' }, at };
+  await browser.storage.local.set({
+    cache: { baseUrl, items: [task], fetchedAt: TODAY },
+    tracker: { baseUrl, fetchedAt: TODAY, courses: [course(1, {})] },
+  });
+  await next({ exams: saved([examAt(TODAY - 72 * hour)]) });
+  await says('nextExamsPast');
+  await says('nextExamsHint');
+  await says('nextTaskFailed');
+  await says('savedData');
+  // Their own date: the page's update time belongs to the courses.
+  await says('updated');
+  await says('nextMarathonsUnchecked');
+  silent('noHomework');
+  vi.mocked(Date.now).mockRestore();
 });

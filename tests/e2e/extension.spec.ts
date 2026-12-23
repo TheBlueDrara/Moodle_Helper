@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import type { Browser } from 'wxt/browser';
 import { assignment, startMoodle } from './mockMoodle';
 import { startYedion } from './mockYedion';
+import { sheet } from '../fixtures/xlsx';
 
 // For the code that runs inside the extension's worker.
 declare const chrome: typeof Browser;
@@ -369,10 +370,237 @@ for (const language of ['en', 'he']) {
     await dashboard.bringToFront();
     await notebook.click();
     await expect(section.getByRole('status')).toContainText(
-      language === 'he' ? 'ואז ללחוץ שוב' : 'then press again',
+      language === 'he' ? 'ואז ללחוץ כאן שוב' : 'Then press here again',
     );
     expect(yedion.posts).toHaveLength(2);
     await shoot(dashboard, info, `tests-not-found-${language}`);
+
+    // The second test has no grade yet, so its score can be worked out from a sheet.
+    const before = yedion.requests.length;
+    await dashboard.reload();
+    const test2 = section.locator('tbody tr').nth(1);
+    const openForm = test2.locator('.calc button');
+    await openForm.click();
+    const form = section.locator('.score-form form');
+    const number = form.locator('input[inputmode]');
+    await expect(number).toBeFocused();
+    const invented = sheet([
+      ['Student Answers for the Test 900002_01022027'],
+      ['שאלון', 'Qst 1', 'Qst 2', 'Qst 3', 'Qst 4', 'Qst 5', 'Correct'],
+      [72, '1', '2', '3', '4', '5', 3],
+    ]);
+    await number.fill('999');
+    await form.locator('input[type=file]').setInputFiles({
+      name: 'answers.xlsx',
+      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      buffer: Buffer.from(invented),
+    });
+    const submit = form.locator('button.primary');
+    const shootAll = async (name: string) => {
+      for (const [width, suffix] of [
+        [1100, ''],
+        [400, '-400'],
+      ] as const) {
+        await dashboard.setViewportSize({ width, height: 700 });
+        expect(await fitsWidth(dashboard)).toBe(true);
+        await shoot(dashboard, info, `${name}-${language}${suffix}`);
+      }
+      await dashboard.setViewportSize({ width: 1100, height: 700 });
+    };
+    await shootAll('score-form');
+    await submit.click();
+    await expect(number).toBeFocused();
+    await expect(number).toHaveAttribute('aria-invalid', 'true');
+    await expect(form.getByRole('alert')).not.toBeEmpty();
+    await shootAll('score-error');
+    await number.fill('072');
+    await submit.click();
+    const result = test2.locator('.calc');
+    await expect(result).toContainText('3 / 5');
+    await expect(result.locator('.label')).toContainText('60');
+    await expect(result.locator('.label')).toBeFocused();
+    await dashboard.reload();
+    await expect(result).toContainText('3 / 5');
+    await expect(result.locator('.label')).toContainText('60');
+    await expect(section.getByRole('cell')).toHaveCount(10);
+    await shootAll('score-result');
+    expect(yedion.requests).toHaveLength(before);
+
+    await section.locator('button.danger').click();
+    await expect
+      .poll(() => extension.worker.evaluate(() => chrome.storage.local.get(['tests', 'scores'])))
+      .toEqual({});
+    yedion.close();
+  });
+}
+
+for (const language of ['en', 'he']) {
+  test(`what's new, ${language}`, async ({ moodle }, info) => {
+    const extension = await start(info.outputPath('profile'), language);
+    await login(extension.context, moodle.url);
+    await configure(extension, moodle.url);
+    const dashboard = await extension.context.newPage();
+    await dashboard.setViewportSize({ width: 1100, height: 700 });
+    await dashboard.goto(`chrome-extension://${extension.id}/dashboard.html`);
+    const card = dashboard.locator('section.whats-new');
+    const rows = card.locator(':scope > ul > li');
+    const button = card.locator(':scope > button');
+    await expect(rows).toHaveCount(2);
+    await expect(rows.first().getByRole('link')).toHaveAttribute(
+      'href',
+      `${moodle.url}/mod/forum/discuss.php?d=7354`,
+    );
+    await expect(rows.nth(1)).toContainText('סיכום הרצאה 1');
+    const shootBoth = async (name: string) => {
+      for (const [width, suffix] of [
+        [1100, ''],
+        [400, '-400'],
+      ] as const) {
+        await dashboard.setViewportSize({ width, height: 700 });
+        expect(await fitsWidth(dashboard)).toBe(true);
+        await shoot(dashboard, info, `${name}-${language}${suffix}`);
+      }
+      await dashboard.setViewportSize({ width: 1100, height: 700 });
+    };
+
+    await button.click();
+    await expect(rows).toHaveCount(0);
+    await expect(card.getByRole('status')).not.toBeEmpty();
+    await shootBoth('new-seen');
+    await button.click();
+    await expect(rows).toHaveCount(2);
+    await button.click();
+    await expect(rows).toHaveCount(0);
+    await dashboard.reload();
+    await expect(dashboard.getByRole('button', { name: /Refresh|רענון/ })).toBeEnabled();
+    await expect(rows).toHaveCount(0);
+    await expect(button).toHaveCount(0);
+
+    // A long list: more files, a moved deadline and a grade that was not there before.
+    moodle.state.files = Array.from({ length: 12 }, (_, i) => `סיכום הרצאה ${i + 1}`);
+    moodle.state.changedAt = Math.floor(Date.now() / 1000) + 3600;
+    await extension.worker.evaluate(async () => {
+      const { seen } = (await chrome.storage.local.get('seen')) as {
+        seen: { courses: Record<string, { baseline: Record<string, object> }> };
+      };
+      seen.courses['101']!.baseline['501'] = { due: Date.parse('2027-01-01T10:00:00Z') };
+      await chrome.storage.local.set({ seen });
+    });
+    await dashboard.reload();
+    await expect(card.locator('li .label.warn')).toHaveCount(1);
+    await expect(card.locator('li .label.ok')).toHaveCount(1);
+    await expect(rows).toHaveCount(5);
+    await expect(card.locator('details li')).toHaveCount(10);
+    await shootBoth('new-full');
+  });
+}
+
+for (const language of ['en', 'he']) {
+  test(`what's next, ${language}`, async ({ moodle }, info) => {
+    const he = language === 'he';
+    const yedion = await startYedion();
+    const extension = await start(info.outputPath('profile'), language, [], yedion.port);
+    const { context } = extension;
+    await login(context, moodle.url);
+    await configure(extension, moodle.url);
+    const url = `chrome-extension://${extension.id}/dashboard.html`;
+    const dashboard = await context.newPage();
+    await dashboard.setViewportSize({ width: 1100, height: 700 });
+    const card = dashboard.locator('section.next');
+    const shootBoth = async (page: Page, name: string) => {
+      for (const [width, suffix] of [
+        [1100, ''],
+        [400, '-400'],
+      ] as const) {
+        await page.setViewportSize({ width, height: 700 });
+        expect(await fitsWidth(page)).toBe(true);
+        await shoot(page, info, `${name}-${language}${suffix}`);
+      }
+      await page.setViewportSize({ width: 1100, height: 700 });
+    };
+
+    // The e2e build has the access built in, so this page only pretends it is missing.
+    const unconnected = await context.newPage();
+    await unconnected.addInitScript(() => {
+      const contains = chrome.permissions.contains.bind(chrome.permissions);
+      chrome.permissions.contains = (async (p: { origins?: string[] }) =>
+        !p.origins?.[0]?.includes('wwwi') && contains(p)) as typeof chrome.permissions.contains;
+    });
+    await unconnected.goto(url);
+    await expect(unconnected.locator('section.next a[href="#tests"]')).toBeVisible();
+    await expect(unconnected.locator('section.next h3')).toHaveCount(2);
+    await shootBoth(unconnected, 'next-unconnected');
+    await unconnected.close();
+
+    for (const path of ['home', 'exams']) {
+      const site = await context.newPage();
+      await site.goto(`https://wwwi.colman.ac.il/yedion/${path}`);
+      await expect
+        .poll(() =>
+          extension.worker.evaluate(async () =>
+            Object.keys(await chrome.storage.local.get(['lessons', 'exams'])),
+          ),
+        )
+        .toContain(path === 'home' ? 'lessons' : 'exams');
+      await site.close();
+    }
+    await dashboard.goto(url);
+    await dashboard.bringToFront();
+    await expect(card).toContainText("מבוא לדוגמאות גב' פלונית");
+    await expect(card).toContainText('305ב בניין ב');
+    await expect(card).toContainText(he ? 'מחר' : 'tomorrow');
+    await expect(card).toContainText('טרם נקבע');
+    await expect(card).not.toContainText('101');
+    await expect(card.locator('a[href$="discuss.php?d=7356"]')).toContainText('מרתון לדוגמה');
+    await expect(card.locator('a[href$="/my/"]').first()).toBeVisible(); // a task
+    await shootBoth(dashboard, 'next-filled');
+
+    // Names as long as the real ones, with both lists open.
+    const before = await extension.worker.evaluate(async () => {
+      const saved = await chrome.storage.local.get(['lessons', 'exams']);
+      const day = 86_400_000;
+      const start = Date.now() + day;
+      const room = '305ב בניין ב ראשון לציון';
+      const course = "כלים לדוגמה בניהול א'";
+      const lesson = { title: `תר' ${course} גב' פלונית אלמונית כהן`, room };
+      const exam = { course, type: 'שעור ותרגיל - בחינה בקמפוס', timed: true, room: 'טרם נקבע' };
+      const make = <T>(n: number, item: (i: number) => T) => ({
+        items: Array.from({ length: n }, (_, i) => item(i)),
+        readAt: Date.now(),
+      });
+      await chrome.storage.local.set({
+        lessons: make(8, (i) => {
+          const at = start + i * day;
+          return { ...lesson, start: at, end: at + 5_400_000 };
+        }),
+        exams: make(13, (i) => ({ ...exam, start: start + i * day, sitting: i < 7 ? '1' : '2' })),
+      });
+      return saved;
+    });
+    await expect(card.locator('details')).toHaveCount(2);
+    await card.locator('details').evaluateAll((all) => {
+      for (const details of all) (details as HTMLDetailsElement).open = true;
+    });
+    await shootBoth(dashboard, 'next-long');
+    await extension.worker.evaluate((saved) => chrome.storage.local.set(saved), before);
+
+    // Old lessons, an unreadable exams page and a task refresh that fails.
+    await extension.worker.evaluate(async () => {
+      const { lessons, exams } = (await chrome.storage.local.get(['lessons', 'exams'])) as Record<
+        string,
+        object
+      >;
+      await chrome.storage.local.set({
+        lessons: { ...lessons, readAt: Date.now() - 10 * 86_400_000 },
+        exams: { ...exams, unreadable: true },
+      });
+    });
+    await context.clearCookies();
+    await dashboard.reload();
+    // Old lessons, unreadable exams, failed tasks and the mock's one unchecked course.
+    await expect(card.locator('.notice')).toHaveCount(4);
+    await expect(card).toContainText(he ? 'לא ניתן היה לעדכן את המטלות' : 'Could not update tasks');
+    await shootBoth(dashboard, 'next-old');
     yedion.close();
   });
 }

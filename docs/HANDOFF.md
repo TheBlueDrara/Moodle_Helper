@@ -15,17 +15,28 @@ Working today:
 | Milestone | State |
 |---|---|
 | M0–M6 | Done, and used on the real site by the user |
+| v2 dashboard | D1 to D3 done. D4 is next, see "In progress" |
 | M7 testing | Browser tests done. Manual checks left, see below |
 | Moodle recon | Done. Results and feature ideas are in [FEATURES.md](FEATURES.md) |
-| מידע-נט recon | Done, except the exam plan result (needed for D4) |
+| מידע-נט recon | Done, including the exam plan and the timetable (2026-12-23) |
 | M8 packaging | Not started (README, zip, CI) |
 
-**Tests section works on the real site** (user's screenshot, 2026-12-23): 8 tests from 6 courses, with both file buttons on מבחן אמצע 1. It had been empty only because the tests page was not opened after connecting. The two file buttons are not confirmed yet.
-The math grade is not a number on that page ("פתיחת מחברות סריקה"). The user's guide said it is in a post on the course's לוח הודעות, so the dashboard links to such posts (Grade posts card). Checked later: the math course has no such post. First real run of the Grade posts card (18:43): all 8 courses that have a forum came back "not checked". Cause: Colman's Moodle writes `<body id='...'>` with single quotes and the code accepted only double quotes. Fixed, and the test pages now copy the real format. The user's check showed every course's board is called לוח הודעות (the math board has 8 posts), so the name rule is right. The fix works on the real site: 8 posts from 3 courses. The math post is not among them. Two hits are not grades ("תרגיל 1 עם ציון" is an exercise's name): filter those out.
-**User request (2026-12-23):** show all courses on the dashboard. Before, courses without assignments were only in a collapsed list at the bottom. Built and reviewed by `ux-expert`, in the same build: linked course headings, an open card for courses without assignments, and a list instead of a paragraph for "not checked" courses. The new look was approved ("way better").
-One quiz shows "90" without its maximum: its page format is unknown.
+**Done and committed (`c48db9d`, 2026-12-23):** dashboard with assignments and grades (D1), Tests section from מידע-נט, grade posts, all 9 courses, new look, sorted folders. Checked on the real site.
 
-**Next:** D1 is done and committed (checked on the real site 2026-12-23). The Tests section from מידע-נט is built and reviewed (`lib/yedion/yedion.ts`, `lib/yedion/yedionAccess.ts`, `entrypoints/yedion.ts`, `entrypoints/dashboard/Tests.tsx`), not committed, waiting for a try on the real page. The first styling step and the folder sorting are done, not committed. The fixes from the second `ux-expert` review and the grade-post links (D2, `entrypoints/dashboard/GradePosts.tsx`) are built and code-reviewed, not committed, and not yet tried on the real site. The third `ux-expert` review found nothing that must be fixed. All checks pass (131 unit, 10 browser tests) and the production build in `.output/` has everything (2026-12-23). Skipped: a one-row dashboard header at 400px in English. Next: the user's try on the real site, then the rest of D2. The user's ideas and the paths from their guide (2026-12-23) are in FEATURES.md and spread over D2 to D6.
+**Done in the commit after it (2026-12-23), checked on the real Moodle:**
+- **Test score from the files:** `lib/yedion/score.ts`, `entrypoints/dashboard/Score.tsx`. Limit: a sheet is matched by course code only, so another test's sheet of the same course would be accepted.
+- **What's new:** `lib/moodle/changes.ts`, `entrypoints/dashboard/WhatsNew.tsx`. New files, posts, grades and moved deadlines since the last "Seen". Moodle gives no date for files.
+- **What's next, with marathons:** `lib/next.ts`, `entrypoints/dashboard/WhatsNext.tsx`, `lib/yedion/schedule.ts`, `lib/moodle/marathons.ts`. Lessons and exams are saved when the user opens those מידע-נט pages. The readers were checked on the real pages. Not checked there: lessons and exams inside the card, because the test window has no מידע-נט permission (only the user can approve Chrome's prompt).
+
+**In progress (approved by the user, 2026-12-23): D4.** Designed, next to build: exam reminders (one, 3 days before, same setting as homework) and the "What do I need in the exam?" calculator (nothing stored). No final grades view until the first number appears on the grades list, and no calculated average: only a line that points to מידע-נט's own "ציון ממוצע" screen. Then D5 to D7.
+
+**Test window:** after `chrome.runtime.reload()` the unpacked extension stays off unless Developer mode is on in that profile. It is on now (own profile of `tools/browser.mjs`, not the user's Chrome).
+
+The user asked (2026-12-23) to keep going step by step without stopping, ask only real questions, and commit at the end with a summary.
+
+**State of the code (2026-12-23, 22:00):** all checks pass (193 unit, 14 browser tests), and the production build is up to date.
+
+After each: ponytail review, `ux-expert` screenshots, all checks, build, a look in the real site with `tools/browser.mjs`, handoff update.
 
 **Manual checks left (M7):** real badge and overdue item when one exists, alarm after a Chrome restart, revoked permission, long mixed-language names, dark mode. The first real reminder is expected late on 25 December 2026.
 
@@ -37,25 +48,23 @@ Results are in [FEATURES.md](FEATURES.md). Raw output goes in `private/`, which 
 | `tools/m0-discovery.js` | Homework feed, error shapes | Done |
 | `tools/recon.js` | Moodle calls, course contents, main pages | Done |
 | `tools/moodle-deep-recon.js` | Moodle in depth: every course and activity type, grade and status columns, changes, Zoom and video pages, older years | Done. 9 courses and 50 pages, no errors |
-| `tools/yedion-recon.js` | מידע-נט menu and viewing pages | Done: 8 pages and 4 query results. To get the exam plan, add `HADPASAT_TOCHNIT_BEHINOT` to `QUERY_PROGRAMS` and run again |
+| `tools/yedion-recon.js` | מידע-נט menu and viewing pages | Done: 8 pages and 4 query results. |
 
 Rules for every recon script: the user runs it, it asks before opening pages, never submits forms, saves structure instead of values, and is reviewed before use.
 
 The user asked (2026-12-23) that Claude gets site data itself. Pages behind the login can't be reached from here, so use captures, Moodle's source and public pages first, and ask the user only as a last resort.
 
-**New in the plan (user, 2026-12-23): D7, ask a lecturer for a שעת קבלה from the dashboard.** Not started. First check which route works ("פניה למרצה" or a Moodle message), without sending anything.
+**In the plan (user, 2026-12-23): D7, ask a lecturer for a שעת קבלה from the dashboard.** Not started. The route is known: the college's form behind "פניה למרצה".
 
 **Browser checks by Claude (2026-12-23):** `node tools/browser.mjs --window-position=1540,60` opens a Chromium window with the extension (the position matters on the user's three screens). Rules are in CLAUDE.md. Results:
 - Dashboard with real data works: all 9 courses, grades with maximums, 8 grade posts, nothing "not checked".
-- Math midterm: no grade as a number anywhere. Not on the course page, not in its posts, and the grades list in מידע-נט is empty for this semester. The score can be worked out from the two files: form number in the notebook, then that row in the sheet.
+- Math midterm: no grade as a number anywhere. Not on the course page, not in its posts, and the grades list in מידע-נט shows a status for every course, no numbers yet. The score can be worked out from the two files: form number in the notebook, then that row in the sheet.
 - Both files download from the site's own buttons, and the downloads are in `private/downloads/`. The dashboard's two buttons are still not tried on the real site.
 - The tests page shows its table only after pressing "ביצוע". The hint in the Tests card doesn't say so.
 - The quiz that shows 90 without a maximum is correct: the lecturer doesn't let students review it, so its page shows no grade at all.
 - D7: the route is known, see MILESTONES.md.
 
-**Small fixes to do:** mention "ביצוע" in the Tests hint; leave out posts where "עם ציון" is only part of an exercise's name.
-
-**Next (approved 2026-12-23):** test score from the files, then the rest of D2, then D3 with marathons.
+**Small fixes, part of the test score step:** mention "ביצוע" in the Tests hint; leave out posts where "עם ציון" is only part of an exercise's name.
 
 ## Waiting for the user
 1. Try the dashboard's two file buttons in their own Chrome.
@@ -86,6 +95,7 @@ From Windows, load `\\wsl.localhost\Ubuntu-24.04\home\<you>\Projects\moodle-exte
 | `private/` | Raw captures from the real sites (git-ignored) |
 
 ## Things that are easy to get wrong
+- מידע-נט: `innerText` misses the text of the grade cards. Use `textContent`. Tests, grades and exams show their data only after "ביצוע".
 - The timeline feed hides finished work, so it is the only homework source. The calendar view brings finished work back.
 - The feed also returns Zoom meetings.
 - Overdue with `actionable: false` appears to mean submissions are closed, not that the work was submitted.

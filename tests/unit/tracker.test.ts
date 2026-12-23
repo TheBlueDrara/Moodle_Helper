@@ -86,6 +86,7 @@ function serve(reply: (courseid: number, modname: string) => unknown) {
     if (String(url).endsWith('/my/')) return new Response('{"sesskey":"abc","userId":7}');
     if (String(url).includes('/view.php')) return new Response('95.00&nbsp;/&nbsp;100.00');
     const [{ methodname, args }] = JSON.parse(String(init!.body));
+    if (methodname === 'core_course_get_updates_since') return json(ok({ instances: [] }));
     if (methodname !== 'core_courseformat_get_overview_information') return json(ok({ courses }));
     return json(reply(args.courseid, args.modname));
   });
@@ -390,4 +391,43 @@ test('only the announcement board is opened: other forums can show a whole post'
     gradePostsFailed: true,
   });
   expect(requested().filter((u) => u.includes('/mod/forum/'))).toEqual([]);
+});
+
+test('forum list: an exercise named "with a grade" is not a grade post', async () => {
+  const rows = row(1, 'תזכורת ועדכון לגבי התרגיל ה-1 עם ציון') + row(2, 'ציוני תרגיל 1 עם ציון');
+  expect((await forum(listPage(rows)))!.map((p) => p.id)).toEqual([2]);
+});
+
+test('marathon posts come from the same board page, and stay when it later fails', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  serveForums(
+    () => new Response(listPage(row(1, 'מרתון 24/12/26') + row(2, 'ציון') + row(3, 'שינוי חדר'))),
+  );
+  const first = await loadTracker();
+  const marathons = [
+    {
+      id: 1,
+      title: 'מרתון 24/12/26',
+      at: 1_796_630_400_000,
+      date: Date.parse('2026-12-23T22:00:00Z'),
+    },
+  ];
+  const course = first.ok ? first.tracker.courses[0]! : undefined;
+  expect(course!.marathons).toEqual(marathons);
+  expect(course!.gradePosts!.map((p) => p.id)).toEqual([2]);
+  expect(JSON.stringify(await browser.storage.local.get())).not.toContain('שינוי חדר');
+  expect(requested().join()).not.toContain('discuss.php');
+  // One request per board.
+  expect(requested().filter((u) => u.includes('/mod/forum/'))).toHaveLength(3);
+
+  serveForums(() => new Response('', { status: 500 }));
+  const second = await loadTracker();
+  expect(second.ok && second.tracker.courses[0]).toMatchObject({
+    marathons,
+    gradePostsFailed: true,
+  });
+
+  serve((_, modname) => (modname === 'quiz' ? denied : answer(modname)));
+  const third = await loadTracker();
+  expect(third.ok && third.tracker.courses[0]).toMatchObject({ failed: true, marathons });
 });

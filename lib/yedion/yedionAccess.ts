@@ -38,6 +38,7 @@ export function connectYedion(): Promise<void> {
 
 export async function disconnectYedion() {
   await browser.scripting.unregisterContentScripts({ ids: [ID] }).catch(() => {});
+  // Delete before giving up the access, so a failure there cannot keep the data.
+  await browser.storage.local.remove(['tests', 'scores', 'lessons', 'exams']);
   await browser.permissions.remove({ origins: [YEDION_ORIGIN] });
-  await browser.storage.local.remove('tests');
 }

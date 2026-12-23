@@ -58,21 +58,21 @@ Notes for whoever builds on this:
 ### Results (2026-12-22): 51 menu entries, 8 pages and 4 query results, no blocking
 | Page | What we know |
 |---|---|
-| Home | Next classes (date, hours, course with lecturer, room) and college messages (date, title). Built from `div.row` / `div.col` inside `.TimeTable_tbl` and `.messages_tbl`. Readable as soon as the user logs in |
-| רשימת ציונים | After "ביצוע": one card per course (`div.Father` > `div.Box_ph.card`, 11 seen), grouped by semester headings. No table. Card texts were not saved, so where the grade sits is still to be read in D4 |
+| Home | Next 10 lessons: `.TimeTable_tbl`, first `.row` is the header (תאריך ושעה, כותרת, כיתה), then `.row > .col`: "25/12/2026 08:00 - 10:30", course name followed by title and lecturer in one text, room. An online lesson has "כיתה ורטואלית" as its room. The last row is only a button. College messages: `.messages_tbl`. Readable as soon as the user logs in |
+| רשימת ציונים | After "ביצוע": one `div.Box_ph.card` per course and test, grouped by semester headings. Text: code and name, credits, מועד, type, "ציון:" followed by a number or a status ("טרם", "זכוי", "פתיחת מחברות סריקה"), last appeal date. The text is not visible to `innerText`, use `textContent`. Card markup: `h2.pagetitle` (code and name), two `div.InRange` (credits / hours / מועד; type), `strong` ("ציון: ..."). Checked 2026-12-23: no card had a number yet, so how a number looks is still unconfirmed. The menu also has an official "ציון ממוצע" screen, not opened yet |
 | ציון ממוצע | After "ביצוע" with the default department: no table, form or repeated block. Either empty or plain text; check in D4 |
 | רשימת מערכת שעות | After "ביצוע": `div.Table.WithSearch` with `div.row` / `div.col`. Columns: semester, course code, course name, type, lecturer, credits, weekly hours, day and hours, room, subject code, and three more |
 | לוח מערכת שעות | After "ביצוע": the same kind of grid, hours by day (Sunday to Friday) |
 | יומן אישי | Weekly calendar. Offers a calendar file and an Excel file. Also lets the user add personal events |
 | הודעות | Full messages, on the same page as delete buttons. Read only the titles from the home page instead |
-| תוכנית בחינות והגשות | A form: year, semester, מועד. Its button runs `HADPASAT_TOCHNIT_BEHINOT` ("print exam plan"), which the script does not run. The result is a table with מועד, שם קורס, תאריך, שעת התחלה, חדר בחינה, סטטוס רישום (user's guide). Its HTML is **not seen yet** |
+| תוכנית בחינות והגשות | A form (year, semester, מועד). "ביצוע" only shows the result, on the same page (checked 2026-12-23): `div.Table` with `.Th` header and `.Tr` rows, like the tests page. Columns: מועד, קוד קורס, שם קורס, שם המרצה, ביה"ס/חוג, סוג מקצוע, תאריך (DD/MM/YYYY), שעת התחלה, חדר בחינה ("טרם נקבע" until set), מספר נבחן, two appeal dates, סטטוס רישום. Never save מספר נבחן |
 | הצגת בחינות - מעבדה | Opened: empty |
 | הצגת מחברות - בחינה | **Where test grades are** (user's screenshot, 2026-12-23). One row per test: course code and name, lecturer, type (for example "מבחן אמצע 1"), מועד, last appeal date, grade, "שאלון ופתרון לבחינה", "מחברת בחינה", appeal. The grade column can hold a status instead ("טרם", "פתיחת מחברות סריקה"). A test with results has two buttons. Together they give the scanned notebook and an Excel list of grades by notebook ID (user). Rows are `div.Father.Tr.row` > `div.InRange.col` with a `span.LabelIn` label; headers are in `div.Th.row`. Both buttons run `NoteBooks_Open_Do`; their arguments hold ID numbers, so never read or save them |
-| שעות קבלה מרצים | Not opened. Looks like a viewing page |
+| שעות קבלה מרצים | Viewing page. Columns: semester, course, lecturer, day, from, to, room, extension, email, notes. Only one course was listed, without hours |
 
 Forms carry an ID number and a token in hidden fields. Never read or save those.
 
-**Still missing:** the HTML of the exam plan result. Its columns are known. Needed for exam dates (D3, D4).
+**Nothing is missing any more** for D3 and D4 (2026-12-23).
 
 ## Paths from the user's guide (2026-12-23)
 Another agent checked these screens in the user's account. "Confirmed" means we also saw it in our recon data or in Moodle's source.

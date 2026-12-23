@@ -171,13 +171,13 @@
     "message": "Connect מידע-נט"
   },
   "testsOpenHint": {
-    "message": "Open מידע-נט, then בחינות‎ → ‎הצגת מחברות - בחינה. Your tests will appear here."
+    "message": "Open מידע-נט, choose בחינות‎ → ‎הצגת מחברות - בחינה, and press \"ביצוע\". Your tests will appear here."
   },
   "testsOpenYedion": {
     "message": "Open מידע-נט"
   },
   "testsNotFound": {
-    "message": "Open בחינות‎ → ‎הצגת מחברות - בחינה in מידע-נט, then press again."
+    "message": "In מידע-נט, open בחינות‎ → ‎הצגת מחברות - בחינה and press \"ביצוע\". Then press here again."
   },
   "testsUnreadable": {
     "message": "The tests page could not be read: it may be empty or changed. Any tests shown here are older data."
@@ -253,5 +253,170 @@
   },
   "gradePostsAllFailed": {
     "message": "Grade posts were not checked. Look at the course announcements in Moodle."
+  },
+  "scoreOpen": {
+    "message": "Work out score"
+  },
+  "scoreIntro": {
+    "message": "For multiple-choice tests only."
+  },
+  "scoreStep1": {
+    "message": "1. Your form number (מס' שאלון), for example 072. It is in your exam notebook."
+  },
+  "scoreStep2": {
+    "message": "2. The Excel file you downloaded from \"Questions and solution\""
+  },
+  "scorePrivacy": {
+    "message": "The file is read on your computer only. Only your result is kept."
+  },
+  "scoreSubmit": {
+    "message": "Calculate"
+  },
+  "cancel": {
+    "message": "Cancel"
+  },
+  "scoreCalculated": {
+    "message": "Calculated:"
+  },
+  "scoreCorrect": {
+    "message": "Correct answers:"
+  },
+  "scoreUnofficial": {
+    "message": "Not an official grade. Assumes equal weight per question."
+  },
+  "scoreRemove": {
+    "message": "Remove result"
+  },
+  "scoreNotInFile": {
+    "message": "This number is not in the file. Check it in your notebook."
+  },
+  "scoreDuplicate": {
+    "message": "This number appears more than once in the file, so we can't tell which result is yours."
+  },
+  "scoreWrongCourse": {
+    "message": "This file belongs to another course. Choose the file for this test."
+  },
+  "scoreUnreadable": {
+    "message": "The file can't be read. Use the Excel file from \"Questions and solution\"."
+  },
+  "whatsNew": {
+    "message": "What's new"
+  },
+  "newSince": {
+    "message": "Changes since"
+  },
+  "newFirstRun": {
+    "message": "Moved deadlines and new grades will appear from your next visit."
+  },
+  "newDeadline": {
+    "message": "Deadline moved"
+  },
+  "newGrade": {
+    "message": "New grade"
+  },
+  "newFile": {
+    "message": "New or updated file"
+  },
+  "newPost": {
+    "message": "Post"
+  },
+  "newPostLink": {
+    "message": "New post on the course board"
+  },
+  "newWas": {
+    "message": "Was:"
+  },
+  "newNow": {
+    "message": "Now:"
+  },
+  "newNoDate": {
+    "message": "No date"
+  },
+  "newMore": {
+    "message": "More changes"
+  },
+  "newSeen": {
+    "message": "Mark all as seen"
+  },
+  "newUndo": {
+    "message": "Undo"
+  },
+  "newSeenDone": {
+    "message": "Marked as seen."
+  },
+  "newNone": {
+    "message": "No changes."
+  },
+  "newNotChecked": {
+    "message": "Not checked. There may be changes in:"
+  },
+  "newAllFailed": {
+    "message": "Could not check what's new. Check in Moodle."
+  },
+  "whatsNext": {
+    "message": "What's next"
+  },
+  "nextLesson": {
+    "message": "Next lesson"
+  },
+  "nextTask": {
+    "message": "Next task"
+  },
+  "nextExam": {
+    "message": "Next exam"
+  },
+  "nextMarathons": {
+    "message": "Marathons (review sessions)"
+  },
+  "nextSitting": {
+    "message": "Sitting"
+  },
+  "nextWhere": {
+    "message": "Where:"
+  },
+  "nextMoreLessons": {
+    "message": "More lessons"
+  },
+  "nextMoreExams": {
+    "message": "More exam dates"
+  },
+  "nextDateInPost": {
+    "message": "Date is inside the post"
+  },
+  "nextConnect": {
+    "message": "To see lessons and exams here:"
+  },
+  "nextLessonsHint": {
+    "message": "Lessons appear here after you open the מידע-נט home page."
+  },
+  "nextExamsHint": {
+    "message": "In מידע-נט: בחינות‎ → ‎תוכנית בחינות והגשות, then \"ביצוע\". The dates will appear here."
+  },
+  "nextLessonsPast": {
+    "message": "The saved lessons have passed. Open the מידע-נט home page to update."
+  },
+  "nextExamsPast": {
+    "message": "All saved exams have passed."
+  },
+  "nextNoLessons": {
+    "message": "The מידע-נט home page lists no lessons."
+  },
+  "nextNoExams": {
+    "message": "The exam plan lists no exams."
+  },
+  "nextOld": {
+    "message": "Not updated recently. A date or room may have changed."
+  },
+  "nextUnreadable": {
+    "message": "The מידע-נט page could not be read. Anything shown here is older data."
+  },
+  "nextTaskFailed": {
+    "message": "Could not update tasks. Check in Moodle."
+  },
+  "nextMarathonsUnchecked": {
+    "message": "Not all course boards were checked. There may be more marathons."
+  },
+  "nextMarathonsHint": {
+    "message": "The time and link are inside the post."
   }
 }

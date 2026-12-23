@@ -1,17 +1,24 @@
 /** Runs inside מידע-נט pages, once the user has connected it. Makes no requests of its own. */
-import { findButton, readTests, type FileKind, type TestsData } from '../lib/yedion/yedion';
+import { readExams, readLessons } from '../lib/yedion/schedule';
+import { findButton, readTests, type FileKind } from '../lib/yedion/yedion';
+
+/** `found` is undefined on other pages. A page that cannot be read keeps the older list. */
+async function keep(key: string, field: 'tests' | 'items', found: unknown[] | string | undefined) {
+  if (!found) return;
+  let data: object = { [field]: found, readAt: Date.now() };
+  if (found === 'unreadable') {
+    const previous = (await browser.storage.local.get(key))[key] as object | undefined;
+    data = { ...(previous ?? { ...data, [field]: [] }), unreadable: true };
+  }
+  await browser.storage.local.set({ [key]: data });
+}
 
 async function save() {
-  const tests = readTests(document);
-  if (!tests) return;
-  let data: TestsData = { tests: [], readAt: Date.now() };
-  if (tests === 'unreadable') {
-    const previous = (await browser.storage.local.get('tests')).tests as TestsData | undefined;
-    data = { ...(previous ?? data), unreadable: true };
-  } else {
-    data.tests = tests;
-  }
-  await browser.storage.local.set({ tests: data });
+  await Promise.all([
+    keep('tests', 'tests', readTests(document)),
+    keep('lessons', 'items', readLessons(document)),
+    keep('exams', 'items', readExams(document)),
+  ]);
 }
 
 export default defineUnlistedScript(() => {

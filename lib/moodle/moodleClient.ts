@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { plainText } from './items';
+import { isMarathon } from './marathons';
 
 export type MoodleErrorCode = 'NOT_LOGGED_IN' | 'NO_PERMISSION' | 'NETWORK' | 'UNEXPECTED_SHAPE';
 
@@ -216,6 +217,48 @@ export async function getMaxGrade(
   return new RegExp(pattern).exec(html)?.[1] ?? null;
 }
 
+const updatesSchema = z.object({
+  instances: z.array(
+    z.object({
+      contextlevel: z.string(),
+      id: z.number(),
+      updates: z.array(
+        z.object({
+          name: z.string(),
+          timeupdated: z.number().nullish(),
+          itemids: z.array(z.number()).nullish(),
+        }),
+      ),
+    }),
+  ),
+});
+
+/** What changed in a course's activities since `since` (ms). */
+export async function getUpdatesSince(baseUrl: string, courseId: number, since: number) {
+  const data = await call(baseUrl, 'core_course_get_updates_since', {
+    courseid: courseId,
+    since: Math.floor(since / 1000),
+    filter: [],
+  });
+  return parse(updatesSchema, data).instances;
+}
+
+const stateSchema = z.object({
+  cm: z.array(z.object({ id: z.string(), name: z.string(), url: z.string().nullish() })),
+});
+
+/** The course's activities that this user can see. Moodle sends them as a JSON string. */
+export async function getCourseState(baseUrl: string, courseId: number) {
+  const data = await call(baseUrl, 'core_courseformat_get_state', { courseid: courseId });
+  let json: unknown;
+  try {
+    json = JSON.parse(parse(z.string(), data));
+  } catch {
+    throw new MoodleError('UNEXPECTED_SHAPE');
+  }
+  return parse(stateSchema, json).cm;
+}
+
 export interface GradePost {
   /** Discussion ID. */
   id: number;
@@ -230,11 +273,13 @@ function attribute(tag: string | undefined, name: string): string | undefined {
 }
 
 const GRADE_TITLE = /ציו[ןנ]|\bgrades?\b/i;
+// "עם ציון" is part of an exercise's name ("exercise with a grade"), not published grades.
+export const isGradeTitle = (title: string) => GRADE_TITLE.test(title.replaceAll('עם ציון', ''));
 
 /**
- * Posts of a forum whose title mentions a grade, read from the forum's list page only. Lecturers
- * post all students' grades inside such posts, so never request the post itself (discuss.php), and
- * take nothing but ID, title and creation time. Undefined: the list could not be read.
+ * Posts of a forum whose title mentions a grade or a marathon, read from the forum's list page
+ * only. Lecturers post all students' grades inside such posts, so never request the post itself
+ * (discuss.php), and take nothing but ID, title and creation time. Undefined: the list could not be read.
  * shortcut: the first list page only (100 posts by default), add paging if older posts matter.
  */
 export async function getForumPosts(
@@ -262,7 +307,7 @@ export async function getForumPosts(
     return [{ id: Number(id), title, at: seconds ? seconds * 1000 : undefined }];
   });
   if (rows.length && !posts.length) return undefined;
-  return posts.filter((p) => GRADE_TITLE.test(p.title));
+  return posts.filter((p) => isGradeTitle(p.title) || isMarathon(p.title));
 }
 
 function parse<T>(schema: z.ZodType<T>, value: unknown): T {

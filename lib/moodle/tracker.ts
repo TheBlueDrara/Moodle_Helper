@@ -1,15 +1,18 @@
 import { z } from 'zod';
+import { loadChanges, newBaseline, readSeen, type Changes } from './changes';
 import { plainText, safeUrl } from './items';
 import {
   getCourses,
   getForumPosts,
   getMaxGrade,
   getOverview,
+  isGradeTitle,
   MoodleError,
   type GradePost,
   type MoodleErrorCode,
   type OverviewActivity,
 } from './moodleClient';
+import { isMarathon, marathonDate } from './marathons';
 import { withMoodle } from './refresh';
 
 export interface Activity {
@@ -26,9 +29,14 @@ export interface Activity {
   max?: string | null;
 }
 
+/** A board post announcing a review marathon. `date`: the one in its title (ms). */
+export type Marathon = GradePost & { date?: number };
+
 export interface Tracker {
   baseUrl: string;
   fetchedAt: number;
+  /** Nothing to compare grades and deadlines with yet. */
+  firstRun?: true;
   courses: {
     id: number;
     name: string;
@@ -36,7 +44,12 @@ export interface Tracker {
     failed?: true;
     /** Missing in data saved by an older version: not checked. */
     gradePosts?: GradePost[];
+    /** Read from the same board as the grade posts, so `gradePostsFailed` covers both. */
+    marathons?: Marathon[];
     gradePostsFailed?: true;
+    /** Missing in data saved by an older version: not checked. */
+    changes?: Changes;
+    changesFailed?: true;
   }[];
 }
 
@@ -198,11 +211,15 @@ async function loadActivities(
 const BOARD_NAME = /הודעות|announcements/i;
 
 /**
- * A course's posts about grades, from its announcement board. If that can't be read, the posts
- * saved before are kept.
+ * A course's posts about grades and marathons, from its announcement board. If that can't be read,
+ * the posts saved before are kept.
  * Never throws for Moodle failures: the course's assignments must not depend on this.
  */
-async function loadGradePosts(baseUrl: string, courseId: number, saved: GradePost[]) {
+async function loadBoard(
+  baseUrl: string,
+  courseId: number,
+  saved: { gradePosts: GradePost[]; marathons: Marathon[] },
+) {
   const found: GradePost[] = [];
   let failed = false;
   const fail = (error: unknown) => {
@@ -227,9 +244,22 @@ async function loadGradePosts(baseUrl: string, courseId: number, saved: GradePos
   } catch (error) {
     fail(error);
   }
-  if (!failed) return { gradePosts: found };
-  const kept = saved.filter((old) => !found.some((p) => p.id === old.id));
-  return { gradePosts: [...found, ...kept], gradePostsFailed: true as const };
+  // Saved posts stay when the board could not be checked.
+  const keep = <T extends GradePost>(fresh: T[], old: T[]) =>
+    failed ? [...fresh, ...old.filter((o) => !fresh.some((p) => p.id === o.id))] : fresh;
+  return {
+    gradePosts: keep(
+      found.filter((p) => isGradeTitle(p.title)),
+      saved.gradePosts,
+    ),
+    marathons: keep<Marathon>(
+      found
+        .filter((p) => isMarathon(p.title))
+        .map((p) => ({ ...p, date: marathonDate(p.title, p.at) })),
+      saved.marathons,
+    ),
+    ...(failed && { gradePostsFailed: true as const }),
+  };
 }
 
 export function loadTracker(): Promise<TrackerResult> {
@@ -238,23 +268,31 @@ export function loadTracker(): Promise<TrackerResult> {
     const courses: Tracker['courses'] = [];
     const previous = (await readTracker(baseUrl))?.courses ?? [];
     const saved = new Map(previous.flatMap((c) => c.activities).map((a) => [a.id, a]));
+    const firstRun = !(await readSeen(baseUrl));
     // One course at a time, to go easy on the college's server.
     for (const { id, fullname } of await getCourses(baseUrl)) {
       const name = plainText(fullname);
-      const posts = previous.find((c) => c.id === id)?.gradePosts ?? [];
+      const old = previous.find((c) => c.id === id);
+      const posts = { gradePosts: old?.gradePosts ?? [], marathons: old?.marathons ?? [] };
       try {
         const activities = await loadActivities(baseUrl, id, saved);
-        const grades = await loadGradePosts(baseUrl, id, posts);
-        courses.push({ id, name, activities, ...grades });
+        const board = await loadBoard(baseUrl, id, posts);
+        const changes = await loadChanges(baseUrl, id, fetchedAt, board.gradePosts, old?.changes);
+        courses.push({ id, name, activities, ...board, ...changes });
       } catch (error) {
         if (!(error instanceof MoodleError) || error.code !== 'UNEXPECTED_SHAPE') throw error;
         console.warn('Could not load a course', error);
-        const kept = { gradePosts: posts, gradePostsFailed: true as const };
+        const kept = {
+          ...posts,
+          gradePostsFailed: true as const,
+          changes: old?.changes,
+          changesFailed: true as const,
+        };
         courses.push({ id, name, activities: [], failed: true, ...kept });
       }
     }
-    const tracker: Tracker = { baseUrl, fetchedAt, courses };
-    await browser.storage.local.set({ tracker });
+    const tracker: Tracker = { baseUrl, fetchedAt, courses, ...(firstRun && { firstRun }) };
+    await browser.storage.local.set({ tracker, seen: await newBaseline(tracker) });
     return { ok: true, tracker };
   });
 }

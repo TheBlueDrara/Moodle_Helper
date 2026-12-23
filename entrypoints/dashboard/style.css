@@ -19,6 +19,52 @@ h2 {
   margin-block-start: var(--s4);
 }
 
+.next-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: var(--s6) var(--s4);
+}
+
+.next-grid > div {
+  min-inline-size: 0;
+}
+
+/* Three columns fit: marathons get their own row instead of a third of one. */
+@media (min-width: 56rem) {
+  .next-grid > :nth-child(4) {
+    grid-column: 1 / -1;
+  }
+}
+
+.next p.muted {
+  margin-block: var(--s2) 0;
+}
+
+.next > p:last-child {
+  margin-block-end: 0;
+}
+
+.next li::first-letter {
+  text-transform: uppercase;
+}
+
+.next a[href='#tests'] {
+  white-space: nowrap;
+}
+
+.next h3 {
+  margin: 0 0 var(--s1);
+  font-size: var(--fs-m);
+}
+
+.next summary {
+  padding-block: var(--s2);
+}
+
+.next .notice {
+  margin-block: var(--s2);
+}
+
 .tests .notice {
   margin-block-end: var(--s2);
 }
@@ -73,6 +119,74 @@ td .muted {
   gap: 6px;
 }
 
+.tests td:nth-child(2) {
+  min-inline-size: 8rem;
+}
+
+.calc {
+  margin-block-start: var(--s1);
+}
+
+.calc .muted {
+  max-inline-size: 14rem;
+  margin-block: var(--s1);
+}
+
+@media (min-width: 56rem) {
+  .calc button {
+    white-space: nowrap;
+  }
+}
+
+.score-form form > p:first-child {
+  margin-block-start: 0;
+}
+
+.score-form ::file-selector-button {
+  margin-inline-end: var(--s2);
+  min-block-size: 32px;
+  padding: var(--s1) var(--s3);
+  border: 1px solid var(--control);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.score-form td {
+  padding: var(--s4);
+  background: var(--bg);
+}
+
+.score-form label {
+  display: block;
+  margin-block-end: var(--s3);
+}
+
+.score-form input {
+  display: block;
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  margin-block-start: var(--s1);
+  font: inherit;
+}
+
+.score-form input[inputmode] {
+  inline-size: 6rem;
+  min-block-size: 32px;
+  padding: var(--s1) var(--s2);
+  border: 1px solid var(--control);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.score-form button + button {
+  margin-inline-start: var(--s2);
+}
+
 .tests-footer {
   display: flex;
   flex-wrap: wrap;
@@ -115,8 +229,25 @@ td .muted {
   break-inside: avoid;
 }
 
-.grade-posts .notice {
+.grade-posts .notice,
+.whats-new .notice {
   margin-block-end: var(--s2);
+}
+
+.whats-new strong {
+  color: var(--text);
+}
+
+.whats-new [role='status'] p {
+  margin-block-end: 0;
+}
+
+.whats-new summary {
+  padding-block: var(--s2);
+}
+
+.whats-new > button {
+  margin-block-start: var(--s3);
 }
 
 /* Narrow windows: one block per row, so no column ends up off screen. */
@@ -135,6 +266,10 @@ td .muted {
   tr {
     padding-block: var(--s2);
     border-block-end: 1px solid var(--border);
+  }
+
+  .score-form {
+    padding-block: 0;
   }
 
   td {

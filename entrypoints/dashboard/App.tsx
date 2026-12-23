@@ -9,8 +9,11 @@ import {
   type Tracker,
   type TrackerResult,
 } from '../../lib/moodle/tracker';
-import { CourseLink, GradePosts } from './GradePosts';
+import { CourseLink, Grade, GradePosts } from './GradePosts';
 import { Tests } from './Tests';
+import { WhatsNew } from './WhatsNew';
+import { WhatsNext } from './WhatsNext';
+import { readCache, type RefreshResult } from '../../lib/moodle/refresh';
 
 const COLUMNS = ['columnName', 'columnDue', 'columnStatus', 'columnGrade'];
 const LABELS = {
@@ -77,13 +80,7 @@ function Course({ baseUrl, course }: { baseUrl: string; course: Tracker['courses
                     <Status activity={a} now={now} />
                   </td>
                   <td class="num" data-label={t('columnGrade')}>
-                    {a.max ? (
-                      <bdi dir="ltr">
-                        {a.grade} / {a.max}
-                      </bdi>
-                    ) : (
-                      <bdi>{a.grade ?? '—'}</bdi>
-                    )}
+                    <Grade grade={a.grade} max={a.max} />
                   </td>
                 </tr>
               ))}
@@ -97,6 +94,8 @@ function Course({ baseUrl, course }: { baseUrl: string; course: Tracker['courses
 
 const loadedTracker = (result: Extract<TrackerResult, { ok: true }>) => result.tracker;
 
+const loadedCache = (result: Extract<RefreshResult, { ok: true }>) => result.cache;
+
 function Dashboard({ baseUrl }: { baseUrl: string }) {
   const {
     data: tracker,
@@ -104,6 +103,9 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
     loading,
     refresh,
   } = useMoodleData(baseUrl, 'tracker', loadedTracker, readTracker);
+  // The popup's homework list, for the next task. Its failure must not hide the rest, or the reverse.
+  const tasks = useMoodleData(baseUrl, 'refresh', loadedCache, readCache);
+  const refreshAll = () => void Promise.all([refresh(), tasks.refresh()]);
   const courses =
     tracker &&
     courseOrder(tracker.courses, Date.now()).filter((c) => c.failed || c.activities.length);
@@ -111,15 +113,29 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
 
   return (
     <>
-      <Header fetchedAt={tracker?.fetchedAt} loading={loading} onRefresh={refresh} />
+      <Header
+        fetchedAt={tracker?.fetchedAt}
+        loading={loading || tasks.loading}
+        onRefresh={refreshAll}
+      />
       {error && <ErrorNotice error={error} baseUrl={baseUrl} saved={!!tracker} />}
       {!tracker && loading && <p>{t('loading')}</p>}
+      <WhatsNext
+        baseUrl={baseUrl}
+        tracker={tracker}
+        trackerLoading={loading}
+        items={tasks.data?.items}
+        tasksFetchedAt={tasks.data?.fetchedAt}
+        tasksLoading={tasks.loading}
+        tasksError={tasks.error}
+      />
+      <WhatsNew baseUrl={baseUrl} tracker={tracker} loading={loading} />
       <Tests />
-      <GradePosts baseUrl={baseUrl} courses={tracker?.courses} loading={loading} />
       {tracker?.courses.length === 0 && <p>{t('noActivities')}</p>}
       {courses?.map((course) => (
         <Course key={course.id} baseUrl={baseUrl} course={course} />
       ))}
+      <GradePosts baseUrl={baseUrl} courses={tracker?.courses} loading={loading} />
       {empty && empty.length > 0 && (
         <section class="card">
           <h2>

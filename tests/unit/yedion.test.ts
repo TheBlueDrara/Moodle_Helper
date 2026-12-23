@@ -27,7 +27,7 @@ test('reads the tests, without the mobile labels and with real quotes', () => {
       sitting: "ב'",
       appealBy: '',
       grade: 'טרם',
-      solution: false,
+      solution: true,
       notebook: false,
     },
   ]);
@@ -98,4 +98,47 @@ test('the page script saves nothing secret, and keeps old tests if the page chan
   await vi.waitFor(async () =>
     expect(await stored()).toEqual({ ...(before as object), unreadable: true }),
   );
+});
+
+test('an empty file cell means no file', () => {
+  const none = ROWS[0]!.map((value, i) => (i === 6 ? '' : value));
+  expect(readTests(parse(yedionPage({ rows: [none] })))).toMatchObject([{ solution: false }]);
+});
+
+const lessonsPage = (when: string, header = 'תאריך ושעה') => {
+  const row = (cells: string[]) =>
+    `<div class="row">${cells.map((c) => `<div class="col">${c}</div>`).join('')}</div>`;
+  const rows = [[header, 'כותרת', 'כיתה'], ...(when ? [[when, 'שיעור', '101']] : [])];
+  return `<div class="TimeTable_tbl">${rows.map(row).join('')}</div>`;
+};
+const examsPage = (date: string) => {
+  const headers = ['מועד', 'שם קורס', 'סוג מקצוע', 'תאריך', 'שעת התחלה', 'חדר בחינה'];
+  const cols = (cells: string[]) => cells.map((c) => `<div class="col">${c}</div>`).join('');
+  return `<h2>תוכנית בחינות והגשות</h2><div class="Table"><div class="Th">${cols(headers)}</div>
+    <div class="Father Tr">${cols(['א', 'קורס', 'מבחן', date, '09:00', ''])}</div></div>`;
+};
+
+test.each([
+  ['lessons', lessonsPage('25/12/2026 08:00 - 10:00'), lessonsPage('', 'אחר'), lessonsPage('')],
+  ['exams', examsPage('05/01/2027'), examsPage('31/02/2027'), examsPage('')],
+])('%s: a good, unreadable, unrelated and empty page', async (key, good, bad, empty) => {
+  fakeBrowser.reset();
+  const stored = async () => (await browser.storage.local.get(key))[key] as object | undefined;
+  const visit = async (html: string) => {
+    document.body.innerHTML = html;
+    await script.main();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  };
+  await visit('<p>דף אחר</p>');
+  expect(await stored()).toBeUndefined();
+  await visit(good);
+  const read = (await stored())!;
+  expect(read).toHaveProperty('items.length', 1);
+  await visit(bad);
+  expect(await stored()).toEqual({ ...read, unreadable: true });
+  await visit('<p>דף אחר</p>');
+  expect(await stored()).toEqual({ ...read, unreadable: true });
+  await visit(empty);
+  expect(await stored()).toHaveProperty('items', []);
+  expect(await stored()).not.toHaveProperty('unreadable');
 });

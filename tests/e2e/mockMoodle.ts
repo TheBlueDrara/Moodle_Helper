@@ -27,12 +27,12 @@ export function assignment(id: number, hours: number): Event {
 }
 
 /** The overview of course 103: one of its assignments is past due and not submitted. */
-function pastDue() {
+function pastDue(dueAt: number) {
   const overview = fixture('overview-assign');
   const late = overview[0].data.activities[1];
   late.cmid = 503;
   late.name = 'מטלה שעבר מועדה';
-  late.items[1].contentjson = JSON.stringify({ timestamp: Math.floor(Date.now() / 1000) - 432000 });
+  late.items[1].contentjson = JSON.stringify({ timestamp: dueAt });
   return overview;
 }
 
@@ -56,9 +56,22 @@ export function certificate() {
   return result;
 }
 
+const later = new Date(Date.now() + 5 * 86_400_000);
+const marathon = `מרתון לדוגמה ${later.getDate()}/${later.getMonth() + 1}/${later.getFullYear()}`;
+
 /** Behaves like Colman's Moodle: cookie login, SSO redirect, sesskey checks and paging. */
 export async function startMoodle() {
-  const state = { events: timeline(), sesskey: 'key1', calls: [] as string[], postReads: 0 };
+  const state = {
+    events: timeline(),
+    sesskey: 'key1',
+    calls: [] as string[],
+    postReads: 0,
+    /** When course 101's board and files last changed (seconds). */
+    changedAt: Math.floor(Date.now() / 1000) - 3600,
+    files: ['סיכום הרצאה 1'],
+  };
+  // Fixed, or every load would look like a moved deadline.
+  const lateDue = Math.floor(Date.now() / 1000) - 432000;
   const server = createServer(certificate(), (req, res) => {
     const url = new URL(req.url!, 'https://moodle.test');
     const loggedIn = req.headers.cookie?.includes('MoodleSession=valid');
@@ -80,7 +93,7 @@ export async function startMoodle() {
       if (!loggedIn) return res.writeHead(303, { Location: 'https://sso.test/login' }).end();
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.end(
-        `<body  id='page-mod-forum-view' class='x' ><table>${post(7354, 'ציון מבחן אמצע')}${post(7355, 'שינוי חדר')}</table>`,
+        `<body  id='page-mod-forum-view' class='x' ><table>${post(7354, 'ציון מבחן אמצע')}${post(7355, 'שינוי חדר')}${post(7356, marathon)}</table>`,
       );
     } else if (url.pathname === '/lib/ajax/service.php') {
       let body = '';
@@ -117,8 +130,38 @@ export async function startMoodle() {
             }
             if (args.modname === 'assign' && args.courseid === 101)
               return json(fixture('overview-assign'));
-            if (args.modname === 'assign' && args.courseid === 103) return json(pastDue());
+            if (args.modname === 'assign' && args.courseid === 103) return json(pastDue(lateDue));
             return json([{ error: false, data: { activities: [] } }]);
+          case 'core_course_get_updates_since': {
+            const changed = args.courseid === 101 && args.since < state.changedAt;
+            const instance = (id: number, update: object) => ({
+              contextlevel: 'module',
+              id,
+              updates: [update],
+            });
+            const instances = changed
+              ? [
+                  instance(900, { name: 'discussions', itemids: [7354] }),
+                  // The user's own submission: not news.
+                  instance(501, { name: 'submissions', itemids: [1] }),
+                  ...state.files.map((_, i) => instance(950 + i, { name: 'contentfiles' })),
+                ]
+              : [];
+            return json([{ error: false, data: { instances, warnings: [] } }]);
+          }
+          case 'core_courseformat_get_state': {
+            const module = (id: number, name: string, type: string) => ({
+              id: String(id),
+              name,
+              url: `https://${req.headers.host}/mod/${type}/view.php?id=${id}`,
+              module: type,
+            });
+            const cm = [
+              module(900, 'הודעות', 'forum'),
+              ...state.files.map((name, i) => module(950 + i, name, 'resource')),
+            ];
+            return json([{ error: false, data: JSON.stringify({ cm }) }]);
+          }
           default:
             return json(fixture('error-servicenotavailable'));
         }

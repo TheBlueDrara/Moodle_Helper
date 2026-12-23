@@ -26,6 +26,43 @@ export function CourseLink({
   );
 }
 
+export function Grade({ grade, max }: { grade?: string; max?: string | null }) {
+  return max ? (
+    <bdi dir="ltr">
+      {grade} / {max}
+    </bdi>
+  ) : (
+    <bdi>{grade ?? '—'}</bdi>
+  );
+}
+
+/** Courses that could not be checked. `all`: none could, so they aren't listed. */
+export function NotChecked(props: {
+  baseUrl: string;
+  courses: { id: number; name: string }[];
+  all: boolean;
+  text: string;
+  /** Older data is shown under the notice. */
+  saved: boolean;
+}) {
+  const { baseUrl, courses, all, text, saved } = props;
+  return (
+    <div class="notice">
+      <p>{t(text)}</p>
+      {!all && (
+        <ul>
+          {courses.map((course) => (
+            <li key={course.id}>
+              <CourseLink baseUrl={baseUrl} course={course} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {saved && <p>{t('savedData')}</p>}
+    </div>
+  );
+}
+
 /** Links to posts whose title mentions a grade. The posts themselves are never read. */
 export function GradePosts({ baseUrl, courses, loading }: Props) {
   const format = new Intl.DateTimeFormat(t('locale'), { dateStyle: 'medium' });
@@ -46,19 +83,13 @@ export function GradePosts({ baseUrl, courses, loading }: Props) {
       ) : (
         <>
           {(all || unchecked.length > 0) && (
-            <div class="notice">
-              <p>{t(all ? 'gradePostsAllFailed' : 'gradePostsNotChecked')}</p>
-              {!all && (
-                <ul>
-                  {unchecked.map((course) => (
-                    <li key={course.id}>
-                      <CourseLink baseUrl={baseUrl} course={course} />
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {unchecked.some((c) => c.gradePosts?.length) && <p>{t('savedData')}</p>}
-            </div>
+            <NotChecked
+              baseUrl={baseUrl}
+              courses={unchecked}
+              all={all}
+              text={all ? 'gradePostsAllFailed' : 'gradePostsNotChecked'}
+              saved={unchecked.some((c) => c.gradePosts?.length)}
+            />
           )}
           {posts.length > 0 ? (
             <ul>

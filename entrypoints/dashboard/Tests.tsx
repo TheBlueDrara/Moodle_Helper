@@ -86,6 +86,14 @@ export function YedionLink({ button }: { button?: boolean }) {
   );
 }
 
+const isOfficial = (grade: string) => /^\d+([.,]\d+)?$/.test(grade);
+
+/** Rows with something to open or a grade go first. Otherwise the site's order. */
+const usefulFirst = (tests: Test[]) => {
+  const useful = (t: Test) => Number(t.notebook || t.solution || isOfficial(t.grade));
+  return [...tests].sort((a, b) => useful(b) - useful(a));
+};
+
 function TestsTable({ tests, scores }: { tests: Test[]; scores: Record<string, Score> }) {
   const [busy, setBusy] = useState(false);
   const [notFound, setNotFound] = useState(false);
@@ -131,8 +139,8 @@ function TestsTable({ tests, scores }: { tests: Test[]; scores: Record<string, S
             </tr>
           </thead>
           <tbody>
-            {tests.map((test) => {
-              const official = /^\d+([.,]\d+)?$/.test(test.grade);
+            {usefulFirst(tests).map((test) => {
+              const official = isOfficial(test.grade);
               const canCalculate = test.solution && !official;
               const score = canCalculate ? scores[test.key] : undefined;
               const expanded = canCalculate && !score && open === test.key;
@@ -229,7 +237,7 @@ export function Tests() {
   if (!state) return null;
   const { access, data, scores } = state;
   return (
-    <section id="tests" class="tests card">
+    <section class="tests card">
       <h2>{t('tests')}</h2>
       {!access ? (
         <>

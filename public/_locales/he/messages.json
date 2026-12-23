@@ -155,12 +155,6 @@
   "courseFailed": {
     "message": "לא ניתן היה לטעון את הקורס הזה. כדאי לבדוק ב-Moodle."
   },
-  "noActivities": {
-    "message": "אין מטלות או בחנים להצגה."
-  },
-  "emptyCourses": {
-    "message": "קורסים בלי מטלות או בחנים"
-  },
   "tests": {
     "message": "מבחנים"
   },
@@ -541,5 +535,53 @@
   },
   "askBefore": {
     "message": "הטופס לקורס הזה כבר נפתח בתאריך הבא. אם הבקשה נשלחה אז, אין צורך לשלוח שוב:"
+  },
+  "sections": {
+    "message": "אזורים בדף"
+  },
+  "tabTests": {
+    "message": "מבחנים וציונים"
+  },
+  "alertPartial": {
+    "message": "לא הכול נבדק ב-Moodle, וייתכן שחסר מידע."
+  },
+  "alertYedionNext": {
+    "message": "ייתכן שהשיעורים או המבחנים ממידע-נט לא מעודכנים."
+  },
+  "alertYedionTests": {
+    "message": "לא ניתן היה לקרוא את דף המבחנים במידע-נט."
+  },
+  "alertDetails": {
+    "message": "לפרטים"
+  },
+  "courseNotLoaded": {
+    "message": "לא נטען"
+  },
+  "courseNotChecked": {
+    "message": "לא נבדק במלואו"
+  },
+  "courseNotCheckedHint": {
+    "message": "ייתכן שיש בקורס הזה קבצים או הודעות שלא מופיעים כאן. כדאי לבדוק ב-Moodle."
+  },
+  "courseOpen": {
+    "message": "פתוחות:"
+  },
+  "courseNextDue": {
+    "message": "המועד הקרוב:"
+  },
+  "courseNothingOpen": {
+    "message": "אין כרגע מטלות פתוחות"
+  },
+  "courseEmpty": {
+    "message": "אין מטלות או בחנים ב-Moodle."
+  },
+  "courseTestsHint": {
+    "message": "מבחנים וציוני מבחנים נמצאים בלשונית:"
+  },
+  "coursesNotLoaded": {
+    "message": "הקורסים לא נטענו."
+  },
+  "noCourses": {
+    "message": "לא נמצאו קורסים ב-Moodle."
   }
 }

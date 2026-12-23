@@ -117,14 +117,6 @@ time {
   background: var(--hover);
 }
 
-.badge {
-  padding-inline: 6px;
-  border-radius: 999px;
-  background: var(--danger);
-  color: var(--surface);
-  font-size: 0.75rem;
-}
-
 .courses[open] summary {
   margin-block-end: var(--s2);
 }

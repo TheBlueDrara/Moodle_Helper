@@ -1,4 +1,5 @@
 /** Asking a lecturer for office hours: the college's own form, filled in. Nothing here sends it. */
+import { knownCourses, shortCourseName } from '../courseName';
 import { MoodleError, getContactForm, type ContactForm } from '../moodle/moodleClient';
 import { getBaseUrl } from '../settings';
 import { YEDION_ORIGIN } from './yedion';
@@ -51,7 +52,8 @@ async function take() {
   const asked = ((await browser.storage.local.get('asked')).asked ?? {}) as Asked;
   await browser.storage.local.set({ asked: { ...asked, [pending.courseId]: Date.now() } });
   const { courseName } = pending;
-  return { courseName, text: askText(courseName), earlier: asked[pending.courseId] };
+  const text = askText(shortCourseName(courseName, await knownCourses()));
+  return { courseName, text, earlier: asked[pending.courseId] };
 }
 
 let queue: Promise<unknown> = Promise.resolve();

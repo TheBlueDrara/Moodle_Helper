@@ -11,6 +11,8 @@ export class MoodleError extends Error {
 }
 
 const DAY = 86_400;
+/** How far back and ahead the homework list looks. */
+export const TIMELINE_DAYS = 60;
 const PAGE_SIZE = 50; // Moodle's maximum
 const MAX_PAGES = 20;
 
@@ -125,8 +127,8 @@ export async function getTimelineEvents(baseUrl: string, now: number): Promise<M
   let after = 0;
   for (let page = 0; page < MAX_PAGES; page++) {
     const data = await call(baseUrl, 'core_calendar_get_action_events_by_timesort', {
-      timesortfrom: seconds - 60 * DAY,
-      timesortto: seconds + 60 * DAY,
+      timesortfrom: seconds - TIMELINE_DAYS * DAY,
+      timesortto: seconds + TIMELINE_DAYS * DAY,
       aftereventid: after,
       limitnum: PAGE_SIZE,
       limittononsuspendedevents: true,

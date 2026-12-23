@@ -1,4 +1,5 @@
 import { useRef, useState } from 'preact/hooks';
+import { knownCourses, shortCourseName } from '../../lib/courseName';
 import { t } from '../../lib/page';
 import { askText, type AskReply, type Asked } from '../../lib/yedion/ask';
 import { YEDION_ORIGIN } from '../../lib/yedion/yedion';
@@ -46,6 +47,7 @@ interface Panel {
 
 const readAsked = async () => ({
   asked: (await browser.storage.local.get('asked')).asked as Asked | undefined,
+  known: await knownCourses(),
 });
 
 /** One panel for the whole page, as there is only one pending message. */
@@ -76,7 +78,7 @@ export function useAsk() {
       setPanel({ id: course.id, show, press });
     }
   }
-  return { panel, ask, asked: saved?.asked, access: saved?.access };
+  return { panel, ask, asked: saved?.asked, known: saved?.known ?? [], access: saved?.access };
 }
 
 function Copy({ text }: { text: string }) {
@@ -107,10 +109,9 @@ function Copy({ text }: { text: string }) {
 export function CourseHead(props: {
   baseUrl: string;
   course: { id: number; name: string };
-  as: 'h2' | 'span';
   asking: ReturnType<typeof useAsk>;
 }) {
-  const { baseUrl, course, as: Name, asking } = props;
+  const { baseUrl, course, asking } = props;
   const panel = asking.panel?.id === course.id ? asking.panel : undefined;
   const busy = !!panel && !panel.show;
   const show = panel?.show;
@@ -119,9 +120,9 @@ export function CourseHead(props: {
   return (
     <>
       <div class="course-head">
-        <Name>
+        <span>
           <CourseLink baseUrl={baseUrl} course={course} />
-        </Name>
+        </span>
         <button
           type="button"
           aria-disabled={busy}
@@ -152,7 +153,9 @@ export function CourseHead(props: {
               </p>
             )}
             <p>{t(show)}</p>
-            {show === 'askOpened' && <Copy text={askText(course.name)} />}
+            {show === 'askOpened' && (
+              <Copy text={askText(shortCourseName(course.name, asking.known))} />
+            )}
             {show === 'askConnect' && !asking.access && (
               <button
                 type="button"

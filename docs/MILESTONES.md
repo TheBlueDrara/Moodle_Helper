@@ -221,6 +221,8 @@ popup (+ optional side panel) ── reads cache instantly, asks SW to refresh
   - **Exit:** the math marathon of 24 December shows with the right date and opens the right post.
 - **D4 (done 2026-12-23, except final grades).** Final grades only once the first number appears on the grades list; the average stays מידע-נט's own (a line points to it). Built: exam reminders and the "What do I need in the exam?" calculator. Page structures are in FEATURES.md.
   - **Exit:** values match the site, and a changed page layout gives a clear message instead of wrong data.
+- **Dashboard with big tabs (done 2026-12-23, user's request).** What's next, What's new, Courses, Tests and grades. All courses are equal rows with
+  short names. Search (D5) goes at the top of Courses.
 - **D5: Alerts and search.** New grade alert, and search over all course files and activities. Hebrew search also finds מידע-נט screens ("אישור לימודים"). Optional: latest Zoom recordings and videos per course.
 - **D6: Study tools (new, from the user's list 2026-12-23).** Favourites, notes, study packs, calendar file with preview, copy link, keyboard shortcuts. All saved locally.
 - **Shortcuts to official screens** (with D3): contact the lecturer, dean's office, documents, tuition. Links only. The extension never fills in, sends, pays or saves amounts. The one exception is D7.

@@ -124,7 +124,7 @@ export async function updateAlerts() {
 export async function openReminder(key: string) {
   let url: string;
   // Exams come first: they need no Moodle address.
-  if (key.startsWith('exam:')) url = browser.runtime.getURL('/dashboard.html');
+  if (key.startsWith('exam:')) url = `${browser.runtime.getURL('/dashboard.html')}#next`;
   else {
     const baseUrl = await getBaseUrl();
     if (!baseUrl) return;

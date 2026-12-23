@@ -21,6 +21,20 @@ Working today:
 | מידע-נט recon | Done, including the exam plan and the timetable (2026-12-23) |
 | M8 packaging | Not started (README, zip, CI) |
 
+**Dashboard with big tabs: done and committed (2026-12-23, evening), checked on the real site.** Asked for by the user: one long page was hard
+to read, and five of the nine courses were only listed at the very bottom.
+- **Tabs:** `entrypoints/dashboard/App.tsx`. Plain hash links that stay at the top: `#next` (first), `#new` (with a count), `#courses`, `#tests`.
+  All four panels stay mounted, so typed input survives a switch. No element id may equal a tab's hash. Problems show on every tab;
+  old lesson times are only mentioned inside What's next.
+- **Courses:** all as equal closed rows with their state. Tests from מידע-נט are not placed under a course, because they match by name only.
+- **Short names:** `lib/courseName.ts` drops the year and semester, and the lecturer only when מידע-נט has the same course name (six of nine).
+  For display and for the שעת קבלה message (user's request). Never saved.
+- **Finished quizzes:** Moodle's course page gives quizzes no status. `markFinished` in `lib/moodle/tracker.ts` uses the homework list, which
+  leaves out finished ones. Without a fresh list, a quiz counts as open.
+
+**Next: D5**, search and the new grade alert. The design is in [D5-DESIGN.md](D5-DESIGN.md), with field names and menu paths checked on the
+real data. Search goes at the top of the Courses tab, and a new-grade notification opens `#new`.
+
 **Done and committed (`c48db9d`, 2026-12-23):** dashboard with assignments and grades (D1), Tests section from מידע-נט, grade posts, all 9 courses, new look, sorted folders. Checked on the real site.
 
 **Done and committed (`0cec817`, 2026-12-23), checked on the real Moodle:**
@@ -37,7 +51,7 @@ Working today:
 
 The user asked (2026-12-23) to keep going step by step without stopping, ask only real questions, and commit at the end with a summary.
 
-**State of the code (2026-12-23, 22:25):** all checks pass (243 unit, 18 browser tests), and the production build matches the last commit (D7 and the lessons fix).
+**State of the code (2026-12-23, late evening):** all checks pass (260 unit, 20 browser tests), and the production build matches the last commit (D7 and the lessons fix).
 
 After each: ponytail review, `ux-expert` screenshots, all checks, build, a look in the real site with `tools/browser.mjs`, handoff update.
 
@@ -76,8 +90,11 @@ The user asked (2026-12-23) that Claude gets site data itself. Pages behind the 
 **Small fixes, part of the test score step:** mention "ביצוע" in the Tests hint; leave out posts where "עם ציון" is only part of an exercise's name.
 
 ## Waiting for the user
-1. Try the dashboard's two file buttons in their own Chrome.
+1. Reload the extension and look at the new tabs.
 2. Manual checks for M7 (listed above).
+
+**Before the repo is ever shared or pushed:** commit `c48db9d` has a real lecturer's name in a browser test. It was replaced later,
+but the history still has it.
 
 ## Run it
 ```

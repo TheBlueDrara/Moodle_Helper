@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { loadChanges, newBaseline, readSeen, type Changes } from './changes';
-import { plainText, safeUrl } from './items';
+import { plainText, safeUrl, type Item } from './items';
 import {
   getCourses,
   getForumPosts,
@@ -8,6 +8,7 @@ import {
   getOverview,
   isGradeTitle,
   MoodleError,
+  TIMELINE_DAYS,
   type GradePost,
   type MoodleErrorCode,
   type OverviewActivity,
@@ -27,6 +28,8 @@ export interface Activity {
   grade?: string;
   /** null: the activity's page shows no maximum. Missing: not read yet. */
   max?: string | null;
+  /** Set for display only: a quiz that Moodle's homework list no longer asks for. Never saved. */
+  finished?: true;
 }
 
 /** A board post announcing a review marathon. `date`: the one in its title (ms). */
@@ -40,6 +43,8 @@ export interface Tracker {
   courses: {
     id: number;
     name: string;
+    /** Set for display only, when `name` was shortened. Never saved. */
+    fullName?: string;
     activities: Activity[];
     failed?: true;
     /** Missing in data saved by an older version: not checked. */
@@ -72,11 +77,35 @@ export function statusLabel(
   return due !== undefined && due < now ? 'pastDue' : 'notSubmitted';
 }
 
-function isOpen(a: Activity, now: number): boolean {
+export function isOpen(a: Activity, now: number): boolean {
+  if (a.finished) return false;
   const label = statusLabel(a, now);
   if (label === 'notSubmitted') return true;
   // Quizzes have no status, and drafts have their own text: open while the date is ahead.
   return (!label || label === 'other') && a.due !== undefined && a.due > now;
+}
+
+/**
+ * The course page gives quizzes no status, but the homework list leaves out finished ones.
+ * Only for dates that the list covers. `list` must come from a successful load.
+ */
+export function markFinished(
+  courses: Tracker['courses'],
+  list: { items: Item[]; fetchedAt: number },
+): Tracker['courses'] {
+  const waiting = new Set(list.items.map((i) => /\/mod\/quiz\/.*[?&]id=(\d+)/.exec(i.url)?.[1]));
+  const end = list.fetchedAt + TIMELINE_DAYS * 86_400_000;
+  const finished = (a: Activity) =>
+    a.kind === 'quiz' &&
+    !a.status &&
+    a.due !== undefined &&
+    a.due > list.fetchedAt &&
+    a.due < end &&
+    !waiting.has(String(a.id));
+  return courses.map((c) => ({
+    ...c,
+    activities: c.activities.map((a) => (finished(a) ? { ...a, finished: true as const } : a)),
+  }));
 }
 
 /** Open work first, soonest first. Then ungraded past-due work, then the rest, both newest first. */
@@ -92,11 +121,17 @@ export function displayOrder(activities: Activity[], now: number): Activity[] {
   });
 }
 
-/** Courses by their soonest open due date. Those without one keep their order, at the end. */
+/**
+ * Courses by their soonest open due date, then open work without a date and courses that failed,
+ * then the rest. Ties keep their order.
+ */
 export function courseOrder(courses: Tracker['courses'], now: number): Tracker['courses'] {
   const next = (c: Tracker['courses'][number]) =>
-    Math.min(...c.activities.filter((a) => isOpen(a, now)).map((a) => a.due ?? Infinity));
-  // Math.min of nothing is Infinity, and Infinity - Infinity is NaN.
+    Math.min(
+      ...c.activities.filter((a) => isOpen(a, now)).map((a) => a.due ?? Number.MAX_VALUE),
+      c.failed ? Number.MAX_VALUE : Infinity,
+    );
+  // Infinity - Infinity is NaN.
   return [...courses].sort((a, b) => next(a) - next(b) || 0);
 }
 

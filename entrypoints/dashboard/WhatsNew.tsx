@@ -31,7 +31,7 @@ function Item({ row }: { row: Row }) {
         {row.title ?? t('newPostLink')}
       </a>
       <div class="muted">
-        <bdi>{row.course.name}</bdi>
+        <bdi title={row.course.fullName}>{row.course.name}</bdi>
         {row.kind === 'deadline' && (
           <div>
             {t('newWas')} {due(row.was)}
@@ -58,32 +58,40 @@ function Item({ row }: { row: Row }) {
   );
 }
 
-interface Props {
-  baseUrl: string;
-  tracker?: Tracker;
-  loading: boolean;
-}
-
 // Files and posts of an unchecked course come back, so "Seen" would do nothing for them.
 const canBeSeen = ({ kind, course }: Row) =>
   isChecked(course) || (!course.failed && (kind === 'grade' || kind === 'deadline'));
 
-export function WhatsNew({ baseUrl, tracker, loading }: Props) {
+/** What is new, for the card and the tab's badge. `names`: the tracker with the names to show. */
+export function useWhatsNew(baseUrl: string, tracker: Tracker | undefined, loading: boolean) {
   // null: read, and nothing is saved.
   const [seen, setSeen] = useState<Seen | null>();
-  // What "Undo" brings back, and the data that was on screen when "Seen" was pressed.
-  const [undo, setUndo] = useState<{ seen?: Seen; fetchedAt: number }>();
 
   useEffect(() => {
     void readSeen(baseUrl).then((saved) => setSeen(saved ?? null));
   }, [baseUrl, tracker]);
 
+  // Nothing has been checked yet, and the first answer is still on its way.
+  const pending = seen === undefined || (loading && !tracker?.courses.some((c) => c.changes));
+  const rows = (names: Tracker) => (seen === undefined ? [] : whatsNew(names, seen ?? undefined));
+  return { seen, setSeen, pending, rows };
+}
+
+interface Props {
+  baseUrl: string;
+  tracker?: Tracker;
+  rows: Row[];
+  news: ReturnType<typeof useWhatsNew>;
+}
+
+export function WhatsNew({ baseUrl, tracker, rows, news }: Props) {
+  const { seen, setSeen, pending } = news;
+  // What "Undo" brings back, and the data that was on screen when "Seen" was pressed.
+  const [undo, setUndo] = useState<{ seen?: Seen; fetchedAt: number }>();
+
   const courses = tracker?.courses ?? [];
-  const rows = tracker && seen !== undefined ? whatsNew(tracker, seen ?? undefined) : [];
   const unchecked = courses.filter((c) => !isChecked(c));
   const all = !tracker || (unchecked.length > 0 && unchecked.length === courses.length);
-  // Nothing has been checked yet, and the first answer is still on its way.
-  const pending = seen === undefined || (loading && !courses.some((c) => c.changes));
   const done = !!undo && (undo.fetchedAt === tracker?.fetchedAt || !rows.length);
   const since = Math.min(...courses.map((c) => seen?.courses[c.id]?.since ?? Infinity));
   // Deadlines and grades come first, so the cap can grow to keep them all in sight.

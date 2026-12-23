@@ -12,10 +12,11 @@ export function CourseLink({
   course,
 }: {
   baseUrl: string;
-  course: { id: number; name: string };
+  course: { id: number; name: string; fullName?: string };
 }) {
   return (
     <a
+      title={course.fullName}
       href={`${baseUrl}/course/view.php?id=${course.id}`}
       target="_blank"
       rel="noreferrer"
@@ -39,7 +40,7 @@ export function Grade({ grade, max }: { grade?: string; max?: string | null }) {
 /** Courses that could not be checked. `all`: none could, so they aren't listed. */
 export function NotChecked(props: {
   baseUrl: string;
-  courses: { id: number; name: string }[];
+  courses: { id: number; name: string; fullName?: string }[];
   all: boolean;
   text: string;
   /** Older data is shown under the notice. */
@@ -104,7 +105,7 @@ export function GradePosts({ baseUrl, courses, loading }: Props) {
                     {post.title}
                   </a>
                   <div class="muted">
-                    <bdi>{post.course.name}</bdi>
+                    <bdi title={post.course.fullName}>{post.course.name}</bdi>
                     {' · '}
                     <bdi>{post.at === undefined ? t('dateUnknown') : format.format(post.at)}</bdi>
                   </div>

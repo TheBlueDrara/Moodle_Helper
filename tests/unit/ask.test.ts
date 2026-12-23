@@ -64,6 +64,14 @@ test('a missing button keeps the text ready; a failed press drops the older one'
   expect(await prepareAsk(5, 'קורס')).toEqual({ state: 'askManual' });
   expect((await takeAsk())?.text).toBe(askText('קורס'));
 
+  // The message has the short name; the note on the page keeps the full one.
+  await browser.storage.local.set({ exams: { items: [{ course: 'מבוא' }] } });
+  await prepareAsk(5, '2027 א מבוא כהן דנה');
+  expect(await takeAsk()).toMatchObject({
+    courseName: '2027 א מבוא כהן דנה',
+    text: askText('מבוא'),
+  });
+
   serve(form());
   await prepareAsk(5, 'קורס');
   fetchMock.mockRejectedValue(new Error('offline'));

@@ -83,7 +83,12 @@ function ExamRow(exam: Exam) {
   );
 }
 
-function Linked({ url, title, course }: { url: string; title: string; course: string }) {
+interface Named {
+  name: string;
+  fullName?: string;
+}
+
+function Linked({ url, title, course }: { url: string; title: string; course: Named }) {
   return (
     <>
       <div>
@@ -92,17 +97,21 @@ function Linked({ url, title, course }: { url: string; title: string; course: st
         </a>
       </div>
       <div class="muted">
-        <bdi>{course}</bdi>
+        <bdi title={course.fullName}>{course.name}</bdi>
       </div>
     </>
   );
 }
 
-function TaskRow(item: Item) {
+function TaskRow({ item, courses }: { item: Item; courses?: Tracker['courses'] }) {
   return (
-    <li key={item.id}>
+    <li>
       <When at={item.at} time={clock(item.at)} />
-      <Linked url={item.url} title={item.title} course={item.course.name} />
+      <Linked
+        url={item.url}
+        title={item.title}
+        course={courses?.find((c) => c.id === item.course.id) ?? item.course}
+      />
     </li>
   );
 }
@@ -247,7 +256,7 @@ export function WhatsNext(props: Props) {
           {items && !tasksError && !task && !overdue.length && <p>{t('noHomework')}</p>}
           {task && (
             <ul>
-              <TaskRow {...task} />
+              <TaskRow item={task} courses={courses} />
             </ul>
           )}
           {overdue.length > 0 && (
@@ -255,7 +264,11 @@ export function WhatsNext(props: Props) {
               <summary>
                 {t('group_overdue')} (<bdi>{overdue.length}</bdi>)
               </summary>
-              <ul>{overdue.map(TaskRow)}</ul>
+              <ul>
+                {overdue.map((item) => (
+                  <TaskRow key={item.id} item={item} courses={courses} />
+                ))}
+              </ul>
             </details>
           )}
         </div>
@@ -293,7 +306,7 @@ export function WhatsNext(props: Props) {
                       <Linked
                         url={`${baseUrl}/mod/forum/discuss.php?d=${m.id}`}
                         title={m.title}
-                        course={m.course.name}
+                        course={m.course}
                       />
                     </li>
                   ))}

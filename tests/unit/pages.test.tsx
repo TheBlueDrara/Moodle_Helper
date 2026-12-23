@@ -37,6 +37,7 @@ beforeEach(() => {
   sendMessage.mockReset().mockResolvedValue({ ok: false, error: 'NOT_LOGGED_IN' });
   Object.assign(browser.runtime, { sendMessage });
   if (root) render(null, root);
+  location.hash = '';
   root = document.createElement('div');
   document.body.replaceChildren(root);
 });
@@ -166,15 +167,21 @@ test('dashboard shows saved data together with the error', async () => {
   ]);
   expect(root.querySelector('tbody bdi[dir]')!.getAttribute('dir')).toBe('ltr');
   expect(root.textContent).toContain(he.courseFailed.message);
-  expect(root.querySelectorAll('section:not(.tests, .grade-posts, .whats-new) h2 a')).toHaveLength(
-    2,
-  );
-  const empty = [...root.querySelectorAll('section.card:not(.grade-posts, .whats-new) li a')];
-  expect(empty.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
-    ['קורס ריק', `${baseUrl}/course/view.php?id=3`],
+  // Every course is listed, the empty and the failed one too.
+  expect(root.querySelector('.course-list h2')!.textContent).toBe(`${he.myCourses.message} (3)`);
+  const rows = [...root.querySelectorAll('.course-list details')];
+  expect(rows.map((r) => r.querySelector('h3')!.textContent)).toEqual([
+    'קורס שנכשל',
+    'קורס לדוגמה',
+    'קורס ריק',
   ]);
-  expect(root.textContent).toContain(`${he.emptyCourses.message} (1)`);
-  expect(root.textContent).not.toContain(he.noActivities.message);
+  expect(rows.map((r) => (r as HTMLDetailsElement).open)).toEqual([false, false, false]);
+  expect(rows[0]!.querySelector('.course-info')!.textContent).toBe(he.courseNotLoaded.message);
+  expect(rows[2]!.querySelector('.course-info')!.textContent).toContain(he.courseEmpty.message);
+  expect(rows[2]!.querySelector('.course-head a')!.getAttribute('href')).toBe(
+    `${baseUrl}/course/view.php?id=3`,
+  );
+  expect(root.querySelector('summary a, summary button')).toBeNull();
 });
 
 const dashboard = async (tests?: object) => {
@@ -500,7 +507,30 @@ test('what’s next: not connected shows only the connect line for מידע-נט
   await says('nextTaskFailed');
   silent('nextLesson', 'nextExam', 'savedData');
   expect(root.querySelector('.next a')!.getAttribute('href')).toBe('#tests');
-  expect(root.querySelector('#tests')).not.toBeNull();
+  // No element may carry a tab's hash, or the browser jumps to it.
+  expect(root.querySelector('#next, #new, #courses, #tests')).toBeNull();
+  vi.mocked(Date.now).mockRestore();
+});
+
+test.each([
+  ['a loaded homework list', true, 'courseNothingOpen'],
+  ['no homework list', false, 'courseOpen'],
+] as const)('a quiz missing from %s', async (_, loaded, text) => {
+  const baseUrl = 'https://moodle.example.ac.il';
+  const url = `${baseUrl}/mod/quiz/view.php?id=7`;
+  const quiz = { id: 7, kind: 'quiz', title: 'בוחן', url, due: TODAY + 24 * hour };
+  const tracker = {
+    baseUrl,
+    fetchedAt: TODAY,
+    courses: [{ id: 1, name: 'א', activities: [quiz] }],
+  };
+  await next(
+    { tracker },
+    loaded ? { ok: true, tracker, cache: { baseUrl, items: [], fetchedAt: TODAY } } : undefined,
+  );
+  await vi.waitFor(() =>
+    expect(root.querySelector('.course-info')!.textContent).toContain(he[text].message),
+  );
   vi.mocked(Date.now).mockRestore();
 });
 
@@ -604,7 +634,7 @@ test('grade calculator: parts, focus, error and answer, with nothing stored', as
   await dashboard();
   await vi.waitFor(() => expect(root.querySelector('.needed')).not.toBeNull());
   await shows(he.testsOpenHint.message);
-  expect(needed().previousElementSibling!.id).toBe('tests');
+  expect(needed().parentElement!.id).toBe('panel-tests');
   const written = vi.spyOn(browser.storage.local, 'set');
   const add = calcButton(he.calcAdd.message);
   expect(needed().querySelectorAll('fieldset button')).toHaveLength(0);
@@ -772,7 +802,7 @@ test.each([
   stubTab();
   head(1).click();
   await vi.waitFor(() => expect(panel()).toContain(he[state].message));
-  expect(root.querySelector('li .ask.notice')).not.toBeNull();
+  expect(root.querySelector('details .ask.notice')).not.toBeNull();
   expect(root.querySelector('.ask a')?.getAttribute('href')).toBe(href);
   expect(window.open).not.toHaveBeenCalled();
   vi.mocked(window.open).mockRestore();
@@ -800,5 +830,108 @@ test('ask: the date the form was last opened', async () => {
   await askPage();
   await shows(he.askLast.message);
   expect(root.querySelectorAll('.ask-date')).toHaveLength(1);
-  expect(root.querySelector('li .ask-date bdi')!.textContent).toContain('2027');
+  expect(root.querySelector('details .ask-date bdi')!.textContent).toContain('2027');
+});
+
+const shownPanel = () => [...root.querySelectorAll('.panel:not([hidden])')].map((p) => p.id);
+const goTo = async (hash: string) => {
+  location.hash = hash;
+  await vi.waitFor(() => expect(shownPanel()).toEqual([`panel-${hash}`]));
+};
+const tabLink = (hash: string) =>
+  root.querySelector<HTMLAnchorElement>(`.tabs a[href="#${hash}"]`)!;
+
+test('tabs: the hash picks one, and an unknown hash gives What’s next', async () => {
+  location.hash = 'courses';
+  await dashboard();
+  await vi.waitFor(() => expect(shownPanel()).toEqual(['panel-courses']));
+  expect(tabLink('courses').getAttribute('aria-current')).toBe('page');
+  await vi.waitFor(() =>
+    expect(document.title).toBe(`${he.linkCourses.message} · ${he.extName.message}`),
+  );
+  await shows(he.coursesNotLoaded.message);
+  await goTo('new');
+  location.hash = 'nothing';
+  await vi.waitFor(() => expect(shownPanel()).toEqual(['panel-next']));
+  expect(root.querySelectorAll('[aria-current]')).toHaveLength(1);
+});
+
+test('tabs: a link inside a panel moves focus to the new panel, a tab link keeps it', async () => {
+  contains.mockImplementation(async ({ origins }) => !origins[0].includes('wwwi'));
+  await dashboard();
+  const connect = await element<HTMLAnchorElement>('#panel-next a[href="#tests"]');
+  connect.focus();
+  await goTo('tests');
+  await focused('#panel-tests');
+  tabLink('new').focus();
+  await goTo('new');
+  expect(document.activeElement).toBe(tabLink('new'));
+});
+
+test('tabs: typed values survive a switch, and the error is on every tab', async () => {
+  await dashboard();
+  await shows(he.notLoggedIn.message);
+  await goTo('tests');
+  await element('.needed input');
+  type('80');
+  for (const hash of ['next', 'new', 'courses', 'tests']) {
+    await goTo(hash);
+    const alert = [...root.querySelectorAll('[role=alert]')].find((a) =>
+      a.textContent!.includes(he.notLoggedIn.message),
+    )!;
+    expect(alert.closest('.panel')).toBeNull();
+  }
+  expect(fields()[0]!.value).toBe('80');
+});
+
+test('tabs: the badge counts what is new and clears with Mark all as seen', async () => {
+  await withCourses([course(1, changed(2))]);
+  const badge = () => tabLink('new').querySelector('.badge')?.textContent;
+  await vi.waitFor(() => expect(badge()).toBe('2'));
+  button()!.click();
+  await vi.waitFor(() => expect(badge()).toBeUndefined());
+  button()!.click();
+  await vi.waitFor(() => expect(badge()).toBe('2'));
+  render(null, root);
+  await withCourses([course(1, changed(100))]);
+  await vi.waitFor(() => expect(badge()).toBe('99+'));
+});
+
+test('alerts point to the other tabs, and leave out the open one', async () => {
+  const baseUrl = 'https://moodle.example.ac.il';
+  await browser.storage.local.set({
+    baseUrl,
+    lessons: { items: [], readAt: 1, unreadable: true },
+    tests: { tests: [], readAt: 1, unreadable: true },
+  });
+  const tracker = { baseUrl, fetchedAt: 1, courses: [course(1, {})] };
+  sendMessage.mockImplementation(async (message) =>
+    message === 'tracker' ? { ok: true, tracker } : { ok: false, error: 'NETWORK' },
+  );
+  render(<Dashboard />, root);
+  const links = () =>
+    [...root.querySelectorAll('.alerts a')].map((a) => a.getAttribute('href') ?? '');
+  await vi.waitFor(() => expect(links()).toEqual(['#courses', '#tests']));
+  // The task and lesson problems are on this tab already.
+  expect(root.querySelector('.alerts a')!.getAttribute('aria-label')).toBe(
+    `${he.alertDetails.message}: ${he.linkCourses.message}`,
+  );
+  await goTo('new');
+  await vi.waitFor(() => expect(links()).toEqual(['#next', '#courses', '#next', '#tests']));
+});
+
+test('short names are shown, with the full name one hover away', async () => {
+  const full = '2027 א מבוא לניהול כהן דנה';
+  await browser.storage.local.set({ exams: { items: [{ course: 'מבוא לניהול' }], readAt: 1 } });
+  await withCourses([{ id: 1, name: full, activities: [], gradePosts: [post(5)] }]);
+  await vi.waitFor(() => {
+    const heading = root.querySelector('.course-list h3')!;
+    expect(heading.textContent).toBe('מבוא לניהול');
+    expect(heading.getAttribute('title')).toBe(full);
+  });
+  expect(root.querySelector('.course-head a')!.textContent).toBe(full);
+  expect(root.querySelector('.grade-posts li bdi')!.getAttribute('title')).toBe(full);
+  // Only the screen is shortened.
+  const { tracker } = await browser.storage.local.get('tracker');
+  expect(JSON.stringify(tracker)).not.toContain('fullName');
 });

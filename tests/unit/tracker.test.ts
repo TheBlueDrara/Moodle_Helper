@@ -7,9 +7,12 @@ import {
   toActivity,
   displayOrder,
   courseOrder,
+  isOpen,
+  markFinished,
   statusLabel,
   type Activity,
 } from '../../lib/moodle/tracker';
+import type { Item } from '../../lib/moodle/items';
 import denied from '../fixtures/error-accessdenied.json';
 import loggedOut from '../fixtures/error-servicerequireslogin.json';
 import overview from '../fixtures/overview-assign.json';
@@ -264,6 +267,15 @@ test('courses go by their soonest open date, the rest keep their order', () => {
     course(5, 1500, 'הוגש למתן ציון'),
   ];
   expect(courseOrder(list, NOW).map((c) => c.id)).toEqual([4, 3, 1, 2, 5]);
+
+  // Failed courses and open work without a date (a tie) come before those with nothing open.
+  const undated = [
+    { id: 6, name: '', activities: [] },
+    { id: 7, name: '', activities: [], failed: true as const },
+    course(1),
+    course(2, 3000),
+  ];
+  expect(courseOrder(undated, NOW).map((c) => c.id)).toEqual([2, 7, 1, 6]);
 });
 
 const listPage = (rows: string) =>
@@ -430,4 +442,32 @@ test('marathon posts come from the same board page, and stay when it later fails
   serve((_, modname) => (modname === 'quiz' ? denied : answer(modname)));
   const third = await loadTracker();
   expect(third.ok && third.tracker.courses[0]).toMatchObject({ failed: true, marathons });
+});
+
+test('a dated quiz missing from the homework list is finished, but only where the list can tell', () => {
+  const DAY = 86_400_000;
+  const quiz = (id: number, due?: number) => ({
+    id,
+    kind: 'quiz' as const,
+    title: '',
+    url: '',
+    due,
+  });
+  const item = (id: number) => ({ url: `https://m.example/mod/quiz/view.php?id=${id}` }) as Item;
+  const courses = [
+    {
+      id: 1,
+      name: '',
+      activities: [
+        quiz(1, NOW + DAY),
+        quiz(2, NOW + DAY),
+        quiz(3, NOW + 61 * DAY),
+        quiz(4),
+        { ...quiz(5, NOW + DAY), kind: 'assign' as const, status: 'טרם הוגש' },
+      ],
+    },
+  ];
+  const [course] = markFinished(courses, { items: [item(2)], fetchedAt: NOW });
+  expect(course!.activities.filter((a) => a.finished).map((a) => a.id)).toEqual([1]);
+  expect(course!.activities.filter((a) => isOpen(a, NOW)).map((a) => a.id)).toEqual([2, 3, 5]);
 });

@@ -1,0 +1,43 @@
+import { beforeEach, expect, test } from 'vitest';
+import { fakeBrowser } from 'wxt/testing/fake-browser';
+import { knownCourses, shortCourseName, withShortNames } from '../../lib/courseName';
+
+beforeEach(() => fakeBrowser.reset());
+
+const KNOWN = ['כלים מתמטיים', "כלים מתמטיים בניהול א'", 'מבוא לניהול'];
+
+test.each([
+  ["2027 א כלים מתמטיים בניהול א' כהן דנה", "כלים מתמטיים בניהול א'"],
+  ['2027 שנתי מבוא לניהול כהן דנה', 'מבוא לניהול'],
+  // Unknown to מידע-נט: the lecturer can't be told apart, so it stays.
+  ['2027 א משפט עסקי כהן דנה', 'משפט עסקי כהן דנה'],
+  // A longer course that starts like a known one must not get the shorter name.
+  ['2027 א מבוא לניהול פיננסי כהן דנה', 'מבוא לניהול פיננסי כהן דנה'],
+  ['קורס 1', 'קורס 1'],
+])('shortens %s', (full, short) => {
+  expect(shortCourseName(full, KNOWN)).toBe(short);
+});
+
+test('keeps a longer course whole beside a shorter known one', () => {
+  expect(shortCourseName('2027 א שיווק דיגיטלי כהן דנה', ['שיווק'])).toBe('שיווק דיגיטלי כהן דנה');
+  expect(shortCourseName('2027 א שיווק כהן דנה', ['שיווק'])).toBe('שיווק');
+});
+
+test('shows the full name of both courses that would look the same', () => {
+  const courses = ['2027 א שיווק כהן דנה', '2027 ב שיווק לוי רון', '2027 א מבוא לניהול כהן דנה'];
+  const shown = withShortNames(
+    courses.map((name) => ({ name })),
+    ['שיווק', 'מבוא לניהול'],
+  );
+  expect(shown.map((c) => c.name)).toEqual([courses[0], courses[1], 'מבוא לניהול']);
+  expect(shown.map((c) => c.fullName)).toEqual(courses);
+});
+
+test('takes the names from the saved tests and exams, without codes or repeats', async () => {
+  expect(await knownCourses()).toEqual([]);
+  await browser.storage.local.set({
+    tests: { tests: [{ course: '110142 מבוא לניהול' }] },
+    exams: { items: [{ course: 'מבוא לניהול' }, { course: 'משפט עסקי' }] },
+  });
+  expect(await knownCourses()).toEqual(['מבוא לניהול', 'משפט עסקי']);
+});

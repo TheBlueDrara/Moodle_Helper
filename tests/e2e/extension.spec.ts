@@ -101,6 +101,17 @@ async function shoot(page: Page, info: TestInfo, name: string) {
 const fitsWidth = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
+async function openTab(page: Page, tab: 'next' | 'new' | 'courses' | 'tests') {
+  await page.locator(`.tabs a[href="#${tab}"]`).click();
+  await expect(page.locator(`#panel-${tab}`)).toBeVisible();
+}
+
+/** Opens every course row, once all the mock's courses are listed. */
+async function openCourses(page: Page) {
+  await expect(page.locator('.course-list details')).toHaveCount(9);
+  for (const summary of await page.locator('.course-list summary').all()) await summary.click();
+}
+
 /** An overdue and a today item on top, for the screenshots. */
 async function shootUrgent(
   page: Page,
@@ -241,11 +252,14 @@ for (const language of ['en', 'he']) {
     await popup.locator('.dashboard-link').click();
     const dashboard = await opened;
 
+    await openTab(dashboard, 'courses');
+    await expect(dashboard.locator('.course-info .label.bad')).toHaveCount(1);
+    await openCourses(dashboard);
     await expect(dashboard.locator('tbody tr')).toHaveCount(4);
     // Open work comes first in its course.
     const openCourse = dashboard
-      .locator('section')
-      .filter({ has: dashboard.locator('.label.warn') });
+      .locator('.course-list details')
+      .filter({ has: dashboard.locator('tbody .label.warn') });
     await expect(openCourse.locator('tbody tr').first().locator('.label')).toHaveText(
       language === 'he' ? 'טרם הוגש' : 'Not submitted',
     );
@@ -257,12 +271,15 @@ for (const language of ['en', 'he']) {
       'dir',
       language === 'he' ? 'rtl' : 'ltr',
     );
+    await openTab(dashboard, 'tests');
+    await expect(dashboard.locator('.grade-posts > ul a')).toBeVisible();
     await expect(dashboard.locator('.grade-posts > ul a')).toHaveAttribute(
       'href',
       `${moodle.url}/mod/forum/discuss.php?d=7354`,
     );
     await expect(dashboard.locator('.grade-posts > ul li')).toContainText('ציון מבחן אמצע');
-    await expect(dashboard.locator('.label.bad')).toHaveCount(1);
+    await openTab(dashboard, 'courses');
+    await expect(dashboard.locator('tbody .label.bad')).toHaveCount(1);
     await dashboard.setViewportSize({ width: 376, height: 600 });
     expect(await fitsWidth(dashboard)).toBe(true);
     await dashboard.setViewportSize({ width: 1100, height: 700 });
@@ -282,7 +299,7 @@ for (const language of ['en', 'he']) {
       };
       const long = Array.from({ length: 8 }, (_, i) => ({
         id: 800 + i,
-        name: `2027 א כלים מתמטיים בניהול א' לוי רון ${i + 1}`,
+        name: `2027 א כלים מתמטיים בניהול א' כהן דנה ${i + 1}`,
         activities: [],
       }));
       const checked = { id: 899, name: 'קורס שנבדק', activities: [], gradePosts: [] };
@@ -290,6 +307,7 @@ for (const language of ['en', 'he']) {
     });
     await extension.context.clearCookies();
     await dashboard.reload();
+    await openTab(dashboard, 'tests');
     await expect(dashboard.locator('.grade-posts .notice li a')).toHaveCount(8);
     for (const [width, suffix] of [
       [1100, ''],
@@ -311,7 +329,7 @@ for (const language of ['en', 'he']) {
     await configure(extension, moodle.url);
     const dashboard = await context.newPage();
     await dashboard.setViewportSize({ width: 1100, height: 700 });
-    await dashboard.goto(`chrome-extension://${extension.id}/dashboard.html`);
+    await dashboard.goto(`chrome-extension://${extension.id}/dashboard.html#tests`);
     const section = dashboard.locator('section.tests');
     await expect(section.getByRole('link')).toHaveAttribute(
       'href',
@@ -332,7 +350,7 @@ for (const language of ['en', 'he']) {
         !p.origins?.[0]?.includes('wwwi') && contains(p)) as typeof chrome.permissions.contains;
     });
     await unconnected.setViewportSize({ width: 1100, height: 700 });
-    await unconnected.goto(`chrome-extension://${extension.id}/dashboard.html`);
+    await unconnected.goto(`chrome-extension://${extension.id}/dashboard.html#tests`);
     await expect(unconnected.locator('section.tests button.primary')).toBeVisible();
     await shoot(unconnected, info, `tests-unconnected-${language}`);
     await unconnected.close();
@@ -441,7 +459,7 @@ for (const language of ['en', 'he']) {
     await configure(extension, moodle.url);
     const dashboard = await extension.context.newPage();
     await dashboard.setViewportSize({ width: 1100, height: 700 });
-    await dashboard.goto(`chrome-extension://${extension.id}/dashboard.html`);
+    await dashboard.goto(`chrome-extension://${extension.id}/dashboard.html#new`);
     const card = dashboard.locator('section.whats-new');
     const rows = card.locator(':scope > ul > li');
     const button = card.locator(':scope > button');
@@ -613,7 +631,7 @@ for (const language of ['en', 'he']) {
     await configure(extension, moodle.url);
     const dashboard = await extension.context.newPage();
     await dashboard.setViewportSize({ width: 1100, height: 700 });
-    await dashboard.goto(`chrome-extension://${extension.id}/dashboard.html`);
+    await dashboard.goto(`chrome-extension://${extension.id}/dashboard.html#tests`);
     const card = dashboard.locator('section.needed');
     const shootBoth = async (name: string) => {
       for (const [width, suffix] of [
@@ -667,7 +685,7 @@ for (const language of ['en', 'he']) {
     const { context } = extension;
     await login(context, moodle.url);
     await configure(extension, moodle.url);
-    const url = `chrome-extension://${extension.id}/dashboard.html`;
+    const url = `chrome-extension://${extension.id}/dashboard.html#courses`;
     const button = he ? 'בקשת שעת קבלה' : 'Ask for a session';
     const shootBoth = async (page: Page, name: string) => {
       for (const [width, suffix] of [
@@ -689,6 +707,7 @@ for (const language of ['en', 'he']) {
         !p.origins?.[0]?.includes('wwwi') && contains(p)) as typeof chrome.permissions.contains;
     });
     await unconnected.goto(url);
+    await openCourses(unconnected);
     await unconnected
       .getByRole('button', { name: `${button}: ` })
       .first()
@@ -701,12 +720,14 @@ for (const language of ['en', 'he']) {
     await dashboard.setViewportSize({ width: 1100, height: 700 });
     await dashboard.goto(url);
     await dashboard.bringToFront();
+    await openCourses(dashboard);
     const ask = dashboard.locator('.course-head button').first();
     await expect(ask).toBeVisible();
     await expect(dashboard.getByText(moodle.state.longName).first()).toBeVisible();
-    const name = (
-      await dashboard.locator('.course-head > :first-child').first().innerText()
-    ).trim();
+    // The message to the lecturer has the name without year and semester.
+    const name = (await dashboard.locator('.course-head > :first-child').first().innerText())
+      .trim()
+      .replace(/^2027 א /, '');
 
     /** Presses the button and returns the college's page that opens. */
     const open = async () => {
@@ -770,5 +791,215 @@ for (const language of ['en', 'he']) {
     expect(stored).not.toContain(COURSE_CODE);
     expect(await dashboard.content()).not.toContain(COURSE_CODE);
     yedion.close();
+  });
+}
+
+/** Invented data for the tabs: 9 courses in every state, and 36 new items. */
+function tabsData(baseUrl: string) {
+  const now = Date.now();
+  const day = 86_400_000;
+  const activity = (id: number, title: string, days: number, extra: object = {}) => ({
+    id,
+    kind: 'assign',
+    title,
+    url: `${baseUrl}/mod/assign/view.php?id=${id}`,
+    due: now + days * day,
+    status: 'טרם הוגש',
+    ...extra,
+  });
+  const course = (id: number, name: string, activities: object[] = [], files = 0) => ({
+    id,
+    name: `2027 א ${name} כהן דנה`,
+    activities,
+    gradePosts: id === 1 ? [{ id: 70, title: 'ציון מבחן אמצע', at: now - day }] : [],
+    marathons: [],
+    changes: {
+      at: now,
+      posts: [],
+      files: Array.from({ length: files }, (_, i) => ({
+        id: id * 100 + i,
+        title: `קובץ לדוגמה ${i + 1}`,
+        url: `${baseUrl}/mod/resource/view.php?id=${id * 100 + i}`,
+      })),
+    },
+  });
+  const known = [
+    'מבוא לניהול',
+    'שיווק דיגיטלי',
+    'משפט עסקי',
+    'Introduction to Advanced Illustrative Methods in Organisational Decision Making',
+    'כלים מתמטיים לקבלת החלטות בניהול ובכלכלה למתקדמים',
+    'סטטיסטיקה',
+    'חשבונאות',
+    'כלכלה',
+    'התנהגות ארגונית',
+  ];
+  const courses = [
+    course(1, known[0]!, [activity(11, 'מטלה 1', 3), activity(12, 'מטלה 2', 9)], 20),
+    course(2, known[1]!, [activity(21, 'עבודה שעבר מועדה', -4), activity(22, 'תרגיל', 5)], 16),
+    { id: 3, name: `2027 א ${known[2]} כהן דנה`, activities: [], failed: true },
+    { ...course(4, known[3]!, [activity(41, 'Essay', 12)]), changesFailed: true },
+    course(5, known[4]!, [activity(51, 'תרגיל 3', -9, { status: 'הוגש למתן ציון', grade: '90' })]),
+    course(6, known[5]!),
+    course(7, known[6]!),
+    course(8, known[7]!),
+    course(9, known[8]!),
+  ];
+  const test = (i: number, grade: string, solution: boolean) => ({
+    key: `t${i}`,
+    course: `90000${i} ${known[i]}`,
+    name: 'מבחן אמצע',
+    lecturer: 'כהן דנה',
+    sitting: 'א',
+    grade,
+    appealBy: '',
+    notebook: false,
+    solution,
+  });
+  const item = {
+    id: 11,
+    kind: 'homework',
+    title: 'מטלה 1',
+    course: { id: 1, name: courses[0]!.name },
+    at: now + 3 * day,
+    durationMs: 0,
+    actionable: true,
+    url: `${baseUrl}/mod/assign/view.php?id=11`,
+  };
+  return {
+    baseUrl,
+    tracker: { baseUrl, fetchedAt: now, courses },
+    cache: { baseUrl, items: [item], fetchedAt: now },
+    tests: {
+      readAt: now,
+      tests: [test(0, 'טרם', false), test(1, 'טרם', false), test(2, '88', true)],
+    },
+    lessons: {
+      readAt: now,
+      items: [{ title: 'שיעור לדוגמה', room: '101', start: now + day, end: now + day + 5_400_000 }],
+    },
+    exams: {
+      readAt: now,
+      items: [
+        {
+          course: known[0],
+          type: 'מבחן סופי',
+          sitting: 'א',
+          room: '',
+          start: now + 12 * day,
+          timed: true,
+        },
+      ],
+    },
+  };
+}
+
+for (const language of ['en', 'he']) {
+  test(`dashboard tabs, ${language}`, async ({ moodle }, info) => {
+    test.slow();
+    const extension = await start(info.outputPath('profile'), language);
+    const { context, worker } = extension;
+    const set = (data: Record<string, unknown>) =>
+      worker.evaluate((data) => chrome.storage.local.set(data), data);
+    const data = tabsData(moodle.url);
+    await set(data);
+    const page = await context.newPage();
+    // The worker's answers, chosen by the test: `mode` says what fails.
+    await page.addInitScript(() => {
+      const real = chrome.runtime.sendMessage.bind(chrome.runtime);
+      chrome.runtime.sendMessage = (async (message: unknown) => {
+        if (message !== 'tracker' && message !== 'refresh') return real(message);
+        const saved = await chrome.storage.local.get(['mode', 'tracker', 'cache']);
+        if (saved.mode === 'loggedOut') return { ok: false, error: 'NOT_LOGGED_IN' };
+        if (message === 'tracker') return { ok: true, tracker: saved.tracker };
+        if (saved.mode === 'tasksFail') return { ok: false, error: 'NETWORK' };
+        return { ok: true, cache: saved.cache };
+      }) as typeof chrome.runtime.sendMessage;
+    });
+    const url = `chrome-extension://${extension.id}/dashboard.html`;
+    const shootAll = async (name: string, widths = [1100, 400]) => {
+      for (const width of widths) {
+        await page.setViewportSize({ width, height: 700 });
+        expect(await fitsWidth(page)).toBe(true);
+        // From the top, or the sticky tabs are drawn in the middle of the picture.
+        await page.evaluate(() => scrollTo(0, 0));
+        await shoot(page, info, `${name}-${language}-${width}`);
+      }
+      await page.setViewportSize({ width: 1100, height: 700 });
+    };
+    await page.setViewportSize({ width: 1100, height: 700 });
+    await page.goto(url);
+    const tabs = page.locator('.tabs a');
+    const rows = page.locator('.course-list details');
+    await expect(page.locator('.tabs .badge')).toHaveText('36');
+    await expect(page.locator('section.next')).toBeVisible();
+    await expect(page.locator('.panel:visible')).toHaveCount(1);
+    await shootAll('tabs-next', [1100, 700, 400, 2300]);
+    await openTab(page, 'new');
+    await shootAll('tabs-new');
+    await openTab(page, 'courses');
+    await expect(rows).toHaveCount(9);
+    await expect(page.locator('.course-list details[open]')).toHaveCount(0);
+    await shootAll('tabs-courses', [1100, 700, 400, 2300]);
+    await openTab(page, 'tests');
+    await expect(page.locator('section.tests tbody tr').first()).toContainText('88');
+    await shootAll('tabs-tests');
+
+    await page.goBack();
+    await expect(page.locator('#panel-courses')).toBeVisible();
+    await expect(tabs.nth(2)).toHaveAttribute('aria-current', 'page');
+    await page.reload();
+    await expect(page.locator('#panel-courses')).toBeVisible();
+
+    await rows.filter({ hasText: data.tracker.courses[1]!.name.slice(7, 20) }).click();
+    const empty = rows.filter({ hasText: 'סטטיסטיקה' });
+    await empty.locator('summary').click();
+    await empty.locator('.course-head button').click();
+    await expect(empty.locator('.ask')).toContainText(/.{10}/);
+    await shootAll('tabs-courses-open');
+
+    // Scrolled: the tabs stay, and keyboard focus shows on one that isn't selected.
+    for (const width of [1100, 400]) {
+      await page.setViewportSize({ width, height: 700 });
+      await page.keyboard.press('Tab');
+      await tabs.nth(3).focus();
+      await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+      expect((await page.locator('.tabs').boundingBox())!.y).toBe(0);
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme });
+        await page.screenshot({
+          path: info.outputPath(`tabs-sticky-${language}-${width}-${colorScheme}.png`),
+        });
+      }
+    }
+    await page.setViewportSize({ width: 1100, height: 700 });
+
+    await empty.locator('a[href="#tests"]').click();
+    await expect(page.locator('#panel-tests')).toBeFocused();
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+
+    // Every alert that can appear at once.
+    await set({
+      mode: 'tasksFail',
+      lessons: { ...data.lessons, unreadable: true },
+      tests: { ...data.tests, unreadable: true },
+    });
+    await page.goto(`${url}#new`);
+    await page.reload();
+    await expect(page.locator('.alerts p')).toHaveCount(4);
+    await shootAll('tabs-alerts');
+
+    await set({ mode: 'loggedOut', lessons: data.lessons, tests: data.tests });
+    await page.reload();
+    for (const tab of ['next', 'tests'] as const) {
+      await openTab(page, tab);
+      await expect(page.getByRole('alert').first()).toBeVisible();
+      await shootAll(`tabs-logged-out-${tab}`);
+    }
+    await worker.evaluate(() => chrome.storage.local.remove(['tracker', 'cache']));
+    await page.reload();
+    await openTab(page, 'courses');
+    await expect(page.locator('.course-list p')).toBeVisible();
+    await shootAll('tabs-logged-out-empty');
   });
 }

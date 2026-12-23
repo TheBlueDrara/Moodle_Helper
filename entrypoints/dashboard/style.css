@@ -1,8 +1,130 @@
 @import '../../components/base.css';
 
+html {
+  scroll-padding-block-start: 5.5rem; /* focus never hides under the tabs */
+}
+
 main {
-  max-inline-size: 60rem;
+  max-inline-size: 72rem;
   margin-inline: auto;
+}
+
+.tabs {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s2);
+  padding-block: var(--s2);
+  background: var(--bg);
+}
+
+.tabs a {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  align-content: center;
+  gap: 2px var(--s2);
+  min-block-size: 56px;
+  box-sizing: border-box;
+  padding: var(--s1) var(--s2);
+  border: 1px solid var(--control);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-l);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+}
+
+.tabs a:hover {
+  background: var(--hover);
+}
+
+.tabs a[aria-current] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.tabs a[aria-current] .badge {
+  background: var(--on-accent);
+  color: var(--accent);
+}
+
+@media (forced-colors: active) {
+  .tabs a[aria-current] {
+    text-decoration: underline;
+  }
+}
+
+@media (max-width: 44rem) {
+  .tabs {
+    gap: var(--s1);
+  }
+
+  .tabs a {
+    padding-inline: var(--s1);
+  }
+}
+
+@media (max-width: 36rem) {
+  .tabs a {
+    font-size: var(--fs-s);
+  }
+}
+
+.panel:focus {
+  outline: none;
+}
+
+.alerts p {
+  margin-block: 0 var(--s1);
+}
+
+.course-list details {
+  border-block-start: 1px solid var(--border);
+}
+
+.course-list summary {
+  padding: var(--s3) var(--s1);
+}
+
+.course-list summary:hover {
+  background: var(--hover);
+}
+
+.course-list h3 {
+  display: inline-block;
+  max-inline-size: calc(100% - 1.1rem);
+  margin: 0;
+  vertical-align: top; /* the triangle stays on the first line */
+  font-size: var(--fs-l);
+  overflow-wrap: anywhere;
+}
+
+.course-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s2);
+  margin-block-start: var(--s1);
+  padding-inline-start: 1.1rem;
+  color: var(--muted);
+  font-size: var(--fs-s);
+  font-weight: 400;
+}
+
+.course-info .label {
+  font-weight: 600;
+}
+
+.course-list details[open] {
+  padding-block-end: var(--s4);
 }
 
 h1 {
@@ -31,6 +153,10 @@ h2 {
 
 /* Three columns fit: marathons get their own row instead of a third of one. */
 @media (min-width: 56rem) {
+  .next-grid:has(> :nth-child(4)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
   .next-grid > :nth-child(4) {
     grid-column: 1 / -1;
   }
@@ -355,10 +481,6 @@ td .muted {
   cursor: default;
 }
 
-.card li .course-head button {
-  font-weight: 400;
-}
-
 .ask-date {
   margin-block: 0 var(--s2);
 }
@@ -382,4 +504,9 @@ td .muted {
   text-align: right;
   white-space: pre-wrap;
   user-select: all;
+}
+
+.course-list tbody tr:last-child,
+.course-list tbody tr:last-child td {
+  border-block-end: 0;
 }

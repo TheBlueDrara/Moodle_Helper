@@ -64,7 +64,7 @@ Chrome MV3 extension for **https://moodle.colman.ac.il** that:
 - [x] **Moodle recon:** done 2026-12-22. Results and candidate features are in docs/FEATURES.md.
 - [x] **מידע-נט recon:** grades, timetable and board mapped (docs/FEATURES.md). The exam plan result is still missing; needed only for D4.
 - [x] **Deep Moodle recon:** done 2026-12-22, results in docs/FEATURES.md.
-- [ ] **v2 dashboard:** D1, D2 (What's new, tests, test score from the files, grade posts) and D3 (What's next, with marathons) are done, 2026-12-23. D4 (exam reminders, calculator) is done except final grades, which wait for the first number in מידע-נט. D7 (שעת קבלה) works up to the filled-in form. Next: close the gaps in docs/DOD.md, then D5 and D6. The plan is in docs/MILESTONES.md.
+- [ ] **v2 dashboard:** D1, D2 (What's new, tests, test score from the files, grade posts) and D3 (What's next, with marathons) are done, 2026-12-23. D4 (exam reminders, calculator) is done except final grades, which wait for the first number in מידע-נט. D7 (שעת קבלה) works up to the filled-in form. The dashboard has four big tabs (2026-12-23). Open gaps are in docs/DOD.md. Next: D5 (docs/D5-DESIGN.md), then D6. The plan is in docs/MILESTONES.md.
 - No Grades link (user's decision, 2026-12-22): Colman keeps grades in מידע-נט, and the Moodle grades page is empty.
 - Commands: `npm run dev`, `npm run build`, `npm test`, `npm run lint`, `npm run compile`, `npm run format`.
 - Direction (user, 2026-12-22): combine Moodle and מידע-נט in one place.

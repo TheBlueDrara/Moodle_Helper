@@ -155,12 +155,6 @@
   "courseFailed": {
     "message": "Could not load this course. Check it in Moodle."
   },
-  "noActivities": {
-    "message": "No assignments or quizzes to show."
-  },
-  "emptyCourses": {
-    "message": "Courses with no assignments or quizzes"
-  },
   "tests": {
     "message": "Tests"
   },
@@ -541,5 +535,53 @@
   },
   "askBefore": {
     "message": "The form for this course was already opened on the date below. If you sent the request then, there is no need to send it again:"
+  },
+  "sections": {
+    "message": "Page sections"
+  },
+  "tabTests": {
+    "message": "Tests and grades"
+  },
+  "alertPartial": {
+    "message": "Not everything in Moodle was checked. Something may be missing."
+  },
+  "alertYedionNext": {
+    "message": "Lessons or exams from מידע-נט may be out of date."
+  },
+  "alertYedionTests": {
+    "message": "The tests page in מידע-נט could not be read."
+  },
+  "alertDetails": {
+    "message": "Details"
+  },
+  "courseNotLoaded": {
+    "message": "Not loaded"
+  },
+  "courseNotChecked": {
+    "message": "Not fully checked"
+  },
+  "courseNotCheckedHint": {
+    "message": "This course may have files or posts that are not shown here. Check in Moodle."
+  },
+  "courseOpen": {
+    "message": "Open:"
+  },
+  "courseNextDue": {
+    "message": "Next due:"
+  },
+  "courseNothingOpen": {
+    "message": "Nothing open right now"
+  },
+  "courseEmpty": {
+    "message": "No assignments or quizzes in Moodle."
+  },
+  "courseTestsHint": {
+    "message": "Tests and their grades are in the tab:"
+  },
+  "coursesNotLoaded": {
+    "message": "Your courses were not loaded."
+  },
+  "noCourses": {
+    "message": "No courses were found in Moodle."
   }
 }

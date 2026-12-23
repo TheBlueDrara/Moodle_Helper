@@ -48,9 +48,9 @@ Chrome MV3 extension for **https://moodle.colman.ac.il** that:
       Moodle calls send `nosessionupdate=true` so the refresh does not extend the login.
 - [ ] **M7:** browser tests done (`tests/e2e/`, mock Moodle). Remaining: a few manual checks, listed in MILESTONES.md.
 - [x] **Moodle recon:** done 2026-12-22. Results and candidate features are in FEATURES.md.
-- [ ] **מידע-נט recon:** menu and forms mapped (FEATURES.md). Still needed: result pages (grades, average, exam plan, timetable), through one more run of the updated `tools/yedion-recon.js`.
+- [x] **מידע-נט recon:** grades, timetable and board mapped (FEATURES.md). The exam plan result is still missing; needed only for D4.
 - [x] **Deep Moodle recon:** done 2026-12-22, results in FEATURES.md.
-- [ ] **v2 dashboard:** draft milestones D1 to D5 in MILESTONES.md. Wait for the user's approval, then start D1.
+- [ ] **v2 dashboard:** D1 (`entrypoints/dashboard/`, `lib/tracker.ts`) done, checked on the real site 2026-12-23. Next: Tests section from מידע-נט (user's choice), then the rest. D2 to D5 are in MILESTONES.md.
 - No Grades link (user's decision, 2026-12-22): Colman keeps grades in מידע-נט, and the Moodle grades page is empty.
 - Commands: `npm run dev`, `npm run build`, `npm test`, `npm run lint`, `npm run compile`, `npm run format`.
 - Direction (user, 2026-12-22): combine Moodle and מידע-נט in one place.

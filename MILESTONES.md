@@ -201,18 +201,18 @@ popup (+ optional side panel) ── reads cache instantly, asks SW to refresh
 3. **Choose:** list candidate features with value, effort and risk; the user picks; then write milestones.
 - **Exit:** a feature map in this repo and a chosen list of next features.
 
-### v2: one dashboard for Moodle and מידע-נט (DRAFT, waiting for the user's approval)
+### v2: one dashboard for Moodle and מידע-נט (D1 approved 2026-12-22)
 **Goal:** one full-page dashboard with Today, Homework, Grades and exams, and What's new. The popup stays the quick view.
 
 **Rules for מידע-נט:** the extension reads only pages the user opened. It sends no requests there, never touches the login, and shows when the data was last read. Hidden form fields (ID number, token) are never read. A "delete my data" button clears everything.
 
-- **D1: Dashboard page and assignment tracker.** Full-page view opened from the popup. All assignments and quizzes per course with due date, status and grade. The grade and status fields are confirmed (FEATURES.md, deep recon). Fetched when the dashboard opens, not every 30 minutes.
+- **D1: Dashboard page and assignment tracker (done, checked on the real site 2026-12-23).** Full-page view opened from the popup. All assignments and quizzes per course with due date, status and grade. The grade and status fields are confirmed (FEATURES.md, deep recon). Fetched when the dashboard opens, not every 30 minutes.
   - **Exit:** status and grades match Moodle's own activity page for three courses.
 - **D2: What's new.** New files, posts and grades per course since the last look, with a "seen" button.
   - **Exit:** a new file in a real course shows up once, then clears.
 - **D3: מידע-נט timetable and messages.** Separate permission for `wwwi.colman.ac.il`, asked for only when the user turns this on (needs the `scripting` permission). Reads classes and message titles from the home page. "Today" shows classes with rooms, matching Zoom links and what is due.
   - **Exit:** Today matches the מידע-נט home page, and the page still works with this turned off.
-- **D4: Grades, average and exams from מידע-נט.** Needs the four result pages first. Exam dates get reminders.
+- **D4: Grades, average and exams from מידע-נט.** Page structures are in FEATURES.md; the exam plan result is still missing. Exam dates get reminders.
   - **Exit:** values match the site, and a changed page layout gives a clear message instead of wrong data.
 - **D5: Alerts and search.** New grade alert, and search over all course files and activities. Optional: latest Zoom recordings and videos per course.
 

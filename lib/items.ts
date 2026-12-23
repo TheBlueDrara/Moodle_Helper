@@ -34,7 +34,7 @@ export function plainText(html: string): string {
     .trim();
 }
 
-function safeUrl(url: string, baseUrl: string): string {
+export function safeUrl(url: string, baseUrl: string): string {
   return url.startsWith(`${baseUrl}/`) ? url : `${baseUrl}/my/`;
 }
 

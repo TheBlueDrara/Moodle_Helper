@@ -38,6 +38,8 @@ Activity types in use: files, folders, pages, links, assignments, quizzes, quest
 - Completion tracking is used in only two courses, so a progress bar would be empty elsewhere.
 
 Notes for whoever builds on this:
+- The overview call gives a grade without its maximum ("8", really 8 / 10; user, 2026-12-22). No allowed call has the maximum. It is only on the activity page: `8&nbsp;/&nbsp;10` for assignments, `80.00/100.00` (or `80.00 / 100.00` while attempts are left) in a heading for quizzes. Opening that page can mark an activity as done, so skip activities with a `completionview` rule.
+- Three regular courses, including the math course, have no assignments or quizzes in Moodle. Their test grades are not in Moodle activities; look in מידע-נט (grade list, exam scans).
 - One overview call is needed per course and activity type, so fetch it rarely (for example when the popup opens, or a few times a day), not in every 30-minute refresh.
 - `/my/courses.php` and `/mod/forum/index.php` redirect to another page.
 - The mobile web service is on, but using it needs a long-lived token. We don't need it, and storing one would weaken our privacy promise.
@@ -53,21 +55,24 @@ Notes for whoever builds on this:
 
 **Rules if we build on it:** never handle its password or codes, read only, only pages the user opened, keep data in the browser, and ask for access to this second site separately.
 
-### Results (2026-12-22): 51 menu entries, 7 pages opened, no blocking
+### Results (2026-12-22): 51 menu entries, 8 pages and 4 query results, no blocking
 | Page | What we know |
 |---|---|
 | Home | Next classes (date, hours, course with lecturer, room) and college messages (date, title). Built from `div.row` / `div.col` inside `.TimeTable_tbl` and `.messages_tbl`. Readable as soon as the user logs in |
-| רשימת ציונים | A form: year, semester, then "ביצוע". The result page is **not seen yet** |
-| ציון ממוצע | A form: department, then "ביצוע". Result **not seen yet** |
-| רשימת / לוח מערכת שעות | A form: year, semester, then "ביצוע". Result **not seen yet** |
+| רשימת ציונים | After "ביצוע": one card per course (`div.Father` > `div.Box_ph.card`, 11 seen), grouped by semester headings. No table. Card texts were not saved, so where the grade sits is still to be read in D4 |
+| ציון ממוצע | After "ביצוע" with the default department: no table, form or repeated block. Either empty or plain text; check in D4 |
+| רשימת מערכת שעות | After "ביצוע": `div.Table.WithSearch` with `div.row` / `div.col`. Columns: semester, course code, course name, type, lecturer, credits, weekly hours, day and hours, room, subject code, and three more |
+| לוח מערכת שעות | After "ביצוע": the same kind of grid, hours by day (Sunday to Friday) |
 | יומן אישי | Weekly calendar. Offers a calendar file and an Excel file. Also lets the user add personal events |
 | הודעות | Full messages, on the same page as delete buttons. Read only the titles from the home page instead |
-| תוכנית בחינות והגשות | **Not opened:** the safety filter skipped it because of the word "הגשות". This is probably where exam dates are |
-| הצגת מחברות - בחינה, שעות קבלה מרצים | Not opened. Look like viewing pages |
+| תוכנית בחינות והגשות | A form: year, semester, מועד. Its button runs `HADPASAT_TOCHNIT_BEHINOT` ("print exam plan"), which the script does not run, so the result is **not seen yet** |
+| הצגת בחינות - מעבדה | Opened: empty |
+| הצגת מחברות - בחינה | **Where test grades are** (user's screenshot, 2026-12-23). One row per test: course code and name, lecturer, type (for example "מבחן אמצע 1"), מועד, last appeal date, grade, "שאלון ופתרון לבחינה", "מחברת בחינה", appeal. The grade column can hold a status instead ("טרם", "פתיחת מחברות סריקה"). A test with results has two buttons. Together they give the scanned notebook and an Excel list of grades by notebook ID (user). Button programs **not seen yet** |
+| שעות קבלה מרצים | Not opened. Looks like a viewing page |
 
 Forms carry an ID number and a token in hidden fields. Never read or save those.
 
-**Next:** the user runs the updated script once on the home page. It now also runs the display queries for grades, average, timetable and the exam plan.
+**Still missing:** the exam plan result. Needed only for D4.
 
 ## Candidate features
 | # | Feature | Value | Effort | Risk |

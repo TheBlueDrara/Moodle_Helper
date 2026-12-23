@@ -1,0 +1,59 @@
+@import '../popup/style.css';
+
+body {
+  inline-size: auto;
+}
+
+main {
+  max-inline-size: 60rem;
+  margin-inline: auto;
+}
+
+h1 {
+  font-size: 1.5rem;
+}
+
+h2 {
+  margin-block: 24px 8px;
+  font-size: 1.125rem;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+th,
+td {
+  padding: 8px;
+  border-block-end: 1px solid light-dark(#ddd, #444);
+  text-align: start;
+  vertical-align: top;
+}
+
+/* dir="auto" text still lines up with the page, not with its own language. */
+html[dir='rtl'] :is(h2, td) {
+  text-align: right;
+}
+
+html[dir='ltr'] :is(h2, td) {
+  text-align: left;
+}
+
+th {
+  white-space: nowrap;
+}
+
+td:first-child {
+  min-inline-size: 12rem;
+  overflow-wrap: anywhere;
+}
+
+td a {
+  color: light-dark(#1d4e89, #9cc4f5);
+}

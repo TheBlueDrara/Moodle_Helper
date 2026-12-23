@@ -54,6 +54,9 @@ export async function startMoodle() {
     } else if (url.pathname === '/my/') {
       if (!loggedIn) return res.writeHead(303, { Location: 'https://sso.test/login' }).end();
       res.end(`<script>M.cfg = {"sesskey":"${state.sesskey}","userId":7};</script>`);
+    } else if (url.pathname === '/mod/assign/view.php' && url.searchParams.get('id') === '501') {
+      if (!loggedIn) return res.writeHead(303, { Location: 'https://sso.test/login' }).end();
+      res.end('<td>95.00&nbsp;/&nbsp;100.00</td>');
     } else if (url.pathname === '/lib/ajax/service.php') {
       let body = '';
       req.on('data', (chunk) => (body += chunk));
@@ -79,6 +82,14 @@ export async function startMoodle() {
           case 'message_popup_get_unread_popup_notification_count':
             return json(
               args.useridto === 7 ? [{ error: false, data: 2 }] : fixture('error-accessdenied'),
+            );
+          case 'core_courseformat_get_overview_information':
+            // Two courses with assignments, one that fails, and the rest empty.
+            if (args.courseid === 104) return json(fixture('error-accessdenied'));
+            return json(
+              args.modname === 'assign' && [101, 103].includes(args.courseid)
+                ? fixture('overview-assign')
+                : [{ error: false, data: { activities: [] } }],
             );
           default:
             return json(fixture('error-servicenotavailable'));

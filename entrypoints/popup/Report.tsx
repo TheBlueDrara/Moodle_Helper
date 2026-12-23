@@ -1,16 +1,8 @@
-import { useCallback, useEffect, useState } from 'preact/hooks';
+import { ErrorNotice, Footer, useMoodleData } from '../../components/Page';
 import { groupHomework, nextMeeting, relativeTime, type Item } from '../../lib/items';
-import type { MoodleErrorCode } from '../../lib/moodleClient';
 import { t } from '../../lib/page';
 import { Courses, QuickLinks } from './Links';
-import { readCache, type Cache, type RefreshResult } from '../../lib/refresh';
-
-const ERROR_KEYS: Record<MoodleErrorCode, string> = {
-  NOT_LOGGED_IN: 'notLoggedIn',
-  NO_PERMISSION: 'accessMissing',
-  NETWORK: 'networkError',
-  UNEXPECTED_SHAPE: 'unexpectedError',
-};
+import { readCache, type RefreshResult } from '../../lib/refresh';
 
 function Row({ item, now }: { item: Item; now: number }) {
   const locale = t('locale');
@@ -40,28 +32,15 @@ function Row({ item, now }: { item: Item; now: number }) {
   );
 }
 
+const refreshedCache = (result: Extract<RefreshResult, { ok: true }>) => result.cache;
+
 export function Report({ baseUrl }: { baseUrl: string }) {
-  const [cache, setCache] = useState<Cache>();
-  const [error, setError] = useState<MoodleErrorCode>();
-  const [loading, setLoading] = useState(true);
-
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    try {
-      const result: RefreshResult = await browser.runtime.sendMessage('refresh');
-      setError(result.ok ? undefined : result.error);
-      if (result.ok) setCache(result.cache);
-    } catch {
-      setError('UNEXPECTED_SHAPE');
-    }
-    setLoading(false);
-  }, []);
-
-  useEffect(() => {
-    // Show saved data at once, unless fresh data somehow got there first.
-    void readCache(baseUrl).then((saved) => setCache((current) => current ?? saved));
-    void refresh();
-  }, [baseUrl, refresh]);
+  const {
+    data: cache,
+    error,
+    loading,
+    refresh,
+  } = useMoodleData(baseUrl, 'refresh', refreshedCache, readCache);
 
   const now = Date.now();
   const groups = cache && groupHomework(cache.items, now);
@@ -72,16 +51,7 @@ export function Report({ baseUrl }: { baseUrl: string }) {
   return (
     <>
       <QuickLinks baseUrl={baseUrl} cache={cache} />
-      {error && (
-        <div role="alert" class="notice">
-          <p>{t(ERROR_KEYS[error])}</p>
-          {error === 'NOT_LOGGED_IN' && (
-            <a href={`${baseUrl}/my/`} target="_blank" rel="noreferrer">
-              {t('openMoodle')}
-            </a>
-          )}
-        </div>
-      )}
+      {error && <ErrorNotice error={error} baseUrl={baseUrl} />}
       {!cache && loading && <p>{t('loading')}</p>}
       {open?.length === 0 && <p>{t('noHomework')}</p>}
       {groups &&
@@ -118,17 +88,7 @@ export function Report({ baseUrl }: { baseUrl: string }) {
       {cache?.courses && cache.courses.length > 0 && (
         <Courses baseUrl={baseUrl} courses={cache.courses} />
       )}
-      <footer>
-        <span>
-          {cache &&
-            (now - cache.fetchedAt < 60_000
-              ? t('updatedNow')
-              : `${t('updated')} ${relativeTime(cache.fetchedAt, now, t('locale'))}`)}
-        </span>
-        <button type="button" disabled={loading} onClick={() => void refresh()}>
-          {t(loading ? 'loading' : 'refresh')}
-        </button>
-      </footer>
+      <Footer fetchedAt={cache?.fetchedAt} loading={loading} onRefresh={refresh} />
     </>
   );
 }

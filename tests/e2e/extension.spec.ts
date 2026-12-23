@@ -176,3 +176,35 @@ test('works with third-party cookies blocked', async ({ moodle }, info) => {
   const popup = await openPage(extension, 'popup');
   await expect(popup.locator('section.week li')).toHaveCount(1);
 });
+
+for (const language of ['en', 'he']) {
+  test(`dashboard from the popup, ${language}`, async ({ moodle }, info) => {
+    const extension = await start(info.outputPath('profile'), language);
+    await login(extension.context, moodle.url);
+    await configure(extension, moodle.url);
+    const popup = await openPage(extension, 'popup');
+    const opened = extension.context.waitForEvent('page');
+    await popup.locator('.dashboard-link').click();
+    const dashboard = await opened;
+
+    await expect(dashboard.locator('tbody tr')).toHaveCount(4);
+    const row = dashboard.locator('tbody tr').first();
+    await expect(row).toContainText('2027'); // due date
+    await expect(row).toContainText('הוגש למתן ציון');
+    await expect(row).toContainText('95.00 / 100.00');
+    await expect(dashboard.locator('html')).toHaveAttribute(
+      'dir',
+      language === 'he' ? 'rtl' : 'ltr',
+    );
+    const fits = () =>
+      dashboard.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+    await dashboard.setViewportSize({ width: 376, height: 600 });
+    expect(await fits()).toBe(true);
+    await dashboard.setViewportSize({ width: 1100, height: 700 });
+    expect(await fits()).toBe(true);
+    await dashboard.screenshot({
+      path: info.outputPath(`dashboard-${language}.png`),
+      fullPage: true,
+    });
+  });
+}

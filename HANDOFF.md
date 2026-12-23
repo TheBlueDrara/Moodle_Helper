@@ -17,10 +17,10 @@ Working today:
 | M0–M6 | Done, and used on the real site by the user |
 | M7 testing | Browser tests done. Manual checks left, see below |
 | Moodle recon | Done. Results and feature ideas are in [FEATURES.md](FEATURES.md) |
-| מידע-נט recon | Menu and forms done. **Still needed:** result pages (grades, average, exam plan, timetable) |
+| מידע-נט recon | Done, except the exam plan result (needed for D4) |
 | M8 packaging | Not started (README, zip, CI) |
 
-**Next:** get the user's approval for the "v2" draft in MILESTONES.md, then start D1. It needs only Moodle. The four מידע-נט result pages are needed before D4.
+**Next:** D1 is built, reviewed and tested against the mock Moodle, but not committed. The user compares three courses with Moodle, then D2.
 
 **Manual checks left (M7):** real badge and overdue item when one exists, alarm after a Chrome restart, revoked permission, long mixed-language names, dark mode. The first real reminder is expected late on 25 December 2026.
 
@@ -32,14 +32,14 @@ Results are in [FEATURES.md](FEATURES.md). Raw output stays in the project root 
 | `tools/m0-discovery.js` | Homework feed, error shapes | Done |
 | `tools/recon.js` | Moodle calls, course contents, main pages | Done |
 | `tools/moodle-deep-recon.js` | Moodle in depth: every course and activity type, grade and status columns, changes, Zoom and video pages, older years | Done. 9 courses and 50 pages, no errors |
-| `tools/yedion-recon.js` | מידע-נט menu and viewing pages | Menu and forms done. Now also runs the display queries (tested on a fake site). Waiting for one run by the user |
+| `tools/yedion-recon.js` | מידע-נט menu and viewing pages | Done: 8 pages and 4 query results. To get the exam plan, add `HADPASAT_TOCHNIT_BEHINOT` to `QUERY_PROGRAMS` and run again |
 
 Rules for every recon script: the user runs it, it asks before opening pages, never submits forms, saves structure instead of values, and is reviewed before use.
 
 ## Waiting for the user
-1. Run the updated `tools/yedion-recon.js` once on the מידע-נט home page and press OK.
-2. Approve or change the "v2" plan in MILESTONES.md.
-3. Say whether to commit. Everything after M6 is uncommitted.
+1. D1: status and grades looked right on the real site, but maximum grades were missing. Check again after the fix.
+2. Run `tools/yedion-recon.js` on בחינות / הצגת מחברות - בחינה and press Cancel. It shows how the two buttons per test work. The user wants both linked per test in the dashboard (2026-12-23).
+3. Say whether to commit D1.
 4. Manual checks for M7 (listed above).
 
 ## Run it

@@ -130,5 +130,38 @@
   },
   "remindersLabel": {
     "message": "תזכורת 3 ימים לפני מועד הגשה"
+  },
+  "openDashboard": {
+    "message": "פתיחת לוח המעקב"
+  },
+  "columnName": {
+    "message": "שם"
+  },
+  "columnType": {
+    "message": "סוג"
+  },
+  "columnDue": {
+    "message": "מועד הגשה"
+  },
+  "columnStatus": {
+    "message": "מצב הגשה"
+  },
+  "columnGrade": {
+    "message": "ציון"
+  },
+  "type_assign": {
+    "message": "מטלה"
+  },
+  "type_quiz": {
+    "message": "בוחן"
+  },
+  "courseFailed": {
+    "message": "לא ניתן היה לטעון את הקורס הזה."
+  },
+  "noActivities": {
+    "message": "אין מטלות או בחנים להצגה."
+  },
+  "emptyCourses": {
+    "message": "אין מטלות או בחנים ב-Moodle בקורסים:"
   }
 }

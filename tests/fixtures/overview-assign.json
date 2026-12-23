@@ -1,0 +1,133 @@
+[
+  {
+    "error": false,
+    "data": {
+      "courseid": 101,
+      "hasintegration": true,
+      "headers": [
+        {
+          "name": "שם",
+          "key": "name",
+          "align": null
+        },
+        {
+          "name": "מועד הגשה",
+          "key": "duedate",
+          "align": null
+        },
+        {
+          "name": "מצב הגשה",
+          "key": "submissionstatus",
+          "align": null
+        },
+        {
+          "name": "ציונים",
+          "key": "ציונים",
+          "align": null
+        }
+      ],
+      "activities": [
+        {
+          "name": "מטלה לדוגמה 1",
+          "modname": "assign",
+          "contextid": 1501,
+          "cmid": 501,
+          "url": "https://moodle.example.ac.il/mod/assign/view.php?id=501",
+          "haserror": false,
+          "items": [
+            {
+              "key": "name",
+              "name": "שם",
+              "contenttype": "basic",
+              "exportertype": null,
+              "alertlabel": "",
+              "alertcount": 0,
+              "contentjson": null,
+              "extrajson": null
+            },
+            {
+              "key": "duedate",
+              "name": "מועד הגשה",
+              "contenttype": "core_calendar\\output\\humandate",
+              "exportertype": null,
+              "alertlabel": "",
+              "alertcount": 0,
+              "contentjson": "{\"timestamp\": 1800000000, \"userdate\": \"x\", \"date\": \"x\", \"time\": \"x\"}",
+              "extrajson": null
+            },
+            {
+              "key": "submissionstatus",
+              "name": "מצב הגשה",
+              "contenttype": "basic",
+              "exportertype": null,
+              "alertlabel": "",
+              "alertcount": 0,
+              "contentjson": "{\"value\": \"הוגש למתן ציון\", \"datatype\": \"string\", \"content\": \"הוגש למתן ציון\"}",
+              "extrajson": null
+            },
+            {
+              "key": "ציונים",
+              "name": "ציונים",
+              "contenttype": "basic",
+              "exportertype": null,
+              "alertlabel": "",
+              "alertcount": 0,
+              "contentjson": "{\"value\": \"95.00\", \"datatype\": \"string\", \"content\": \"95.00\"}",
+              "extrajson": null
+            }
+          ]
+        },
+        {
+          "name": "Sample assignment 2 with a rather long title to check wrapping",
+          "modname": "assign",
+          "contextid": 1502,
+          "cmid": 502,
+          "url": "https://moodle.example.ac.il/mod/assign/view.php?id=502",
+          "haserror": false,
+          "items": [
+            {
+              "key": "name",
+              "name": "שם",
+              "contenttype": "basic",
+              "exportertype": null,
+              "alertlabel": "",
+              "alertcount": 0,
+              "contentjson": null,
+              "extrajson": null
+            },
+            {
+              "key": "duedate",
+              "name": "מועד הגשה",
+              "contenttype": "basic",
+              "exportertype": null,
+              "alertlabel": "",
+              "alertcount": 0,
+              "contentjson": "{\"value\": \"-\", \"datatype\": \"string\", \"content\": \"-\"}",
+              "extrajson": null
+            },
+            {
+              "key": "submissionstatus",
+              "name": "מצב הגשה",
+              "contenttype": "basic",
+              "exportertype": null,
+              "alertlabel": "",
+              "alertcount": 0,
+              "contentjson": "{\"value\": \"טרם הוגש\", \"datatype\": \"string\", \"content\": \"טרם הוגש\"}",
+              "extrajson": null
+            },
+            {
+              "key": "ציונים",
+              "name": "ציונים",
+              "contenttype": "basic",
+              "exportertype": null,
+              "alertlabel": "",
+              "alertcount": 0,
+              "contentjson": "{\"value\": \"-\", \"datatype\": \"string\", \"content\": \"-\"}",
+              "extrajson": null
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

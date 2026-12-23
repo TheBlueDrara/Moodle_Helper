@@ -1,5 +1,6 @@
 import { openReminder, updateAlerts } from '../lib/alerts';
 import { refresh, type RefreshResult } from '../lib/refresh';
+import { loadTracker, type TrackerResult } from '../lib/tracker';
 
 const ALARM = 'refresh';
 
@@ -28,6 +29,19 @@ async function updateAfterChange() {
   await update();
 }
 
+let tracking: Promise<TrackerResult> | undefined;
+
+/** Only the dashboard asks for this: it costs two calls per course. */
+function track(): Promise<TrackerResult> {
+  tracking ??= loadTracker()
+    .catch((error): TrackerResult => {
+      console.error('Loading the dashboard failed', error);
+      return { ok: false, error: 'UNEXPECTED_SHAPE' };
+    })
+    .finally(() => (tracking = undefined));
+  return tracking;
+}
+
 export default defineBackground(() => {
   browser.runtime.onInstalled.addListener(({ reason }) => {
     if (reason === 'install') void browser.runtime.openOptionsPage();
@@ -45,8 +59,8 @@ export default defineBackground(() => {
   browser.notifications.onClicked.addListener((key) => void openReminder(key));
 
   browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-    if (message !== 'refresh') return;
-    void update().then(sendResponse);
+    if (message !== 'refresh' && message !== 'tracker') return;
+    void (message === 'refresh' ? update() : track()).then(sendResponse);
     return true; // the response is sent later
   });
 

@@ -130,5 +130,38 @@
   },
   "remindersLabel": {
     "message": "Remind me 3 days before a deadline"
+  },
+  "openDashboard": {
+    "message": "Open dashboard"
+  },
+  "columnName": {
+    "message": "Name"
+  },
+  "columnType": {
+    "message": "Type"
+  },
+  "columnDue": {
+    "message": "Due date"
+  },
+  "columnStatus": {
+    "message": "Submission status"
+  },
+  "columnGrade": {
+    "message": "Grade"
+  },
+  "type_assign": {
+    "message": "Assignment"
+  },
+  "type_quiz": {
+    "message": "Quiz"
+  },
+  "courseFailed": {
+    "message": "Could not load this course."
+  },
+  "noActivities": {
+    "message": "No assignments or quizzes to show."
+  },
+  "emptyCourses": {
+    "message": "No assignments or quizzes in Moodle:"
   }
 }

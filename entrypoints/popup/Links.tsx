@@ -11,24 +11,31 @@ const QUICK_LINKS = [
 
 export function QuickLinks({ baseUrl, cache }: { baseUrl: string; cache?: Cache }) {
   return (
-    <nav class="quick" aria-label={t('quickLinks')}>
-      {QUICK_LINKS.map(([label, path, counter]) => {
-        const unread = counter && cache?.[counter];
-        return (
-          <a key={path} href={baseUrl + path} target="_blank" rel="noreferrer">
-            {t(label)}
-            {unread ? (
-              <>
-                {' '}
-                <span class="badge" title={t('unread')}>
-                  {unread}
-                </span>
-              </>
-            ) : null}
-          </a>
-        );
-      })}
-    </nav>
+    <>
+      <nav class="quick" aria-label={t('quickLinks')}>
+        {QUICK_LINKS.map(([label, path, counter]) => {
+          const unread = counter && cache?.[counter];
+          return (
+            <a key={path} href={baseUrl + path} target="_blank" rel="noreferrer">
+              {t(label)}
+              {unread ? (
+                <>
+                  {' '}
+                  <span class="badge" title={t('unread')}>
+                    {unread}
+                  </span>
+                </>
+              ) : null}
+            </a>
+          );
+        })}
+      </nav>
+      <p>
+        <a class="dashboard-link" href={browser.runtime.getURL('/dashboard.html')} target="_blank">
+          {t('openDashboard')}
+        </a>
+      </p>
+    </>
   );
 }
 

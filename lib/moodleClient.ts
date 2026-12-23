@@ -165,6 +165,52 @@ export async function getUnreadNotifications(baseUrl: string): Promise<number> {
   return parse(z.number(), data);
 }
 
+const overviewSchema = z.object({
+  activities: z.array(
+    z.object({
+      name: z.string(),
+      cmid: z.number(),
+      url: z.string().nullish(),
+      items: z.array(
+        z.object({ key: z.string(), name: z.string(), contentjson: z.string().nullish() }),
+      ),
+    }),
+  ),
+});
+
+export type OverviewActivity = z.infer<typeof overviewSchema>['activities'][number];
+
+/** The table on a course's "Activities" page for one activity type. */
+export async function getOverview(baseUrl: string, courseId: number, modname: 'assign' | 'quiz') {
+  const data = await call(baseUrl, 'core_courseformat_get_overview_information', {
+    courseid: courseId,
+    modname,
+  });
+  return parse(overviewSchema, data).activities;
+}
+
+/**
+ * The maximum grade, which only the activity's own page shows. `grade` must be a plain number.
+ * Opening a page can mark an activity as done, so the caller decides which ones are safe.
+ */
+export async function getMaxGrade(
+  baseUrl: string,
+  modname: 'assign' | 'quiz',
+  cmid: number,
+  grade: string,
+): Promise<string | null> {
+  const html = await request(`${baseUrl}/mod/${modname}/view.php?id=${cmid}`);
+  const own = `(?<![\\d.,])${grade.replace('.', '\\.')}`;
+  const max = '(\\d+(?:[.,]\\d+)?)';
+  // Only non-breaking spaces on assignments: teacher feedback can contain "8 / 10" or dates.
+  const space = '(?:&nbsp;|\\u00a0)';
+  const pattern =
+    modname === 'assign'
+      ? `${own}${space}/${space}${max}`
+      : `<h3[^>]*>(?:(?!</h3>)[\\s\\S])*?${own}\\s*/\\s*${max}`;
+  return new RegExp(pattern).exec(html)?.[1] ?? null;
+}
+
 function parse<T>(schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value);
   if (!result.success) throw new MoodleError('UNEXPECTED_SHAPE');

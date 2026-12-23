@@ -27,10 +27,22 @@ export async function readCache(baseUrl: string): Promise<Cache | undefined> {
   return stored?.baseUrl === baseUrl ? stored : undefined;
 }
 
-export async function refresh(): Promise<RefreshResult> {
+/** Runs `load` against the configured site, turning Moodle failures into a result. */
+export async function withMoodle<T>(
+  load: (baseUrl: string) => Promise<T>,
+): Promise<T | { ok: false; error: MoodleErrorCode }> {
   try {
     const baseUrl = await getBaseUrl();
     if (!baseUrl || !(await hasAccess(baseUrl))) throw new MoodleError('NO_PERMISSION');
+    return await load(baseUrl);
+  } catch (error) {
+    if (error instanceof MoodleError) return { ok: false, error: error.code };
+    throw error;
+  }
+}
+
+export function refresh(): Promise<RefreshResult> {
+  return withMoodle(async (baseUrl) => {
     const now = Date.now();
     const events = await getTimelineEvents(baseUrl, now);
     // The homework list must not fail because of an extra. These run after it, so they share its
@@ -57,8 +69,5 @@ export async function refresh(): Promise<RefreshResult> {
     };
     await browser.storage.local.set({ cache });
     return { ok: true, cache };
-  } catch (error) {
-    if (error instanceof MoodleError) return { ok: false, error: error.code };
-    throw error;
-  }
+  });
 }

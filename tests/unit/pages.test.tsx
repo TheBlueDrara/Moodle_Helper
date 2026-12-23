@@ -1,6 +1,7 @@
 import { render } from 'preact';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
+import { App as Dashboard } from '../../entrypoints/dashboard/App';
 import { Options } from '../../entrypoints/options/Options';
 import { App } from '../../entrypoints/popup/App';
 import { toItem } from '../../lib/items';
@@ -129,4 +130,39 @@ test('settings page turns reminders off', async () => {
   await vi.waitFor(async () =>
     expect(await browser.storage.local.get('reminders')).toEqual({ reminders: false }),
   );
+});
+
+test('dashboard shows saved data together with the error', async () => {
+  const baseUrl = 'https://moodle.example.ac.il';
+  const activities = [
+    { id: 1, kind: 'quiz', title: 'בוחן לדוגמה', url: `${baseUrl}/x`, grade: '8', max: '10' },
+    { id: 2, kind: 'assign', title: 'מטלה', url: `${baseUrl}/y`, grade: '7', max: null },
+  ];
+  const courses = [
+    { id: 1, name: 'קורס לדוגמה', activities },
+    { id: 2, name: 'קורס שנכשל', activities: [], failed: true },
+    { id: 3, name: 'קורס ריק', activities: [] },
+  ];
+  await browser.storage.local.set({ baseUrl, tracker: { baseUrl, fetchedAt: 1, courses } });
+  render(<Dashboard />, root);
+  await shows(he.notLoggedIn.message);
+  await shows('בוחן לדוגמה');
+  expect(sendMessage).toHaveBeenCalledWith('tracker');
+  expect(root.querySelectorAll('th')).toHaveLength(5);
+  expect([...root.querySelectorAll('tbody td')].slice(2).map((td) => td.textContent)).toEqual([
+    '—',
+    '—',
+    '8 / 10',
+    'מטלה',
+    he.type_assign.message,
+    '—',
+    '—',
+    '7',
+  ]);
+  expect(root.querySelector('tbody bdi')!.getAttribute('dir')).toBe('ltr');
+  expect(root.textContent).toContain(he.courseFailed.message);
+  expect(root.querySelectorAll('h2')).toHaveLength(2);
+  expect([...root.querySelectorAll('p bdi')].map((b) => b.textContent)).toEqual(['קורס ריק']);
+  expect(root.textContent).toContain(he.emptyCourses.message);
+  expect(root.textContent).not.toContain(he.noActivities.message);
 });

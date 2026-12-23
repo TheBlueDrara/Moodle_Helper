@@ -1,8 +1,8 @@
 /** The parts shared by the popup and the dashboard. */
 import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useState } from 'preact/hooks';
-import { relativeTime } from '../lib/items';
-import type { MoodleErrorCode } from '../lib/moodleClient';
+import { relativeTime } from '../lib/moodle/items';
+import type { MoodleErrorCode } from '../lib/moodle/moodleClient';
 import { t } from '../lib/page';
 import { useSetup } from '../lib/useSetup';
 
@@ -13,20 +13,29 @@ const ERROR_KEYS: Record<MoodleErrorCode, string> = {
   UNEXPECTED_SHAPE: 'unexpectedError',
 };
 
-/** Shows the page only once setup is done. */
+function OpenSettings({ primary }: { primary?: boolean }) {
+  return (
+    <button
+      type="button"
+      class={primary ? 'primary' : undefined}
+      onClick={() => void browser.runtime.openOptionsPage()}
+    >
+      {t('openSettings')}
+    </button>
+  );
+}
+
+/** Shows the page only once setup is done. The page then brings its own `Header`. */
 export function Page({ children }: { children: (baseUrl: string) => ComponentChildren }) {
   const setup = useSetup();
   return (
     <main>
-      <h1>{t('extName')}</h1>
-      {setup.state === 'ready' && children(setup.baseUrl)}
+      {setup.state === 'ready' ? children(setup.baseUrl) : <Header />}
       {(setup.state === 'unset' || setup.state === 'noAccess') && (
-        <>
+        <div class={setup.state === 'unset' ? 'card' : 'notice'}>
           <p>{t(setup.state === 'unset' ? 'setupNeeded' : 'accessMissing')}</p>
-          <button type="button" onClick={() => void browser.runtime.openOptionsPage()}>
-            {t('openSettings')}
-          </button>
-        </>
+          <OpenSettings primary />
+        </div>
       )}
     </main>
   );
@@ -68,33 +77,43 @@ export function useMoodleData<R extends { ok: true }, T>(
   return { data, error, loading, refresh };
 }
 
-export function ErrorNotice({ error, baseUrl }: { error: MoodleErrorCode; baseUrl: string }) {
+/** `saved`: older data is shown under the notice. */
+export function ErrorNotice(props: { error: MoodleErrorCode; baseUrl: string; saved: boolean }) {
+  const { error, baseUrl, saved } = props;
   return (
     <div role="alert" class="notice">
       <p>{t(ERROR_KEYS[error])}</p>
+      {saved && <p>{t('savedData')}</p>}
       {error === 'NOT_LOGGED_IN' && (
         <a href={`${baseUrl}/my/`} target="_blank" rel="noreferrer">
           {t('openMoodle')}
         </a>
       )}
+      {error === 'NO_PERMISSION' && <OpenSettings />}
     </div>
   );
 }
 
-export function Footer(props: { fetchedAt?: number; loading: boolean; onRefresh: () => void }) {
+/** The title, with the update time and Refresh when there is something to refresh. */
+export function Header(props: { fetchedAt?: number; loading?: boolean; onRefresh?: () => void }) {
   const { fetchedAt, loading, onRefresh } = props;
   const now = Date.now();
   return (
-    <footer>
-      <span>
-        {fetchedAt !== undefined &&
-          (now - fetchedAt < 60_000
-            ? t('updatedNow')
-            : `${t('updated')} ${relativeTime(fetchedAt, now, t('locale'))}`)}
-      </span>
-      <button type="button" disabled={loading} onClick={() => void onRefresh()}>
-        {t(loading ? 'loading' : 'refresh')}
-      </button>
-    </footer>
+    <header>
+      <h1>{t('extName')}</h1>
+      {onRefresh && (
+        <div class="update">
+          <span>
+            {fetchedAt !== undefined &&
+              (now - fetchedAt < 60_000
+                ? t('updatedNow')
+                : `${t('updated')} ${relativeTime(fetchedAt, now, t('locale'))}`)}
+          </span>
+          <button type="button" disabled={loading} onClick={() => void onRefresh()}>
+            {t(loading ? 'loading' : 'refresh')}
+          </button>
+        </div>
+      )}
+    </header>
   );
 }

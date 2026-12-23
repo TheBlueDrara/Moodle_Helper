@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { plainText } from './items';
 
 export type MoodleErrorCode = 'NOT_LOGGED_IN' | 'NO_PERMISSION' | 'NETWORK' | 'UNEXPECTED_SHAPE';
 
@@ -181,7 +182,11 @@ const overviewSchema = z.object({
 export type OverviewActivity = z.infer<typeof overviewSchema>['activities'][number];
 
 /** The table on a course's "Activities" page for one activity type. */
-export async function getOverview(baseUrl: string, courseId: number, modname: 'assign' | 'quiz') {
+export async function getOverview(
+  baseUrl: string,
+  courseId: number,
+  modname: 'assign' | 'quiz' | 'forum',
+) {
   const data = await call(baseUrl, 'core_courseformat_get_overview_information', {
     courseid: courseId,
     modname,
@@ -209,6 +214,55 @@ export async function getMaxGrade(
       ? `${own}${space}/${space}${max}`
       : `<h3[^>]*>(?:(?!</h3>)[\\s\\S])*?${own}\\s*/\\s*${max}`;
   return new RegExp(pattern).exec(html)?.[1] ?? null;
+}
+
+export interface GradePost {
+  /** Discussion ID. */
+  id: number;
+  title: string;
+  /** Created (ms). */
+  at?: number;
+}
+
+/** Colman's Moodle writes some attributes in single quotes and others in double quotes. */
+function attribute(tag: string | undefined, name: string): string | undefined {
+  return new RegExp(`\\s${name}=(["'])(.*?)\\1`, 's').exec(tag ?? '')?.[2];
+}
+
+const GRADE_TITLE = /ציו[ןנ]|\bgrades?\b/i;
+
+/**
+ * Posts of a forum whose title mentions a grade, read from the forum's list page only. Lecturers
+ * post all students' grades inside such posts, so never request the post itself (discuss.php), and
+ * take nothing but ID, title and creation time. Undefined: the list could not be read.
+ * shortcut: the first list page only (100 posts by default), add paging if older posts matter.
+ */
+export async function getForumPosts(
+  baseUrl: string,
+  cmid: number,
+): Promise<GradePost[] | undefined> {
+  const html = await request(`${baseUrl}/mod/forum/view.php?id=${cmid}`);
+  const body = /<body\b[^>]*>/.exec(html)?.[0];
+  if (attribute(body, 'id') !== 'page-mod-forum-view') return undefined;
+  const rows = html.split(/<tr\b(?=[^>]*\sdata-region=["']discussion-list-item["'])/).slice(1);
+  const posts = rows.flatMap((part) => {
+    const row = part.split('</tr>')[0]!;
+    const id = attribute(/^[^>]*>/.exec(row)?.[0], 'data-discussionid');
+    if (!id || !/^\d+$/.test(id)) return [];
+    // The link to the post itself: other links of the row add more to the address.
+    const link = row
+      .match(/<a\b[^>]*>/g)
+      ?.find((a) => attribute(a, 'href')?.endsWith(`discuss.php?d=${id}`));
+    const title = plainText(attribute(link, 'title') ?? '');
+    if (!title) return [];
+    const time = row
+      .match(/<time\b[^>]*>/g)
+      ?.find((tag) => attribute(tag, 'id')?.endsWith(`created-${id}`));
+    const seconds = Number(attribute(time, 'data-timestamp'));
+    return [{ id: Number(id), title, at: seconds ? seconds * 1000 : undefined }];
+  });
+  if (rows.length && !posts.length) return undefined;
+  return posts.filter((p) => GRADE_TITLE.test(p.title));
 }
 
 function parse<T>(schema: z.ZodType<T>, value: unknown): T {

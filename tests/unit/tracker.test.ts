@@ -1,7 +1,15 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
-import { getMaxGrade, type OverviewActivity } from '../../lib/moodleClient';
-import { loadTracker, readTracker, toActivity } from '../../lib/tracker';
+import { getForumPosts, getMaxGrade, type OverviewActivity } from '../../lib/moodle/moodleClient';
+import {
+  loadTracker,
+  readTracker,
+  toActivity,
+  displayOrder,
+  courseOrder,
+  statusLabel,
+  type Activity,
+} from '../../lib/moodle/tracker';
 import denied from '../fixtures/error-accessdenied.json';
 import loggedOut from '../fixtures/error-servicerequireslogin.json';
 import overview from '../fixtures/overview-assign.json';
@@ -179,4 +187,207 @@ test('a failed page read keeps the course and grade, and is tried again', async 
   expect(course.activities[0]!.max).toBeUndefined();
   serveOne('95.00');
   expect((await loaded())!.activities[0]!.max).toBe('100.00');
+});
+
+const NOW = 1000;
+
+test.each([
+  ['הוגש למתן ציון', undefined, 500, 'submitted'],
+  ['Submitted for grading', undefined, 500, 'submitted'],
+  ['הוגש למתן ציון', '80', 500, 'graded'],
+  ['Submitted for grading', 'Passed', 500, 'graded'],
+  ['Graded', '80', undefined, 'graded'],
+  [undefined, '8', undefined, 'graded'],
+  ['טרם הוגש', undefined, 500, 'pastDue'],
+  ['No submission', undefined, 500, 'pastDue'],
+  ['טרם הוגש', undefined, 2000, 'notSubmitted'],
+  ['No submission', undefined, 2000, 'notSubmitted'],
+  ['טרם הוגש', undefined, undefined, 'notSubmitted'],
+  ['No submission', undefined, undefined, 'notSubmitted'],
+  ['טרם הוגש', '0', 2000, 'notSubmitted'],
+  ['Draft (not submitted)', undefined, 500, 'other'],
+  ['Reopened', '60', 500, 'other'],
+  ['לא הוגש למתן ציון', '60', 500, 'other'],
+  [undefined, undefined, 500, undefined],
+] as const)('status %s, grade %s, due %s is labelled %s', (status, grade, due, label) => {
+  expect(statusLabel({ status, grade, due }, NOW)).toBe(label);
+});
+
+test('rows show open work first, soonest first, then the rest, newest first', () => {
+  const row = (id: number, due?: number, status?: string): Activity => ({
+    id,
+    kind: 'assign',
+    title: '',
+    url: '',
+    due,
+    status,
+  });
+  const stored = [
+    row(1),
+    row(2, 100, 'טרם הוגש'),
+    row(3, 500, 'הוגש למתן ציון'),
+    row(4, undefined, 'טרם הוגש'),
+    row(5, 3000, 'טרם הוגש'),
+    row(6, 2000, 'טרם הוגש'),
+    row(7, 900),
+  ];
+  // 2 is past due without a grade: before the finished work.
+  expect(displayOrder(stored, NOW).map((a) => a.id)).toEqual([6, 5, 4, 2, 7, 3, 1]);
+  expect(stored.map((a) => a.id)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+});
+
+test('a quiz that is still open counts as open work', () => {
+  const quiz = (id: number, due?: number, grade?: string) =>
+    ({ id, kind: 'quiz', title: '', url: '', due, grade }) as const;
+  const list = [quiz(1, 50), quiz(2, 300), quiz(3, 200), quiz(4), quiz(5, 400, '90')];
+  expect(displayOrder(list, 100).map((a) => a.id)).toEqual([3, 2, 5, 1, 4]);
+});
+
+test('a graded past-due row is finished work', () => {
+  const row = (id: number, due: number, grade?: string) =>
+    ({ id, kind: 'assign', title: '', url: '', status: 'טרם הוגש', due, grade }) as const;
+  expect(displayOrder([row(1, 900, '0'), row(2, 100)], NOW).map((a) => a.id)).toEqual([2, 1]);
+});
+
+test('courses go by their soonest open date, the rest keep their order', () => {
+  const course = (id: number, due?: number, status = 'טרם הוגש') => ({
+    id,
+    name: '',
+    activities: [{ id, kind: 'assign' as const, title: '', url: '', status, due }],
+  });
+  const list = [
+    course(1),
+    course(2, 500),
+    course(3, 3000),
+    course(4, 2000),
+    course(5, 1500, 'הוגש למתן ציון'),
+  ];
+  expect(courseOrder(list, NOW).map((c) => c.id)).toEqual([4, 3, 1, 2, 5]);
+});
+
+const listPage = (rows: string) =>
+  `<body  id='page-mod-forum-view' class='x' data-bs-theme='light' ><table>${rows}</table>`;
+const row = (id: number, title: string, time = true) => `
+  <tr class="discussion" data-region="discussion-list-item" data-discussionid="${id}">
+    <th><a class="w-100" href="https://x/mod/forum/discuss.php?d=${id}" title="${title}">short</a></th>
+    <td><a href="https://x/mod/forum/discuss.php?d=${id}&amp;parent=1" title="reply">1</a></td>
+    <td>${time ? `<time id="time-created-${id}" data-timestamp="1796630400">d</time>` : ''}</td>
+  </tr>`;
+const forum = async (html: string) => {
+  fetchMock.mockReset().mockResolvedValue(new Response(html));
+  return getForumPosts(BASE, 9);
+};
+
+test('forum list: only titles about grades, with their time', async () => {
+  const rows =
+    row(1, 'ציון מבחן &quot;א&quot;') +
+    row(2, 'שינוי חדר') +
+    row(3, 'ציונים', false) +
+    row(4, 'Final Grades') +
+    row(5, 'Upgrade');
+  expect(await forum(listPage(rows))).toEqual([
+    { id: 1, title: 'ציון מבחן "א"', at: 1_796_630_400_000 },
+    { id: 3, title: 'ציונים', at: undefined },
+    { id: 4, title: 'Final Grades', at: 1_796_630_400_000 },
+  ]);
+  expect(String(fetchMock.mock.calls[0]![0])).toBe(`${BASE}/mod/forum/view.php?id=9`);
+});
+
+test('forum list: either kind of quotes', async () => {
+  const single = `<tr data-region='discussion-list-item' data-discussionid='8'>
+    <a href='${BASE}/mod/forum/discuss.php?d=8' title='ציון "א"'>x</a>
+    <time id='time-created-8' data-timestamp='5'>d</time></tr>`;
+  const html = `<body id="page-mod-forum-view">${single}${row(9, "ציון א'")}`;
+  expect(await forum(html)).toEqual([
+    { id: 8, title: 'ציון "א"', at: 5000 },
+    { id: 9, title: "ציון א'", at: 1_796_630_400_000 },
+  ]);
+});
+
+test('forum list: attribute order does not matter', async () => {
+  const html = listPage(`<tr data-discussionid="8" data-region="discussion-list-item" class="a">
+    <a title="ציון" aria-label="ציון" href="${BASE}/mod/forum/discuss.php?d=8" class="d">x</a>
+    <time data-timestamp="5" class="t" id="time-created-8">d</time></tr>`);
+  expect(await forum(html)).toEqual([{ id: 8, title: 'ציון', at: 5000 }]);
+});
+
+test.each([
+  ['no rows', listPage(''), []],
+  ['another page', `<body id="page-login-index">${row(1, 'ציון')}`, undefined],
+  ['rows that cannot be read', listPage('<tr data-region="discussion-list-item"></tr>'), undefined],
+])('forum list: %s', async (_, html, posts) => {
+  expect(await forum(html)).toEqual(posts);
+});
+
+/** Each course has one forum, cmid 900 + course. */
+function serveForums(page: (cmid: number) => Response, completion?: string, name = 'לוח הודעות') {
+  const items = completion ? [{ key: 'completion', name: 'x', contentjson: completion }] : [];
+  serve((id, modname) =>
+    modname === 'forum'
+      ? ok({ activities: [{ ...activity(items), name, cmid: 900 + id }] })
+      : answer(modname),
+  );
+  const moodle = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation(async (url, init) =>
+    String(url).includes('/mod/forum/')
+      ? page(Number(new URL(String(url)).searchParams.get('id')))
+      : moodle(url, init),
+  );
+}
+const requested = () => fetchMock.mock.calls.map(([u]) => String(u));
+
+test('grade posts are saved, and kept when the forum later fails', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const good = () => new Response(listPage(row(1, 'ציון') + row(2, 'אחר')));
+  serveForums(good);
+  let result = await loadTracker();
+  const saved = [{ id: 1, title: 'ציון', at: 1_796_630_400_000 }];
+  expect(result.ok && result.tracker.courses[0]!.gradePosts).toEqual(saved);
+  expect(result.ok && result.tracker.courses[0]!.gradePostsFailed).toBeUndefined();
+  expect(JSON.stringify(await browser.storage.local.get('tracker'))).not.toContain('אחר');
+  expect(requested().join()).not.toContain('discuss.php');
+
+  for (const bad of [
+    () => new Response('', { status: 500 }),
+    () => Object.defineProperty(new Response(''), 'type', { value: 'opaqueredirect' }),
+    () => new Response('<body id="other">'),
+  ]) {
+    serveForums(bad);
+    result = await loadTracker();
+    expect(result.ok && result.tracker.courses[0]).toMatchObject({
+      gradePosts: saved,
+      gradePostsFailed: true,
+    });
+    expect(result.ok && result.tracker.courses[0]!.activities).toHaveLength(2);
+  }
+});
+
+test('a course that fails to load keeps its saved posts', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  serveForums(() => new Response(listPage(row(1, 'ציון'))));
+  await loadTracker();
+  serve((_, modname) => (modname === 'quiz' ? denied : answer(modname)));
+  const result = await loadTracker();
+  expect(result.ok && result.tracker.courses[0]).toMatchObject({
+    failed: true,
+    gradePostsFailed: true,
+    gradePosts: [{ id: 1 }],
+  });
+});
+
+test('a forum that viewing would mark as done is never opened', async () => {
+  serveForums(() => new Response(listPage('')), '{"details":[{"rulename":"completionview"}]}');
+  const result = await loadTracker();
+  expect(result.ok && result.tracker.courses[0]!.gradePostsFailed).toBe(true);
+  expect(requested().filter((u) => u.includes('/mod/forum/'))).toEqual([]);
+});
+
+test('only the announcement board is opened: other forums can show a whole post', async () => {
+  serveForums(() => new Response(listPage(row(1, 'ציון'))), undefined, 'פורום ציונים');
+  const result = await loadTracker();
+  expect(result.ok && result.tracker.courses[0]).toMatchObject({
+    gradePosts: [],
+    gradePostsFailed: true,
+  });
+  expect(requested().filter((u) => u.includes('/mod/forum/'))).toEqual([]);
 });

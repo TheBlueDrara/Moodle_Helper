@@ -1,6 +1,6 @@
 # Moodle Helper — Chrome extension (Colman)
 
-Context handed over from an earlier Claude Code session (Windows, 2026-12-22). Read HANDOFF.md for the current state and MILESTONES.md for the full plan and research.
+Context handed over from an earlier Claude Code session (Windows, 2026-12-22). Read docs/HANDOFF.md for the current state and docs/MILESTONES.md for the full plan and research.
 
 ## Goal / DoD (v1)
 Chrome MV3 extension for **https://moodle.colman.ac.il** that:
@@ -28,29 +28,43 @@ Chrome MV3 extension for **https://moodle.colman.ac.il** that:
   Write code with Sonnet to save tokens: hand the finished plan to the `coder` agent (`.claude/agents/coder.md`).
   The user asked for this, so no need to ask before using that agent. Tiny edits (a few lines) can be done directly.
 - **Give `coder` a complete task:** goal, files, exact behavior, edge cases, tests to add. It starts with no context.
+- **UX/UI expert:** every change the user can see goes through the `ux-expert` agent (`.claude/agents/ux-expert.md`) twice:
+  before coding, for guidance that goes into the plan, and after coding, with screenshots (Hebrew and English, light and dark).
+  Fix every "must", and "should" unless there is a reason not to. The user asked for this (2026-12-23), so no need to ask first.
+  Changes with nothing visible skip it.
 - **Review with ponytail:** when code for a milestone or feature is finished, run the `ponytail:ponytail-review` skill
   on the changes, in the main session. Fix every "Must fix" and "Should fix", rerun the checks, then report to the user.
   Before a release, also run `ponytail:ponytail-audit` on the whole repo.
 - **Checks:** `npm run compile`, `npm run lint`, `npm test`, `npm run test:e2e`, `npm run format:check`, `npm run build`.
+- **Checking the real sites** (user, 2026-12-23): Claude looks for itself, in a Chromium window with the extension (`node tools/browser.mjs`),
+  instead of asking the user to run scripts. The user types the login; never ask for or read the password.
+  - Move by clicking links, with a short delay (2 to 4 seconds) between steps. Don't jump to addresses. One page at a time.
+  - Look only: never submit, message, start a quiz, appeal or pay. Avoid pages that Moodle marks as done when opened.
+  - Downloading files and opening grade posts is allowed for these checks. Files go in `private/`. Never copy other students' data
+    into notes, code or chat. The extension itself must still never fetch or save grade posts.
+  - If a site shows a block page or a captcha, stop and tell the user. Don't try to get around it.
 - **Commits:** only when the user says so.
-- Keep HANDOFF.md, MILESTONES.md and the status below up to date after each milestone.
+- **Keep the folder tidy** (user, 2026-12-23): the project root holds only config files and CLAUDE.md. Notes go in `docs/`, raw captures
+  from the real sites in `private/` (git-ignored, personal data), console scripts in `tools/`, code in `lib/`, `components/` and
+  `entrypoints/`. Put new files in the matching folder, and leave no temporary files behind.
+- Keep docs/HANDOFF.md, docs/MILESTONES.md and the status below up to date after each milestone.
 
 ## Status
-- [x] Research + MILESTONES.md
-- [x] **M0:** discovery done 2026-12-22. Findings are in MILESTONES.md; anonymized fixtures are in `tests/fixtures/`.
-      The raw `moodle-m0-discovery.json` in the project root is git-ignored: never commit it.
+- [x] Research + docs/MILESTONES.md
+- [x] **M0:** discovery done 2026-12-22. Findings are in docs/MILESTONES.md; anonymized fixtures are in `tests/fixtures/`.
+      Raw captures are in `private/`, which is git-ignored: never commit it.
 - [x] **M1:** skeleton built and loaded in the user's Chrome.
 - [x] **M2:** settings page works with Chrome's real permission prompt.
-- [x] **M3 + M4:** fetching (`lib/moodleClient.ts`, `lib/refresh.ts`) and popup list (`entrypoints/popup/Report.tsx`) work on the real site (user checked 2026-12-22).
+- [x] **M3 + M4:** fetching (`lib/moodle/moodleClient.ts`, `lib/moodle/refresh.ts`) and popup list (`entrypoints/popup/Report.tsx`) work on the real site (user checked 2026-12-22).
       Service-worker `fetch` gets the login cookies (user tested 2026-12-22), so the open-tab fallback and the `scripting` permission were dropped.
 - [x] **M5:** quick links, unread counts and course list (`entrypoints/popup/Links.tsx`), checked on the real site.
 - [x] **M6:** 30-minute refresh, badge and 3-day reminder (`lib/alerts.ts`, `entrypoints/background.ts`), checked in Chrome.
       Moodle calls send `nosessionupdate=true` so the refresh does not extend the login.
-- [ ] **M7:** browser tests done (`tests/e2e/`, mock Moodle). Remaining: a few manual checks, listed in MILESTONES.md.
-- [x] **Moodle recon:** done 2026-12-22. Results and candidate features are in FEATURES.md.
-- [x] **מידע-נט recon:** grades, timetable and board mapped (FEATURES.md). The exam plan result is still missing; needed only for D4.
-- [x] **Deep Moodle recon:** done 2026-12-22, results in FEATURES.md.
-- [ ] **v2 dashboard:** D1 (`entrypoints/dashboard/`, `lib/tracker.ts`) done, checked on the real site 2026-12-23. Next: Tests section from מידע-נט (user's choice), then the rest. D2 to D5 are in MILESTONES.md.
+- [ ] **M7:** browser tests done (`tests/e2e/`, mock Moodle). Remaining: a few manual checks, listed in docs/MILESTONES.md.
+- [x] **Moodle recon:** done 2026-12-22. Results and candidate features are in docs/FEATURES.md.
+- [x] **מידע-נט recon:** grades, timetable and board mapped (docs/FEATURES.md). The exam plan result is still missing; needed only for D4.
+- [x] **Deep Moodle recon:** done 2026-12-22, results in docs/FEATURES.md.
+- [ ] **v2 dashboard:** D1, the Tests section (`lib/yedion/`) and grade posts are done and checked on the real site 2026-12-23. Next: test score from the files, then the rest of D2, D3 with marathons, and on. The plan is in docs/MILESTONES.md.
 - No Grades link (user's decision, 2026-12-22): Colman keeps grades in מידע-נט, and the Moodle grades page is empty.
 - Commands: `npm run dev`, `npm run build`, `npm test`, `npm run lint`, `npm run compile`, `npm run format`.
 - Direction (user, 2026-12-22): combine Moodle and מידע-נט in one place.

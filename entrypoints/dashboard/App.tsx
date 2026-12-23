@@ -1,11 +1,37 @@
-import { Fragment } from 'preact';
-import { ErrorNotice, Footer, Page, useMoodleData } from '../../components/Page';
+import { ErrorNotice, Header, Page, useMoodleData } from '../../components/Page';
 import { t } from '../../lib/page';
-import { readTracker, type Tracker, type TrackerResult } from '../../lib/tracker';
+import {
+  courseOrder,
+  displayOrder,
+  readTracker,
+  statusLabel,
+  type Activity,
+  type Tracker,
+  type TrackerResult,
+} from '../../lib/moodle/tracker';
+import { CourseLink, GradePosts } from './GradePosts';
+import { Tests } from './Tests';
 
-const COLUMNS = ['columnName', 'columnType', 'columnDue', 'columnStatus', 'columnGrade'];
+const COLUMNS = ['columnName', 'columnDue', 'columnStatus', 'columnGrade'];
+const LABELS = {
+  graded: ['statusGraded', 'ok'],
+  submitted: ['statusSubmitted', 'info'],
+  notSubmitted: ['statusNotSubmitted', 'warn'],
+  pastDue: ['statusPastDue', 'bad'],
+} as const;
 
-function Course({ course }: { course: Tracker['courses'][number] }) {
+function Status({ activity, now }: { activity: Activity; now: number }) {
+  const label = statusLabel(activity, now);
+  if (!label) return <>—</>;
+  const [key, tone] = label === 'other' ? [undefined, 'neutral'] : LABELS[label];
+  return (
+    <span class={`label ${tone}`} title={activity.status} dir="auto">
+      {key ? t(key) : activity.status}
+    </span>
+  );
+}
+
+function Course({ baseUrl, course }: { baseUrl: string; course: Tracker['courses'][number] }) {
   const format = new Intl.DateTimeFormat(t('locale'), {
     day: 'numeric',
     month: 'short',
@@ -13,11 +39,16 @@ function Course({ course }: { course: Tracker['courses'][number] }) {
     hour: '2-digit',
     minute: '2-digit',
   });
+  const now = Date.now();
   return (
-    <section>
-      <h2 dir="auto">{course.name}</h2>
+    <section class="card">
+      <h2>
+        <CourseLink baseUrl={baseUrl} course={course} />
+      </h2>
       {course.failed ? (
-        <p>{t('courseFailed')}</p>
+        <div class="notice">
+          <p>{t('courseFailed')}</p>
+        </div>
       ) : (
         <div class="scroll">
           <table>
@@ -31,23 +62,27 @@ function Course({ course }: { course: Tracker['courses'][number] }) {
               </tr>
             </thead>
             <tbody>
-              {course.activities.map((a) => (
+              {displayOrder(course.activities, now).map((a) => (
                 <tr key={a.id}>
                   <td>
                     <a href={a.url} target="_blank" rel="noreferrer" dir="auto">
                       {a.title}
                     </a>
+                    <span class="muted">{t(`type_${a.kind}`)}</span>
                   </td>
-                  <td>{t(`type_${a.kind}`)}</td>
-                  <td>{a.due === undefined ? '—' : format.format(a.due)}</td>
-                  <td dir="auto">{a.status ?? '—'}</td>
-                  <td dir="auto">
+                  <td class="num" data-label={t('columnDue')}>
+                    <bdi>{a.due === undefined ? '—' : format.format(a.due)}</bdi>
+                  </td>
+                  <td data-label={t('columnStatus')}>
+                    <Status activity={a} now={now} />
+                  </td>
+                  <td class="num" data-label={t('columnGrade')}>
                     {a.max ? (
                       <bdi dir="ltr">
                         {a.grade} / {a.max}
                       </bdi>
                     ) : (
-                      (a.grade ?? '—')
+                      <bdi>{a.grade ?? '—'}</bdi>
                     )}
                   </td>
                 </tr>
@@ -69,29 +104,36 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
     loading,
     refresh,
   } = useMoodleData(baseUrl, 'tracker', loadedTracker, readTracker);
-  const courses = tracker?.courses.filter((c) => c.failed || c.activities.length);
+  const courses =
+    tracker &&
+    courseOrder(tracker.courses, Date.now()).filter((c) => c.failed || c.activities.length);
   const empty = tracker?.courses.filter((c) => !c.failed && !c.activities.length);
 
   return (
     <>
-      {error && <ErrorNotice error={error} baseUrl={baseUrl} />}
+      <Header fetchedAt={tracker?.fetchedAt} loading={loading} onRefresh={refresh} />
+      {error && <ErrorNotice error={error} baseUrl={baseUrl} saved={!!tracker} />}
       {!tracker && loading && <p>{t('loading')}</p>}
+      <Tests />
+      <GradePosts baseUrl={baseUrl} courses={tracker?.courses} loading={loading} />
       {tracker?.courses.length === 0 && <p>{t('noActivities')}</p>}
       {courses?.map((course) => (
-        <Course key={course.id} course={course} />
+        <Course key={course.id} baseUrl={baseUrl} course={course} />
       ))}
       {empty && empty.length > 0 && (
-        <p>
-          {t('emptyCourses')}{' '}
-          {empty.map((course, i) => (
-            <Fragment key={course.id}>
-              {i > 0 && ', '}
-              <bdi>{course.name}</bdi>
-            </Fragment>
-          ))}
-        </p>
+        <section class="card">
+          <h2>
+            {t('emptyCourses')} ({empty.length})
+          </h2>
+          <ul>
+            {empty.map((course) => (
+              <li key={course.id}>
+                <CourseLink baseUrl={baseUrl} course={course} />
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
-      <Footer fetchedAt={tracker?.fetchedAt} loading={loading} onRefresh={refresh} />
     </>
   );
 }

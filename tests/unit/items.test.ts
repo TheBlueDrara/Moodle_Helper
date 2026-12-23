@@ -6,7 +6,7 @@ import {
   relativeTime,
   toItem,
   type Item,
-} from '../../lib/items';
+} from '../../lib/moodle/items';
 import timeline from '../fixtures/timesort-60d.json';
 
 const BASE = 'https://moodle.example.ac.il';

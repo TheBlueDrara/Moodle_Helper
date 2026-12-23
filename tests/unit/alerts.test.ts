@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import background from '../../entrypoints/background';
 import { badgeFor, openReminder, updateAlerts } from '../../lib/alerts';
-import type { Item } from '../../lib/items';
+import type { Item } from '../../lib/moodle/items';
 import en from '../../public/_locales/en/messages.json';
 
 const BASE = 'https://moodle.example.ac.il';
@@ -45,6 +45,7 @@ beforeEach(() => {
   Object.assign(browser.tabs, { create: openTab });
   Object.assign(browser.permissions, {
     contains: vi.fn().mockResolvedValue(true),
+    onAdded: event(),
     onRemoved: event(),
   });
   Object.assign(browser.runtime, { getURL: (path: string) => `chrome-extension://id${path}` });

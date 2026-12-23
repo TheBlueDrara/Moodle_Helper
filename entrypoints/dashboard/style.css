@@ -1,8 +1,4 @@
-@import '../popup/style.css';
-
-body {
-  inline-size: auto;
-}
+@import '../../components/base.css';
 
 main {
   max-inline-size: 60rem;
@@ -10,12 +6,21 @@ main {
 }
 
 h1 {
-  font-size: 1.5rem;
+  font-size: var(--fs-xl);
 }
 
 h2 {
-  margin-block: 24px 8px;
-  font-size: 1.125rem;
+  margin-block-end: var(--s2);
+  font-size: var(--fs-l);
+  overflow-wrap: anywhere;
+}
+
+.card {
+  margin-block-start: var(--s4);
+}
+
+.tests .notice {
+  margin-block-end: var(--s2);
 }
 
 .scroll {
@@ -25,28 +30,22 @@ h2 {
 table {
   inline-size: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
 }
 
 th,
 td {
-  padding: 8px;
-  border-block-end: 1px solid light-dark(#ddd, #444);
+  padding: var(--s2);
+  border-block-end: 1px solid var(--border);
   text-align: start;
   vertical-align: top;
 }
 
-/* dir="auto" text still lines up with the page, not with its own language. */
-html[dir='rtl'] :is(h2, td) {
-  text-align: right;
-}
-
-html[dir='ltr'] :is(h2, td) {
-  text-align: left;
-}
-
 th {
   white-space: nowrap;
+}
+
+tbody tr:hover {
+  background: var(--hover);
 }
 
 td:first-child {
@@ -54,6 +53,102 @@ td:first-child {
   overflow-wrap: anywhere;
 }
 
-td a {
-  color: light-dark(#1d4e89, #9cc4f5);
+td .muted {
+  display: block;
+}
+
+.num {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.score {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.files div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tests-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s2);
+  margin-block: var(--s4) 0;
+}
+
+.tests-footer button {
+  margin-inline-start: auto;
+}
+
+.card ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card li {
+  padding-block: var(--s2);
+  border-block-start: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+.card li:last-child {
+  padding-block-end: 0;
+}
+
+.notice ul {
+  margin-block: var(--s2);
+  padding-inline-start: var(--s4);
+  list-style: disc;
+  columns: 20rem; /* two columns when wide, one when narrow */
+}
+
+.card .notice li {
+  padding-block: 2px;
+  border: 0;
+  break-inside: avoid;
+}
+
+.grade-posts .notice {
+  margin-block-end: var(--s2);
+}
+
+/* Narrow windows: one block per row, so no column ends up off screen. */
+@media (max-width: 44rem) {
+  thead {
+    display: none;
+  }
+
+  table,
+  tbody,
+  tr,
+  td {
+    display: block;
+  }
+
+  tr {
+    padding-block: var(--s2);
+    border-block-end: 1px solid var(--border);
+  }
+
+  td {
+    padding: 2px 0;
+    border: 0;
+  }
+
+  .files div {
+    display: inline-flex;
+  }
+
+  td[data-label]::before {
+    content: attr(data-label) ': ';
+    color: var(--muted);
+    font-weight: 400;
+  }
 }

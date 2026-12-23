@@ -7,7 +7,7 @@ import {
   MoodleError,
   type MoodleErrorCode,
 } from './moodleClient';
-import { getBaseUrl, hasAccess } from './settings';
+import { getBaseUrl, hasAccess } from '../settings';
 
 export interface Cache {
   baseUrl: string;

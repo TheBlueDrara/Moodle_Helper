@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { normalizeMoodleUrl, originPattern } from '../../lib/moodleUrl';
+import { normalizeMoodleUrl, originPattern } from '../../lib/moodle/moodleUrl';
 
 test.each([
   ['https://moodle.colman.ac.il', 'https://moodle.colman.ac.il'],

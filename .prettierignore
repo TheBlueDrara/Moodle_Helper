@@ -5,7 +5,7 @@ package-lock.json
 *.md
 tests/fixtures/
 tools/
-moodle-m0-discovery.json
+private/
 moodle-recon*.json
 yedion-recon*.json
 test-results/

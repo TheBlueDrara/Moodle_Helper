@@ -1,8 +1,8 @@
-import { ErrorNotice, Footer, useMoodleData } from '../../components/Page';
-import { groupHomework, nextMeeting, relativeTime, type Item } from '../../lib/items';
+import { ErrorNotice, Header, useMoodleData } from '../../components/Page';
+import { groupHomework, nextMeeting, relativeTime, type Item } from '../../lib/moodle/items';
 import { t } from '../../lib/page';
 import { Courses, QuickLinks } from './Links';
-import { readCache, type RefreshResult } from '../../lib/refresh';
+import { readCache, type RefreshResult } from '../../lib/moodle/refresh';
 
 function Row({ item, now }: { item: Item; now: number }) {
   const locale = t('locale');
@@ -16,7 +16,7 @@ function Row({ item, now }: { item: Item; now: number }) {
   const running = item.kind === 'meeting' && item.at <= now;
   return (
     <li>
-      <a href={item.url} target="_blank" rel="noreferrer">
+      <a class="row" href={item.url} target="_blank" rel="noreferrer">
         <span class="title" dir="auto">
           {item.title}
         </span>
@@ -50,13 +50,13 @@ export function Report({ baseUrl }: { baseUrl: string }) {
 
   return (
     <>
-      <QuickLinks baseUrl={baseUrl} cache={cache} />
-      {error && <ErrorNotice error={error} baseUrl={baseUrl} />}
+      <Header fetchedAt={cache?.fetchedAt} loading={loading} onRefresh={refresh} />
+      {error && <ErrorNotice error={error} baseUrl={baseUrl} saved={!!cache} />}
       {!cache && loading && <p>{t('loading')}</p>}
       {open?.length === 0 && <p>{t('noHomework')}</p>}
       {groups &&
         open?.map((group) => (
-          <section key={group} class={group}>
+          <section key={group} class={`card ${group}`}>
             <h2>{t(`group_${group}`)}</h2>
             <ul>
               {groups[group].map((item) => (
@@ -66,7 +66,7 @@ export function Report({ baseUrl }: { baseUrl: string }) {
           </section>
         ))}
       {meeting && (
-        <section>
+        <section class="card">
           <h2>{t('nextMeeting')}</h2>
           <ul>
             <Row item={meeting} now={now} />
@@ -74,7 +74,7 @@ export function Report({ baseUrl }: { baseUrl: string }) {
         </section>
       )}
       {groups && groups.closed.length > 0 && (
-        <details>
+        <details class="card">
           <summary>
             {t('group_closed')} ({groups.closed.length})
           </summary>
@@ -85,10 +85,10 @@ export function Report({ baseUrl }: { baseUrl: string }) {
           </ul>
         </details>
       )}
+      <QuickLinks baseUrl={baseUrl} cache={cache} />
       {cache?.courses && cache.courses.length > 0 && (
         <Courses baseUrl={baseUrl} courses={cache.courses} />
       )}
-      <Footer fetchedAt={cache?.fetchedAt} loading={loading} onRefresh={refresh} />
     </>
   );
 }

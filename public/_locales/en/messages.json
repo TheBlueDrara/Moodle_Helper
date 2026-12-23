@@ -102,7 +102,7 @@
     "message": "Quick links"
   },
   "linkDashboard": {
-    "message": "Dashboard"
+    "message": "Moodle home"
   },
   "linkCourses": {
     "message": "Courses"
@@ -132,13 +132,10 @@
     "message": "Remind me 3 days before a deadline"
   },
   "openDashboard": {
-    "message": "Open dashboard"
+    "message": "Assignments, tests and grades"
   },
   "columnName": {
     "message": "Name"
-  },
-  "columnType": {
-    "message": "Type"
   },
   "columnDue": {
     "message": "Due date"
@@ -156,12 +153,105 @@
     "message": "Quiz"
   },
   "courseFailed": {
-    "message": "Could not load this course."
+    "message": "Could not load this course. Check it in Moodle."
   },
   "noActivities": {
     "message": "No assignments or quizzes to show."
   },
   "emptyCourses": {
-    "message": "No assignments or quizzes in Moodle:"
+    "message": "Courses with no assignments or quizzes"
+  },
+  "tests": {
+    "message": "Tests"
+  },
+  "testsConnectHint": {
+    "message": "See your exam notebooks, appeal dates, and the grade or status listed in מידע-נט."
+  },
+  "testsConnect": {
+    "message": "Connect מידע-נט"
+  },
+  "testsOpenHint": {
+    "message": "Open מידע-נט, then בחינות‎ → ‎הצגת מחברות - בחינה. Your tests will appear here."
+  },
+  "testsOpenYedion": {
+    "message": "Open מידע-נט"
+  },
+  "testsNotFound": {
+    "message": "Open בחינות‎ → ‎הצגת מחברות - בחינה in מידע-נט, then press again."
+  },
+  "testsUnreadable": {
+    "message": "The tests page could not be read: it may be empty or changed. Any tests shown here are older data."
+  },
+  "noTests": {
+    "message": "The page listed no tests."
+  },
+  "testsReadAt": {
+    "message": "Read from מידע-נט:"
+  },
+  "testsDisconnect": {
+    "message": "Disconnect and delete"
+  },
+  "columnCourse": {
+    "message": "Course"
+  },
+  "columnTest": {
+    "message": "Test"
+  },
+  "columnGradeStatus": {
+    "message": "Grade / status"
+  },
+  "columnAppealBy": {
+    "message": "Last appeal date"
+  },
+  "columnFiles": {
+    "message": "Files"
+  },
+  "fileNotebook": {
+    "message": "Exam notebook"
+  },
+  "fileSolution": {
+    "message": "Questions and solution"
+  },
+  "savedData": {
+    "message": "The information below is from the last update."
+  },
+  "statusGraded": {
+    "message": "Graded"
+  },
+  "statusSubmitted": {
+    "message": "Submitted"
+  },
+  "statusNotSubmitted": {
+    "message": "Not submitted"
+  },
+  "statusPastDue": {
+    "message": "Not submitted, past due"
+  },
+  "settingsConnection": {
+    "message": "Moodle connection"
+  },
+  "settingsReminders": {
+    "message": "Reminders"
+  },
+  "settingsPageTitle": {
+    "message": "Settings"
+  },
+  "gradePosts": {
+    "message": "Grade posts in Moodle"
+  },
+  "gradePostsHint": {
+    "message": "The grade is inside the post. Only post titles are checked, so a post with a different title won't appear here."
+  },
+  "dateUnknown": {
+    "message": "Date unknown"
+  },
+  "noGradePosts": {
+    "message": "No post titles mention a grade."
+  },
+  "gradePostsNotChecked": {
+    "message": "Not checked. Look in Moodle at the announcements of:"
+  },
+  "gradePostsAllFailed": {
+    "message": "Grade posts were not checked. Look at the course announcements in Moodle."
   }
 }

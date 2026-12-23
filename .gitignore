@@ -12,3 +12,5 @@ yedion-recon*.json
 .env*
 test-results/
 playwright-report/
+# Raw captures from the real sites. Personal data: never commit.
+private/

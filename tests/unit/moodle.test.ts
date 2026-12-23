@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
-import { getTimelineEvents } from '../../lib/moodleClient';
-import { readCache, refresh } from '../../lib/refresh';
+import { getTimelineEvents } from '../../lib/moodle/moodleClient';
+import { readCache, refresh } from '../../lib/moodle/refresh';
 import loggedOut from '../fixtures/error-servicerequireslogin.json';
 import badKey from '../fixtures/error-invalidsesskey.json';
 import denied from '../fixtures/error-accessdenied.json';

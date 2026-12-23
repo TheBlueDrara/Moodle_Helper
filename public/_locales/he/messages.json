@@ -102,7 +102,7 @@
     "message": "קישורים מהירים"
   },
   "linkDashboard": {
-    "message": "לוח בקרה"
+    "message": "דף הבית ב-Moodle"
   },
   "linkCourses": {
     "message": "קורסים"
@@ -132,13 +132,10 @@
     "message": "תזכורת 3 ימים לפני מועד הגשה"
   },
   "openDashboard": {
-    "message": "פתיחת לוח המעקב"
+    "message": "מטלות, מבחנים וציונים"
   },
   "columnName": {
     "message": "שם"
-  },
-  "columnType": {
-    "message": "סוג"
   },
   "columnDue": {
     "message": "מועד הגשה"
@@ -156,12 +153,105 @@
     "message": "בוחן"
   },
   "courseFailed": {
-    "message": "לא ניתן היה לטעון את הקורס הזה."
+    "message": "לא ניתן היה לטעון את הקורס הזה. כדאי לבדוק ב-Moodle."
   },
   "noActivities": {
     "message": "אין מטלות או בחנים להצגה."
   },
   "emptyCourses": {
-    "message": "אין מטלות או בחנים ב-Moodle בקורסים:"
+    "message": "קורסים בלי מטלות או בחנים"
+  },
+  "tests": {
+    "message": "מבחנים"
+  },
+  "testsConnectHint": {
+    "message": "כאן אפשר לראות מחברות בחינה, מועדי ערעור ואת הציון או המצב שמופיעים במידע-נט."
+  },
+  "testsConnect": {
+    "message": "חיבור מידע-נט"
+  },
+  "testsOpenHint": {
+    "message": "צריך לפתוח את מידע-נט ואז בחינות ← הצגת מחברות - בחינה. המבחנים יופיעו כאן."
+  },
+  "testsOpenYedion": {
+    "message": "פתיחת מידע-נט"
+  },
+  "testsNotFound": {
+    "message": "צריך לפתוח במידע-נט את בחינות ← הצגת מחברות - בחינה, ואז ללחוץ שוב."
+  },
+  "testsUnreadable": {
+    "message": "לא ניתן היה לקרוא את דף המבחנים: ייתכן שהוא ריק או השתנה. מבחנים שמוצגים כאן הם מקריאה קודמת."
+  },
+  "noTests": {
+    "message": "לא הופיעו מבחנים בדף."
+  },
+  "testsReadAt": {
+    "message": "נקרא ממידע-נט:"
+  },
+  "testsDisconnect": {
+    "message": "ניתוק ומחיקה"
+  },
+  "columnCourse": {
+    "message": "קורס"
+  },
+  "columnTest": {
+    "message": "מבחן"
+  },
+  "columnGradeStatus": {
+    "message": "ציון / מצב"
+  },
+  "columnAppealBy": {
+    "message": "תאריך אחרון לערעור"
+  },
+  "columnFiles": {
+    "message": "קבצים"
+  },
+  "fileNotebook": {
+    "message": "מחברת בחינה"
+  },
+  "fileSolution": {
+    "message": "שאלון ופתרון"
+  },
+  "savedData": {
+    "message": "המידע למטה הוא מהעדכון האחרון."
+  },
+  "statusGraded": {
+    "message": "יש ציון"
+  },
+  "statusSubmitted": {
+    "message": "הוגש"
+  },
+  "statusNotSubmitted": {
+    "message": "טרם הוגש"
+  },
+  "statusPastDue": {
+    "message": "לא הוגש, המועד עבר"
+  },
+  "settingsConnection": {
+    "message": "חיבור ל-Moodle"
+  },
+  "settingsReminders": {
+    "message": "תזכורות"
+  },
+  "settingsPageTitle": {
+    "message": "הגדרות"
+  },
+  "gradePosts": {
+    "message": "הודעות על ציונים ב-Moodle"
+  },
+  "gradePostsHint": {
+    "message": "הציון נמצא בתוך ההודעה. נבדקות רק כותרות, ולכן הודעה עם כותרת אחרת לא תופיע כאן."
+  },
+  "dateUnknown": {
+    "message": "תאריך לא ידוע"
+  },
+  "noGradePosts": {
+    "message": "אין הודעות שהכותרת שלהן מזכירה ציון."
+  },
+  "gradePostsNotChecked": {
+    "message": "לא נבדק. כדאי לבדוק ב-Moodle את לוח ההודעות של:"
+  },
+  "gradePostsAllFailed": {
+    "message": "הודעות על ציונים לא נבדקו. כדאי לבדוק את לוחות ההודעות ב-Moodle."
   }
 }

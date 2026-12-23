@@ -1,4 +1,4 @@
-import { normalizeMoodleUrl, originPattern } from './moodleUrl';
+import { normalizeMoodleUrl, originPattern } from './moodle/moodleUrl';
 
 export type SaveResult = 'saved' | 'invalid' | 'notHttps' | 'denied';
 

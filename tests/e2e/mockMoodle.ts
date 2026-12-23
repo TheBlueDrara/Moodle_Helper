@@ -26,7 +26,23 @@ export function assignment(id: number, hours: number): Event {
   return { ...timeline().find((e) => e.modulename === 'assign')!, id, timesort };
 }
 
-function certificate() {
+/** The overview of course 103: one of its assignments is past due and not submitted. */
+function pastDue() {
+  const overview = fixture('overview-assign');
+  const late = overview[0].data.activities[1];
+  late.cmid = 503;
+  late.name = 'מטלה שעבר מועדה';
+  late.items[1].contentjson = JSON.stringify({ timestamp: Math.floor(Date.now() / 1000) - 432000 });
+  return overview;
+}
+
+const post = (id: number, title: string) => `
+  <tr class="discussion" data-region="discussion-list-item" data-discussionid="${id}">
+    <th><a href="/mod/forum/discuss.php?d=${id}" title="${title}">${title}</a></th>
+    <td><time id="time-created-${id}" data-timestamp="1796630400">x</time></td>
+  </tr>`;
+
+export function certificate() {
   const dir = mkdtempSync(join(tmpdir(), 'moodle-e2e-'));
   const [key, cert] = [join(dir, 'key.pem'), join(dir, 'cert.pem')];
   const args = 'req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 2';
@@ -42,12 +58,15 @@ function certificate() {
 
 /** Behaves like Colman's Moodle: cookie login, SSO redirect, sesskey checks and paging. */
 export async function startMoodle() {
-  const state = { events: timeline(), sesskey: 'key1', calls: [] as string[] };
+  const state = { events: timeline(), sesskey: 'key1', calls: [] as string[], postReads: 0 };
   const server = createServer(certificate(), (req, res) => {
     const url = new URL(req.url!, 'https://moodle.test');
     const loggedIn = req.headers.cookie?.includes('MoodleSession=valid');
     const json = (value: unknown) =>
       res.setHeader('Content-Type', 'application/json').end(JSON.stringify(value));
+
+    // The extension must never read a post: it can list every student's grade.
+    if (url.pathname === '/mod/forum/discuss.php') state.postReads++;
 
     if (url.pathname === '/login') {
       res.setHeader('Set-Cookie', 'MoodleSession=valid; Path=/; Secure; HttpOnly').end('ok');
@@ -57,6 +76,12 @@ export async function startMoodle() {
     } else if (url.pathname === '/mod/assign/view.php' && url.searchParams.get('id') === '501') {
       if (!loggedIn) return res.writeHead(303, { Location: 'https://sso.test/login' }).end();
       res.end('<td>95.00&nbsp;/&nbsp;100.00</td>');
+    } else if (url.pathname === '/mod/forum/view.php' && url.searchParams.get('id') === '900') {
+      if (!loggedIn) return res.writeHead(303, { Location: 'https://sso.test/login' }).end();
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.end(
+        `<body  id='page-mod-forum-view' class='x' ><table>${post(7354, 'ציון מבחן אמצע')}${post(7355, 'שינוי חדר')}</table>`,
+      );
     } else if (url.pathname === '/lib/ajax/service.php') {
       let body = '';
       req.on('data', (chunk) => (body += chunk));
@@ -86,11 +111,14 @@ export async function startMoodle() {
           case 'core_courseformat_get_overview_information':
             // Two courses with assignments, one that fails, and the rest empty.
             if (args.courseid === 104) return json(fixture('error-accessdenied'));
-            return json(
-              args.modname === 'assign' && [101, 103].includes(args.courseid)
-                ? fixture('overview-assign')
-                : [{ error: false, data: { activities: [] } }],
-            );
+            if (args.modname === 'forum' && args.courseid === 101) {
+              const forum = { name: 'הודעות', cmid: 900, items: [] };
+              return json([{ error: false, data: { activities: [forum] } }]);
+            }
+            if (args.modname === 'assign' && args.courseid === 101)
+              return json(fixture('overview-assign'));
+            if (args.modname === 'assign' && args.courseid === 103) return json(pastDue());
+            return json([{ error: false, data: { activities: [] } }]);
           default:
             return json(fixture('error-servicenotavailable'));
         }

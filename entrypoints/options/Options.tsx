@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { DEFAULT_MOODLE_URL } from '../../lib/moodleUrl';
+import { DEFAULT_MOODLE_URL } from '../../lib/moodle/moodleUrl';
 import { t } from '../../lib/page';
 import { remindersEnabled, saveMoodleUrl, type SaveResult } from '../../lib/settings';
 import { useSetup } from '../../lib/useSetup';
@@ -53,33 +53,56 @@ export function Options() {
   return (
     <main>
       <h1>{t('settingsTitle')}</h1>
-      <form onSubmit={submit} noValidate>
-        <label for="url">{t('urlLabel')}</label>
-        <input
-          id="url"
-          type="url"
-          dir="ltr"
-          value={draft ?? saved ?? DEFAULT_MOODLE_URL}
-          onInput={(e) => {
-            setDraft(e.currentTarget.value);
-            setResult(undefined);
-          }}
-          aria-describedby="hint status"
-          aria-invalid={result === 'invalid' || result === 'notHttps'}
-        />
-        <p id="hint">{t('urlHint')}</p>
-        <button type="submit">{t('saveButton')}</button>
-      </form>
-      <p id="status" role="status" class={error ? 'error' : undefined}>
-        {error ??
-          (setup.state === 'ready' && (
-            <>
-              {t('accessGranted')} <bdi>{setup.baseUrl}</bdi>
-            </>
-          ))}
-        {!error && setup.state === 'noAccess' && t('accessMissing')}
-      </p>
-      <Reminders />
+      <section class="card">
+        <h2>{t('settingsConnection')}</h2>
+        <form onSubmit={submit} noValidate>
+          <label for="url">{t('urlLabel')}</label>
+          <input
+            id="url"
+            type="url"
+            dir="ltr"
+            value={draft ?? saved ?? DEFAULT_MOODLE_URL}
+            onInput={(e) => {
+              setDraft(e.currentTarget.value);
+              setResult(undefined);
+            }}
+            aria-describedby="hint status"
+            aria-invalid={result === 'invalid' || result === 'notHttps'}
+          />
+          <p id="hint" class="muted">
+            {t('urlHint')}
+          </p>
+          <button type="submit" class="primary">
+            {t('saveButton')}
+          </button>
+        </form>
+        <p
+          id="status"
+          role="status"
+          class={
+            error
+              ? 'error'
+              : setup.state === 'ready'
+                ? 'ok'
+                : setup.state === 'noAccess'
+                  ? 'notice'
+                  : undefined
+          }
+        >
+          {error ??
+            (setup.state === 'ready' && (
+              <>
+                <span aria-hidden="true">✓ </span>
+                {t('accessGranted')} <bdi>{setup.baseUrl}</bdi>
+              </>
+            ))}
+          {!error && setup.state === 'noAccess' && t('accessMissing')}
+        </p>
+      </section>
+      <section class="card">
+        <h2>{t('settingsReminders')}</h2>
+        <Reminders />
+      </section>
     </main>
   );
 }

@@ -47,7 +47,7 @@ Notes for whoever builds on this:
 ## מידע-נט (Yedion): what we know
 `https://wwwi.colman.ac.il/yedion/fireflyweb.aspx`, from the public login page and scripts only.
 
-- A separate system with its own login: ID number plus password, or a one-time code. The Moodle login does not carry over as far as we can see.
+- A separate system with its own login: ID number plus password, or a one-time code. The link Moodle uses, `/yedion/login.aspx`, opened it without a second login when the user was logged in to Moodle (user's guide, 2026-12-23). Link there, not to `fireflyweb.aspx`, which is the address of every inner page.
 - No API like Moodle's. Every page is a form POST with a program name (`PRGNAME`) and `ARGUMENTS`, and comes back as HTML.
 - The login is a session cookie, so it probably ends when Chrome closes. How long it lasts is unknown.
 - It sits behind Imperva bot protection. Reading pages the user has open is fine. Automatic background visits could get the user blocked, so we should not do them.
@@ -65,14 +65,32 @@ Notes for whoever builds on this:
 | לוח מערכת שעות | After "ביצוע": the same kind of grid, hours by day (Sunday to Friday) |
 | יומן אישי | Weekly calendar. Offers a calendar file and an Excel file. Also lets the user add personal events |
 | הודעות | Full messages, on the same page as delete buttons. Read only the titles from the home page instead |
-| תוכנית בחינות והגשות | A form: year, semester, מועד. Its button runs `HADPASAT_TOCHNIT_BEHINOT` ("print exam plan"), which the script does not run, so the result is **not seen yet** |
+| תוכנית בחינות והגשות | A form: year, semester, מועד. Its button runs `HADPASAT_TOCHNIT_BEHINOT` ("print exam plan"), which the script does not run. The result is a table with מועד, שם קורס, תאריך, שעת התחלה, חדר בחינה, סטטוס רישום (user's guide). Its HTML is **not seen yet** |
 | הצגת בחינות - מעבדה | Opened: empty |
-| הצגת מחברות - בחינה | **Where test grades are** (user's screenshot, 2026-12-23). One row per test: course code and name, lecturer, type (for example "מבחן אמצע 1"), מועד, last appeal date, grade, "שאלון ופתרון לבחינה", "מחברת בחינה", appeal. The grade column can hold a status instead ("טרם", "פתיחת מחברות סריקה"). A test with results has two buttons. Together they give the scanned notebook and an Excel list of grades by notebook ID (user). Button programs **not seen yet** |
+| הצגת מחברות - בחינה | **Where test grades are** (user's screenshot, 2026-12-23). One row per test: course code and name, lecturer, type (for example "מבחן אמצע 1"), מועד, last appeal date, grade, "שאלון ופתרון לבחינה", "מחברת בחינה", appeal. The grade column can hold a status instead ("טרם", "פתיחת מחברות סריקה"). A test with results has two buttons. Together they give the scanned notebook and an Excel list of grades by notebook ID (user). Rows are `div.Father.Tr.row` > `div.InRange.col` with a `span.LabelIn` label; headers are in `div.Th.row`. Both buttons run `NoteBooks_Open_Do`; their arguments hold ID numbers, so never read or save them |
 | שעות קבלה מרצים | Not opened. Looks like a viewing page |
 
 Forms carry an ID number and a token in hidden fields. Never read or save those.
 
-**Still missing:** the exam plan result. Needed only for D4.
+**Still missing:** the HTML of the exam plan result. Its columns are known. Needed for exam dates (D3, D4).
+
+## Paths from the user's guide (2026-12-23)
+Another agent checked these screens in the user's account. "Confirmed" means we also saw it in our recon data or in Moodle's source.
+
+| Need | Path | Status |
+|---|---|---|
+| Test grades | Course > לוח הודעות > a post such as "ציוני בוחן 1". True for law and computer courses, not for math | Checked 2026-12-23. Our recon confirms new posts can be listed: `core_course_get_updates_since` returns the IDs of changed discussions |
+| Continue where I stopped | `block_recentlyaccesseditems_get_recent_items`: name, course, link and time of the last 9 items | Confirmed, one call |
+| Search | `core_courseformat_get_state`: names, sections and links of everything in a course | Confirmed. Moodle's own search is not open to us |
+| Live lesson link | Zoom activities, or a course page such as "קישור לשיעור + הקלטת המפגשים". Tell apart live lesson, recording, office hours and one-off meetings. Unclear: link to the course page, never guess | Zoom confirmed, course pages reported |
+| Contact the lecturer | "פניה למרצה" on the course page opens a מידע-נט form. A direct email exists in one course only | Button confirmed, form reported |
+| Due date and lock time | A due date is not always when submissions close. The overview has only the due date. Lock time unknown: say so | Confirmed |
+| Materials | `mod/resource` and `mod/folder` pages, by section. Use only links the page shows | Confirmed |
+| Dean's office | פניות ואישורים > פניה לגורם המטפל > דיקאנט. **"ביצוע" there submits the request**, so never press it | Reported |
+| Documents | פניות ואישורים > מסמכים - On-Line. Replies: מעקב אחרי פניות | Reported |
+| Tuition balance | שכר לימוד > כרטסת כספית. With a standing order the balance is not what is due today | Reported. Shortcut only, never save amounts |
+
+**Grade posts hold other students' data.** The post is a table of grades by ID number. The extension may show the post's title and link. It must never fetch, parse or save the post itself. `mod_forum_get_discussion_posts` returns the full text, so don't use it here; read the titles from the forum's list page.
 
 ## Candidate features
 | # | Feature | Value | Effort | Risk |
@@ -87,5 +105,21 @@ Forms carry an ID number and a token in hidden fields. Never read or save those.
 | 8 | **Full-page dashboard** next to the small popup, needed once 1, 2 and 4 exist | High | Medium | Low |
 | 9 | **Final grades and average** from מידע-נט | High | Unknown | Page layout can change; only while logged in |
 | 10 | **Exam dates** from מידע-נט, with reminders | High | Unknown | Same as 9 |
+
+| 11 | **What's next?** Next lesson with its link, nearest open task, next exam | High | Medium | Lessons and exams need מידע-נט pages the user opened |
+| 12 | **Grade posts:** new announcements with "ציון" or "ציוני" in the title, linked | High | Small, with 2 | Titles only, see the rule above |
+| 13 | **Moved deadlines:** old time next to the new one | High | Small, with 2 | Low |
+| 14 | **Clear task status:** to submit, submitted, has feedback, not checked | High | Small | Low |
+| 15 | **Continue where I stopped** | High | Small | Low |
+| 16 | **Favourites:** pin a course, file or screen | Medium | Small | Low |
+| 17 | **Study pack:** links on one topic, opened together | Medium | Medium | Low |
+| 18 | **Notes** next to an item ("go back to question 4") | Medium | Small | Local only |
+| 19 | **Hide handled items** without changing Moodle | Medium | Small | Low |
+| 20 | **Add to calendar** with a preview, and a mark on on-call days | Medium | Small as a calendar file | On-call days must come from the user |
+| 21 | **"What do I need in the exam?"** calculator from grades and weights | Medium | Small | The user types the weights |
+| 22 | **Copy link** with course and section names | Low | Small | Low |
+| 23 | **Keyboard shortcuts** | Low | Small | Low |
+| 24 | **Check before submitting:** format, word limit, right file | Medium | Medium | A personal checklist only; submitting stays in Moodle |
+| 25 | **Evening mode:** bigger text, fewer distractions | Low | Small in our dashboard | Changing Moodle's own pages would break on updates |
 
 The draft order is in MILESTONES.md, under "v2".

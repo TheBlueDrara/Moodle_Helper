@@ -1,6 +1,6 @@
-import { groupHomework, relativeTime, type Item } from './items';
+import { groupHomework, relativeTime, type Item } from './moodle/items';
 import { t } from './page';
-import { readCache } from './refresh';
+import { readCache } from './moodle/refresh';
 import { getBaseUrl, hasAccess, remindersEnabled } from './settings';
 
 const HOUR = 3_600_000;

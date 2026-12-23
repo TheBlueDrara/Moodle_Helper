@@ -1,5 +1,5 @@
 import { t } from '../../lib/page';
-import type { Cache } from '../../lib/refresh';
+import type { Cache } from '../../lib/moodle/refresh';
 
 const QUICK_LINKS = [
   ['linkDashboard', '/my/'],
@@ -12,6 +12,13 @@ const QUICK_LINKS = [
 export function QuickLinks({ baseUrl, cache }: { baseUrl: string; cache?: Cache }) {
   return (
     <>
+      <a
+        class="dashboard-link button primary"
+        href={browser.runtime.getURL('/dashboard.html')}
+        target="_blank"
+      >
+        {t('openDashboard')}
+      </a>
       <nav class="quick" aria-label={t('quickLinks')}>
         {QUICK_LINKS.map(([label, path, counter]) => {
           const unread = counter && cache?.[counter];
@@ -30,11 +37,6 @@ export function QuickLinks({ baseUrl, cache }: { baseUrl: string; cache?: Cache 
           );
         })}
       </nav>
-      <p>
-        <a class="dashboard-link" href={browser.runtime.getURL('/dashboard.html')} target="_blank">
-          {t('openDashboard')}
-        </a>
-      </p>
     </>
   );
 }
@@ -42,7 +44,7 @@ export function QuickLinks({ baseUrl, cache }: { baseUrl: string; cache?: Cache 
 export function Courses(props: { baseUrl: string; courses: NonNullable<Cache['courses']> }) {
   const { baseUrl, courses } = props;
   return (
-    <details class="courses">
+    <details class="card courses">
       <summary>
         {t('myCourses')} ({courses.length})
       </summary>

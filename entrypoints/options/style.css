@@ -1,13 +1,17 @@
-:root {
-  color-scheme: light dark;
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
-}
+@import '../../components/base.css';
 
 main {
   max-inline-size: 32rem;
-  margin: 3rem auto;
-  padding-inline: 1rem;
+  margin: var(--s6) auto;
+}
+
+h1 {
+  font-size: var(--fs-xl);
+}
+
+h2 {
+  margin-block-end: var(--s3);
+  font-size: var(--fs-l);
 }
 
 label {
@@ -15,23 +19,36 @@ label {
   font-weight: 600;
 }
 
-input,
-button {
+input[type='url'] {
   box-sizing: border-box;
-  padding: 0.5rem 0.75rem;
+  inline-size: 100%;
+  margin-block-start: var(--s1);
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--control);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
   font: inherit;
 }
 
-input[type='url'] {
-  inline-size: 100%;
+.error,
+.ok {
+  padding: var(--s2) var(--s3);
+  border-radius: var(--radius);
 }
 
 .error {
-  color: light-dark(#b3261e, #ffb4ab);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.ok {
+  background: var(--ok-bg);
+  color: var(--ok);
 }
 
 .toggle {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--s2);
 }

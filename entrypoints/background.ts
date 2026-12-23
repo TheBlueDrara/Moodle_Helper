@@ -1,6 +1,7 @@
 import { openReminder, updateAlerts } from '../lib/alerts';
-import { refresh, type RefreshResult } from '../lib/refresh';
-import { loadTracker, type TrackerResult } from '../lib/tracker';
+import { refresh, type RefreshResult } from '../lib/moodle/refresh';
+import { loadTracker, type TrackerResult } from '../lib/moodle/tracker';
+import { connectYedion } from '../lib/yedion/yedionAccess';
 
 const ALARM = 'refresh';
 
@@ -46,7 +47,10 @@ export default defineBackground(() => {
   browser.runtime.onInstalled.addListener(({ reason }) => {
     if (reason === 'install') void browser.runtime.openOptionsPage();
     void update();
+    // An extension update drops registered scripts.
+    void connectYedion();
   });
+  browser.permissions.onAdded.addListener(() => void connectYedion());
   // Chrome forgets the badge when it closes.
   browser.runtime.onStartup.addListener(() => void update());
   browser.alarms.onAlarm.addListener(({ name }) => {

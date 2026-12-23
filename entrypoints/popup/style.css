@@ -1,27 +1,36 @@
-:root {
-  color-scheme: light dark;
-  font-family: system-ui, sans-serif;
-}
+@import '../../components/base.css';
 
 body {
-  margin: 0;
   inline-size: 360px;
 }
 
 main {
-  padding: 16px;
+  padding: var(--s3);
 }
 
-h1 {
-  margin-block: 0 8px;
-  font-size: 1.125rem;
+.card {
+  padding: var(--s3);
 }
 
-h2,
-summary {
-  margin-block: 16px 4px;
-  font-size: 0.875rem;
-  font-weight: 600;
+/* The update time goes under the title, with Refresh beside both. */
+header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 var(--s2);
+}
+
+.update {
+  display: contents;
+}
+
+.update span {
+  grid-area: 2 / 1;
+  color: var(--muted);
+  font-size: var(--fs-s);
+}
+
+.update button {
+  grid-area: 1 / 2 / span 2;
 }
 
 ul {
@@ -30,16 +39,20 @@ ul {
   list-style: none;
 }
 
-li a {
+.row {
   display: grid;
   gap: 2px;
-  padding-block: 8px;
-  border-block-start: 1px solid light-dark(#ddd, #444);
+  padding-block: var(--s2);
+  border-block-start: 1px solid var(--border);
   color: inherit;
   text-decoration: none;
 }
 
-li a:hover .title {
+.row:hover {
+  background: var(--hover);
+}
+
+.row:hover .title {
   text-decoration: underline;
 }
 
@@ -49,78 +62,96 @@ li a:hover .title {
 }
 
 .course,
-time,
-footer {
-  color: light-dark(#555, #bbb);
-  font-size: 0.8125rem;
+time {
+  color: var(--muted);
+  font-size: var(--fs-s);
 }
 
-.due,
-footer {
+.due {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: var(--s2);
+  font-variant-numeric: tabular-nums;
+}
+
+.overdue {
+  border-inline-start: 4px solid var(--danger);
+  /* The thicker edge must not push the text in. */
+  padding-inline-start: 9px;
 }
 
 .overdue h2,
 .overdue strong {
-  color: light-dark(#b3261e, #ffb4ab);
+  color: var(--danger);
 }
 
-.notice {
-  padding-block-end: 8px;
+.today strong {
+  color: var(--warn);
 }
 
-footer {
-  margin-block-start: 16px;
+.dashboard-link {
+  display: flex;
+  margin-block-start: var(--s3);
 }
 
 .quick {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 0 var(--s1);
+  margin-block-start: var(--s2);
 }
 
 .quick a {
-  box-sizing: border-box;
-  flex: 1 0 30%;
-  padding: 6px 4px;
-  border: 1px solid light-dark(#ccc, #555);
-  border-radius: 6px;
-  color: inherit;
-  font-size: 0.8125rem;
-  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  min-block-size: 32px;
+  padding-inline: var(--s2);
+  border-radius: var(--radius);
+  font-size: var(--fs-s);
   text-decoration: none;
 }
 
 .quick a:hover {
-  background: light-dark(#eee, #333);
+  background: var(--hover);
 }
 
 .badge {
   padding-inline: 6px;
   border-radius: 999px;
-  background: #b3261e;
-  color: #fff;
+  background: var(--danger);
+  color: var(--surface);
   font-size: 0.75rem;
 }
 
-.dashboard-link {
-  color: light-dark(#1d4e89, #9cc4f5);
-  font-size: 0.875rem;
-  font-weight: 600;
+.courses[open] summary {
+  margin-block-end: var(--s2);
+}
+
+.courses li {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding-block: var(--s2);
+  border-block-start: 1px solid var(--border);
+}
+
+.courses li:hover {
+  background: var(--hover);
+}
+
+.courses .title {
+  flex: 1;
+  min-inline-size: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.courses .title:hover {
+  text-decoration: underline;
 }
 
 .course-links {
-  display: block;
-  padding-block-end: 8px;
-  font-size: 0.8125rem;
-}
-
-.courses .course-links a {
-  padding: 0;
-  border: 0;
-  color: light-dark(#1d4e89, #9cc4f5);
-  text-decoration: underline;
+  font-size: var(--fs-s);
 }

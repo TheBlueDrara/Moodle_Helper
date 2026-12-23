@@ -4,7 +4,7 @@ import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { App as Dashboard } from '../../entrypoints/dashboard/App';
 import { Options } from '../../entrypoints/options/Options';
 import { App } from '../../entrypoints/popup/App';
-import { toItem } from '../../lib/items';
+import { toItem } from '../../lib/moodle/items';
 import timeline from '../fixtures/timesort-60d.json';
 import he from '../../public/_locales/he/messages.json';
 
@@ -144,25 +144,144 @@ test('dashboard shows saved data together with the error', async () => {
     { id: 3, name: 'קורס ריק', activities: [] },
   ];
   await browser.storage.local.set({ baseUrl, tracker: { baseUrl, fetchedAt: 1, courses } });
+  // Without the מידע-נט connection, which the Moodle side must not need.
+  contains.mockImplementation(async ({ origins }) => !origins[0].includes('wwwi'));
   render(<Dashboard />, root);
   await shows(he.notLoggedIn.message);
   await shows('בוחן לדוגמה');
   expect(sendMessage).toHaveBeenCalledWith('tracker');
-  expect(root.querySelectorAll('th')).toHaveLength(5);
-  expect([...root.querySelectorAll('tbody td')].slice(2).map((td) => td.textContent)).toEqual([
+  expect(root.textContent).toContain(he.savedData.message);
+  expect(root.querySelectorAll('th')).toHaveLength(4);
+  expect([...root.querySelectorAll('tbody td')].map((td) => td.textContent)).toEqual([
+    `בוחן לדוגמה${he.type_quiz.message}`,
     '—',
-    '—',
+    he.statusGraded.message,
     '8 / 10',
-    'מטלה',
-    he.type_assign.message,
+    `מטלה${he.type_assign.message}`,
     '—',
-    '—',
+    he.statusGraded.message,
     '7',
   ]);
-  expect(root.querySelector('tbody bdi')!.getAttribute('dir')).toBe('ltr');
+  expect(root.querySelector('tbody bdi[dir]')!.getAttribute('dir')).toBe('ltr');
   expect(root.textContent).toContain(he.courseFailed.message);
-  expect(root.querySelectorAll('h2')).toHaveLength(2);
-  expect([...root.querySelectorAll('p bdi')].map((b) => b.textContent)).toEqual(['קורס ריק']);
-  expect(root.textContent).toContain(he.emptyCourses.message);
+  expect(root.querySelectorAll('section:not(.tests, .grade-posts) h2 a')).toHaveLength(2);
+  const empty = [...root.querySelectorAll('section.card:not(.grade-posts) li a')];
+  expect(empty.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+    ['קורס ריק', `${baseUrl}/course/view.php?id=3`],
+  ]);
+  expect(root.textContent).toContain(`${he.emptyCourses.message} (1)`);
   expect(root.textContent).not.toContain(he.noActivities.message);
+});
+
+const dashboard = async (tests?: object) => {
+  const baseUrl = 'https://moodle.example.ac.il';
+  await browser.storage.local.set({ baseUrl, ...(tests && { tests }) });
+  render(<Dashboard />, root);
+};
+const link = () => root.querySelector('.tests a')?.getAttribute('href');
+
+test('dashboard offers to connect מידע-נט', async () => {
+  contains.mockImplementation(async ({ origins }) => !origins[0].includes('wwwi'));
+  await dashboard();
+  await shows(he.testsConnectHint.message);
+  root.querySelector<HTMLButtonElement>('.tests button')!.click();
+  expect(request).toHaveBeenCalledWith({ origins: ['https://wwwi.colman.ac.il/*'] });
+});
+
+test('dashboard explains where the tests page is', async () => {
+  await dashboard();
+  await shows(he.testsOpenHint.message);
+  expect(link()).toBe('https://wwwi.colman.ac.il/yedion/login.aspx');
+});
+
+test('dashboard lists saved tests with only the files that exist', async () => {
+  const test = { lecturer: '', sitting: '', appealBy: '', solution: false };
+  await dashboard({
+    readAt: 1,
+    unreadable: true,
+    tests: [
+      { ...test, key: 'a', course: 'קורס א', name: 'מבחן', grade: '88', notebook: true },
+      { ...test, key: 'b', course: 'קורס ב', name: 'מבחן', grade: 'טרם', notebook: false },
+    ],
+  });
+  await shows('קורס א');
+  await shows(he.testsUnreadable.message);
+  await shows(he.testsReadAt.message);
+  const files = [...root.querySelectorAll('.tests td.files')].map((td) => td.textContent);
+  expect(files).toEqual([he.fileNotebook.message, '—']);
+});
+
+const posts = () => root.querySelector('.grade-posts')!.textContent;
+const notChecked = he.gradePostsNotChecked.message;
+const course = (id: number, extra: object) => ({
+  id,
+  name: `קורס ${id}`,
+  activities: [],
+  ...extra,
+});
+const post = (id: number, at?: number) => ({ id, title: `ציון ${id}`, at });
+
+async function withCourses(courses: object[], loading = false) {
+  const baseUrl = 'https://moodle.example.ac.il';
+  const tracker = { baseUrl, fetchedAt: 1, courses };
+  await browser.storage.local.set({ baseUrl, tracker });
+  if (loading) sendMessage.mockReturnValue(new Promise(() => {}));
+  else sendMessage.mockResolvedValue({ ok: true, tracker });
+  render(<Dashboard />, root);
+  await shows(he.gradePosts.message);
+}
+
+test('grade posts: newest first, unknown dates last, linked by ID', async () => {
+  await withCourses([
+    course(1, { gradePosts: [post(5), post(6, 1000)] }),
+    course(2, { gradePosts: [post(7, 2000)] }),
+  ]);
+  await vi.waitFor(() => expect(root.querySelectorAll('.grade-posts > ul li')).toHaveLength(3));
+  const hrefs = [...root.querySelectorAll('.grade-posts > ul li a')].map((a) =>
+    a.getAttribute('href'),
+  );
+  expect(hrefs).toEqual(
+    [7, 6, 5].map((id) => `https://moodle.example.ac.il/mod/forum/discuss.php?d=${id}`),
+  );
+  expect(posts()).toContain(he.dateUnknown.message);
+  expect(root.querySelector('.grade-posts .notice')).toBeNull();
+});
+
+test('grade posts: empty only when every course was checked', async () => {
+  await withCourses([course(1, { gradePosts: [] })]);
+  await vi.waitFor(() => expect(posts()).toContain(he.noGradePosts.message));
+});
+
+test('grade posts: some courses not checked, saved rows stay', async () => {
+  await withCourses([
+    course(1, { gradePosts: [] }),
+    course(2, { gradePosts: [post(5)], gradePostsFailed: true }),
+    course(3, {}),
+  ]);
+  await vi.waitFor(() => expect(posts()).toContain(notChecked));
+  expect(posts()).toContain(he.savedData.message);
+  expect(posts()).toContain('ציון 5');
+  expect(posts()).not.toContain(he.noGradePosts.message);
+  const links = [...root.querySelectorAll('.grade-posts .notice a')];
+  expect(links.map((a) => a.textContent)).toEqual(['קורס 2', 'קורס 3']);
+  expect(links.map((a) => a.getAttribute('href'))).toEqual(
+    [2, 3].map((id) => `https://moodle.example.ac.il/course/view.php?id=${id}`),
+  );
+});
+
+test('grade posts: data saved without the field counts as not checked', async () => {
+  await withCourses([course(1, {})]);
+  await vi.waitFor(() => expect(posts()).toContain(he.gradePostsAllFailed.message));
+  expect(posts()).not.toContain(he.savedData.message);
+});
+
+test('grade posts: loading, not "not checked", during the first load', async () => {
+  await withCourses([course(1, {})], true);
+  await vi.waitFor(() => expect(posts()).toContain(he.loading.message));
+  expect(posts()).not.toContain(he.gradePostsAllFailed.message);
+});
+
+test('grade posts: logged out with nothing saved', async () => {
+  await dashboard();
+  await vi.waitFor(() => expect(posts()).toContain(he.gradePostsAllFailed.message));
 });

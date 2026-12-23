@@ -185,7 +185,7 @@ popup (+ optional side panel) ── reads cache instantly, asks SW to refresh
 ### Recon: what does the site offer? (before choosing new features)
 **Goal:** know what Moodle can give a student at Colman, so new features rest on data that really exists.
 
-1. **Collect (done 2026-12-22):** the user runs `tools/recon.js` in the console on `/my/` (about a minute) and puts `moodle-recon.json` in the project root. It is read-only, sends one request at a time, never opens an activity, and saves field names and counts instead of grades or messages.
+1. **Collect (done 2026-12-22):** the user runs `tools/recon.js` in the console on `/my/` (about a minute) and puts `moodle-recon.json` in `private/`. It is read-only, sends one request at a time, never opens an activity, and saves field names and counts instead of grades or messages.
 2. **Map (Moodle done, see [FEATURES.md](FEATURES.md); מידע-נט next):** for each area, record what exists, how to read it (AJAX call or page) and how reliable it is.
 
 | Area | Question | Source |
@@ -208,13 +208,29 @@ popup (+ optional side panel) ── reads cache instantly, asks SW to refresh
 
 - **D1: Dashboard page and assignment tracker (done, checked on the real site 2026-12-23).** Full-page view opened from the popup. All assignments and quizzes per course with due date, status and grade. The grade and status fields are confirmed (FEATURES.md, deep recon). Fetched when the dashboard opens, not every 30 minutes.
   - **Exit:** status and grades match Moodle's own activity page for three courses.
-- **D2: What's new.** New files, posts and grades per course since the last look, with a "seen" button.
-  - **Exit:** a new file in a real course shows up once, then clears.
-- **D3: מידע-נט timetable and messages.** Separate permission for `wwwi.colman.ac.il`, asked for only when the user turns this on (needs the `scripting` permission). Reads classes and message titles from the home page. "Today" shows classes with rooms, matching Zoom links and what is due.
-  - **Exit:** Today matches the מידע-נט home page, and the page still works with this turned off.
-- **D4: Grades, average and exams from מידע-נט.** Page structures are in FEATURES.md; the exam plan result is still missing. Exam dates get reminders.
+- **Tests from מידע-נט (moved up, user's choice 2026-12-23; in progress).** Dashboard section with one row per test: course, test, grade or status, last appeal date, and the site's two file buttons. The list is saved when the user opens בחינות / הצגת מחברות - בחינה. A dashboard button presses the site's own button in that open tab, only on the user's click. The appeal button is never touched. Separate permission for `wwwi.colman.ac.il`, plus `scripting`.
+  - **Exit:** both files of the math midterm open from the dashboard.
+- **Test score from the files (approved 2026-12-23, next).** The user confirmed that the math score worked out this way is their real grade. For multiple-choice tests, "שאלון ופתרון" is a sheet with one row per form number (מס' שאלון): the answers and the count of correct ones. The user would type the form number from their notebook once, and the extension would show only that row's result. Limits: this is not an official grade, a few form numbers appear twice, and the sheet holds other students' answers, so nothing but the user's own result may be kept.
+- **D2: What changed since my last visit?** New files, posts and grades per course, and moved deadlines (old and new time). Each change links to its source. "Seen" button, and hide single items. Posts about grades ("ציון", "ציוני" in the title) are linked in their own card below Tests (built and checked on the real site 2026-12-23). The math test grade is not in such a post: that course has none. Only post titles are read, never the post (other students' ID numbers and grades). Checked when the dashboard opens or on Refresh. If a check fails, say "not checked", never "no changes".
+  - **Exit:** a new file in a real course shows up once, then clears. The math grade post is linked.
+- **D3: What's next?** Top of the dashboard: next lesson with room and link, nearest open task, next exam. Also "Continue where I stopped" (one confirmed Moodle call) and a clear status per task: to submit, submitted, has feedback, not checked. Lessons and exam dates come from מידע-נט pages the user opened, using the access from the Tests section. Unclear lesson link: link to the course page. Course names that don't match between the sites: the user links them once.
+  - **Exit:** lesson and exam match מידע-נט, and the page still works with מידע-נט turned off.
+- **Marathons (user, 2026-12-23), with D3.** Show upcoming review sessions: course, date, time, and the Zoom link once it exists. Source: posts on the course's לוח הודעות with "מרתון" in the title. The title often holds a date ("מרתון 24/12/26"), but the time and changes are inside the post, and the link comes in a later post or as a Zoom item in the course.
+  - **First version:** title, date from the title, link to the post. Unlike grade posts, these hold no student data, so reading the post for the time can come next.
+  - **Exit:** the math marathon of 24 December shows with the right date and opens the right post.
+- **D4: Final grades and average from מידע-נט**, exam reminders, and the "What do I need in the exam?" calculator. Page structures are in FEATURES.md.
   - **Exit:** values match the site, and a changed page layout gives a clear message instead of wrong data.
-- **D5: Alerts and search.** New grade alert, and search over all course files and activities. Optional: latest Zoom recordings and videos per course.
+- **D5: Alerts and search.** New grade alert, and search over all course files and activities. Hebrew search also finds מידע-נט screens ("אישור לימודים"). Optional: latest Zoom recordings and videos per course.
+- **D6: Study tools (new, from the user's list 2026-12-23).** Favourites, notes, study packs, calendar file with preview, copy link, keyboard shortcuts. All saved locally.
+- **Shortcuts to official screens** (with D3): contact the lecturer, dean's office, documents, tuition. Links only. The extension never fills in, sends, pays or saves amounts. The one exception is D7.
+- **D7: Ask for a שעת קבלה (user's request, 2026-12-23).** A button per course sends the lecturer a request for a practice session. The lecturer answers with a link to the session.
+  - **Flow:** the button opens a ready Hebrew message with the course and lecturer filled in, plus optional topic and preferred times. The user can edit it, then presses Send. The extra press is there because a sent message can't be taken back.
+  - **Route (checked on the real site 2026-12-23, nothing sent):** "פניה למרצה" on the course page. It posts `WhatToDo` and `CourseCode` to מידע-נט's `login.aspx`, which opens the college's form with the lecturer already chosen. Fields: two phones, email, message (required, rich text), attachment. "ביצוע" sends it. The email field suggests the answer comes by email; not confirmed.
+  - **Build idea:** open that form from the dashboard and fill in the message. The user reads it and presses the site's own "ביצוע". So the extension never sends anything itself.
+  - **Show first what already exists:** some courses have fixed hours. The math course has Zoom items named "קישור לשעת קבלה", and מידע-נט has a page כללי / שעות קבלה מרצים (course, lecturer, day, hours, room, email, notes; often without hours filled in).
+  - **Rules:** never sends by itself, in the background or to several lecturers at once. No automatic retry: after an unclear failure, tell the user to check before sending again. Shows who gets the message, and when a request was last sent for that course, so nobody is asked twice by accident. The text is not kept after sending.
+  - **Later, if possible:** show when the lecturer has answered. This depends on the route: the extension can't read the user's email.
+  - **Exit:** one real request, approved by the user, reaches a lecturer, and the answer arrives.
 
 Each step: plan with a strong model, code with the `coder` agent, ponytail review, browser tests, then a check on the real site.
 

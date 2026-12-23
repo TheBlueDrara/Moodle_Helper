@@ -129,7 +129,7 @@
     "message": "Homework due"
   },
   "remindersLabel": {
-    "message": "Remind me 3 days before a deadline"
+    "message": "Remind me 3 days before a deadline or exam"
   },
   "openDashboard": {
     "message": "Assignments, tests and grades"
@@ -418,5 +418,80 @@
   },
   "nextMarathonsHint": {
     "message": "The time and link are inside the post."
+  },
+  "examReminderHint": {
+    "message": "Exam dates update only when you open the exam plan in מידע-נט."
+  },
+  "examReminder": {
+    "message": "Exam"
+  },
+  "examAsOf": {
+    "message": "From מידע-נט, read on:"
+  },
+  "examMayChange": {
+    "message": "The date or room may have changed."
+  },
+  "examTime": {
+    "message": "Time:"
+  },
+  "examNotSet": {
+    "message": "Not set yet"
+  },
+  "examNoRoom": {
+    "message": "Room not set yet. Check מידע-נט before the exam."
+  },
+  "calcTitle": {
+    "message": "What do I need in the exam?"
+  },
+  "calcHint": {
+    "message": "Grades from 0 to 100 (8 out of 10 is 80). The remaining weight counts as the exam, so enter every other part."
+  },
+  "calcPart": {
+    "message": "Part"
+  },
+  "calcGrade": {
+    "message": "Grade"
+  },
+  "calcWeight": {
+    "message": "Weight (%)"
+  },
+  "calcAdd": {
+    "message": "Add a part"
+  },
+  "calcRemove": {
+    "message": "Remove"
+  },
+  "calcTarget": {
+    "message": "Target course grade"
+  },
+  "calcMinimum": {
+    "message": "Exam minimum (optional)"
+  },
+  "calcNeeded": {
+    "message": "Grade needed in the exam:"
+  },
+  "calcReached": {
+    "message": "Target already reached, even with 0 in the exam."
+  },
+  "calcImpossible": {
+    "message": "The target is out of reach: it needs more than 100."
+  },
+  "calcHighest": {
+    "message": "Highest possible course grade:"
+  },
+  "calcByMinimum": {
+    "message": "Set by the exam minimum. The target alone needs less."
+  },
+  "calcExamWeight": {
+    "message": "Exam weight:"
+  },
+  "calcUnofficial": {
+    "message": "Estimate only. The syllabus rules decide."
+  },
+  "calcWeightsError": {
+    "message": "Weights must add up to less than 100, to leave room for the exam."
+  },
+  "averageHint": {
+    "message": "Your official average is in מידע-נט‎: ציונים‎ → ‎ציון ממוצע, then \"ביצוע\". It may be empty until grades are published."
   }
 }

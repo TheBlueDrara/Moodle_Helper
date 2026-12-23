@@ -32,3 +32,16 @@ export function israelTime(
   // Twice, because the first guess may be on the other side of a daylight saving change.
   return same ? wall - offset(wall - offset(wall)) : undefined;
 }
+
+/** A date or time as Israel's clocks show it. */
+export const israelDate = (at: number, locale: string, options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat(locale, { timeZone: 'Asia/Jerusalem', ...options }).format(at);
+
+/** "tomorrow" and "Thu, 24 Dec", by the calendar day in Israel. */
+export const dayWords = (at: number, now: number, locale: string) => ({
+  day: new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(
+    israelDay(at) - israelDay(now),
+    'day',
+  ),
+  date: israelDate(at, locale, { weekday: 'short', day: 'numeric', month: 'short' }),
+});

@@ -129,7 +129,7 @@
     "message": "מועד הגשה"
   },
   "remindersLabel": {
-    "message": "תזכורת 3 ימים לפני מועד הגשה"
+    "message": "תזכורת 3 ימים לפני מועד הגשה או מבחן"
   },
   "openDashboard": {
     "message": "מטלות, מבחנים וציונים"
@@ -418,5 +418,80 @@
   },
   "nextMarathonsHint": {
     "message": "השעה והקישור בתוך ההודעה."
+  },
+  "examReminderHint": {
+    "message": "מועדי המבחנים מתעדכנים רק כשפותחים את תוכנית הבחינות במידע-נט."
+  },
+  "examReminder": {
+    "message": "מבחן"
+  },
+  "examAsOf": {
+    "message": "לפי מידע-נט מ:"
+  },
+  "examMayChange": {
+    "message": "ייתכן שהמועד או החדר השתנו."
+  },
+  "examTime": {
+    "message": "שעה:"
+  },
+  "examNotSet": {
+    "message": "טרם נקבע"
+  },
+  "examNoRoom": {
+    "message": "החדר טרם נקבע. כדאי לבדוק במידע-נט לפני המבחן."
+  },
+  "calcTitle": {
+    "message": "איזה ציון צריך במבחן?"
+  },
+  "calcHint": {
+    "message": "ציונים מ-0 עד 100 (8 מתוך 10 הם 80). המשקל שנשאר נחשב כמשקל המבחן, ולכן כדאי להזין את כל שאר המרכיבים."
+  },
+  "calcPart": {
+    "message": "מרכיב"
+  },
+  "calcGrade": {
+    "message": "ציון"
+  },
+  "calcWeight": {
+    "message": "משקל (%)"
+  },
+  "calcAdd": {
+    "message": "הוספת מרכיב"
+  },
+  "calcRemove": {
+    "message": "הסרה"
+  },
+  "calcTarget": {
+    "message": "ציון רצוי בקורס"
+  },
+  "calcMinimum": {
+    "message": "מינימום במבחן (לא חובה)"
+  },
+  "calcNeeded": {
+    "message": "הציון הנדרש במבחן:"
+  },
+  "calcReached": {
+    "message": "היעד כבר הושג, גם עם 0 במבחן."
+  },
+  "calcImpossible": {
+    "message": "אי אפשר להגיע ליעד: נדרש ציון מעל 100."
+  },
+  "calcHighest": {
+    "message": "הציון הגבוה ביותר האפשרי בקורס:"
+  },
+  "calcByMinimum": {
+    "message": "לפי המינימום במבחן. ליעד עצמו מספיק ציון נמוך יותר."
+  },
+  "calcExamWeight": {
+    "message": "משקל המבחן:"
+  },
+  "calcUnofficial": {
+    "message": "הערכה בלבד. הכללים בסילבוס קובעים."
+  },
+  "calcWeightsError": {
+    "message": "סכום המשקלים צריך להיות קטן מ-100, כדי שיישאר משקל למבחן."
+  },
+  "averageHint": {
+    "message": "הממוצע הרשמי נמצא במידע-נט: ציונים ← ציון ממוצע, ואז \"ביצוע\". ייתכן שהוא יהיה ריק עד שיתפרסמו ציונים."
   }
 }

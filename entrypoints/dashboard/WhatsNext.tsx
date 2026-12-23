@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { israelDay } from '../../lib/israelTime';
+import { dayWords, israelDate } from '../../lib/israelTime';
 import type { Item } from '../../lib/moodle/items';
 import type { MoodleErrorCode } from '../../lib/moodle/moodleClient';
 import type { Tracker } from '../../lib/moodle/tracker';
@@ -9,43 +9,25 @@ import { t } from '../../lib/page';
 import type { Exam, Lesson, Saved } from '../../lib/yedion/schedule';
 import { useYedion, YedionLink } from './Tests';
 
-const ZONE = 'Asia/Jerusalem';
-
 async function readSaved() {
   const { lessons, exams } = await browser.storage.local.get(['lessons', 'exams']);
   return { lessons: lessons as Saved<Lesson> | undefined, exams: exams as Saved<Exam> | undefined };
 }
 
-const clock = (at: number) =>
-  new Intl.DateTimeFormat(t('locale'), {
-    timeZone: ZONE,
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(at);
+const clock = (at: number) => israelDate(at, t('locale'), { hour: '2-digit', minute: '2-digit' });
 
 const fullDate = (at: number) =>
-  new Intl.DateTimeFormat(t('locale'), { dateStyle: 'medium', timeStyle: 'short' }).format(at);
+  israelDate(at, t('locale'), { dateStyle: 'medium', timeStyle: 'short' });
 
 /** "Tomorrow · Thu, 24 Dec", and the time when there is one. */
 function When(props: { at: number; time?: string; running?: boolean }) {
   const { at, time, running } = props;
-  const days = israelDay(at) - israelDay(Date.now());
+  const { day, date } = dayWords(at, Date.now(), t('locale'));
   return (
     <>
-      <strong>
-        {running
-          ? t('meetingNow')
-          : new Intl.RelativeTimeFormat(t('locale'), { numeric: 'auto' }).format(days, 'day')}
-      </strong>
+      <strong>{running ? t('meetingNow') : day}</strong>
       {' · '}
-      <bdi>
-        {new Intl.DateTimeFormat(t('locale'), {
-          timeZone: ZONE,
-          weekday: 'short',
-          day: 'numeric',
-          month: 'short',
-        }).format(at)}
-      </bdi>
+      <bdi>{date}</bdi>
       {time && (
         <>
           {' '}

@@ -187,6 +187,7 @@ test('dashboard offers to connect מידע-נט', async () => {
   contains.mockImplementation(async ({ origins }) => !origins[0].includes('wwwi'));
   await dashboard();
   await shows(he.testsConnectHint.message);
+  expect(root.textContent).not.toContain(he.averageHint.message);
   root.querySelector<HTMLButtonElement>('.tests button')!.click();
   expect(request).toHaveBeenCalledWith({ origins: ['https://wwwi.colman.ac.il/*'] });
 });
@@ -577,4 +578,72 @@ test('what’s next: past exams, a failed refresh with saved tasks, unchecked bo
   await says('nextMarathonsUnchecked');
   silent('noHomework');
   vi.mocked(Date.now).mockRestore();
+});
+
+const needed = () => root.querySelector('.needed')!;
+const fields = () => [...needed().querySelectorAll('input')];
+function type(...values: (string | undefined)[]) {
+  values.forEach((value, i) => {
+    if (value === undefined) return;
+    fields()[i]!.value = value;
+    fields()[i]!.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+const calcButton = (name: string) =>
+  [...needed().querySelectorAll('button')].find(
+    (b) => (b.getAttribute('aria-label') ?? b.textContent) === name,
+  )!;
+const answer = () => needed().querySelector('[role=status]')!.textContent;
+const calculateGrade = () =>
+  needed()
+    .querySelector('form')!
+    .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+
+test('grade calculator: parts, focus, error and answer, with nothing stored', async () => {
+  await dashboard();
+  await vi.waitFor(() => expect(root.querySelector('.needed')).not.toBeNull());
+  await shows(he.testsOpenHint.message);
+  expect(needed().previousElementSibling!.id).toBe('tests');
+  const written = vi.spyOn(browser.storage.local, 'set');
+  const add = calcButton(he.calcAdd.message);
+  expect(needed().querySelectorAll('fieldset button')).toHaveLength(0);
+
+  type('80', '40');
+  add.click();
+  await vi.waitFor(() => expect(fields()).toHaveLength(6));
+  await vi.waitFor(() => expect(document.activeElement).toBe(fields()[2]));
+  type(undefined, undefined, '50', '60', '75');
+  calculateGrade();
+  await vi.waitFor(() =>
+    expect(needed().querySelector('[role=alert]')!.textContent).toBe(he.calcWeightsError.message),
+  );
+  await vi.waitFor(() => expect(document.activeElement).toBe(fields()[3]));
+  expect(fields()[3]!.getAttribute('aria-invalid')).toBe('true');
+  expect(fields()[3]!.getAttribute('aria-describedby')).toBe('calc-error');
+  expect(answer()).toBe('');
+
+  // Removing the first part keeps the second one's values.
+  calcButton(`${he.calcRemove.message}: ${he.calcPart.message} 1`).click();
+  await vi.waitFor(() => expect(fields()).toHaveLength(4));
+  expect(document.activeElement).toBe(add);
+  expect(fields().map((f) => f.value)).toEqual(['50', '60', '75', '']);
+  await vi.waitFor(() => expect(needed().querySelector('#calc-error')).toBeNull());
+
+  calculateGrade();
+  await vi.waitFor(() => expect(answer()).toContain(he.calcImpossible.message));
+  type(undefined, undefined, '60');
+  await vi.waitFor(() => expect(answer()).toBe(''));
+  calculateGrade();
+  await vi.waitFor(() => expect(answer()).toContain(`${he.calcNeeded.message} 75`));
+  expect(answer()).toContain('40%');
+  expect(written).not.toHaveBeenCalled();
+});
+
+test('dashboard points to the official average once something was read', async () => {
+  await dashboard();
+  await shows(he.testsOpenHint.message);
+  expect(root.textContent).not.toContain(he.averageHint.message);
+  render(null, root);
+  await dashboard({ readAt: 1, tests: [] });
+  await shows(he.averageHint.message);
 });

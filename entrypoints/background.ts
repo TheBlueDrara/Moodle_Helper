@@ -6,9 +6,12 @@ import { connectYedion } from '../lib/yedion/yedionAccess';
 const ALARM = 'refresh';
 
 async function refreshAndAlert(): Promise<RefreshResult> {
-  const result = await refresh();
-  await updateAlerts().catch((error) => console.error('Alerts failed', error));
-  return result;
+  try {
+    return await refresh();
+  } finally {
+    // Even after an unexpected failure: exam reminders do not depend on Moodle.
+    await updateAlerts().catch((error) => console.error('Alerts failed', error));
+  }
 }
 
 let running: Promise<RefreshResult> | undefined;

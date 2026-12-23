@@ -10,6 +10,7 @@ import {
   type TrackerResult,
 } from '../../lib/moodle/tracker';
 import { CourseLink, Grade, GradePosts } from './GradePosts';
+import { Needed } from './Needed';
 import { Tests } from './Tests';
 import { WhatsNew } from './WhatsNew';
 import { WhatsNext } from './WhatsNext';
@@ -131,6 +132,7 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
       />
       <WhatsNew baseUrl={baseUrl} tracker={tracker} loading={loading} />
       <Tests />
+      <Needed />
       {tracker?.courses.length === 0 && <p>{t('noActivities')}</p>}
       {courses?.map((course) => (
         <Course key={course.id} baseUrl={baseUrl} course={course} />

@@ -15,7 +15,7 @@ Working today:
 | Milestone | State |
 |---|---|
 | M0–M6 | Done, and used on the real site by the user |
-| v2 dashboard | D1 to D3 done. D4 is next, see "In progress" |
+| v2 dashboard | D1 to D4 done, except final grades. D7 is in progress |
 | M7 testing | Browser tests done. Manual checks left, see below |
 | Moodle recon | Done. Results and feature ideas are in [FEATURES.md](FEATURES.md) |
 | מידע-נט recon | Done, including the exam plan and the timetable (2026-12-23) |
@@ -23,18 +23,21 @@ Working today:
 
 **Done and committed (`c48db9d`, 2026-12-23):** dashboard with assignments and grades (D1), Tests section from מידע-נט, grade posts, all 9 courses, new look, sorted folders. Checked on the real site.
 
-**Done in the commit after it (2026-12-23), checked on the real Moodle:**
+**Done and committed (`0cec817`, 2026-12-23), checked on the real Moodle:**
 - **Test score from the files:** `lib/yedion/score.ts`, `entrypoints/dashboard/Score.tsx`. Limit: a sheet is matched by course code only, so another test's sheet of the same course would be accepted.
 - **What's new:** `lib/moodle/changes.ts`, `entrypoints/dashboard/WhatsNew.tsx`. New files, posts, grades and moved deadlines since the last "Seen". Moodle gives no date for files.
 - **What's next, with marathons:** `lib/next.ts`, `entrypoints/dashboard/WhatsNext.tsx`, `lib/yedion/schedule.ts`, `lib/moodle/marathons.ts`. Lessons and exams are saved when the user opens those מידע-נט pages. The readers were checked on the real pages. Not checked there: lessons and exams inside the card, because the test window has no מידע-נט permission (only the user can approve Chrome's prompt).
 
-**In progress (approved by the user, 2026-12-23): D4.** Designed, next to build: exam reminders (one, 3 days before, same setting as homework) and the "What do I need in the exam?" calculator (nothing stored). No final grades view until the first number appears on the grades list, and no calculated average: only a line that points to מידע-נט's own "ציון ממוצע" screen. Then D5 to D7.
+**D4, done and committed after that (2026-12-23):**
+- **Exam reminders:** `lib/alerts.ts`. One, 3 days before, same setting as homework. Works without Moodle, but only while מידע-נט is connected. A click opens the dashboard. Dates are as old as the last visit to the exam plan, and the reminder says so. Not seen yet: a real exam notification (does Chrome cut its text off?). The first is expected on 2 January 2027.
+- **"What do I need in the exam?":** `lib/needed.ts`, `entrypoints/dashboard/Needed.tsx`. Nothing is stored. Tried in the test window.
+- **Not built: final grades.** Wait until the first number appears on the grades list. No calculated average: a line in Tests points to מידע-נט's own "ציון ממוצע" screen.
 
 **Test window:** after `chrome.runtime.reload()` the unpacked extension stays off unless Developer mode is on in that profile. It is on now (own profile of `tools/browser.mjs`, not the user's Chrome).
 
 The user asked (2026-12-23) to keep going step by step without stopping, ask only real questions, and commit at the end with a summary.
 
-**State of the code (2026-12-23, 22:00):** all checks pass (193 unit, 14 browser tests), and the production build is up to date.
+**State of the code (2026-12-23, 22:07):** all checks pass at the D4 commit (219 unit, 16 browser tests), and the production build matches it.
 
 After each: ponytail review, `ux-expert` screenshots, all checks, build, a look in the real site with `tools/browser.mjs`, handoff update.
 
@@ -54,7 +57,7 @@ Rules for every recon script: the user runs it, it asks before opening pages, ne
 
 The user asked (2026-12-23) that Claude gets site data itself. Pages behind the login can't be reached from here, so use captures, Moodle's source and public pages first, and ask the user only as a last resort.
 
-**In the plan (user, 2026-12-23): D7, ask a lecturer for a שעת קבלה from the dashboard.** Not started. The route is known: the college's form behind "פניה למרצה".
+**In progress (user, 2026-12-23): D7, ask a lecturer for a שעת קבלה.** Moved before D5 and D6, because the user asked for it directly. Designed and planned, being built by `coder`. One press beside a course reads the course page's two form fields, opens the college's form in a new tab and fills in a ready Hebrew message. The user presses the site's own "ביצוע"; the extension never sends. The text is used once and dropped after 15 minutes, so it can't land in another lecturer's form. Only the date the form was opened is saved. Open question: does the form open when the post comes from the extension's page? If not, open the course page and let the user press "פניה למרצה"; the text is filled in the same way.
 
 **Browser checks by Claude (2026-12-23):** `node tools/browser.mjs --window-position=1540,60` opens a Chromium window with the extension (the position matters on the user's three screens). Rules are in CLAUDE.md. Results:
 - Dashboard with real data works: all 9 courses, grades with maximums, 8 grade posts, nothing "not checked".

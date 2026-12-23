@@ -264,6 +264,11 @@ export function Tests() {
               )}
             </>
           )}
+          {data && (
+            <p class="muted">
+              {t('averageHint')} <YedionLink />
+            </p>
+          )}
           <p class="tests-footer">
             {data && (data.tests.length > 0 || !data.unreadable) && (
               <span>

@@ -604,3 +604,55 @@ for (const language of ['en', 'he']) {
     yedion.close();
   });
 }
+
+for (const language of ['en', 'he']) {
+  test(`grade calculator and exam reminder hint, ${language}`, async ({ moodle }, info) => {
+    const he = language === 'he';
+    const extension = await start(info.outputPath('profile'), language);
+    await login(extension.context, moodle.url);
+    await configure(extension, moodle.url);
+    const dashboard = await extension.context.newPage();
+    await dashboard.setViewportSize({ width: 1100, height: 700 });
+    await dashboard.goto(`chrome-extension://${extension.id}/dashboard.html`);
+    const card = dashboard.locator('section.needed');
+    const shootBoth = async (name: string) => {
+      for (const [width, suffix] of [
+        [1100, ''],
+        [400, '-400'],
+      ] as const) {
+        await dashboard.setViewportSize({ width, height: 700 });
+        expect(await fitsWidth(dashboard)).toBe(true);
+        await shoot(dashboard, info, `${name}-${language}${suffix}`);
+      }
+      await dashboard.setViewportSize({ width: 1100, height: 700 });
+    };
+
+    await card.locator('summary').click();
+    const grade = card.getByLabel(he ? 'ציון' : 'Grade', { exact: true });
+    const weight = card.getByLabel(he ? 'משקל (%)' : 'Weight (%)');
+    await card.getByRole('button', { name: he ? 'הוספת מרכיב' : 'Add a part' }).click();
+    await expect(grade.nth(1)).toBeFocused();
+    await grade.nth(0).fill('80');
+    await weight.nth(0).fill('20');
+    await grade.nth(1).fill('90');
+    await weight.nth(1).fill('20');
+    await card.getByLabel(he ? 'ציון רצוי בקורס' : 'Target course grade').fill('77');
+    await grade.nth(1).press('Enter');
+    await expect(card.getByRole('status')).toContainText('71.7');
+    await expect(card.getByRole('status')).toContainText('60%');
+    await shootBoth('calc');
+
+    await weight.nth(1).fill('80');
+    await expect(card.getByRole('status')).toBeEmpty();
+    await card.getByRole('button', { name: he ? 'חישוב' : 'Calculate' }).click();
+    await expect(card.getByRole('alert')).not.toBeEmpty();
+    await expect(weight.nth(1)).toBeFocused();
+    await shootBoth('calc-weights');
+
+    const options = await openPage(extension, 'options');
+    await expect(options.getByRole('checkbox')).toHaveAccessibleDescription(
+      he ? /מועדי המבחנים/ : /Exam dates update/,
+    );
+    await shoot(options, info, `options-reminders-${language}`);
+  });
+}

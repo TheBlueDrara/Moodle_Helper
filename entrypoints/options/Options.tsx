@@ -15,19 +15,25 @@ function Reminders() {
   const [enabled, setEnabled] = useState<boolean>();
   useEffect(() => void remindersEnabled().then(setEnabled), []);
   return (
-    <label class="toggle">
-      <input
-        type="checkbox"
-        checked={enabled ?? true}
-        disabled={enabled === undefined}
-        onChange={(e) => {
-          const reminders = e.currentTarget.checked;
-          setEnabled(reminders);
-          void browser.storage.local.set({ reminders });
-        }}
-      />
-      {t('remindersLabel')}
-    </label>
+    <>
+      <label class="toggle">
+        <input
+          type="checkbox"
+          aria-describedby="exam-hint"
+          checked={enabled ?? true}
+          disabled={enabled === undefined}
+          onChange={(e) => {
+            const reminders = e.currentTarget.checked;
+            setEnabled(reminders);
+            void browser.storage.local.set({ reminders });
+          }}
+        />
+        {t('remindersLabel')}
+      </label>
+      <p id="exam-hint" class="muted">
+        {t('examReminderHint')}
+      </p>
+    </>
   );
 }
 

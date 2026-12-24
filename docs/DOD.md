@@ -2,7 +2,7 @@
 
 "Real" means checked on the real Moodle or מידע-נט with the user's data. "Test" means only automated tests against the mock sites. A line is done only when it was seen on the real site, or when that can't be done safely and a test covers it.
 
-Last run: 2026-12-23, by Claude in the test window (`tools/browser.mjs`), unless it says "user".
+Last run: 2026-12-24 (0.10.1), by Claude in the test window (`tools/browser.mjs`), unless it says "user". Lines about v1 were last tried on 2026-12-23.
 
 ## v1
 
@@ -13,7 +13,7 @@ Last run: 2026-12-23, by Claude in the test window (`tools/browser.mjs`), unless
 | Quick links | Done | Real: all five open. "Courses" lands on the Moodle home page, because Colman redirects it |
 | Links per course | Done | Real (user) |
 | Normal login, no password | Done | Real. The code has no password field or storage |
-| Unit and browser tests | Done | 308 unit, 24 browser |
+| Unit and browser tests | Done | 402 unit, 17 browser. Coverage 2026-12-24 (unit tests only): 95% of all lines, 98% of `moodleClient` (goal 80%) |
 | First run and permission prompt | Done | Real (user) |
 | Logged out, session expiry, many items, cookies blocked | Done | Test |
 | Badge correct and clears | **Open** | Test. Real: empty is right today. Should show 1 from 26 December 23:59 until מטלה 8 is submitted |
@@ -40,9 +40,13 @@ Last run: 2026-12-23, by Claude in the test window (`tools/browser.mjs`), unless
 | Search by name (D5) | Done | Real, 2026-12-24: seven searches over the real courses gave the expected items, מידע-נט screens are found, and logged out it says so |
 | New grade alert (D5) | **Open** | Test only. Real proof comes with the next grade a lecturer publishes in Moodle |
 | Calendar file (D6) | **Open** | Real: a file with 13 exams and 2 deadlines equals the saved exam plan and homework list, and passes an independent format check. Not yet imported into a calendar |
+| Column titles, one file per line (0.10.1) | Done | Real: titles line up with every row in all tabs and stay in view, every file has its own line. The user's opinion is open |
+| Timetable names every course (0.10.1) | Done | Real: 6 courses with lessons and 3 named without. The "not loaded" message and lessons arriving without a reload: test only |
+| "פתיחת מידע-נט" leads to the lessons | **Open** | In the test window it stops at the college login. The user has to log in once |
+| Study pack (D6) | Done | Real: star, note, reload, remove, failed save |
+| Clean install from the zip | Done | 0.10.1 in an empty browser: settings open, no site access, no web requests, no errors |
 | Final grades | Waiting | No number exists in מידע-נט yet |
 
 ## Not in the DoD, not done
 
 - English interface: dropped, the extension is always in Hebrew (user, 2026-12-24).
-- Test coverage was never measured (M7 aims for 80% on `moodleClient`).

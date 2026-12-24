@@ -74,7 +74,7 @@ line up with every row and stay under the tabs, every file has its own line, and
 ## M8, packaging: done except CI (2026-12-24)
 - **Audit of the whole repo** (`ponytail-audit`) found two bugs, both fixed: a click on an exam or grade notification opened the wrong tab (now `#tests`), and the popup
   used the computer's time zone (now Israel's, like the dashboard).
-- **Zip:** `npm run zip` writes `.output/moodle-helper-0.10.1-chrome.zip`. Only the extension's own files. The 0.9.0 zip was tried in a clean browser: the settings open,
+- **Zip:** `npm run zip` writes `.output/moodle-helper-0.10.1-chrome.zip`. Only the extension's own files. The 0.10.1 zip was tried in a clean browser: the settings open,
   no site access before the user allows it, no web requests, no errors.
 - **Version:** 0.10.1 (0.9.0 plus the study pack and the column titles) until the last manual checks are done, then 1.0.0.
 - **Only colman.ac.il (user, 2026-12-24):** the manifest allows no other site, and the settings refuse other addresses with their own message (`urlNotCollege`). The browser tests
@@ -121,11 +121,15 @@ Rules for every recon script: the user runs it, it asks before opening pages, ne
 The user asked (2026-12-23) that Claude gets site data itself, in its own browser window (above). The user only types the login.
 
 ## Waiting for the user
-1. Reload the extension, reopen its tabs, and say what they think of the five tabs, the popup and the study pack.
+1. Reload the extension (0.10.1), then open מידע-נט from the מערכת שעות tab and log in. Do the lessons appear? If not: a picture of the page it landed on.
+   For exam dates: בחינות ← תוכנית בחינות והגשות, then "ביצוע". Are the tabs easier to read now?
 2. Import the calendar file once into a new, separate calendar. Look at events without an end time, mixed Hebrew and English titles, and a second import.
 3. Send one real שעת קבלה request.
 4. Tell what happens with: the first homework reminder (late on 25 December), the number on the icon (from 26 December), the exam reminder (2 January 2027,
    does Chrome cut its text?), an overdue item, a new grade, and a Chrome restart.
+
+Nothing else in the plan can be done without the user (checked 2026-12-24, 13:40): what is left are these checks, final grades (no number exists yet) and CI
+(needs GitHub). Optional ideas nobody asked for yet: MILESTONES.md, the lines marked "Optional".
 
 **Before the repo is ever shared or pushed:** commit `c48db9d` has a real lecturer's name in a browser test. It was replaced later,
 but the history still has it.

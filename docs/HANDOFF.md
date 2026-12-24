@@ -242,7 +242,11 @@ The user asked (2026-12-23) that Claude gets site data itself, in its own browse
 4. Tell what happens with: the first homework reminder (late on 25 December), the number on the icon (from 26 December), the exam reminder (2 January 2027,
    does Chrome cut its text?), an overdue item, a new grade, and a Chrome restart.
 
-Nothing else in the plan can be done without the user (checked again after 0.17.0, 2026-12-24), except a restart of the test browser: what is left are these checks, final grades (no number exists yet) and CI
+**Restart of the test window, 2026-12-24, 19:56:** saved data, site access and the 30-minute alarm were there. The college login does not survive a restart, so no refresh was
+seen. That window loads the extension anew at each start (the alarm was made again), so it does not prove what the user's Chrome does. The user has to log in there again
+before the next check on the real sites.
+
+Nothing else in the plan can be done without the user (checked again after 0.17.0, 2026-12-24): what is left are these checks, final grades (no number exists yet) and CI
 (needs GitHub). Optional ideas nobody asked for yet: MILESTONES.md, the lines marked "Optional".
 
 **Checked in the real מידע-נט on 2026-12-24, 13:55:**

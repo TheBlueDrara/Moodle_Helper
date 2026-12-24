@@ -18,7 +18,7 @@ Last run: 2026-12-24 (0.17.0), by Claude in the test window (`tools/browser.mjs`
 | Logged out, session expiry, many items, cookies blocked | Done | Test |
 | Badge correct and clears | Done | Real homework with a moved clock: empty 49 hours before, 1 at 47 hours. By the real clock: 1 from 26 December 23:59 until מטלה 8 is submitted |
 | Reminder 3 days before | Done | Real homework with a moved clock: sent once at 72 hours, not again. The first one by the real clock is due about 25 December 23:59 |
-| Refresh after a browser restart | **Open** | Test, and the 30-minute alarm runs in the real window. A real restart is for the user |
+| Refresh after a browser restart | **Open** | Test. The test window was restarted on 2026-12-24: saved data, access and the 30-minute alarm were there, but the college login was gone, and that window loads the extension anew at each start. So a restart of the user's own Chrome is still needed |
 | Permission removed: clear message | Done | Real: popup and dashboard say so and link to settings, which gives it back |
 | Long mixed Hebrew and English names, right to left | Done | Test screenshots, and real names on the real site |
 | Dark mode | Done | Real |

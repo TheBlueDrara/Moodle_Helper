@@ -2260,3 +2260,33 @@ test('popup next: the panel follows the clock and the saved lessons', async () =
   await minutes(16 * 60);
   expect(side().textContent).toBe('היום');
 });
+
+test('tests: a press answers under its row, and holds the other file buttons', async () => {
+  let answer!: (value: unknown) => void;
+  const send = vi.fn(() => new Promise((resolve) => (answer = resolve)));
+  const query = vi.fn().mockResolvedValue([{ id: 3, windowId: 1 }]);
+  Object.assign(browser.tabs, { query, sendMessage: send });
+  await dashboard(graded('טרם', { notebook: true }));
+  const file = await element<HTMLButtonElement>('button.file');
+  const line = () => file.closest('.row')!.querySelector('.file-line')!;
+  // There before anything is said in it.
+  expect(line().getAttribute('role')).toBe('status');
+  expect(line().textContent).toBe('');
+  const files = () => [...root.querySelectorAll('button.file')];
+  file.click();
+  await vi.waitFor(() =>
+    expect(files().map((b) => b.getAttribute('aria-disabled'))).toEqual(['true', 'true']),
+  );
+  (files()[1] as HTMLButtonElement).click();
+  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  expect(file.disabled).toBe(false);
+  expect(root.querySelector('.score-open')!.getAttribute('aria-disabled')).toBeNull();
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  answer({ focus: false });
+  await vi.advanceTimersByTimeAsync(100);
+  expect(line().textContent).toBe(he.getDone.message);
+  expect(file.getAttribute('aria-disabled')).toBe('false');
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(line().textContent).toBe('');
+  vi.useRealTimers();
+});

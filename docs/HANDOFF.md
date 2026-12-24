@@ -23,7 +23,7 @@ Working today:
 | D7: ask a lecturer for a שעת קבלה | Done up to the filled-in form. One real request by the user is open |
 | D8: five tabs, one colour per course | Done. Waits for the user's opinion |
 | M7: manual checks | A few left, see "Waiting for the user" |
-| M8: README, zip, CI | README and zip done (0.17.0). The CI file is written and waits until the repo is on GitHub |
+| M8: README, zip, CI | README and zip done (0.17.1). The CI file is written and waits until the repo is on GitHub |
 
 The DoD checklist with proof is in [DOD.md](DOD.md).
 
@@ -97,7 +97,25 @@ The user wants all plans finished, then goes over the result and asks for fixes.
 - **Left out on purpose:** reading homework through Moodle's calendar link while logged out. The link holds a secret key that would have to be saved, it can't tell what was
   submitted, and the saved list already shows then. Also the open-tab fallback and a local Moodle: not needed, direct fetching works.
 - **Checked:** 444 unit and 19 browser tests, `ux-expert`, code review, the real window and a clean install of the zip.
-- Still to do: a restart of the test browser. It may log my window out, so it comes after the pictures.
+- The test browser was restarted, see "Restart of the test window" below.
+
+## The test file buttons: done, 0.17.1
+
+User report, 2026-12-24: the buttons in מבחנים וציונים "don't work". Cause: they needed the tests page of מידע-נט open in another
+tab, and the message saying so was at the top of the tab, out of sight when scrolled.
+
+- **Now one press does it all** (`entrypoints/dashboard/getFile.ts`): an open tests tab is used at once. Otherwise מידע-נט opens in a
+  background tab, the page script clicks "הצגת מחברות - בחינה" and then "ביצוע" there (each once), and the file downloads.
+  After 12 seconds of silence the tab comes to the front for the login, and the press goes on by itself, for 2 minutes at most.
+- **Safety:** `findStep` returns nothing on the contact form, whose "ביצוע" sends a message. Tabs the user opened are never moved.
+- **No new browser tab for the file:** `data-target` is cleared, so Chrome's popup blocker has nothing to block. The site serves both files as attachments.
+- **An old tests tab without a login:** the page is watched for 5 seconds after a press. If another page came instead of the file, the press goes on in a new tab.
+  Never seen on the real site, only in unit tests: with the cookies of מידע-נט removed the file still came.
+- **Messages** sit under the pressed row. The score form has its own Hebrew messages for a missing number or file.
+- **Checks:** types, lint, format, 518 unit and 25 browser tests pass. `ux-expert`: nothing left to fix.
+- **Real site, 2026-12-24, 20:28:** with no מידע-נט tab open the first file came after 4.6 seconds, the second at once from the same tab. The dashboard stayed in front.
+  Not tried there: the login case.
+- The window of `tools/browser.mjs` has the popup blocker off, so it can't prove that a new tab opens in the user's Chrome.
 
 ## 12 ideas for a better UI: done, 0.15.0 to 0.17.0 (user's choice, 2026-12-24)
 - Two reviews of 30 pictures with the real data (personal, so they stay outside the repo). The user chose all 12: [UI-IDEAS.md](UI-IDEAS.md), in three steps: 0.15.0
@@ -183,9 +201,9 @@ Choose how long before a deadline the reminder comes: 1, 2, 3 (default), 5 or 7 
 ## M8, packaging: done except CI (2026-12-24)
 - **Audit of the whole repo** (`ponytail-audit`) found two bugs, both fixed: a click on an exam or grade notification opened the wrong tab (now `#tests`), and the popup
   used the computer's time zone (now Israel's, like the dashboard).
-- **Zip:** `npm run zip` writes `.output/moodle-helper-0.17.0-chrome.zip`. Only the extension's own files. The 0.17.0 zip was tried in a clean browser: the settings open,
+- **Zip:** `npm run zip` writes `.output/moodle-helper-0.17.1-chrome.zip`. Only the extension's own files. The 0.17.1 zip was tried in a clean browser: the settings open,
   no site access before the user allows it, no web requests, no errors.
-- **Version:** 0.17.0 (0.9.0 plus the study pack, column titles, direct file links, hiding files, the reminder time, the side panel, the course filter, the check interval and all 12 UI ideas) until the last manual checks are done, then 1.0.0.
+- **Version:** 0.17.1 (0.9.0 plus the study pack, column titles, direct file links, hiding files, the reminder time, the side panel, the course filter, the check interval and all 12 UI ideas) until the last manual checks are done, then 1.0.0.
 - **Only colman.ac.il (user, 2026-12-24):** the manifest allows no other site, and the settings refuse other addresses with their own message (`urlNotCollege`). The browser tests
   use `mock.colman.ac.il`, a made-up name that the test browser sends to this computer.
 
@@ -230,7 +248,8 @@ Rules for every recon script: the user runs it, it asks before opening pages, ne
 The user asked (2026-12-23) that Claude gets site data itself, in its own browser window (above). The user only types the login.
 
 ## Waiting for the user
-1. Reload to 0.17.0 and look at:
+1. Reload to 0.17.1 and look at:
+   - מבחנים וציונים: מחברת בחינה and שאלון ופתרון, with no מידע-נט tab open
    - the popup: the next lesson and exam under the homework
    - the top line, the order of the messages, search, and the buttons הכול / ציונים / מבחנים קרובים
    - the side panel, opened from the popup: is the name עוזר Moodle above it?
@@ -243,8 +262,10 @@ The user asked (2026-12-23) that Claude gets site data itself, in its own browse
    does Chrome cut its text?), an overdue item, a new grade, and a Chrome restart.
 
 **Restart of the test window, 2026-12-24, 19:56:** saved data, site access and the 30-minute alarm were there. The college login does not survive a restart, so no refresh was
-seen. That window loads the extension anew at each start (the alarm was made again), so it does not prove what the user's Chrome does. The user has to log in there again
-before the next check on the real sites.
+seen. That window loads the extension anew at each start (the alarm was made again), so it does not prove what the user's Chrome does. The user logged in there again at
+19:57. The next automatic check, due at 20:25:49, ran at 20:26:55 and refreshed the data, with nobody touching the extension.
+
+**Looked for leftovers after 0.17.0:** no unused texts, exports or styles, and `npm audit` finds nothing.
 
 Nothing else in the plan can be done without the user (checked again after 0.17.0, 2026-12-24): what is left are these checks, final grades (no number exists yet) and CI
 (needs GitHub). Optional ideas nobody asked for yet: MILESTONES.md, the lines marked "Optional".

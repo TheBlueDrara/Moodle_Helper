@@ -6,9 +6,9 @@ A Chrome extension for students of the College of Management (המסלול הא�
 It is a personal project and is not connected to the college. The screens are in Hebrew.
 
 ## What it does
-- **Popup:** open homework sorted by deadline, the next Zoom meeting, quick links and your courses. A long list can be filtered by course.
+- **Popup:** open homework sorted by deadline, the next lesson and exam, quick links and your courses. A long list can be filtered by course.
 - **Side panel:** a button in the popup keeps the homework list open next to any page. It updates by itself.
-- **Dashboard with five tabs:** homework, messages by topic, tests and grades, course files with search, and the timetable. Every course has its own colour.
+- **Dashboard with five tabs:** homework, messages by topic, tests and grades (with filters for each), course files with search and what was added lately, and the timetable. Every course has its own colour.
 - **Reminders:** before a homework deadline or an exam (you choose 1, 2, 3, 5 or 7 days; 3 at first), and when a new grade is published in Moodle. Both can be turned off.
 - **Study pack:** star course files to keep them at the top of their course, each with a short note.
 - **Calendar file:** deadlines and exams as an `.ics` file for any calendar.

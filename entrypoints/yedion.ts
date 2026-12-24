@@ -1,7 +1,7 @@
 /** Runs inside מידע-נט pages, once the user has connected it. Makes no requests of its own. */
 import { fillAsked } from '../lib/yedion/askNote';
 import { readExams, readLessons } from '../lib/yedion/schedule';
-import { findButton, readTests, type FileKind } from '../lib/yedion/yedion';
+import { findButton, findStep, readTests, type FileKind, type Step } from '../lib/yedion/yedion';
 
 /** `found` is undefined on other pages. A page that cannot be read keeps the older list. */
 async function keep(key: string, field: 'tests' | 'items', found: unknown[] | string | undefined) {
@@ -38,21 +38,40 @@ export default defineUnlistedScript(() => {
   void save();
   waitForLessons();
   void fillAsked();
+  // One step per page load.
+  let stepping = false;
+  let pressed = false;
   browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-    const request = message as 'yedionPing' | { press?: FileKind; key: string };
+    const request = message as
+      'yedionPing' | 'yedionPressed' | { press?: FileKind; key: string; steps?: Step[] };
     if (request === 'yedionPing') {
       // Also reads the page again, for a reconnect after the saved tests were deleted.
       void save();
       sendResponse(true);
+    } else if (request === 'yedionPressed') {
+      sendResponse(pressed);
     } else if (request?.press) {
       const button = findButton(document, request.key, request.press);
-      if (!button) return sendResponse(false);
-      // A file in a new tab needs no switch here, unless the site asks "are you sure" first.
-      sendResponse({
-        focus: button.dataset.target !== '_blank' || button.dataset.confirm === 'true',
-      });
-      // Answer first: the site's confirm dialog would hold the answer back.
-      setTimeout(() => button.click());
+      if (button) {
+        pressed = true;
+        // Chrome blocks a new tab without a click of the user's own. In this tab it downloads.
+        button.dataset.target = '';
+        // A switch here is needed only if the site asks "are you sure" first.
+        sendResponse({ focus: button.dataset.confirm === 'true' });
+        // Answer first: the site's confirm dialog would hold the answer back.
+        setTimeout(() => button.click());
+        return;
+      }
+      const tests = readTests(document);
+      if (Array.isArray(tests) && !tests.some((test) => test.key === request.key)) {
+        return sendResponse('missing');
+      }
+      const next = stepping ? undefined : findStep(document);
+      // Without `steps` this is a tab of the user's, which is never moved.
+      if (!next || !request.steps?.includes(next.step)) return sendResponse(false);
+      stepping = true;
+      sendResponse({ did: next.step });
+      setTimeout(() => next.button.click(), 1000);
     }
   });
 });

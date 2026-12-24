@@ -2,13 +2,15 @@
 import type { Ref } from 'preact';
 import { useState } from 'preact/hooks';
 import { t } from '../../lib/page';
-import { readScore, type Score, type ScoreError } from '../../lib/yedion/score';
+import { readScore, type Score } from '../../lib/yedion/score';
 
 const ERRORS = {
   notFound: ['scoreNotInFile', 'number'],
   duplicate: ['scoreDuplicate', 'number'],
   wrongCourse: ['scoreWrongCourse', 'file'],
   unreadable: ['scoreUnreadable', 'file'],
+  noNumber: ['scoreNoNumber', 'number'],
+  noFile: ['scoreNoFile', 'file'],
 } as const;
 
 export function ScoreResult(props: {
@@ -43,7 +45,7 @@ export function ScoreForm(props: {
   onScore: (score: Score) => void;
   onCancel: () => void;
 }) {
-  const [error, setError] = useState<ScoreError>();
+  const [error, setError] = useState<keyof typeof ERRORS>();
   const [reading, setReading] = useState(false);
   const [fileName, setFileName] = useState<string>();
   const [message, field] = error ? ERRORS[error] : [];
@@ -52,6 +54,13 @@ export function ScoreForm(props: {
 
   async function submit(form: HTMLFormElement) {
     const [number, file] = form.querySelectorAll('input');
+    const fail = (error: keyof typeof ERRORS) => {
+      setError(error);
+      (ERRORS[error][1] === 'number' ? number! : file!).focus();
+    };
+    // Our own words: Chrome's would follow Chrome's language.
+    if (!/^\d{1,4}$/.test(number!.value)) return fail('noNumber');
+    if (!file!.files?.length) return fail('noFile');
     setReading(true);
     setError(undefined);
     const result = await readScore(file!.files![0]!, number!.value, props.course);
@@ -59,13 +68,13 @@ export function ScoreForm(props: {
     if (!form.isConnected) return;
     setReading(false);
     if (result.ok) return props.onScore(result.score);
-    setError(result.error);
-    (ERRORS[result.error][1] === 'number' ? number! : file!).focus();
+    fail(result.error);
   }
 
   return (
     <form
       class="panelbox score-form"
+      noValidate
       onSubmit={(e) => {
         e.preventDefault();
         void submit(e.currentTarget);
@@ -83,6 +92,7 @@ export function ScoreForm(props: {
           autocomplete="off"
           required
           ref={focusOnMount}
+          onInput={() => setError(undefined)}
           {...invalid('number')}
         />
       </label>
@@ -94,7 +104,10 @@ export function ScoreForm(props: {
           class="sr"
           accept=".xlsx"
           required
-          onChange={(e) => setFileName(e.currentTarget.files?.[0]?.name)}
+          onChange={(e) => {
+            setFileName(e.currentTarget.files?.[0]?.name);
+            setError(undefined);
+          }}
           {...invalid('file')}
         />
         <span class="button" aria-hidden="true">

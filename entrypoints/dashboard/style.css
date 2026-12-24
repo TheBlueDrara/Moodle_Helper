@@ -345,6 +345,21 @@ ul {
   text-align: start;
 }
 
+/* Empty, it takes no space, but stays readable to a screen reader. */
+.row > .under:has(> .file-line:only-child:empty) {
+  position: absolute;
+  padding: 0;
+}
+
+.file-line > * {
+  margin-block: 0;
+}
+
+/* Clear of the focus ring of the buttons above. */
+.file-line > .notice {
+  margin-block-start: 6px;
+}
+
 .under > .acts {
   justify-content: start;
 }

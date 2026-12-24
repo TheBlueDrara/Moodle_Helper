@@ -2,7 +2,7 @@
 
 "Real" means checked on the real Moodle or מידע-נט with the user's data. "Test" means only automated tests against the mock sites. A line is done only when it was seen on the real site, or when that can't be done safely and a test covers it.
 
-Last run: 2026-12-24 (0.17.0), by Claude in the test window (`tools/browser.mjs`), unless it says "user". Lines about v1 were last tried on 2026-12-23.
+Last run: 2026-12-24 (0.17.0, and the file buttons in 0.17.1), by Claude in the test window (`tools/browser.mjs`), unless it says "user". Lines about v1 were last tried on 2026-12-23.
 
 ## v1
 
@@ -18,7 +18,7 @@ Last run: 2026-12-24 (0.17.0), by Claude in the test window (`tools/browser.mjs`
 | Logged out, session expiry, many items, cookies blocked | Done | Test |
 | Badge correct and clears | Done | Real homework with a moved clock: empty 49 hours before, 1 at 47 hours. By the real clock: 1 from 26 December 23:59 until מטלה 8 is submitted |
 | Reminder 3 days before | Done | Real homework with a moved clock: sent once at 72 hours, not again. The first one by the real clock is due about 25 December 23:59 |
-| Refresh after a browser restart | **Open** | Test. The test window was restarted on 2026-12-24: saved data, access and the 30-minute alarm were there, but the college login was gone, and that window loads the extension anew at each start. So a restart of the user's own Chrome is still needed |
+| Refresh after a browser restart | **Open** | Test. The test window was restarted on 2026-12-24: saved data, access and the 30-minute alarm were there, but the college login was gone, and that window loads the extension anew at each start. After a new login the automatic check ran by itself (20:26). So a restart of the user's own Chrome is still needed |
 | Permission removed: clear message | Done | Real: popup and dashboard say so and link to settings, which gives it back |
 | Long mixed Hebrew and English names, right to left | Done | Test screenshots, and real names on the real site |
 | Dark mode | Done | Real |
@@ -28,7 +28,7 @@ Last run: 2026-12-24 (0.17.0), by Claude in the test window (`tools/browser.mjs`
 | Line | Status | Proof |
 | --- | --- | --- |
 | Assignment status and grades (D1) | Done | Real (user) |
-| Tests list, both file buttons | Done | Real: the files are identical to the ones from the site's own buttons |
+| Tests list, both file buttons | Done | Real, 0.17.1: one press downloads the file, also with no מידע-נט tab open (4.6 seconds). Login case: mock only. The files are identical to the ones from the site's own buttons |
 | Test score from the sheet | Done | Real: right result through the form |
 | What's new, Seen, Undo | Done | Real: 36 changes, cleared, brought back, still clear after a reload; a new grade was marked on 2026-12-24. Moved deadline: test only |
 | What's next: lessons, task, exam | Done | Real. Found and fixed here: the site fills in the lessons a second after loading, so none were read |
@@ -55,7 +55,7 @@ Last run: 2026-12-24 (0.17.0), by Claude in the test window (`tools/browser.mjs`
 | Search by course, filters for grades and exams (0.16.0) | Done | Real: results by course, the list comes back as it was, Enter opens nothing, right rows in each filter |
 | Recently added files (0.17.0) | Done | Real: the update alone marks nothing; two files taken out of the saved list came back as found today, and one really new file was found too. The 14 days: test only |
 | Next lesson and exam in the popup and side panel (0.17.0) | Done | Real: homework first, a lesson with its Zoom in one row, room and hour whole at 360 and 320. Lesson start, end and midnight: test only |
-| Clean install from the zip | Done | 0.17.0 in an empty browser: settings open, no site access, no web requests, no errors |
+| Clean install from the zip | Done | 0.17.1 in an empty browser: settings open, no site access, no web requests, no errors |
 | Final grades | Waiting | No number exists in מידע-נט yet |
 
 ## Not in the DoD, not done

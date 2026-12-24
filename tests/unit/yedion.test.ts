@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import script from '../../entrypoints/yedion';
-import { findButton, readTests } from '../../lib/yedion/yedion';
+import { findButton, findStep, readTests } from '../../lib/yedion/yedion';
 import { HEADERS, ROWS, SECRET_ID, SECRET_TOKEN, yedionPage } from '../fixtures/yedionPage';
 
 const parse = (html: string) => new DOMParser().parseFromString(html, 'text/html');
@@ -141,4 +141,90 @@ test.each([
   await visit(empty);
   expect(await stored()).toHaveProperty('items', []);
   expect(await stored()).not.toHaveProperty('unreadable');
+});
+
+const MENU = '<div style="display:none"><button>הצגת מחברות - בחינה</button></div>';
+const RUN = '<button>ביצוע</button>';
+const HOME = `<h2>דף הבית</h2>${MENU}`;
+const FORM = `<h2>הצגת מחברות - בחינה</h2>${MENU}${RUN}`;
+const CONTACT = `<h2>פניה למרצה</h2>${MENU}${RUN}`;
+
+test.each([
+  ['home', HOME, 'menu'],
+  ['the tests page before "run"', FORM, 'run'],
+  ['the table', yedionPage() + MENU + RUN, undefined],
+  ['a changed table', `${FORM}<div class="Table"></div>`, undefined],
+  ['two "run" buttons', FORM + RUN, undefined],
+  ['the contact form, whose "run" sends', CONTACT, undefined],
+  ['no button', '<h2>דף הבית</h2>', undefined],
+])('the next step on %s', (_, html, step) => {
+  expect(findStep(parse(html))?.step).toBe(step);
+});
+
+test('the page before "run" is not yet the tests page', () => {
+  expect(readTests(parse(FORM))).toBeUndefined();
+});
+
+/** What the page script answers, and which buttons it then clicks. */
+async function page(html: string) {
+  fakeBrowser.reset();
+  // The contact form asks the worker what to fill in.
+  vi.spyOn(browser.runtime, 'sendMessage').mockResolvedValue(null as never);
+  const listen = vi.spyOn(browser.runtime.onMessage, 'addListener');
+  document.body.innerHTML = html;
+  const clicked: string[] = [];
+  const click = (event: Event) => {
+    event.preventDefault();
+    const button = event.target as HTMLButtonElement;
+    clicked.push(button.dataset.arguments?.split(',')[0] ?? button.textContent!);
+  };
+  document.body.onclick = click;
+  await script.main();
+  const listener = listen.mock.calls.at(-1)![0] as (m: object, s: object, r: unknown) => void;
+  listen.mockRestore();
+  const ask = (message: object | string) => {
+    let answer: unknown;
+    const request =
+      typeof message === 'string' ? message : { key: 'x', press: 'notebook', ...message };
+    listener(request as object, {}, (a: unknown) => (answer = a));
+    return answer;
+  };
+  return { ask, clicked };
+}
+
+test('the page script steps on only when told to, once, a second later', async () => {
+  vi.useFakeTimers();
+  for (const [html, step, name] of [
+    [HOME, 'menu', 'הצגת מחברות - בחינה'],
+    [FORM, 'run', 'ביצוע'],
+  ] as const) {
+    const { ask, clicked } = await page(html);
+    expect(ask({})).toBe(false);
+    expect(ask({ steps: [step === 'menu' ? 'run' : 'menu'] })).toBe(false);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(clicked).toEqual([]);
+    expect(ask({ steps: ['menu', 'run'] })).toEqual({ did: step });
+    expect(ask({ steps: ['menu', 'run'] })).toBe(false);
+    await vi.advanceTimersByTimeAsync(999);
+    expect(clicked).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(clicked).toEqual([name]);
+  }
+  const contact = await page(CONTACT);
+  expect(contact.ask({ steps: ['menu', 'run'] })).toBe(false);
+  vi.useRealTimers();
+});
+
+test('the page script downloads in its own tab, and tells a test that is gone', async () => {
+  vi.useFakeTimers();
+  const { ask, clicked } = await page(yedionPage());
+  const [first] = readTests(document) as { key: string }[];
+  expect(ask({ key: 'gone', steps: ['menu', 'run'] })).toBe('missing');
+  expect(ask('yedionPressed')).toBe(false);
+  expect(ask({ key: first!.key })).toEqual({ focus: false });
+  expect(ask('yedionPressed')).toBe(true);
+  await vi.runAllTimersAsync();
+  expect(clicked).toEqual(['notebook1']);
+  expect(findButton(document, first!.key, 'notebook')!.dataset.target).toBe('');
+  vi.useRealTimers();
 });

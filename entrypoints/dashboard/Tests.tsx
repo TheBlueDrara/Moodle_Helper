@@ -1,5 +1,5 @@
 /** מבחנים וציונים: exams, the tests of מידע-נט and everything that has a grade. */
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { dayWords } from '../../lib/israelTime';
 import { t } from '../../lib/page';
 import {
@@ -16,7 +16,8 @@ import {
 } from '../../lib/tabs';
 import { examSoon, knownRoom, noRoomsYet, type Exam, type Saved } from '../../lib/yedion/schedule';
 import { saveScore, type Score } from '../../lib/yedion/score';
-import { YEDION_ORIGIN, type FileKind, type Test, type TestsData } from '../../lib/yedion/yedion';
+import type { FileKind, Test, TestsData } from '../../lib/yedion/yedion';
+import { getFile, type FileState } from './getFile';
 import { Needed } from './Needed';
 import {
   Box,
@@ -42,23 +43,26 @@ const FILES = [
   ['solution', 'fileSolution'],
 ] as const;
 
-/**
- * Presses the site's button in the first open tab that shows the test. False if none does.
- * Sent from this page, not the worker, so the user's click carries over to the tab.
- */
-async function pressInTab(key: string, press: FileKind): Promise<boolean> {
-  for (const tab of await browser.tabs.query({ url: YEDION_ORIGIN })) {
-    const answer: unknown = await browser.tabs
-      .sendMessage(tab.id!, { press, key })
-      .catch(() => undefined);
-    if (!answer || typeof answer !== 'object') continue;
-    if ((answer as { focus: boolean }).focus) {
-      await browser.tabs.update(tab.id!, { active: true });
-      await browser.windows.update(tab.windowId, { focused: true });
-    }
-    return true;
-  }
-  return false;
+const FILE_LINES: Record<FileState, string> = {
+  working: 'getWorking',
+  login: 'getLogin',
+  done: 'getDone',
+  failed: 'getFailed',
+  missing: 'getMissing',
+};
+
+function FileLine({ state }: { state: FileState }) {
+  return (
+    <p class={state === 'working' || state === 'done' ? 'muted' : 'notice'}>
+      {t(FILE_LINES[state])}
+      {(state === 'failed' || state === 'missing') && (
+        <>
+          {' '}
+          <YedionLink />
+        </>
+      )}
+    </p>
+  );
 }
 
 /** A grade out of its maximum, or the site's own word for it. */
@@ -110,8 +114,18 @@ const sitting = (value: string) =>
 
 /** The files and the score of tests. One score form at a time. */
 function useTestTools() {
-  const [busy, setBusy] = useState(false);
-  const [notFound, setNotFound] = useState(false);
+  // The last press. Without a state it is still asking the open tabs.
+  const [file, setFile] = useState<{ key: string; state?: FileState }>();
+  const busy = !!file && (!file.state || file.state === 'working' || file.state === 'login');
+  // Ahead of the screen, so that a second press right away does nothing.
+  const pressing = useRef(false);
+  const last = useRef<AbortController>(undefined);
+  useEffect(() => () => last.current?.abort(), []);
+  useEffect(() => {
+    if (file?.state !== 'done') return;
+    const timer = setTimeout(() => setFile(undefined), 10_000);
+    return () => clearTimeout(timer);
+  }, [file]);
   const [open, setOpen] = useState<string>();
   // The element to focus once it is on screen: `button:<key>` or `result:<key>`.
   const focusNext = useRef<string | undefined>(undefined);
@@ -122,13 +136,17 @@ function useTestTools() {
   };
 
   async function press(key: string, kind: FileKind) {
-    setBusy(true);
-    setNotFound(false);
-    try {
-      setNotFound(!(await pressInTab(key, kind)));
-    } finally {
-      setBusy(false);
-    }
+    if (pressing.current) return;
+    pressing.current = true;
+    // It may still be watching the page after "done".
+    last.current?.abort();
+    last.current = new AbortController();
+    setFile({ key });
+    const report = (state: FileState) => {
+      pressing.current = state === 'working' || state === 'login';
+      setFile({ key, state });
+    };
+    await getFile(key, kind, report, last.current.signal);
   }
 
   const canCalculate = (test: Test) => test.solution && !isOfficial(test.grade);
@@ -146,7 +164,8 @@ function useTestTools() {
             type="button"
             class="file"
             aria-label={`${t(label)}: ${spoken(course, test)}`}
-            disabled={busy}
+            // Not `disabled`, which would lose the focus.
+            aria-disabled={busy}
             // The second click of a double click must not press again.
             onClick={(e) => e.detail > 1 || void press(test.key, kind)}
           >
@@ -170,6 +189,19 @@ function useTestTools() {
   }
 
   function under(test: Test, course: string, saved?: Score) {
+    if (!FILES.some(([kind]) => test[kind])) return null;
+    return (
+      <>
+        {/* Always there, or a screen reader misses the first words put in it. */}
+        <div role="status" class="file-line">
+          {file?.key === test.key && file.state && <FileLine state={file.state} />}
+        </div>
+        {scoring(test, course, saved)}
+      </>
+    );
+  }
+
+  function scoring(test: Test, course: string, saved?: Score) {
     if (!canCalculate(test)) return null;
     if (saved) {
       return (
@@ -201,7 +233,7 @@ function useTestTools() {
     );
   }
 
-  return { buttons, under, notFound };
+  return { buttons, under };
 }
 type Tools = ReturnType<typeof useTestTools>;
 
@@ -387,13 +419,6 @@ export function Tests({ look, tab, view, now, loaded, courses, access, tests, ex
           <YedionLink button />
         </div>
       )}
-      <div role="status">
-        {tools.notFound && (
-          <p class="notice">
-            {t('testsNotFound')} <YedionLink />
-          </p>
-        )}
-      </div>
       <nav class="bar" aria-label={t('testsFilter')}>
         {TESTS_VIEWS.map((id) => {
           const n = rowCount(testsView(tab.blocks, id));

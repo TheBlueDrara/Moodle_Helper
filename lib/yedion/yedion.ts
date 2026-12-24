@@ -98,8 +98,33 @@ function readRows(document: Document) {
   return 'unreadable';
 }
 
+export type Step = 'menu' | 'run';
+
+/**
+ * The button that leads on to the tests table: the menu's, then "run" on the page it opens. Never on
+ * the contact form, whose "run" sends a message.
+ */
+export function findStep(
+  document: Document,
+): { step: Step; button: HTMLButtonElement } | undefined {
+  const headings = [...document.querySelectorAll('h1, h2, h3')].map(cellText);
+  if (headings.some((h) => h.includes('פניה למרצה'))) return undefined;
+  const named = (text: string) =>
+    [...document.querySelectorAll('button')].filter((b) => cellText(b) === text);
+  if (!headings.some((h) => h.includes(HEADING))) {
+    const [button] = named(HEADING);
+    return button && { step: 'menu', button };
+  }
+  const [button, ...more] = named('ביצוע');
+  return !document.querySelector('.Table') && button && !more.length
+    ? { step: 'run', button }
+    : undefined;
+}
+
 /** Undefined when this is not the tests page. */
 export function readTests(document: Document): Test[] | 'unreadable' | undefined {
+  // Before "run" there is no table yet, which is not a table that cannot be read.
+  if (findStep(document)?.step === 'run') return undefined;
   const rows = readRows(document);
   return Array.isArray(rows) ? rows.map((row) => row.test) : rows;
 }

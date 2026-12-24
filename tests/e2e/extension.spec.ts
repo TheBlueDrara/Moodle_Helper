@@ -475,27 +475,20 @@ test(`tests from מידע-נט`, async ({ moodle }, info) => {
 
   const files = rows.first().locator('button.file');
   const [notebook, solution] = [files.nth(0), files.nth(1)];
-  const opened = context.waitForEvent('page');
-  await notebook.click();
-  await expect(await opened).toHaveTitle('notebook');
-  expect(yedion.posts).toEqual(['notebook1']);
-
-  const download = site.waitForEvent('download');
-  await dashboard.bringToFront();
-  await solution.click();
-  expect((await download).suggestedFilename()).toBe('solution.pdf');
+  // Both download in the tab that shows the tests, which stays in the background.
+  for (const [button, name] of [
+    [notebook, 'notebook.pdf'],
+    [solution, 'solution.pdf'],
+  ] as const) {
+    const download = site.waitForEvent('download');
+    await button.click();
+    expect((await download).suggestedFilename()).toBe(name);
+  }
   expect(yedion.posts).toEqual(['notebook1', 'solution1']);
-  // A file that loads in the same tab switches to it.
   const active = () =>
     extension.worker.evaluate(async () => (await chrome.tabs.query({ active: true }))[0]?.url);
-  await expect.poll(active).toBe(yedion.url);
-
+  expect(await active()).toContain('dashboard.html');
   await site.close();
-  await dashboard.bringToFront();
-  await notebook.click();
-  await expect(panel.locator('[role=status] .notice')).toContainText('ואז ללחוץ כאן שוב');
-  expect(yedion.posts).toHaveLength(2);
-  await shootWidths(dashboard, info, `tests-not-found`, [1100]);
 
   // The second test has no grade yet, so its score can be worked out from a sheet.
   const before = yedion.requests.length;
@@ -534,6 +527,34 @@ test(`tests from מידע-נט`, async ({ moodle }, info) => {
   await expect(form.locator('.pick')).toContainText('answers.xlsx');
   const submit = form.locator('button.primary');
   await shootWidths(dashboard, info, 'tests-score-form');
+  // Our own words, not Chrome's: the number first, then the file.
+  const alert = form.getByRole('alert');
+  for (const [text, chosen, message, field] of [
+    ['', false, 'צריך להקליד מספר של 1 עד 4 ספרות.', number],
+    ['12345x', true, 'צריך להקליד מספר של 1 עד 4 ספרות.', number],
+    ['72', false, 'צריך לבחור קובץ Excel.', file],
+  ] as const) {
+    const kept = await file.evaluate((input: HTMLInputElement) => input.files!.length);
+    expect(kept).toBe(1);
+    await number.evaluate((input: HTMLInputElement, v) => (input.value = v), text);
+    if (!chosen && field === file) await file.setInputFiles([]);
+    await submit.click();
+    await expect(alert).toHaveText(message);
+    await expect(field).toBeFocused();
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+  }
+  // Choosing a file clears the message, and so does typing.
+  await file.setInputFiles({
+    name: 'answers.xlsx',
+    mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    buffer: Buffer.from(invented),
+  });
+  await expect(alert).toBeEmpty();
+  await number.fill('');
+  await submit.click();
+  await expect(alert).not.toBeEmpty();
+  await number.fill('999');
+  await expect(alert).toBeEmpty();
   await submit.click();
   await expect(number).toBeFocused();
   await expect(number).toHaveAttribute('aria-invalid', 'true');
@@ -2123,4 +2144,95 @@ test('the popup shows a lesson and its Zoom once, and the open panel follows the
   await worker.evaluate((data) => chrome.storage.local.set(data), lessons('202'));
   await expect(panel.getByText('202 · Zoom')).toBeVisible();
   expect(await fitsWidth(panel)).toBe(true);
+});
+
+test('a test file comes with one press, with no מידע-נט tab open', async ({ moodle }, info) => {
+  test.slow();
+  const yedion = await startYedion();
+  const extension = await start(info.outputPath('profile'), yedion.port);
+  const { context, worker } = extension;
+  await login(context, moodle.url);
+  await configure(extension, moodle.url);
+  const row = (name: string) => ({
+    course: '900001 מבוא לדוגמאות',
+    lecturer: '',
+    sitting: "א'",
+    appealBy: '',
+    grade: '88',
+    name,
+    solution: true,
+    notebook: true,
+  });
+  const saved = { ...row('מבחן אמצע 1'), key: "900001 מבוא לדוגמאות|מבחן אמצע 1|א'" };
+  await worker.evaluate((data) => chrome.storage.local.set(data), {
+    tests: { readAt: Date.now(), tests: [saved] },
+  });
+  const downloads: string[] = [];
+  // Also tabs that open and close again at once, as for a file aimed at a new tab.
+  let newTabs = 0;
+  context.on('page', (page) => {
+    newTabs++;
+    page.on('download', (download) => downloads.push(download.suggestedFilename()));
+  });
+  const dashboard = await context.newPage();
+  // Short, so that the row is pressed with the top of the page out of sight.
+  await dashboard.setViewportSize({ width: 1100, height: 320 });
+  await dashboard.goto(`chrome-extension://${extension.id}/dashboard.html#tests`);
+  const panel = dashboard.locator('#panel-tests');
+  // The press reads the site, which then adds the second test of the mock.
+  const first = panel.locator('.row').filter({ hasText: 'מבחן אמצע 1' });
+  const notebook = first.locator('button.file').first();
+  const solution = first.locator('button.file').nth(1);
+  const line = first.locator('.file-line');
+  const press = async (button: typeof notebook) => {
+    await button.evaluate((b) => b.scrollIntoView({ block: 'center' }));
+    await button.click();
+  };
+  const active = () =>
+    worker.evaluate(async () => (await chrome.tabs.query({ active: true }))[0]?.url);
+  const tabs = () => context.pages().length;
+  const before = tabs();
+  newTabs = 0;
+
+  await press(notebook);
+  await expect(line).toContainText('פותחים את מידע-נט');
+  await expect(solution).toHaveAttribute('aria-disabled', 'true');
+  await expect(line).toHaveText('ההורדה התחילה.');
+  await expect(line).toBeInViewport();
+  await expect.poll(() => downloads).toEqual(['notebook.pdf']);
+  expect(await active()).toContain('dashboard.html');
+  expect(tabs()).toBe(before + 1);
+  expect(await dashboard.evaluate(() => scrollY)).toBeGreaterThan(0);
+
+  // The same tab again, with nothing to open first.
+  await press(solution);
+  await expect.poll(() => downloads).toEqual(['notebook.pdf', 'solution.pdf']);
+  expect(tabs()).toBe(before + 1);
+  expect(newTabs).toBe(1);
+
+  // The user's own tab on the contact form is left alone.
+  await context.pages().at(-1)!.close();
+  const contact = await context.newPage();
+  await contact.goto(`${yedion.url.toLowerCase()}?form`);
+  await dashboard.bringToFront();
+  await press(notebook);
+  await expect.poll(() => downloads.length).toBe(3);
+  await expect(contact.locator('h2')).toHaveText('פניה למרצה');
+  expect(yedion.sent).toEqual([]);
+  expect(yedion.contacts).toEqual([]);
+
+  // Not logged in: after a while the tab comes to the front, and the download goes on.
+  for (const page of context.pages().slice(before)) await page.close();
+  yedion.state.loggedOut = true;
+  await dashboard.bringToFront();
+  const opened = context.waitForEvent('page');
+  await press(notebook);
+  const site = await opened;
+  await expect(line).toContainText('צריך להתחבר למידע-נט', { timeout: 20_000 });
+  await expect.poll(active).toContain('/yedion/login.aspx');
+  yedion.state.loggedOut = false;
+  await site.getByRole('link', { name: 'כניסה' }).click();
+  await expect.poll(() => downloads.length).toBe(4);
+  await expect(line).toHaveText('ההורדה התחילה.');
+  yedion.close();
 });

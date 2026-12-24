@@ -53,12 +53,28 @@ ${[
   .map((row) => `<div class="Father Tr row">${col(row)}</div>`)
   .join('')}</div>`;
 
+const HEADING = 'הצגת מחברות - בחינה';
+
+/** On every page of the real site, hidden in its menu. */
+const MENU = `<form method="post" action="/yedion/fireflyweb.aspx" hidden>
+<button name="go" value="menu">${HEADING}</button></form>`;
+
+const startPage = () => `<meta charset="utf-8"><body dir="rtl"><h2>דף הבית</h2>${MENU}`;
+
+/** The tests page before "run": a heading and no table. */
+const runPage = () => `<meta charset="utf-8"><body dir="rtl"><h2>${HEADING}</h2>${MENU}
+<form method="post" action="/yedion/fireflyweb.aspx"><button name="go" value="run">ביצוע</button></form>`;
+
+/** Another site's in real life: here it is only a page with nothing to press. */
+const loginPage = `<meta charset="utf-8"><body dir="rtl"><h2>כניסה</h2><a href="/yedion/login.aspx">כניסה</a>`;
+
 /** The college's form, with a stand-in for TinyMCE over the hidden textarea. */
 const contactPage = (boxText: string) => `<meta charset="utf-8"><body dir="rtl"><h2>פניה למרצה</h2>
 <form method="post" action="/yedion/send">
 <div><textarea id="R1C4" name="R1C4" style="display:none"></textarea>
 <div id="editor" style="border:1px solid #888;min-height:8em;padding:8px"></div></div>
 <button name="send">ביצוע</button></form>
+${MENU}
 <script>
 const box = document.getElementById('R1C4');
 const editor = document.getElementById('editor');
@@ -80,6 +96,7 @@ export async function startYedion() {
   const sent: string[] = [];
   /** What the next contact form already has in its box. */
   const form = { text: '' };
+  const state = { loggedOut: false };
   /** The button argument of every POST. */
   const posts: string[] = [];
   /** Every request, of any kind. */
@@ -100,17 +117,23 @@ export async function startYedion() {
           sent.push(body);
           return res.end('sent');
         }
-        const argument = new URLSearchParams(body).get('ARGUMENTS')!.split(',')[0]!;
+        const fields = new URLSearchParams(body);
+        const go = fields.get('go');
+        if (go === 'menu') return res.end(runPage());
+        if (go === 'run') return res.end(yedionPage({ script: SITE_SCRIPT }));
+        const argument = fields.get('ARGUMENTS')!.split(',')[0]!;
         posts.push(argument);
-        if (argument.startsWith('solution')) {
-          res.setHeader('Content-Disposition', 'attachment; filename="solution.pdf"');
-          res.end('file');
-        } else res.end('<title>notebook</title>');
+        // A file, so the page it was pressed on stays.
+        const name = argument.startsWith('solution') ? 'solution.pdf' : 'notebook.pdf';
+        res.setHeader('Content-Disposition', `attachment; filename="${name}"`);
+        res.end('file');
       });
     } else if (req.url!.endsWith('?probe')) {
       res.end(`<script>document.title = window.open('about:blank') ? 'open' : 'blocked'</script>`);
     } else if (req.url === '/yedion/fireflyweb.aspx?form') {
       res.end(contactPage(form.text));
+    } else if (req.url === '/yedion/login.aspx') {
+      res.end(state.loggedOut ? loginPage : startPage());
     } else if (req.url === '/yedion/home') {
       res.end(homePage());
     } else if (req.url === '/yedion/exams') {
@@ -126,6 +149,7 @@ export async function startYedion() {
     contacts,
     sent,
     form,
+    state,
     posts,
     requests,
     port: (server.address() as AddressInfo).port,

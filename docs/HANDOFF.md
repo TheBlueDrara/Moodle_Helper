@@ -23,7 +23,7 @@ Working today:
 | D7: ask a lecturer for a שעת קבלה | Done up to the filled-in form. One real request by the user is open |
 | D8: five tabs, one colour per course | Done. Waits for the user's opinion |
 | M7: manual checks | A few left, see "Waiting for the user" |
-| M8: README, zip, CI | README and zip done (0.10.1). CI waits until the repo is on GitHub |
+| M8: README, zip, CI | README and zip done (0.10.2). CI waits until the repo is on GitHub |
 
 The DoD checklist with proof is in [DOD.md](DOD.md).
 
@@ -60,6 +60,16 @@ line up with every row and stay under the tabs, every file has its own line, and
 - The ponytail review found nothing. Not checked: a real screen reader.
 - **The timetable works in the user's own Chrome (2026-12-24):** they logged in to מידע-נט and the lessons appeared.
 
+## "Empty" files: the links were the problem (0.10.2, 2026-12-24)
+The user reported that things like סילבוס and מקורות קריאה are "totally empty", and asked to hide empty links by default, with a tick to show them.
+- **Checked on the real courses:** all 7 syllabus files are real PDFs. Our link stopped at a Moodle page with one small link. 4 of 6 reading lists have content; our link
+  needed a second window, which Chrome can block. The other 2 (courses 261 and 294) say "קישור זה אינו זמין" at the library, also from Moodle.
+- **Fixed:** `directUrl` in `lib/moodle/search.ts` gives the address Moodle's own course page uses (`redirect=1`, `lti/launch.php`). Used in חומרי לימוד, the study pack and the
+  search. Tried on the real courses: the PDF, a reading list and a Zoom recording each open in one window.
+- **Not built: the automatic "hide empty" filter.** Moodle's list does not say whether an item is empty. The library is another site, outside the colman.ac.il limit the user
+  chose, and opening it signs the user in there. Not checked: whether some folders or pages are empty.
+- **Asked the user:** hide items by hand (stay hidden, with a tick to show them) instead?
+
 ## Study pack, the rest of D6: done (2026-12-24)
 - **One tool instead of five:** favourites, notes and study packs become one study pack per course in חומרי לימוד. The user picks files, they show at the top of the
   course, and each can have a short note. Copy link and keyboard shortcuts are left out: they add little.
@@ -74,9 +84,9 @@ line up with every row and stay under the tabs, every file has its own line, and
 ## M8, packaging: done except CI (2026-12-24)
 - **Audit of the whole repo** (`ponytail-audit`) found two bugs, both fixed: a click on an exam or grade notification opened the wrong tab (now `#tests`), and the popup
   used the computer's time zone (now Israel's, like the dashboard).
-- **Zip:** `npm run zip` writes `.output/moodle-helper-0.10.1-chrome.zip`. Only the extension's own files. The 0.10.1 zip was tried in a clean browser: the settings open,
+- **Zip:** `npm run zip` writes `.output/moodle-helper-0.10.2-chrome.zip`. Only the extension's own files. The 0.10.1 zip was tried in a clean browser: the settings open,
   no site access before the user allows it, no web requests, no errors.
-- **Version:** 0.10.1 (0.9.0 plus the study pack and the column titles) until the last manual checks are done, then 1.0.0.
+- **Version:** 0.10.2 (0.9.0 plus the study pack, the column titles and direct file links) until the last manual checks are done, then 1.0.0.
 - **Only colman.ac.il (user, 2026-12-24):** the manifest allows no other site, and the settings refuse other addresses with their own message (`urlNotCollege`). The browser tests
   use `mock.colman.ac.il`, a made-up name that the test browser sends to this computer.
 

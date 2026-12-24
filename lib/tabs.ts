@@ -7,7 +7,7 @@ import { israelDay, israelTime } from './israelTime';
 import type { Row } from './moodle/changes';
 import { safeUrl, type Item } from './moodle/items';
 import { isMarathon, marathonDate } from './moodle/marathons';
-import type { SearchItem, SearchList } from './moodle/search';
+import { directUrl, type SearchItem, type SearchList } from './moodle/search';
 import type { PackFile } from './pack';
 import { topicOf, type Topic } from './moodle/topics';
 import { isOpen, statusLabel, type Activity, type Tracker } from './moodle/tracker';
@@ -523,7 +523,7 @@ export function buildTabs(input: Input, now: number) {
   }));
   const byFile = new Map<number, Listed>();
   const addFile = (course: Course, file: Omit<Listed, 'key'>) => {
-    const entry = { key: `file-${file.id}`, ...file };
+    const entry = { key: `file-${file.id}`, ...file, url: directUrl(file.url) };
     byFile.set(file.id, entry);
     files.at(course).all.push(entry);
   };
@@ -558,7 +558,7 @@ export function buildTabs(input: Input, now: number) {
     const entry = byFile.get(id);
     if (entry) entry.packed = true;
     const gone = !entry && !!inList && !inList.failed && (input.filesAt ?? 0) > saved.added;
-    const own = safeUrl(saved.url, baseUrl) === saved.url ? saved.url : undefined;
+    const own = safeUrl(saved.url, baseUrl) === saved.url ? directUrl(saved.url) : undefined;
     block.pack.push({
       key: `file-${id}`,
       id,

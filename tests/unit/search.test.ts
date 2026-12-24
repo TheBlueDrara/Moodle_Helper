@@ -5,6 +5,7 @@ import {
   readSearchList,
   search,
   toSearchItems,
+  directUrl,
   type SearchList,
 } from '../../lib/moodle/search';
 import denied from '../fixtures/error-accessdenied.json';
@@ -86,6 +87,24 @@ test('items: labels skipped, locked or linkless ones go to the course, foreign l
     ['away', `${BASE}/my/`],
     ['A & B', `${BASE}/mod/url/view.php?id=5`],
   ]);
+});
+
+test('links go straight to a file or an outside tool, as on the course page', () => {
+  const direct = (path: string) => directUrl(`${BASE}/mod/${path}`).slice(`${BASE}/mod/`.length);
+  expect(direct('resource/view.php?id=5')).toBe('resource/view.php?id=5&redirect=1');
+  expect(direct('url/view.php?id=5')).toBe('url/view.php?id=5&redirect=1');
+  expect(direct('lti/view.php?id=5')).toBe('lti/launch.php?id=5');
+  // Saved in a study pack already, or a type with a page of its own.
+  for (const path of [
+    'resource/view.php?id=5&redirect=1',
+    'lti/launch.php?id=5',
+    'page/view.php?id=5',
+  ])
+    expect(direct(path)).toBe(path);
+  const items = [{ id: 5, name: 'סילבוס', url: `${BASE}/mod/resource/view.php?id=5` }];
+  expect(search('סילבוס', BASE, [{ id: 1, name: 'x', items }])!.items[0]!.url).toContain(
+    'redirect=1',
+  );
 });
 
 const fetchMock = vi.fn<typeof fetch>();

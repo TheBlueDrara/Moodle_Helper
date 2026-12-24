@@ -590,7 +590,10 @@ test('a file is gone only when its course list is newer than the star and did no
     { files: listed([1], { failed: true }), filesAt: NOW },
     {},
   ]) {
-    expect(row(input)).toMatchObject({ name: 'שמור 9', url: address('resource', 9) });
+    expect(row(input)).toMatchObject({
+      name: 'שמור 9',
+      url: `${address('resource', 9)}&redirect=1`,
+    });
     expect(row(input).gone).toBeUndefined();
   }
 });

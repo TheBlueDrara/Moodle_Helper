@@ -29,6 +29,15 @@ export async function readSearchList(baseUrl: string): Promise<SearchList | unde
 
 export const courseUrl = (baseUrl: string, id: number) => `${baseUrl}/course/view.php?id=${id}`;
 
+/**
+ * The address Moodle's own course page uses. The plain one can stop at a nearly empty page with one
+ * small link, or need a second window that Chrome may block.
+ */
+export const directUrl = (url: string) =>
+  url
+    .replace(/\/mod\/(resource|url)\/view\.php\?id=\d+$/, '$&&redirect=1')
+    .replace(/\/mod\/lti\/view\.php(?=\?id=\d+$)/, '/mod/lti/launch.php');
+
 export function toSearchItems(
   state: Awaited<ReturnType<typeof getCourseState>>,
   baseUrl: string,
@@ -141,7 +150,7 @@ export function search(
     }
     for (const { id, name, module, section, url } of course.items) {
       if (!all(`${name} ${section ?? ''} ${names}`)) continue;
-      const hit = { key: `item-${id}`, module, name, url, section, course };
+      const hit = { key: `item-${id}`, module, name, url: directUrl(url), section, course };
       (all(name) ? inName : rest).push(hit);
     }
   }

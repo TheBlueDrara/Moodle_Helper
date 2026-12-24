@@ -8,7 +8,7 @@ It is a personal project and is not connected to the college. The screens are in
 ## What it does
 - **Popup:** open homework sorted by deadline, the next Zoom meeting, quick links and your courses.
 - **Dashboard with five tabs:** homework, messages by topic, tests and grades, course files with search, and the timetable. Every course has its own colour.
-- **Reminders:** 3 days before a homework deadline or an exam, and when a new grade is published in Moodle. Both can be turned off.
+- **Reminders:** before a homework deadline or an exam (you choose 1, 2, 3, 5 or 7 days; 3 at first), and when a new grade is published in Moodle. Both can be turned off.
 - **Study pack:** star course files to keep them at the top of their course, each with a short note.
 - **Calendar file:** deadlines and exams as an `.ics` file for any calendar.
 - **שעת קבלה:** fills in the college's own form for asking a lecturer for a session. You check it and send it yourself.

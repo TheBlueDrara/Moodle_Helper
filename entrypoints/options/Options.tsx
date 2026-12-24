@@ -5,6 +5,8 @@ import { readKnownGrades } from '../../lib/moodle/knownGrades';
 import {
   gradeAlertsEnabled,
   getBaseUrl,
+  REMINDER_DAYS,
+  reminderDays,
   remindersEnabled,
   saveMoodleUrl,
   type SaveResult,
@@ -22,23 +24,45 @@ const ERROR_KEYS = {
 } as const;
 
 function Reminders() {
-  const [enabled, setEnabled] = useState<boolean>();
-  useEffect(() => void remindersEnabled().then(setEnabled), []);
+  const [saved, setSaved] = useState<{ enabled: boolean; days: number }>();
+  useEffect(() => {
+    void Promise.all([remindersEnabled(), reminderDays()]).then(([enabled, days]) =>
+      setSaved({ enabled, days }),
+    );
+  }, []);
   return (
     <>
       <label class="toggle">
         <input
           type="checkbox"
           aria-describedby="exam-hint"
-          checked={enabled ?? true}
-          disabled={enabled === undefined}
+          checked={saved?.enabled ?? true}
+          disabled={!saved}
           onChange={(e) => {
             const reminders = e.currentTarget.checked;
-            setEnabled(reminders);
+            setSaved({ ...saved!, enabled: reminders });
             void browser.storage.local.set({ reminders });
           }}
         />
         {t('remindersLabel')}
+      </label>
+      <label class="toggle lead">
+        {t('reminderLead')}
+        <select
+          value={String(saved?.days ?? 3)}
+          disabled={!saved?.enabled}
+          onChange={(e) => {
+            const days = Number(e.currentTarget.value);
+            setSaved({ ...saved!, days });
+            void browser.storage.local.set({ reminderDays: days });
+          }}
+        >
+          {REMINDER_DAYS.map((days) => (
+            <option key={days} value={days}>
+              {t(`reminderDays_${days}`)}
+            </option>
+          ))}
+        </select>
       </label>
       <p id="exam-hint" class="muted">
         {t('examReminderHint')}

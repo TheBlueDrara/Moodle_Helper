@@ -221,6 +221,33 @@ test('settings page turns reminders off', async () => {
   );
 });
 
+test('settings page: days before the reminder', async () => {
+  await browser.storage.local.set({ reminderDays: 7 });
+  render(<Options />, root);
+  await shows(he.reminderLead.message);
+  const select = () => root.querySelector('select')!;
+  const box = root.querySelector<HTMLInputElement>('input[type=checkbox]')!;
+  await vi.waitFor(() => expect(select().disabled).toBe(false));
+  expect(select().value).toBe('7');
+  select().value = '1';
+  select().dispatchEvent(new Event('change', { bubbles: true }));
+  await vi.waitFor(async () =>
+    expect(await browser.storage.local.get('reminderDays')).toEqual({ reminderDays: 1 }),
+  );
+  box.click();
+  await vi.waitFor(() => expect(select().disabled).toBe(true));
+  expect(select().value).toBe('1');
+  box.click();
+  await vi.waitFor(() => expect(select().disabled).toBe(false));
+});
+
+test('settings page: 3 days until something is chosen', async () => {
+  render(<Options />, root);
+  await shows(he.reminderLead.message);
+  await vi.waitFor(() => expect(root.querySelector('select')!.disabled).toBe(false));
+  expect(root.querySelector('select')!.value).toBe('3');
+});
+
 const panelOf = (tab: string) => root.querySelector(`#panel-${tab}`)!;
 const textOf = (tab: string) => root.querySelector(`#panel-${tab}`)?.textContent ?? '';
 const inTab = (tab: string, text: string) => vi.waitFor(() => expect(textOf(tab)).toContain(text));

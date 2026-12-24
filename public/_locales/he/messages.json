@@ -132,7 +132,7 @@
     "message": "מועד הגשה"
   },
   "remindersLabel": {
-    "message": "תזכורת 3 ימים לפני מועד הגשה או מבחן"
+    "message": "תזכורת לפני מועד הגשה או מבחן"
   },
   "openDashboard": {
     "message": "כל המטלות, ההודעות והציונים"
@@ -859,5 +859,23 @@
   },
   "filesAllHidden": {
     "message": "כל החומרים בקורס הזה מוסתרים."
+  },
+  "reminderLead": {
+    "message": "כמה זמן לפני המועד"
+  },
+  "reminderDays_1": {
+    "message": "יום אחד"
+  },
+  "reminderDays_2": {
+    "message": "יומיים"
+  },
+  "reminderDays_3": {
+    "message": "3 ימים"
+  },
+  "reminderDays_5": {
+    "message": "5 ימים"
+  },
+  "reminderDays_7": {
+    "message": "שבוע"
   }
 }

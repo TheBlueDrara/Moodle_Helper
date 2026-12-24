@@ -68,3 +68,27 @@ input[type='url'] {
 .muted + .toggle {
   margin-block-start: 24px;
 }
+
+.lead {
+  margin-block-start: 8px;
+  padding-inline-start: 28px; /* under the tick box text: 20 + 8 */
+  font-weight: 400;
+}
+
+.lead + .muted {
+  margin-block-start: 8px;
+}
+
+select {
+  min-block-size: 32px;
+  padding: 3px 8px;
+  border: 1px solid var(--control);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+select:disabled {
+  opacity: 0.6;
+}

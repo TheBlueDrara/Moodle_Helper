@@ -59,14 +59,14 @@ Chrome MV3 extension for **https://moodle.colman.ac.il** that:
 - [x] **M3 + M4:** fetching (`lib/moodle/moodleClient.ts`, `lib/moodle/refresh.ts`) and popup list (`entrypoints/popup/Report.tsx`) work on the real site (user checked 2026-12-22).
       Service-worker `fetch` gets the login cookies (user tested 2026-12-22), so the open-tab fallback and the `scripting` permission were dropped.
 - [x] **M5:** quick links, unread counts and course list (`entrypoints/popup/Links.tsx`), checked on the real site.
-- [x] **M6:** 30-minute refresh, badge and 3-day reminder (`lib/alerts.ts`, `entrypoints/background.ts`), checked in Chrome.
+- [x] **M6:** 30-minute refresh, badge and reminder, 3 days before unless the user picks another time (`lib/alerts.ts`, `entrypoints/background.ts`), checked in Chrome.
       Moodle calls send `nosessionupdate=true` so the refresh does not extend the login.
 - [ ] **M7:** browser tests done (`tests/e2e/`, mock Moodle). Remaining: a few manual checks, listed in docs/MILESTONES.md.
 - [x] **Moodle recon:** done 2026-12-22. Results and candidate features are in docs/FEATURES.md.
 - [x] **מידע-נט recon:** grades, timetable and board mapped (docs/FEATURES.md). The exam plan result is still missing; needed only for D4.
 - [x] **Deep Moodle recon:** done 2026-12-22, results in docs/FEATURES.md.
 - [ ] **v2 dashboard:** D1, D2 (What's new, tests, test score from the files, grade posts) and D3 (What's next, with marathons) are done, 2026-12-23. D4 (exam reminders, calculator) is done except final grades, which wait for the first number in מידע-נט. D7 (שעת קבלה) works up to the filled-in form. The dashboard has four big tabs (2026-12-23). Open gaps are in docs/DOD.md. D5 (search, new grade alert) is built, 2026-12-24; search is checked on the real courses, the grade alert waits for a new grade. D8 (five tabs, one colour per course) is approved ; done 2026-12-24, waits for the user's opinion: docs/D8-TABS.md. D6: the calendar file is built (docs/D6-CALENDAR.md), one real import by the user is open. The study pack is built (docs/D6-STUDY-PACK.md), 2026-12-24. The plan is in docs/MILESTONES.md.
-- [ ] **M8:** README and zip (`npm run zip`, 0.11.0) done, 2026-12-24. Left: CI once the repo is on GitHub, and 1.0.0 after the M7 checks.
+- [ ] **M8:** README and zip (`npm run zip`, 0.12.0) done, 2026-12-24. Left: CI once the repo is on GitHub, and 1.0.0 after the M7 checks.
 - No Grades link (user's decision, 2026-12-22): Colman keeps grades in מידע-נט, and the Moodle grades page is empty.
 - Commands: `npm run dev`, `npm run build`, `npm test`, `npm run lint`, `npm run compile`, `npm run format`.
 - Direction (user, 2026-12-22): combine Moodle and מידע-נט in one place.

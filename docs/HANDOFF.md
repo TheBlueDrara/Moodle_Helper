@@ -9,7 +9,7 @@ Working today:
 - Popup with open homework: course, due date, time left. Groups: overdue but still open, today, next 7 days, later, and a collapsed "submissions closed" section.
 - Next Zoom meeting, quick links with unread counts, and the course list.
 - Dashboard with five tabs (homework, messages, tests and grades, files, timetable), grouped by course, and one line with what comes next.
-- Refresh every 30 minutes, a number on the icon, and one reminder 3 days before a deadline (can be turned off).
+- Refresh every 30 minutes, a number on the icon, and one reminder before a deadline (3 days, or a time the user picks; can be turned off).
 - Always in Hebrew, whatever Chrome's language is. Light and dark mode.
 
 ## Status (2026-12-24)
@@ -23,7 +23,7 @@ Working today:
 | D7: ask a lecturer for a שעת קבלה | Done up to the filled-in form. One real request by the user is open |
 | D8: five tabs, one colour per course | Done. Waits for the user's opinion |
 | M7: manual checks | A few left, see "Waiting for the user" |
-| M8: README, zip, CI | README and zip done (0.11.0). CI waits until the repo is on GitHub |
+| M8: README, zip, CI | README and zip done (0.12.0). CI waits until the repo is on GitHub |
 
 The DoD checklist with proof is in [DOD.md](DOD.md).
 
@@ -84,6 +84,18 @@ The user reported that things like סילבוס and מקורות קריאה are 
 - **A test-only trap:** the mock Moodle uses HTTP/1.1, where Chrome allows six connections to a site. A redirect that we stop (logged out) keeps its connection, so about the
   seventh logged-out request in one test waits 20 seconds. The real Moodle uses HTTP/2: eight stopped redirects in a row were answered at once. No code change needed.
 
+## The reminder setting: done, 0.12.0 (user's request, 2026-12-24)
+Choose how long before a deadline the reminder comes: 1, 2, 3 (default), 5 or 7 days. One setting for homework and exams, on the settings page.
+- **Saved** as `reminderDays` in `storage.local`. The tick box `reminders` stays the on/off switch.
+- **Trap:** a deadline already announced 3 days ahead must be announced again after switching to 1 day. So `reminded` keeps only deadlines inside the current range.
+- The orange colour (3 days) and the number on the icon (48 hours) stay as they are.
+- **Look** (`ux-expert`): a plain list under the tick box, "כמה זמן לפני המועד", disabled while the box is off. No extra explanation.
+- **Known limits:** going from 3 days to 1 and back to 3 can announce the same deadline again. For an exam without a time, shortening the range can skip the second reminder
+  if the change is made in the few hours just before it would come.
+- **Code:** `reminderDays()` in `lib/settings.ts`, the range in `lib/alerts.ts`, the list in `entrypoints/options/Options.tsx`. The worker checks again when it changes.
+- **Checked:** 425 unit and 18 browser tests pass. In the real window one deadline 105 hours away was announced at "שבוע" and left the sent list at 1 day; the setting
+  was put back. `ux-expert` and the code review found nothing to fix. Not seen: the open list in dark mode, and the notification window itself.
+
 ## Study pack, the rest of D6: done (2026-12-24)
 - **One tool instead of five:** favourites, notes and study packs become one study pack per course in חומרי לימוד. The user picks files, they show at the top of the
   course, and each can have a short note. Copy link and keyboard shortcuts are left out: they add little.
@@ -98,9 +110,9 @@ The user reported that things like סילבוס and מקורות קריאה are 
 ## M8, packaging: done except CI (2026-12-24)
 - **Audit of the whole repo** (`ponytail-audit`) found two bugs, both fixed: a click on an exam or grade notification opened the wrong tab (now `#tests`), and the popup
   used the computer's time zone (now Israel's, like the dashboard).
-- **Zip:** `npm run zip` writes `.output/moodle-helper-0.11.0-chrome.zip`. Only the extension's own files. The 0.11.0 zip was tried in a clean browser: the settings open,
+- **Zip:** `npm run zip` writes `.output/moodle-helper-0.12.0-chrome.zip`. Only the extension's own files. The 0.12.0 zip was tried in a clean browser: the settings open,
   no site access before the user allows it, no web requests, no errors.
-- **Version:** 0.11.0 (0.9.0 plus the study pack, column titles, direct file links and hiding files) until the last manual checks are done, then 1.0.0.
+- **Version:** 0.12.0 (0.9.0 plus the study pack, column titles, direct file links, hiding files and the reminder time) until the last manual checks are done, then 1.0.0.
 - **Only colman.ac.il (user, 2026-12-24):** the manifest allows no other site, and the settings refuse other addresses with their own message (`urlNotCollege`). The browser tests
   use `mock.colman.ac.il`, a made-up name that the test browser sends to this computer.
 
@@ -116,7 +128,7 @@ The user reported that things like סילבוס and מקורות קריאה are 
 - **New marks:** `lib/moodle/changes.ts`, `useSeen.ts`. Moodle gives no date for files.
 - **Test score from the files:** `lib/yedion/score.ts`. Limit: a sheet is matched by course code only, so another test's sheet of the same course would be accepted.
 - **Grade alert:** `lib/gradeAlerts.ts`, at most every 6 hours, never shows the grade. Grades the dashboard already loaded are not announced.
-- **Exam reminders:** `lib/alerts.ts`, 3 days before, only while מידע-נט is connected. Dates are as old as the last visit to the exam plan, and the reminder says so.
+- **Exam reminders:** `lib/alerts.ts`, 3 days before or the time chosen in the settings, only while מידע-נט is connected. Dates are as old as the last visit to the exam plan, and the reminder says so.
 - **Calendar file:** `lib/calendar.ts`. Timed events have no end (the standard forbids an equal one, and none is known). Exam IDs have no date, so a moved exam keeps
   its ID. Exams of a disconnected מידע-נט are never exported.
 - **שעת קבלה:** `lib/yedion/ask.ts`, `askNote.ts`. Opens the college's form and fills in the message; the user presses the site's own "ביצוע". The text is dropped after
@@ -145,13 +157,13 @@ Rules for every recon script: the user runs it, it asks before opening pages, ne
 The user asked (2026-12-23) that Claude gets site data itself, in its own browser window (above). The user only types the login.
 
 ## Waiting for the user
-1. Reload to 0.11.0. Try "הסתרה" in חומרי לימוד, and say whether the tabs and the file list are comfortable now. For exam dates in their Chrome: בחינות ← תוכנית בחינות והגשות, then "ביצוע".
+1. Reload to 0.12.0. Try "הסתרה" in חומרי לימוד, and say whether the tabs and the file list are comfortable now. For exam dates in their Chrome: בחינות ← תוכנית בחינות והגשות, then "ביצוע".
 2. Import the calendar file once into a new, separate calendar. Look at events without an end time, mixed Hebrew and English titles, and a second import.
 3. Send one real שעת קבלה request.
 4. Tell what happens with: the first homework reminder (late on 25 December), the number on the icon (from 26 December), the exam reminder (2 January 2027,
    does Chrome cut its text?), an overdue item, a new grade, and a Chrome restart.
 
-Nothing else in the plan can be done without the user (checked again after 0.11.0, 2026-12-24): what is left are these checks, final grades (no number exists yet) and CI
+Nothing else in the plan can be done without the user (checked again after 0.12.0, 2026-12-24): what is left are these checks, final grades (no number exists yet) and CI
 (needs GitHub). Optional ideas nobody asked for yet: MILESTONES.md, the lines marked "Optional".
 
 **Checked in the real מידע-נט on 2026-12-24, 13:55:**

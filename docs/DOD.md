@@ -2,7 +2,7 @@
 
 "Real" means checked on the real Moodle or מידע-נט with the user's data. "Test" means only automated tests against the mock sites. A line is done only when it was seen on the real site, or when that can't be done safely and a test covers it.
 
-Last run: 2026-12-24 (0.11.0), by Claude in the test window (`tools/browser.mjs`), unless it says "user". Lines about v1 were last tried on 2026-12-23.
+Last run: 2026-12-24 (0.12.0), by Claude in the test window (`tools/browser.mjs`), unless it says "user". Lines about v1 were last tried on 2026-12-23.
 
 ## v1
 
@@ -13,7 +13,7 @@ Last run: 2026-12-24 (0.11.0), by Claude in the test window (`tools/browser.mjs`
 | Quick links | Done | Real: all five open. "Courses" lands on the Moodle home page, because Colman redirects it |
 | Links per course | Done | Real (user) |
 | Normal login, no password | Done | Real. The code has no password field or storage |
-| Unit and browser tests | Done | 410 unit, 18 browser. Coverage 2026-12-24, 0.10.1 (unit tests only): 95% of all lines, 98% of `moodleClient` (goal 80%) |
+| Unit and browser tests | Done | 425 unit, 18 browser. Coverage 2026-12-24, 0.10.1 (unit tests only): 95% of all lines, 98% of `moodleClient` (goal 80%) |
 | First run and permission prompt | Done | Real (user) |
 | Logged out, session expiry, many items, cookies blocked | Done | Test |
 | Badge correct and clears | **Open** | Test. Real: empty is right today. Should show 1 from 26 December 23:59 until מטלה 8 is submitted |
@@ -45,8 +45,9 @@ Last run: 2026-12-24 (0.11.0), by Claude in the test window (`tools/browser.mjs`
 | "פתיחת מידע-נט" leads to the lessons | Done | Real (user, 2026-12-24): after logging in, the lessons appeared in their own Chrome |
 | Study pack (D6) | Done | Real: star, note, reload, remove, failed save |
 | Files open directly (0.10.2) | Done | Real: a syllabus PDF, a reading list and a Zoom recording each open in one window |
+| Choose the reminder time (0.12.0) | Done | Real: the setting changes which deadlines are announced. The second reminder after choosing fewer days: test only |
 | Hide a file, show hidden ones (0.11.0) | Done | Real: hide, reload, tick, undo. Failed save and starring a hidden file: test only |
-| Clean install from the zip | Done | 0.11.0 in an empty browser: settings open, no site access, no web requests, no errors |
+| Clean install from the zip | Done | 0.12.0 in an empty browser: settings open, no site access, no web requests, no errors |
 | Final grades | Waiting | No number exists in מידע-נט yet |
 
 ## Not in the DoD, not done

@@ -781,6 +781,9 @@ test(`grade calculator and exam reminder hint`, async ({ moodle }, info) => {
   const options = await openPage(extension, 'options');
   await expect(options.getByRole('checkbox').first()).toHaveAccessibleDescription(/מועדי המבחנים/);
   await shoot(options, info, `options-reminders`);
+  await options.getByLabel('כמה זמן לפני המועד').selectOption({ label: 'שבוע' });
+  await options.reload();
+  await expect(options.getByLabel('כמה זמן לפני המועד')).toHaveValue('7');
 });
 
 test(`ask for a session`, async ({ moodle }, info) => {

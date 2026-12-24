@@ -91,7 +91,8 @@ export default defineBackground(() => {
   });
   browser.permissions.onRemoved.addListener(() => void updateAfterChange());
   browser.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && (changes.baseUrl || changes.reminders)) void updateAfterChange();
+    if (area === 'local' && (changes.baseUrl || changes.reminders || changes.reminderDays))
+      void updateAfterChange();
   });
   browser.storage.onChanged.addListener((changes, area) => {
     // Switched on: what was graded meanwhile is not news.

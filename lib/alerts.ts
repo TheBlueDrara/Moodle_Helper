@@ -2,13 +2,12 @@ import { dayWords, israelDate } from './israelTime';
 import { groupHomework, relativeTime, type Item } from './moodle/items';
 import { t } from './page';
 import { readCache } from './moodle/refresh';
-import { getBaseUrl, hasAccess, remindersEnabled } from './settings';
+import { getBaseUrl, hasAccess, reminderDays, remindersEnabled } from './settings';
 import { knownRoom, type Exam, type Saved } from './yedion/schedule';
 import { YEDION_ORIGIN } from './yedion/yedion';
 
 const HOUR = 3_600_000;
 const BADGE_WINDOW = 48 * HOUR;
-const REMINDER_WINDOW = 72 * HOUR;
 
 /** Open homework that is overdue or due within 48 hours. Closed work never counts. */
 export function badgeFor(items: Item[], now: number): { text: string; color: string } {
@@ -26,7 +25,7 @@ interface Reminder {
 }
 
 /** Also puts the badge up to date: both come from the same saved homework. */
-async function homework(now: number): Promise<Reminder[]> {
+async function homework(now: number, until: number): Promise<Reminder[]> {
   const baseUrl = await getBaseUrl();
   const cache = baseUrl && (await hasAccess(baseUrl)) ? await readCache(baseUrl) : undefined;
   const items = cache?.items ?? [];
@@ -34,7 +33,7 @@ async function homework(now: number): Promise<Reminder[]> {
   await browser.action.setBadgeBackgroundColor({ color });
   await browser.action.setBadgeText({ text });
   return items
-    .filter((i) => i.kind === 'homework' && i.at > now && i.at <= now + REMINDER_WINDOW)
+    .filter((i) => i.kind === 'homework' && i.at > now && i.at <= until)
     .map((item) => ({
       key: `${item.id}:${item.at}`,
       title: `${t('reminderTitle')} ${relativeTime(item.at, now, t('locale'))}`,
@@ -71,22 +70,29 @@ function examReminder(exam: Exam, readAt: number, now: number): Reminder {
 }
 
 /** From the saved exam plan, with or without Moodle. */
-async function exams(now: number): Promise<Reminder[]> {
+async function exams(now: number, until: number): Promise<Reminder[]> {
   if (!(await browser.permissions.contains({ origins: [YEDION_ORIGIN] }))) return [];
   const saved = (await browser.storage.local.get('exams')).exams as Saved<Exam> | undefined;
   return (saved?.items ?? [])
     .filter(
       // Without a time, `start` is midnight: count from 09:00 instead.
-      (e) => e.start > now && e.start + (e.timed ? 0 : 9 * HOUR) <= now + REMINDER_WINDOW,
+      // shortcut: its key holds midnight, so choosing fewer days within those 9 hours skips the
+      // second reminder; put the 09:00 in the key if anyone misses it.
+      (e) => e.start > now && e.start + (e.timed ? 0 : 9 * HOUR) <= until,
     )
     .map((e) => examReminder(e, saved!.readAt, now));
 }
 
 /** Throws the first failure, after trying every reminder. */
-async function sendReminders(due: Reminder[], now: number) {
+async function sendReminders(due: Reminder[], now: number, until: number) {
   const { reminded } = await browser.storage.local.get('reminded');
-  // Forget past deadlines so the list stays short. Both kinds of key have it second.
-  const sent = ((reminded ?? []) as string[]).filter((key) => Number(key.split(':')[1]) > now);
+  // Forget deadlines that are past, or out of range since fewer days were chosen: those are
+  // announced again when they come closer. Go by the deadline in the key (second in both kinds),
+  // not by `due`: after a failed read, everything would be announced again.
+  const sent = ((reminded ?? []) as string[]).filter((key) => {
+    const at = Number(key.split(':')[1]);
+    return at > now && at <= until;
+  });
   const failures: unknown[] = [];
   for (const { key, title, message } of due) {
     if (sent.includes(key)) continue;
@@ -109,11 +115,13 @@ async function sendReminders(due: Reminder[], now: number) {
 /** Works from saved data, so the badge and reminders stay right while logged out. */
 export async function updateAlerts() {
   const now = Date.now();
-  const kinds = await Promise.allSettled([homework(now), exams(now)]);
+  const until = now + (await reminderDays()) * 24 * HOUR;
+  const kinds = await Promise.allSettled([homework(now, until), exams(now, until)]);
   if (await remindersEnabled()) {
     await sendReminders(
       kinds.flatMap((kind) => (kind.status === 'fulfilled' ? kind.value : [])),
       now,
+      until,
     );
   }
   const failed = kinds.find((kind) => kind.status === 'rejected');

@@ -150,8 +150,8 @@ popup (+ optional side panel) ── reads cache instantly, asks SW to refresh
 - [x] `chrome.alarms` every 30 min. Recreate the alarm on SW startup if it's missing.
 - [x] Badge: count of open homework that is overdue or due within 48 h (red if any is overdue). Closed work never counts. Clear it on zero.
 - [x] Notifications 3 days before a deadline (user's choice; no 24 h or 3 h reminders by default). Store the IDs already sent to avoid duplicates.
-- [x] Settings: reminders on/off.
-- [ ] *(Optional)* Settings: refresh interval, reminder timing.
+- [x] Settings: reminders on/off, and how many days before (1, 2, 3, 5 or 7; 0.12.0, 2026-12-24).
+- [ ] *(Optional)* Settings: refresh interval.
 - [ ] *(Optional)* iCal export fallback for when logged out.
 - [ ] *(Optional)* side panel view reusing the popup component.
 - [x] (user) Checked the alarm and a notification in Chrome, 2026-12-22.

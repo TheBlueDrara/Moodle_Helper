@@ -250,3 +250,78 @@ test('clicking an exam reminder opens the dashboard, even without a Moodle addre
   await openReminder(`exam:${NOW}:Sample|Final|A`);
   expect(openTab).toHaveBeenCalledWith({ url: 'chrome-extension://id/dashboard.html#tests' });
 });
+
+const DAY_HOURS = 24;
+const choose = (days: unknown) => browser.storage.local.set({ reminderDays: days });
+const sentKeys = () => notify.mock.calls.map((c) => String(c[0]).split(':')[0]);
+
+test.each([1, 7])('with %i days, only what is inside the range is announced', async (days) => {
+  await choose(days);
+  await save(item(1, days * DAY_HOURS), item(2, days * DAY_HOURS + 1));
+  await saveExams([exam(days * DAY_HOURS), exam(days * DAY_HOURS + 1, { course: 'Far' })]);
+  await updateAlerts();
+  expect(notify.mock.calls.map((c) => c[0])).toEqual([
+    `1:${NOW + days * 24 * HOUR}`,
+    `exam:${NOW + days * 24 * HOUR}:Sample|Final|A`,
+  ]);
+});
+
+test.each([undefined, null, 4, 0, '7', [7]])('a saved %j counts as 3 days', async (value) => {
+  await choose(value);
+  await save(item(1, 72), item(2, 73));
+  await updateAlerts();
+  expect(sentKeys()).toEqual(['1']);
+});
+
+test('more days announce at once what is new in the range, and nothing twice', async () => {
+  await save(item(1, 70), item(2, 150));
+  await updateAlerts();
+  await choose(7);
+  await updateAlerts();
+  await updateAlerts();
+  expect(sentKeys()).toEqual(['1', '2']);
+});
+
+test('fewer days announce a deadline again when it comes that close, once', async () => {
+  await save(item(1, 50));
+  await updateAlerts();
+  await choose(1);
+  await updateAlerts();
+  expect(notify).toHaveBeenCalledOnce();
+  vi.setSystemTime(NOW + 26 * HOUR);
+  await updateAlerts();
+  await updateAlerts();
+  expect(sentKeys()).toEqual(['1', '1']);
+});
+
+test('a homework list that cannot be read for a moment repeats nothing', async () => {
+  await save(item(1, 10));
+  await updateAlerts();
+  await browser.storage.local.set({ cache: { baseUrl: BASE, items: 'broken', fetchedAt: NOW } });
+  await expect(updateAlerts()).rejects.toThrow();
+  await browser.storage.local.remove('cache');
+  await updateAlerts();
+  await save(item(1, 10));
+  await updateAlerts();
+  expect(notify).toHaveBeenCalledOnce();
+});
+
+test('an exam without a time counts from 09:00 with 1 day too', async () => {
+  const start = Date.parse('2027-01-21T22:00:00Z');
+  await choose(1);
+  await saveExams([exam(0, { start, timed: false })]);
+  vi.setSystemTime(start + 9 * HOUR - 24 * HOUR - 1);
+  await updateAlerts();
+  expect(notify).not.toHaveBeenCalled();
+  vi.setSystemTime(start + 9 * HOUR - 24 * HOUR);
+  await updateAlerts();
+  expect(notify).toHaveBeenCalledOnce();
+});
+
+test('the background checks again when the number of days changes', async () => {
+  await save(item(1, 100));
+  fetchMock.mockRejectedValue(new TypeError('offline'));
+  background.main();
+  await choose(7);
+  await vi.waitFor(() => expect(sentKeys()).toEqual(['1']));
+});

@@ -12,6 +12,14 @@ export async function remindersEnabled(): Promise<boolean> {
   return reminders !== false;
 }
 
+export const REMINDER_DAYS = [1, 2, 3, 5, 7];
+
+/** How long before a deadline the reminder comes. */
+export async function reminderDays(): Promise<number> {
+  const { reminderDays } = await browser.storage.local.get('reminderDays');
+  return REMINDER_DAYS.find((days) => days === reminderDays) ?? 3;
+}
+
 export async function gradeAlertsEnabled(): Promise<boolean> {
   const { gradeAlerts } = await browser.storage.local.get('gradeAlerts');
   return gradeAlerts !== false;

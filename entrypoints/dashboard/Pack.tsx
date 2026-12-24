@@ -1,4 +1,5 @@
 /** The study pack of a course: stars, notes, and what moves where when one is pressed. */
+import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { changePack, NOTE_MAX, type PackFile } from '../../lib/pack';
 import { t } from '../../lib/page';
@@ -241,7 +242,11 @@ export function usePack(baseUrl: string) {
     );
   }
 
-  function part(block: Block<Files>) {
+  function part(
+    block: Block<Files>,
+    type: (module?: string) => ComponentChildren,
+    inSection: (name?: string) => ComponentChildren,
+  ) {
     if (!block.pack.length) return null;
     return (
       <div class="part pack">
@@ -264,7 +269,7 @@ export function usePack(baseUrl: string) {
                   </div>
                 </div>
               }
-              middle={<bdi>{row.section}</bdi>}
+              middle={inSection(row.section)}
               end={
                 <div class="acts">
                   <button
@@ -281,6 +286,7 @@ export function usePack(baseUrl: string) {
                   >
                     {t(row.note ? 'noteEdit' : 'noteAdd')}
                   </button>
+                  {type(row.module)}
                 </div>
               }
               under={

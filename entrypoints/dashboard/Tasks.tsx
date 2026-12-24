@@ -1,7 +1,7 @@
 import { dueSoon, relativeTime } from '../../lib/moodle/items';
 import { t } from '../../lib/page';
 import type { Tab, Task, Tasks as Groups } from '../../lib/tabs';
-import { Box, dayAndTime, Fold, Group, names, Row, Title, type Look } from './parts';
+import { Box, Cap, ColHead, dayAndTime, Fold, Group, names, Row, Title, type Look } from './parts';
 
 function TaskRow({ task, end }: { task: Task; end?: preact.ComponentChildren }) {
   const { moved } = task;
@@ -22,7 +22,14 @@ function TaskRow({ task, end }: { task: Task; end?: preact.ComponentChildren }) 
           }
         />
       }
-      middle={task.due !== undefined && <bdi>{dayAndTime(task.due)}</bdi>}
+      middle={
+        task.due !== undefined && (
+          <>
+            <Cap k="reminderTitle" />
+            <bdi>{dayAndTime(task.due)}</bdi>
+          </>
+        )
+      }
       end={end}
     />
   );
@@ -71,6 +78,7 @@ export function Tasks({ look, tab, now, courses, listed }: Props) {
     <>
       {courses === undefined && <Box text="coursesNotLoaded" />}
       {courses === 0 && <Box text="noCourses" />}
+      {tab.blocks.length > 0 && <ColHead titles={['type_assign', 'reminderTitle', 'colState']} />}
       {tab.blocks.map((block) => (
         <Group
           key={block.key}

@@ -17,6 +17,8 @@ import { YEDION_ORIGIN, type FileKind, type Test, type TestsData } from '../../l
 import { Needed } from './Needed';
 import {
   Box,
+  Cap,
+  ColHead,
   ConnectBox,
   dayAndTime,
   Fold,
@@ -61,6 +63,7 @@ function Grade({ grade, max }: { grade: string; max?: string | null }) {
   if (!isOfficial(grade)) {
     return (
       <span class="muted">
+        <Cap k="columnGrade" />
         <bdi>{grade || '—'}</bdi>
       </span>
     );
@@ -185,13 +188,14 @@ function ExamRow(props: { entry: ExamEntry; course: string; now: number; tools: 
   const { entry, course, now, tools } = props;
   const { exam, test, score } = entry;
   const { day } = dayWords(exam.start, now, t('locale'));
-  const under = test && (
-    <>
-      {isOfficial(test.grade) && <Grade grade={test.grade} />}
-      {tools.buttons(test, course, score)}
-      {tools.under(test, course, score)}
-    </>
-  );
+  const days =
+    israelDay(exam.start) - israelDay(now) <= 3 ? (
+      <span class="pill warn">
+        ◷ <bdi>{day}</bdi>
+      </span>
+    ) : (
+      <bdi>{day}</bdi>
+    );
   return (
     <Row
       title={
@@ -205,17 +209,22 @@ function ExamRow(props: { entry: ExamEntry; course: string; now: number; tools: 
           </span>
         </>
       }
-      middle={<bdi>{exam.timed ? dayAndTime(exam.start) : shortDay(exam.start)}</bdi>}
+      middle={
+        <>
+          <Cap k="colDate" />
+          <bdi>{exam.timed ? dayAndTime(exam.start) : shortDay(exam.start)}</bdi>
+          <div>{days}</div>
+        </>
+      }
       end={
-        israelDay(exam.start) - israelDay(now) <= 3 ? (
-          <span class="pill warn">
-            ◷ <bdi>{day}</bdi>
-          </span>
-        ) : (
-          <bdi>{day}</bdi>
+        test && (
+          <>
+            {isOfficial(test.grade) && <Grade grade={test.grade} />}
+            {tools.buttons(test, course, score)}
+          </>
         )
       }
-      under={under}
+      under={test && tools.under(test, course, score)}
     />
   );
 }
@@ -224,7 +233,15 @@ function WorkRow({ work }: { work: Graded }) {
   return (
     <Row
       title={<Title title={work.title} url={work.url} isNew={work.isNew} />}
-      middle={<Grade grade={work.grade} max={work.max} />}
+      middle={
+        work.due !== undefined && (
+          <>
+            <Cap k="colDate" />
+            <bdi>{shortDay(work.due)}</bdi>
+          </>
+        )
+      }
+      end={<Grade grade={work.grade} max={work.max} />}
     />
   );
 }
@@ -241,15 +258,22 @@ function ResultRow(props: { result: Result; course: string; tools: Tools }) {
             <bdi>{test.name}</bdi>
             {sitting(test.sitting)}
           </span>
-          {test.appealBy && (
-            <span class="sub">
-              {t('columnAppealBy')}: <bdi>{test.appealBy}</bdi>
-            </span>
-          )}
         </>
       }
-      middle={<Grade grade={test.grade} />}
-      end={tools.buttons(test, course, score)}
+      middle={
+        test.appealBy && (
+          <>
+            <span class="sub">{t('columnAppealBy')}</span>
+            <bdi>{test.appealBy}</bdi>
+          </>
+        )
+      }
+      end={
+        <>
+          <Grade grade={test.grade} />
+          {tools.buttons(test, course, score)}
+        </>
+      }
       under={tools.under(test, course, score)}
     />
   );
@@ -328,6 +352,7 @@ export function Tests({ look, tab, now, loaded, courses, access, tests, exams }:
           </p>
         )}
       </div>
+      {tab.blocks.length > 0 && <ColHead titles={['colName', 'colDate', 'colGrade']} />}
       {tab.blocks.map((block) => {
         const [next, ...more] = block.exams;
         const results = block.tests;

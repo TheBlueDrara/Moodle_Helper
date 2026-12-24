@@ -690,14 +690,37 @@ test(`what's next`, async ({ moodle }, info) => {
     });
     return saved;
   });
-  await expect(week.locator('.dayhead span')).toHaveCount(6);
+  await expect(week.locator('.colhead .days span')).toHaveCount(6);
   await expect(week.locator('summary').filter({ hasText: 'שיעורים נוספים (4)' })).toBeVisible();
   await openFolds(dashboard);
   await shootWidths(dashboard, info, 'week-long', [1600, 1100, 800, 700, 400, 360]);
   await openTab(dashboard, 'tests');
   await openFolds(dashboard);
   await shootWidths(dashboard, info, 'tests-long', [1600, 1100, 700, 400, 360]);
+  // With large text too, the column titles stay right under the tabs.
+  await dashboard.setViewportSize({ width: 1600, height: 500 });
+  const gap = await dashboard.evaluate(() => {
+    document.documentElement.style.fontSize = '24px';
+    scrollTo(0, 600);
+    const title = document.querySelector('#panel-tests .colhead')!.getBoundingClientRect();
+    const tabs = document.querySelector('.tabs')!.getBoundingClientRect();
+    document.documentElement.style.fontSize = '';
+    return { scrolled: scrollY > 0, pixels: Math.round(title.top - tabs.bottom) };
+  });
+  expect(gap).toEqual({ scrolled: true, pixels: 0 });
   await extension.worker.evaluate((saved) => chrome.storage.local.set(saved), before);
+
+  // The timetable goes and comes back with the dashboard open.
+  await openTab(dashboard, 'week');
+  const lessons = await extension.worker.evaluate(async () => {
+    const saved = await chrome.storage.local.get('lessons');
+    await chrome.storage.local.remove('lessons');
+    return saved;
+  });
+  await expect(week.locator('.notice')).toContainText('מערכת השעות עוד לא נטענה.');
+  await extension.worker.evaluate((saved) => chrome.storage.local.set(saved), lessons);
+  await expect(week).toContainText('305ב בניין ב');
+  await expect(week).not.toContainText('מערכת השעות עוד לא נטענה.');
 
   // Old lessons, an unreadable exams page and a task refresh that fails.
   await extension.worker.evaluate(async () => {

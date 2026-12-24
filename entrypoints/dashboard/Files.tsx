@@ -1,14 +1,20 @@
 import { t } from '../../lib/page';
 import type { FileEntry, Files as Content, Tab } from '../../lib/tabs';
 import { Star, usePack } from './Pack';
-import { Box, Fold, Group, names, Row, Title, type Look } from './parts';
+import { Box, Cap, ColHead, Fold, Group, names, Row, Title, type Look } from './parts';
 import { Search, typeKey, type useSearchList } from './Search';
 
 const SHOWN = 5;
 
-const type = (file: FileEntry) => (
-  <span class="muted">{file.module && t(typeKey(file.module))}</span>
-);
+const type = (module?: string) => module && <span class="muted">{t(typeKey(module))}</span>;
+
+const inSection = (name?: string) =>
+  name && (
+    <>
+      <Cap k="colSection" />
+      <bdi>{name}</bdi>
+    </>
+  );
 
 interface Props {
   look: Look;
@@ -36,6 +42,7 @@ export function Files({ look, tab, files, courses, loaded, total }: Props) {
       )}
       {!loaded && !files.list && <Box text="coursesNotLoaded" />}
       <Search look={look} files={files} courses={courses} />
+      {tab.blocks.length > 0 && <ColHead titles={['colName', 'colSection', 'colType']} />}
       {tab.blocks.map((block) => {
         const all = block.sections.reduce((sum, s) => sum + s.files.length, 0);
         return (
@@ -58,12 +65,12 @@ export function Files({ look, tab, files, courses, loaded, total }: Props) {
                       </div>
                     </div>
                   }
-                  middle={<bdi>{sectionOf(file, block.sections)}</bdi>}
-                  end={type(file)}
+                  middle={inSection(sectionOf(file, block.sections))}
+                  end={type(file.module)}
                 />
               ))}
             </ul>
-            {pack.part(block)}
+            {pack.part(block, type, inSection)}
             {all > 0 && (
               <Fold
                 label={t('filesAll')}
@@ -74,29 +81,32 @@ export function Files({ look, tab, files, courses, loaded, total }: Props) {
                 {!block.pack.length && <p class="muted">{t('packHint')}</p>}
                 {block.sections.map((section) => (
                   <div class="sect" key={section.name ?? ''}>
-                    {section.name && (
-                      <h3>
-                        <bdi>{section.name}</bdi>
-                      </h3>
-                    )}
+                    <h3>
+                      <bdi>{section.name ?? t('filesOther')}</bdi> (
+                      <bdi>{section.files.length}</bdi>)
+                    </h3>
                     <ul>
                       {section.files.map((file) => (
-                        <li key={file.key}>
-                          <Star
-                            name={file.name}
-                            packed={file.packed}
-                            onPress={(star) =>
-                              pack.toggle(block, { ...file, section: section.name }, star)
-                            }
-                          />
-                          <span>
-                            <a href={file.url} target="_blank" rel="noreferrer" dir="auto">
-                              <bdi>{file.name}</bdi>
-                            </a>{' '}
-                            {/* Most are files: naming only the others keeps the list short. */}
-                            {file.module !== 'resource' && type(file)}
-                          </span>
-                        </li>
+                        <Row
+                          key={file.key}
+                          title={
+                            <div class="starred">
+                              <Star
+                                name={file.name}
+                                packed={file.packed}
+                                onPress={(star) =>
+                                  pack.toggle(block, { ...file, section: section.name }, star)
+                                }
+                              />
+                              <div>
+                                <a href={file.url} target="_blank" rel="noreferrer" dir="auto">
+                                  <bdi>{file.name}</bdi>
+                                </a>
+                              </div>
+                            </div>
+                          }
+                          end={type(file.module)}
+                        />
                       ))}
                     </ul>
                   </div>

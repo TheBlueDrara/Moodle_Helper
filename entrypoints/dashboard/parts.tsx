@@ -62,6 +62,25 @@ export function Group(props: {
   );
 }
 
+/** The column titles of a tab. Only for the eye: a narrow window and a screen reader get `Cap`. */
+export function ColHead({ titles, children }: { titles?: string[]; children?: ComponentChildren }) {
+  return (
+    <div class="colhead" aria-hidden="true">
+      <span>{t('type_course')}</span>
+      {children ?? (
+        <div class="cols">
+          {titles!.map((key, i) => (
+            <span key={i}>{key && t(key)}</span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** What a cell is, where its column has no title over it. */
+export const Cap = ({ k }: { k: string }) => <span class="sr cap">{t(k)}: </span>;
+
 const NewMark = () => <span class="new">{t('newMark')}</span>;
 
 const countText = (n: number) => `${n} ${t(n > 1 ? 'newCount' : 'newMark')}`;

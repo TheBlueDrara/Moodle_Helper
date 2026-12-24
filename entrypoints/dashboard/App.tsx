@@ -99,8 +99,12 @@ function Line(props: {
   line: ReturnType<typeof buildTabs>['line'];
   now: number;
   loading: boolean;
+  /** Lessons are saved and may be shown. */
+  lessons: boolean;
+  /** מידע-נט is connected, and this was never read from it. */
+  missing: { lesson: boolean; exam: boolean };
 }) {
-  const { look, line, now, loading } = props;
+  const { look, line, now, loading, lessons, missing } = props;
   const { task, late, lesson, exam } = line;
   const day = (at: number) => dayWords(at, now, t('locale')).day;
   const item = (
@@ -132,6 +136,14 @@ function Line(props: {
         , <bdi>{text}</bdi>
       </>
     );
+  const notLoaded = (hash: TabId, kind: string) => (
+    <a href={`#${hash}`}>
+      <span class="muted">{t(kind)}</span>
+      <span class="txt">
+        <b>{t('lineMissing')}</b>
+      </span>
+    </a>
+  );
   return (
     <nav class="now" aria-label={t('lineLabel')}>
       {loading ? (
@@ -154,14 +166,19 @@ function Line(props: {
               </span>
             ),
           )}
-          {item(
-            'week',
-            t('lineLesson'),
-            lesson,
-            lesson && (lesson.entry.running ? t('meetingNow') : day(lesson.entry.start)),
-            lesson && then(lesson.entry.room || (lesson.entry.zoom ? 'Zoom' : '')),
-          )}
-          {item('tests', t('columnTest'), exam, exam && day(exam.entry.exam.start))}
+          {missing.lesson && !lesson
+            ? notLoaded('week', 'lineLesson')
+            : item(
+                'week',
+                // Without a timetable, a meeting is all we know of.
+                t(lesson?.entry.zoom && !lessons ? 'lineZoom' : 'lineLesson'),
+                lesson,
+                lesson && (lesson.entry.running ? t('meetingNow') : day(lesson.entry.start)),
+                lesson && then(lesson.entry.room || (lesson.entry.zoom && lessons ? 'Zoom' : '')),
+              )}
+          {missing.exam
+            ? notLoaded('tests', 'columnTest')
+            : item('tests', t('columnTest'), exam, exam && day(exam.entry.exam.start))}
         </>
       )}
     </nav>
@@ -286,7 +303,17 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
       <p class="sr seen-status" role="status">
         {news.done && t('newSeenDone')}
       </p>
-      <Line look={look} line={tabs.line} now={now} loading={firstLoad} />
+      <Line
+        look={look}
+        line={tabs.line}
+        now={now}
+        loading={firstLoad}
+        lessons={!!yedion?.lessons}
+        missing={{
+          lesson: !!yedion && !yedion.lessons,
+          exam: !!yedion && !yedion.exams,
+        }}
+      />
       <nav class={`tabs ${tab}`} aria-label={t('sections')}>
         {TABS.map(([id, label]) => {
           const count = id === 'week' ? tabs.week.count : tabs[id].count;

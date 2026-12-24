@@ -254,7 +254,10 @@ test('dashboard shows saved data together with the error', async () => {
   const part = (name: string) =>
     [...panelOf('tests').querySelectorAll(`.${name} .row`)].map((row) => row.textContent);
   expect(part('tests-part')).toEqual([`בוחן לדוגמה✓ ${he.columnGrade.message} 8 / 10`]);
-  expect(part('tasks-part')).toEqual([`מטלה✓ ${he.columnGrade.message} 7`, 'מטלה במילההוגש']);
+  expect(part('tasks-part')).toEqual([
+    `מטלה✓ ${he.columnGrade.message} 7`,
+    `מטלה במילה${he.columnGrade.message}: הוגש`,
+  ]);
   expect(panelOf('tests').querySelector('.pill bdi')!.getAttribute('dir')).toBe('ltr');
   // Graded work has left the tasks; the failed course and the empty one are still named.
   expect(textOf('tasks')).not.toContain('בוחן לדוגמה');
@@ -625,7 +628,7 @@ test('new: every mark is counted, the files are five in sight, then Seen and Und
   // No new grade hides in a fold, and the fold of files says what is inside.
   expect(panelOf('tests').querySelectorAll('.row .new')).toHaveLength(12);
   expect(panelOf('tests').querySelector('.group details')).toBeNull();
-  expect(panelOf('files').querySelectorAll('.row')).toHaveLength(5);
+  expect(panelOf('files').querySelectorAll('.body > ul > .row')).toHaveLength(5);
   expect(panelOf('files').querySelector('summary .new')!.textContent).toBe(
     `2 ${he.newCount.message}`,
   );
@@ -769,7 +772,7 @@ test('filled: every item in its tab, and the line above', async () => {
     '#tests',
   ]);
   // One column per day, and both lessons are in sight.
-  expect(panelOf('week').querySelectorAll('.dayhead span')).toHaveLength(2);
+  expect(panelOf('week').querySelectorAll('.colhead .days span')).toHaveLength(2);
   expect(panelOf('week').querySelectorAll('.slot')).toHaveLength(2);
   // The same colour for the course in every tab; an unmatched one has none.
   for (const tab of ['tasks', 'posts']) {
@@ -1276,5 +1279,154 @@ test.each([
   await vi.waitFor(() => expect(calText()).toContain(he.calNoTasks.message));
   expect(save()).toBeNull();
   expect(calText()).not.toContain(he.calNotIncluded.message);
+  vi.mocked(Date.now).mockRestore();
+});
+
+const titles = (tab: string) =>
+  [...panelOf(tab).querySelectorAll('.colhead span')].map((span) => span.textContent);
+/** The three columns of every row, as text. */
+const cells = (tab: string, part = '') =>
+  [...panelOf(tab).querySelectorAll(`${part} .row`)].map((row) =>
+    [...row.children].slice(0, 3).map((cell) => cell.textContent),
+  );
+
+test('column titles only over a tab with blocks, and no topic title when one is chosen', async () => {
+  await withCourses([course(1, { posts: [post(1, 1000)] })]);
+  await vi.waitFor(() => expect(titles('posts')).not.toEqual([]));
+  const col = he.type_course.message;
+  expect(titles('posts')).toEqual([
+    col,
+    he.colPost.message,
+    he.colTopic.message,
+    he.colPosted.message,
+  ]);
+  expect(titles('tasks')).toEqual([]);
+  expect(titles('files')).toEqual([]);
+  expect(panelOf('posts').querySelector('.colhead')!.getAttribute('aria-hidden')).toBe('true');
+  panelOf('posts').querySelectorAll<HTMLAnchorElement>('.topics a')[2]!.click();
+  await vi.waitFor(() => expect(titles('posts')[2]).not.toBe(he.colTopic.message));
+  expect(['', undefined]).toContain(titles('posts')[2]);
+});
+
+test('tests tab: exams, results and graded work under their titles', async () => {
+  vi.spyOn(Date, 'now').mockReturnValue(TODAY);
+  const activities = [
+    { id: 1, kind: 'assign', title: 'עבודה', url: 'https://x/a', grade: '9', due: TODAY },
+  ];
+  const test = { lecturer: '', sitting: '', solution: false, notebook: true, key: 'a' };
+  await browser.storage.local.set({
+    exams: saved([examAt(TODAY + 240 * hour)]),
+    tests: {
+      readAt: TODAY,
+      tests: [
+        { ...test, course: 'קורס במבחן', name: 'בוחן אמצע', grade: 'טרם', appealBy: '1/2/2027' },
+      ],
+    },
+  });
+  await withCourses([course(1, { activities })]);
+  await vi.waitFor(() => expect(cells('tests', '.tasks-part')).toHaveLength(1));
+  expect(titles('tests')).toEqual([
+    he.type_course.message,
+    he.colName.message,
+    he.colDate.message,
+    he.colGrade.message,
+  ]);
+  const [exam, result] = cells('tests', '.tests-part');
+  expect(exam![1]).toContain(`${he.colDate.message}: `);
+  expect(exam![1]).toContain('בעוד 10 ימים');
+  expect(exam![2]).toBe('');
+  expect(result![1]).toBe(`${he.columnAppealBy.message}1/2/2027`);
+  expect(result![2]).toBe(`${he.columnGrade.message}: טרם${he.fileNotebook.message}`);
+  const [work] = cells('tests', '.tasks-part');
+  expect(work![1]).toContain('10');
+  expect(work![2]).toBe(`✓ ${he.columnGrade.message} 9`);
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('files: a file without a section has its own counted heading', async () => {
+  const file = (id: number, section?: string) => ({
+    id,
+    name: `קובץ ${id}`,
+    module: 'resource',
+    url: `https://moodle.example.ac.il/mod/resource/view.php?id=${id}`,
+    section,
+  });
+  const searchIndex = {
+    baseUrl: 'https://moodle.example.ac.il',
+    at: 1,
+    courses: [{ id: 1, name: 'קורס 1', items: [file(1, 'קבצי מרצה'), file(2)] }],
+  };
+  await browser.storage.local.set({ searchIndex });
+  sendMessage.mockResolvedValue({ ok: false, error: 'NETWORK' });
+  await withCourses([course(1, {})], true);
+  await vi.waitFor(() =>
+    expect([...panelOf('files').querySelectorAll('.sect h3')].map((h) => h.textContent)).toEqual([
+      'קבצי מרצה (1)',
+      `${he.filesOther.message} (1)`,
+    ]),
+  );
+  expect(cells('files', '.sect')[1]).toEqual(['☆קובץ 2', '', he.type_resource.message]);
+});
+
+const zoomItem = {
+  id: 5,
+  kind: 'meeting',
+  title: 'מפגש',
+  course: { id: 1, name: 'קורס' },
+  at: TODAY + 2 * hour,
+  durationMs: hour,
+  actionable: true,
+  url: 'https://moodle.example.ac.il/mod/zoom/view.php?id=5',
+};
+const zoom = {
+  cache: { baseUrl: 'https://moodle.example.ac.il', items: [zoomItem], fetchedAt: TODAY },
+};
+
+test.each([
+  ['with a Zoom meeting', zoom, true],
+  ['with nothing', {}, false],
+] as const)('week: timetable not loaded %s, then it arrives', async (_, storage, has) => {
+  await next(storage);
+  await says('week', 'weekMissing');
+  expect(panelOf('week').querySelector('.notice a.button, .notice .button')).not.toBeNull();
+  if (has) {
+    await says('week', 'weekZoomOnly');
+    expect(line()).toContain(he.lineZoom.message);
+    expect(line()).not.toContain('· Zoom');
+  } else {
+    silent('week', 'weekZoomOnly');
+    expect(line()).toContain(`${he.lineLesson.message}${he.lineMissing.message}`);
+  }
+  expect(line()).toContain(`${he.columnTest.message}${he.lineMissing.message}`);
+  await browser.storage.local.set({ lessons: saved([lessonAt(TODAY + 24 * hour)]) });
+  await inTab('week', '101');
+  silent('week', 'weekMissing', 'weekZoomOnly');
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('week: not connected heads the Zoom meetings, and the line says nothing of מידע-נט', async () => {
+  contains.mockImplementation(async ({ origins }) => !origins[0].includes('wwwi'));
+  await next(zoom);
+  await says('week', 'weekZoomOnly');
+  expect(line()).not.toContain(he.lineMissing.message);
+  vi.mocked(Date.now).mockRestore();
+});
+
+test.each([
+  ['named', 'שיעור לדוגמה', true],
+  ['not named beside an unmatched lesson', 'משהו אחר', false],
+] as const)('week: courses without lessons are %s', async (_, title, named) => {
+  const lessons = saved([{ ...lessonAt(TODAY + hour), title }]);
+  sendMessage.mockReturnValue(new Promise(() => {}));
+  const tracker = {
+    baseUrl: 'https://moodle.example.ac.il',
+    fetchedAt: TODAY,
+    courses: [course(1, { name: 'שיעור לדוגמה' }), course(2, { name: 'בלי שיעורים' })],
+  };
+  await next({ lessons, tracker });
+  await inTab('week', title);
+  await inTab('tasks', 'בלי שיעורים');
+  if (named) await inTab('week', `${he.weekNone.message} בלי שיעורים.`);
+  else silent('week', 'weekNone');
   vi.mocked(Date.now).mockRestore();
 });

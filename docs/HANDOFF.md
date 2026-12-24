@@ -23,7 +23,7 @@ Working today:
 | D7: ask a lecturer for a שעת קבלה | Done up to the filled-in form. One real request by the user is open |
 | D8: five tabs, one colour per course | Done. Waits for the user's opinion |
 | M7: manual checks | A few left, see "Waiting for the user" |
-| M8: README, zip, CI | README and zip done (0.10.0). CI waits until the repo is on GitHub |
+| M8: README, zip, CI | README and zip done (0.10.1). CI waits until the repo is on GitHub |
 
 The DoD checklist with proof is in [DOD.md](DOD.md).
 
@@ -39,6 +39,27 @@ Decisions and data rules: [D8-TABS.md](D8-TABS.md) (wins over the spec). Screen 
 - **A sideways scrollbar in the popup opened as a page is not a bug.** From the toolbar, Chrome widens the popup to fit the scrollbar (measured: 360 to 375 px).
 - **Open:** the user's opinion of the new look.
 
+## The user's feedback on the tabs: built (2026-12-24, pictures from their own Chrome)
+1. **Column titles** are missing in the tables.
+2. **The full file list** is hard to read: it flows down three columns.
+3. **The timetable "misses all the courses":** in their Chrome no lessons were saved, because the מידע-נט home page had not been opened since connecting. Only a Zoom
+   meeting from Moodle showed. The page must say that clearly. Not checked again: whether the button's link ends on the page with the lessons. In the test
+   window it stops at the college login (13:20), and only the user may log in.
+
+**Design (`ux-expert`, 2026-12-24):**
+- One quiet title row per tab, sticky under the tabs. At 48rem and below it is hidden and the cells carry small labels, which screen readers also use.
+- Tests tab: the cells move so the titles stay true (name, date, grade and files).
+- Full list: one file per line, every section with a heading and count, files without a section under "חומרים נוספים".
+- Timetable not loaded: an amber notice with the button, and Zoom meetings under their own heading. Once loaded, courses without lessons are named at the bottom.
+- Top line: "מפגש Zoom" when only Moodle knows the next meeting, and "עוד לא נטען" when lessons or exams were never read.
+
+**State: done and committed, 0.10.1.** 402 unit and 17 browser tests pass, and so do compile, lint, format and build. On the real courses in the test window: the titles
+line up with every row and stay under the tabs, every file has its own line, and all 9 courses are accounted for in the timetable (6 with lessons, 3 named at the bottom).
+- Added after looking at the real pictures: a long course's name stays in sight while scrolling, and the file buttons of a test stay together.
+- `ux-expert` found no "must"; its 6 smaller points are fixed (the tests column says "תאריך", because "מועד" also means the sitting; tab height in `rem`).
+- The ponytail review found nothing. Not checked: a real screen reader.
+- **Open:** the user opens מידע-נט once in their own Chrome, so the lessons are saved, and says whether the button led to the page with the lessons.
+
 ## Study pack, the rest of D6: done (2026-12-24)
 - **One tool instead of five:** favourites, notes and study packs become one study pack per course in חומרי לימוד. The user picks files, they show at the top of the
   course, and each can have a short note. Copy link and keyboard shortcuts are left out: they add little.
@@ -48,14 +69,14 @@ Decisions and data rules: [D8-TABS.md](D8-TABS.md) (wins over the spec). Screen 
   browser tests pass. Tried in the real window: stars, a note, reload, the remove question, a failed save. A pressed star stays in place. The test pack was removed again.
 - **Known limits:** removing an older file from the open list at the very top of the page moves the list by one row. After several stars near the end of the page an
   empty strip can stay until a reload. Notes are lost when the extension is removed (no export).
-- **Open:** the user's opinion, also on a pack file staying in the full list with a filled star.
+- **User's decision (2026-12-24):** a pack file stays in the full list with a filled star.
 
 ## M8, packaging: done except CI (2026-12-24)
 - **Audit of the whole repo** (`ponytail-audit`) found two bugs, both fixed: a click on an exam or grade notification opened the wrong tab (now `#tests`), and the popup
   used the computer's time zone (now Israel's, like the dashboard).
-- **Zip:** `npm run zip` writes `.output/moodle-helper-0.10.0-chrome.zip`. Only the extension's own files. Tried in a clean browser: the settings open,
+- **Zip:** `npm run zip` writes `.output/moodle-helper-0.10.1-chrome.zip`. Only the extension's own files. The 0.9.0 zip was tried in a clean browser: the settings open,
   no site access before the user allows it, no web requests, no errors.
-- **Version:** 0.10.0 (0.9.0 plus the study pack) until the last manual checks are done, then 1.0.0.
+- **Version:** 0.10.1 (0.9.0 plus the study pack and the column titles) until the last manual checks are done, then 1.0.0.
 - **Only colman.ac.il (user, 2026-12-24):** the manifest allows no other site, and the settings refuse other addresses with their own message (`urlNotCollege`). The browser tests
   use `mock.colman.ac.il`, a made-up name that the test browser sends to this computer.
 

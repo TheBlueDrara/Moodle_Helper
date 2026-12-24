@@ -6,10 +6,12 @@ import type { Lesson, Saved } from '../../lib/yedion/schedule';
 import {
   Box,
   clock,
+  ColHead,
   ConnectBox,
   Fold,
   fullDate,
   Group,
+  names,
   Notice,
   shortDay,
   YedionLink,
@@ -68,13 +70,27 @@ export function Week({ look, tab, now, access, lessons }: Props) {
     7,
     now,
   );
+  // No timetable to show, so whatever is on screen is Moodle's meetings.
+  const zoomOnly =
+    access === false ||
+    (access && !lessons) ||
+    !!state?.past ||
+    (!!lessons?.unreadable && !lessons.items.length);
+  // A block without a matched course could be any of the courses with no lessons.
+  const named =
+    !zoomOnly && tab.empty.length > 0 && tab.blocks.length > 0 && tab.blocks.every((b) => b.course);
   return (
     <>
       {access === false && <ConnectBox hint="weekConnectHint" />}
       {access && !lessons && (
-        <div class="box">
+        <div class="notice">
+          <p>
+            <strong>{t('weekMissing')}</strong>
+          </p>
           <p>{t('nextLessonsHint')}</p>
-          <YedionLink button />
+          <p>
+            <YedionLink button />
+          </p>
         </div>
       )}
       {lessons?.unreadable && (
@@ -92,14 +108,17 @@ export function Week({ look, tab, now, access, lessons }: Props) {
           <YedionLink />
         </Notice>
       )}
+      {zoomOnly && tab.blocks.length > 0 && <h3 class="zoom-only">{t('weekZoomOnly')}</h3>}
       {tab.days.length > 0 && (
-        <div class="days dayhead" style={columns} aria-hidden="true">
-          {tab.days.map((day) => (
-            <span key={day} class={day === today ? 'today' : undefined}>
-              <bdi>{shortDay(startOn(day))}</bdi>
-            </span>
-          ))}
-        </div>
+        <ColHead>
+          <div class="days" style={columns}>
+            {tab.days.map((day) => (
+              <span key={day} class={day === today ? 'today' : undefined}>
+                <bdi>{shortDay(startOn(day))}</bdi>
+              </span>
+            ))}
+          </div>
+        </ColHead>
       )}
       {tab.blocks.map((block) => {
         const first = block.lessons[0] ?? block.later[0]!;
@@ -128,7 +147,7 @@ export function Week({ look, tab, now, access, lessons }: Props) {
             </ul>
             {block.later.length > 0 && (
               <Fold
-                label={t('nextMoreLessons')}
+                label={t(zoomOnly ? 'moreZoom' : 'nextMoreLessons')}
                 count={block.later.length}
                 fresh={block.later.filter((s) => s.isNew).length}
               >
@@ -149,6 +168,11 @@ export function Week({ look, tab, now, access, lessons }: Props) {
       )}
       {lessons && (!!lessons.items.length || !lessons.unreadable) && (
         <div class="foot">
+          {named && (
+            <p class="muted">
+              {t('weekNone')} {names(tab.empty)}.
+            </p>
+          )}
           <p class="muted">
             {t('testsReadAt')} <bdi>{fullDate(lessons.readAt)}</bdi>
           </p>

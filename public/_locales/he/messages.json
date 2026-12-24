@@ -294,7 +294,7 @@
     "message": "המועד בתוך ההודעה"
   },
   "nextLessonsHint": {
-    "message": "השיעורים יופיעו כאן אחרי פתיחת דף הבית של מידע-נט."
+    "message": "צריך לפתוח פעם אחת את דף הבית של מידע-נט ולהתחבר. אחר כך כל השיעורים והחדרים יופיעו כאן."
   },
   "nextExamsHint": {
     "message": "במידע-נט: בחינות ← תוכנית בחינות והגשות, ואז \"ביצוע\". המועדים יופיעו כאן."
@@ -729,7 +729,7 @@
     "message": "לא נמצאו חומרים בקורסים."
   },
   "weekConnectHint": {
-    "message": "כאן אפשר לראות את השיעורים והחדרים שמופיעים במידע-נט."
+    "message": "מערכת השעות מגיעה ממידע-נט. אחרי החיבור יופיעו כאן כל השיעורים והחדרים."
   },
   "settingsYedion": {
     "message": "מידע-נט"
@@ -793,5 +793,53 @@
   },
   "noteSaved": {
     "message": "ההערה נשמרה."
+  },
+  "colState": {
+    "message": "מצב"
+  },
+  "colPost": {
+    "message": "הודעה"
+  },
+  "colTopic": {
+    "message": "נושא"
+  },
+  "colPosted": {
+    "message": "פורסם"
+  },
+  "colName": {
+    "message": "שם"
+  },
+  "colDate": {
+    "message": "תאריך"
+  },
+  "colGrade": {
+    "message": "ציון וקבצים"
+  },
+  "colSection": {
+    "message": "נושא בקורס"
+  },
+  "colType": {
+    "message": "סוג"
+  },
+  "filesOther": {
+    "message": "חומרים נוספים"
+  },
+  "weekMissing": {
+    "message": "מערכת השעות עוד לא נטענה."
+  },
+  "weekZoomOnly": {
+    "message": "בינתיים: רק מפגשי Zoom מ-Moodle"
+  },
+  "moreZoom": {
+    "message": "מפגשי Zoom נוספים"
+  },
+  "weekNone": {
+    "message": "לא מופיעים שיעורים קרובים:"
+  },
+  "lineZoom": {
+    "message": "מפגש Zoom"
+  },
+  "lineMissing": {
+    "message": "עוד לא נטען"
   }
 }

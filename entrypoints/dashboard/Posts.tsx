@@ -5,7 +5,19 @@ import type { Tracker } from '../../lib/moodle/tracker';
 import { t } from '../../lib/page';
 import { splitPosts, type Block, type Post, type Posts as Content, type Tab } from '../../lib/tabs';
 import { AskButton, AskPanel, type Asking } from './Ask';
-import { Box, Fold, Group, mediumDate, names, Row, shortDay, Title, type Look } from './parts';
+import {
+  Box,
+  Cap,
+  ColHead,
+  Fold,
+  Group,
+  mediumDate,
+  names,
+  Row,
+  shortDay,
+  Title,
+  type Look,
+} from './parts';
 
 /** In the order on screen. */
 export const TOPICS = [
@@ -61,9 +73,18 @@ function PostRow({ post, withTopic, now }: { post: Post; withTopic: boolean; now
           }
         />
       }
-      middle={withTopic && post.title !== undefined && t(KEYS[post.topic])}
+      middle={
+        withTopic &&
+        post.title !== undefined && (
+          <>
+            <Cap k="colTopic" />
+            {t(KEYS[post.topic])}
+          </>
+        )
+      }
       end={
         <span class="muted">
+          <Cap k="colPosted" />
           <bdi>{post.at === undefined ? t('dateUnknown') : mediumDate(post.at)}</bdi>
         </span>
       }
@@ -130,6 +151,9 @@ export function Posts({ look, tab, filter, now, courses, asking }: Props) {
       <p class="sr" role="status">
         {t('searchCount')} {shown}
       </p>
+      {blocks.length > 0 && (
+        <ColHead titles={['colPost', filter === 'all' ? 'colTopic' : '', 'colPosted']} />
+      )}
       {blocks.map((block) => {
         const { visible, older } = splitPosts(block.posts, now);
         const rows = (list: Post[]) => (

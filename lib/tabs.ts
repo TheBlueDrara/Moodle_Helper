@@ -103,6 +103,8 @@ export interface PackRow extends Entry {
   id: number;
   name: string;
   section?: string;
+  /** From the current file list, when the file is still there. */
+  module?: string;
   /** Missing: gone from Moodle, or a saved address that is not of this Moodle. */
   url?: string;
   note?: string;
@@ -562,6 +564,7 @@ export function buildTabs(input: Input, now: number) {
       id,
       name: entry?.name ?? saved.name,
       section: entry?.section ?? saved.section,
+      module: entry?.module,
       url: gone ? undefined : (entry?.url ?? own),
       note,
       isNew: !!entry?.isNew,

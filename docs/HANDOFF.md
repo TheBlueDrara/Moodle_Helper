@@ -94,7 +94,9 @@ Choose how long before a deadline the reminder comes: 1, 2, 3 (default), 5 or 7 
   if the change is made in the few hours just before it would come.
 - **Code:** `reminderDays()` in `lib/settings.ts`, the range in `lib/alerts.ts`, the list in `entrypoints/options/Options.tsx`. The worker checks again when it changes.
 - **Checked:** 425 unit and 18 browser tests pass. In the real window one deadline 105 hours away was announced at "שבוע" and left the sent list at 1 day; the setting
-  was put back. `ux-expert` and the code review found nothing to fix. Not seen: the open list in dark mode, and the notification window itself.
+  was put back. `ux-expert` and the code review found nothing to fix. On the final build (2026-12-24):
+  the list's text is readable in dark and light (contrast 14 and 16.9, measured from the colours), and Chrome accepted one notification after choosing "שבוע".
+  Not seen by eye: the open list and the notification on the screen.
 
 ## Study pack, the rest of D6: done (2026-12-24)
 - **One tool instead of five:** favourites, notes and study packs become one study pack per course in חומרי לימוד. The user picks files, they show at the top of the

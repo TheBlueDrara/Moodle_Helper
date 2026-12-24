@@ -51,9 +51,11 @@ Chrome adds ("בעוד יומיים (2)"). Checked in the real window (English C
   Titles are saved on this computer only; a post is never opened (three tests guard that).
 - **Designed:** split grades and all missing states. The screen spec is `docs/D8-SPEC.md`, the data rules are in `docs/D8-TABS.md`, pictures and CSS are in
   `private/looks/plan/`.
-- **Now: step 2a** (`coder`): `lib/tabs.ts`, a pure module that decides where every item goes, with tests that nothing is lost or shown twice.
-- **Then step 2b:** the five tabs on screen, and the thin line. Must also: replace Chrome's own file button in חישוב ציון, which shows English
-  ("Choose File") in an English Chrome, with a Hebrew one. **Step 3:** popup and settings page. Each step: review, `ux-expert`, all checks, real window, commit.
+- **Step 2a, `lib/tabs.ts`: written and run on the real data.** All 34 activities appear exactly once. The real data also showed three wrong rules (a coming exam
+  listed twice, a lesson and its Zoom meeting listed twice, a quiz given as an assignment); the rules are in `docs/D8-TABS.md` and `coder` fixes them first.
+- **Now step 2b** (`coder`, task in `brief-2b.md` in the scratchpad): the five tabs on screen, the thin line, the new colours, and the מידע-נט section in the settings
+  page ("ניתוק ומחיקה" leaves the dashboard, so both change in the same step). Must also: replace Chrome's own file button in חישוב ציון, which shows English
+  ("Choose File") in an English Chrome, with a Hebrew one. **Step 3:** course colours in the popup, last details. Each step: review, `ux-expert`, all checks, real window, commit.
 - **Checked on the real site:** every lesson, exam and test name matches exactly one Moodle course. The topic rules were tried on 43 real titles, read by
   clicking, list pages only. The test window is logged in (10:20).
 - **D5's open search check is done:** seven real searches gave the expected results ("מטלה 8", "אישור לימודים", no result for nonsense).

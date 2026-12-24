@@ -73,8 +73,15 @@ activity types and knows whether Moodle still accepts work (`actionable`). Join 
 
 **The other tabs**
 
-- Exams that are over disappear, as today. A test row from מידע-נט and an exam row can be the same exam on different days of its life: an exam shows until
-  its day is over, a test when מידע-נט lists it. Both at once is possible only on the exam day; accept it.
+- Exams that are over disappear, as today.
+- **An exam and its test row are one thing.** מידע-נט lists a coming exam also among the tests, long before it takes place (seen on real data for every course).
+  While the exam is ahead, a test row with the same course, name and sitting is not listed again. If that row already has a file or a numeric grade, the
+  exam row shows them. When the exam's day is over, only the test row is left.
+- **A lesson and its Zoom meeting are one thing.** A meeting that overlaps a lesson of the same course becomes that lesson's Zoom link, next to the room.
+  Only a meeting without a lesson gets its own slot (real data: the same course has both, every Friday).
+- **Quizzes given as assignments.** An assignment whose title starts with בוחן, מבחן, בחינה or מבדק (with or without ה) belongs to "מבחנים ובחנים" when graded. Moodle's
+  own quizzes always do, whatever their title.
+- A grade can be a word, such as "הוגש". It counts as graded, and is shown as plain text without "ציון".
 - A lesson, exam or test finds its course with `findCourse`. No match: its own block, without a colour.
 - A new file that is not in the saved file list yet comes from the changes, so it still shows. Files already shown as new are not listed again above the fold only;
   inside "כל החומרים" everything is listed, because the fold is the full list.

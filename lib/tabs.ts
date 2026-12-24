@@ -1,0 +1,573 @@
+/**
+ * Which tab, course block and group every item of the dashboard belongs to (docs/D8-TABS.md,
+ * "Step 2"). Data and flags only: the screen picks the words. Undefined input means "not known".
+ */
+import { findCourse } from './courseName';
+import { israelDay, israelTime } from './israelTime';
+import type { Row } from './moodle/changes';
+import type { Item } from './moodle/items';
+import { isMarathon, marathonDate } from './moodle/marathons';
+import type { SearchItem, SearchList } from './moodle/search';
+import { topicOf, type Topic } from './moodle/topics';
+import { isOpen, statusLabel, type Activity, type Tracker } from './moodle/tracker';
+import type { Exam, Lesson, Saved } from './yedion/schedule';
+import type { Score } from './yedion/score';
+import type { Test, TestsData } from './yedion/yedion';
+
+export interface Input {
+  baseUrl: string;
+  /** The tracker's courses as shown: after `withShortNames` and `markFinished`. */
+  courses?: Tracker['courses'];
+  /** The homework list. */
+  items?: Item[];
+  /** Its last load failed, so what is missing from `items` proves nothing. */
+  listFailed?: boolean;
+  lessons?: Saved<Lesson>;
+  exams?: Saved<Exam>;
+  tests?: TestsData;
+  scores?: Record<string, Score>;
+  files?: SearchList['courses'];
+  /** `whatsNew` of the shown courses. */
+  news: Row[];
+  /** `knownCourses()` */
+  known: string[];
+}
+
+export interface Course {
+  id: number;
+  name: string;
+  fullName?: string;
+}
+
+/** `course` undefined: no matching Moodle course, and `name` is מידע-נט's. */
+export type Block<T> = { key: string; course?: Course; name: string } & T;
+
+interface Entry {
+  key: string;
+  isNew: boolean;
+}
+
+export interface Task extends Entry {
+  /** Moodle's module name, when the address shows it. */
+  module?: string;
+  title: string;
+  url: string;
+  due?: number;
+  /** The deadline moved; `was` undefined: there was none. */
+  moved?: { was?: number };
+  /** Late tasks only. Missing: we don't know whether Moodle still accepts it. */
+  accepted?: true;
+}
+
+export interface Graded extends Entry {
+  module: Activity['kind'];
+  title: string;
+  url: string;
+  due?: number;
+  grade: string;
+  max?: string | null;
+}
+
+export type Result = Entry & ({ test: Test; score?: Score } | { quiz: Graded });
+
+export interface Post extends Entry {
+  /** Missing: a new post that is only known by its board. */
+  title?: string;
+  url: string;
+  at?: number;
+  topic: Topic;
+  marathon?: { date?: number };
+}
+
+export interface FileEntry extends Entry {
+  name: string;
+  module?: string;
+  url: string;
+}
+
+export interface Slot extends Entry {
+  start: number;
+  end: number;
+  /** `israelDay(start)` */
+  day: number;
+  title: string;
+  running: boolean;
+  room?: string;
+  zoom?: true;
+  url?: string;
+}
+
+export interface Tasks {
+  failed?: true;
+  late: Task[];
+  open: Task[];
+  closed: Task[];
+  submitted: Task[];
+  other: Task[];
+}
+export interface Posts {
+  posts: Post[];
+}
+export interface Folded<T> {
+  shown: T[];
+  rest: T[];
+}
+export interface Tests {
+  /** The next exam first. */
+  exams: Exam[];
+  tests: Folded<Result>;
+  tasks: Folded<Graded>;
+}
+export interface Files {
+  fresh: FileEntry[];
+  /** Everything, the new ones too. */
+  sections: { name?: string; files: FileEntry[] }[];
+}
+export interface Week {
+  /** On one of the days in `days`. */
+  lessons: Slot[];
+  later: Slot[];
+}
+
+export interface Tab<T> {
+  blocks: Block<T>[];
+  /** Courses that were checked and have nothing here. */
+  empty: Course[];
+  count: number;
+}
+
+const COLUMNS = 7;
+const RESULTS_SHOWN = 3;
+const POSTS_SHOWN = 3;
+const NEW_POSTS_SHOWN = 5;
+const NOT_FILES = ['assign', 'quiz', 'forum', 'label', 'zoom'];
+const MODULE = /\/mod\/(\w+)\/[^?]*\?(?:.*&)?id=(\d+)/;
+
+export const isOfficial = (grade: string) => /^\d+([.,]\d+)?$/.test(grade);
+
+/** The newest 3 (up to 5 when they are new) and marathons still ahead; `posts` newest first. */
+export function splitPosts(posts: Post[], now: number) {
+  const today = israelDay(now);
+  const visible: Post[] = [];
+  const older: Post[] = [];
+  let counted = 0;
+  posts.forEach((post, i) => {
+    const date = post.marathon?.date;
+    const take = i < POSTS_SHOWN || (post.isNew && counted < NEW_POSTS_SHOWN);
+    if (take) counted++;
+    (take || (date !== undefined && israelDay(date) >= today) ? visible : older).push(post);
+  });
+  return { visible, older };
+}
+
+/** The appeal date is over. Without a date there is nothing to wait for. */
+function appealPassed(appealBy: string, now: number) {
+  if (!appealBy) return true;
+  const date = appealDate(appealBy);
+  return date !== undefined && israelDay(date) < israelDay(now);
+}
+
+function appealDate(text: string) {
+  const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text);
+  return match ? israelTime(Number(match[3]), Number(match[2]), Number(match[1])) : undefined;
+}
+
+function fold<T extends Entry>(all: T[], keep: (entry: T) => boolean = () => false): Folded<T> {
+  const shown = (entry: T, i: number) => i < RESULTS_SHOWN || entry.isNew || keep(entry);
+  return { shown: all.filter(shown), rest: all.filter((entry, i) => !shown(entry, i)) };
+}
+
+/** Blocks by Moodle course, or by name where no course matched. */
+function grouper<T extends object>(content: () => T) {
+  const blocks = new Map<string, Block<T>>();
+  return {
+    at(course: Course | undefined, name = course!.name): Block<T> {
+      const key = course ? String(course.id) : `name:${name}`;
+      let block = blocks.get(key);
+      if (!block) blocks.set(key, (block = { key, course, name, ...content() }));
+      return block;
+    },
+    all: () => [...blocks.values()],
+  };
+}
+
+function tab<T>(
+  blocks: Block<T>[],
+  checked: Course[],
+  entries: (block: Block<T>) => Entry[],
+): Tab<T> {
+  const used = new Set(blocks.map((b) => b.course?.id));
+  return {
+    blocks,
+    empty: checked.filter((c) => !used.has(c.id)),
+    count: blocks.flatMap(entries).filter((e) => e.isNew).length,
+  };
+}
+
+const min = (values: number[]) => Math.min(Infinity, ...values);
+const soonest = (a: { due?: number }, b: { due?: number }) =>
+  (a.due ?? Number.MAX_VALUE) - (b.due ?? Number.MAX_VALUE);
+const newest = (a: { due?: number; at?: number }, b: { due?: number; at?: number }) =>
+  (b.due ?? b.at ?? 0) - (a.due ?? a.at ?? 0);
+
+export function buildTabs(input: Input, now: number) {
+  const { baseUrl, items, lessons, exams, tests, news, known } = input;
+  const today = israelDay(now);
+  const courses = input.courses ?? [];
+  const byId = new Map<number, Course>(courses.map((c) => [c.id, c]));
+
+  const moved = new Map<string, { was?: number }>();
+  const newGrades = new Set<string>();
+  /** New files by module id. What is left after the other tabs goes to חומרי לימוד. */
+  const newFiles = new Map<number, Extract<Row, { kind: 'file' }>>();
+  for (const row of news) {
+    const id = Number(row.key.slice(row.key.indexOf('-') + 1));
+    if (row.kind === 'deadline') moved.set(`mod-${id}`, { was: row.was });
+    if (row.kind === 'grade') newGrades.add(`mod-${id}`);
+    if (row.kind === 'file') newFiles.set(id, row);
+  }
+  /** Whether an item that lives elsewhere has a new file; it is then not listed in the files tab. */
+  const takeFile = (id: number) => newFiles.delete(id);
+
+  // The homework list, by module: two events of one activity make one entry.
+  const listed = new Map<string, { item: Item; module?: string; id?: number }>();
+  const meetings: Item[] = [];
+  for (const item of items ?? []) {
+    if (item.kind === 'meeting') {
+      meetings.push(item);
+      continue;
+    }
+    const match = MODULE.exec(item.url);
+    const id = match ? Number(match[2]) : undefined;
+    const key = id === undefined ? `event-${item.id}` : `mod-${id}`;
+    const other = listed.get(key)?.item;
+    // The nearest date still ahead, else the latest.
+    const better =
+      !other ||
+      (item.at >= now
+        ? other.at < now || item.at < other.at
+        : other.at < now && item.at > other.at);
+    if (better) listed.set(key, { item, module: match?.[1], id });
+  }
+  const listKnown = !!items && !input.listFailed;
+
+  // Exams and tests: מידע-נט names, matched to Moodle courses.
+  const fullNames = courses.map((c) => ({ name: c.fullName ?? c.name, course: c as Course }));
+  const match = (title: string) => {
+    const own = title.replace(/^\d+\s+/, '').replace(/^תר['׳]\s*/, '');
+    const name = known
+      .filter((k) => k && `${own} `.startsWith(`${k} `))
+      .sort((a, b) => b.length - a.length)[0];
+    const course = findCourse(title, fullNames, known)?.course;
+    return [course, course?.name ?? name ?? own] as const;
+  };
+
+  // מטלות and the graded work.
+  const tasks = grouper<Tasks>(() => ({
+    late: [],
+    open: [],
+    closed: [],
+    submitted: [],
+    other: [],
+  }));
+  const results = grouper<{ exams: Exam[]; tests: Result[]; tasks: Graded[] }>(() => ({
+    exams: [],
+    tests: [],
+    tasks: [],
+  }));
+
+  for (const course of courses) {
+    if (course.failed) tasks.at(course).failed = true;
+    for (const activity of course.activities) {
+      const key = `mod-${activity.id}`;
+      const entry = listed.get(key);
+      listed.delete(key);
+      const { kind: module, title, url, grade, max } = activity;
+      const due = activity.due ?? entry?.item.at;
+      const file = takeFile(activity.id);
+      if (grade) {
+        const isNew = newGrades.has(key) || moved.has(key) || file;
+        const graded = { key, module, title, url, due, grade, max, isNew };
+        const block = results.at(course);
+        if (module === 'quiz') block.tests.push({ key, isNew, quiz: graded });
+        else block.tasks.push(graded);
+        continue;
+      }
+      const task: Task = {
+        key,
+        module,
+        title,
+        url,
+        due,
+        moved: moved.get(key),
+        isNew: moved.has(key) || file,
+      };
+      const dated = { ...activity, due };
+      const label = statusLabel(dated, now);
+      const block = tasks.at(course);
+      if (activity.finished) block.other.push(task);
+      else if (isOpen(dated, now)) block.open.push(task);
+      else if (label === 'submitted') block.submitted.push(task);
+      // Without "not submitted" from Moodle, only the homework list says that it is still wanted.
+      else if (label === 'pastDue' || (entry && due! < now)) {
+        if (entry?.item.actionable) block.late.push({ ...task, accepted: true });
+        else if (entry || listKnown) block.closed.push(task);
+        else block.late.push(task);
+      } else block.other.push(task);
+    }
+  }
+
+  // What only the homework list has: other activity types, and courses that did not load.
+  for (const [key, { item, module, id }] of listed) {
+    const task: Task = {
+      key,
+      module,
+      title: item.title,
+      url: item.url,
+      due: item.at,
+      isNew: id !== undefined && takeFile(id),
+    };
+    const block = tasks.at(byId.get(item.course.id) ?? item.course);
+    if (item.at >= now) block.open.push(task);
+    else if (item.actionable) block.late.push({ ...task, accepted: true });
+    else block.closed.push(task);
+  }
+
+  for (const exam of exams?.items ?? []) {
+    if (israelDay(exam.start) >= today) results.at(...match(exam.course)).exams.push(exam);
+  }
+  const useful = (t: Test) => Number(t.notebook || t.solution || isOfficial(t.grade));
+  for (const test of [...(tests?.tests ?? [])].sort((a, b) => useful(b) - useful(a))) {
+    const score = input.scores?.[test.key];
+    results.at(...match(test.course)).tests.push({ key: test.key, isNew: false, test, score });
+  }
+  // Tests keep their order; graded quizzes follow, newest first.
+  for (const { tests } of results.all()) {
+    tests.sort(
+      (a, b) =>
+        Number('quiz' in a) - Number('quiz' in b) ||
+        ('quiz' in a && 'quiz' in b ? newest(a.quiz, b.quiz) : 0),
+    );
+  }
+
+  // הודעות
+  const posts = grouper<Posts>(() => ({ posts: [] }));
+  const post = (
+    id: number,
+    title: string | undefined,
+    at: number | undefined,
+    isNew: boolean,
+    url = `${baseUrl}/mod/forum/discuss.php?d=${id}`,
+  ): Post => ({
+    key: title === undefined ? `board-${id}` : `post-${id}`,
+    title,
+    url,
+    at,
+    isNew,
+    topic: title === undefined ? 'general' : topicOf(title),
+    ...(title !== undefined &&
+      isMarathon(title) && { marathon: { date: marathonDate(title, at) } }),
+  });
+  const newPosts = news.filter((r) => r.kind === 'post');
+  const onList = new Set<string>();
+  const isNewPost = new Set(newPosts.filter((r) => r.title !== undefined).map((r) => r.key));
+  for (const course of courses) {
+    for (const { id, title, at } of course.posts ?? []) {
+      const key = `post-${id}`;
+      onList.add(key);
+      posts.at(course).posts.push(post(id, title, at, isNewPost.has(key)));
+    }
+  }
+  // New posts that the list does not have (any more), and whole boards.
+  for (const row of newPosts) {
+    if (row.title !== undefined && onList.has(row.key)) continue;
+    const id = Number(row.key.slice('post-'.length));
+    posts.at(row.course).posts.push(post(id, row.title, row.at, true, row.url));
+  }
+
+  // מערכת שעות
+  const slots: { course?: Course; name: string; slot: Slot }[] = [];
+  const slot = (start: number, end: number) => ({
+    start,
+    end,
+    day: israelDay(start),
+    running: start <= now,
+  });
+  for (const lesson of lessons?.items ?? []) {
+    if (lesson.end <= now) continue;
+    const [course, name] = match(lesson.title);
+    const { title, room, start, end } = lesson;
+    const key = `lesson-${start}-${title}`;
+    slots.push({
+      course,
+      name,
+      slot: { key, title, room, isNew: false, ...slot(start, end) },
+    });
+  }
+  for (const item of meetings) {
+    const end = item.at + item.durationMs;
+    if (end <= now) continue;
+    const course = byId.get(item.course.id) ?? item.course;
+    const id = MODULE.exec(item.url)?.[2];
+    const isNew = id !== undefined && takeFile(Number(id));
+    const { title, url } = item;
+    const key = `zoom-${item.id}`;
+    slots.push({
+      course,
+      name: course.name,
+      slot: { key, title, url, zoom: true, isNew, ...slot(item.at, end) },
+    });
+  }
+  slots.sort((a, b) => a.slot.start - b.slot.start);
+  const days = [...new Set(slots.map((s) => s.slot.day))].slice(0, COLUMNS);
+  const week = grouper<Week>(() => ({ lessons: [], later: [] }));
+  for (const { course, name, slot } of slots) {
+    week.at(course, name)[days.includes(slot.day) ? 'lessons' : 'later'].push(slot);
+  }
+
+  // חומרי לימוד
+  const files = grouper<{ fresh: FileEntry[]; all: (FileEntry & { section?: string })[] }>(() => ({
+    fresh: [],
+    all: [],
+  }));
+  const addFile = (course: Course, file: FileEntry & { section?: string }) => {
+    const block = files.at(course);
+    block.all.push(file);
+    if (file.isNew) block.fresh.push(file);
+  };
+  for (const course of input.files ?? []) {
+    for (const item of course.items) {
+      if (NOT_FILES.includes(item.module ?? '')) continue;
+      const { id, name, module, section, url }: SearchItem = item;
+      const isNew = takeFile(id);
+      const shown = byId.get(course.id) ?? { id: course.id, name: course.name };
+      addFile(shown, { key: `file-${id}`, name, module, section, url, isNew });
+    }
+  }
+  for (const [id, row] of newFiles) {
+    addFile(row.course, { key: `file-${id}`, name: row.title, url: row.url, isNew: true });
+  }
+
+  // Order, folds, and the courses with nothing.
+  const loaded = courses.filter((c) => !c.failed);
+  const read = (saved?: { unreadable?: true }) => !!saved && !saved.unreadable;
+
+  const taskBlocks = tasks.all();
+  for (const block of taskBlocks) {
+    block.late.sort(soonest);
+    block.open.sort(soonest);
+    for (const folded of [block.closed, block.submitted, block.other]) folded.sort(newest);
+  }
+  const nextOpen = (b: Block<Tasks>) =>
+    min([...b.open.map((t) => t.due ?? Number.MAX_VALUE), ...(b.failed ? [Number.MAX_VALUE] : [])]);
+  // Infinity - Infinity is NaN.
+  taskBlocks.sort(
+    (a, b) => Number(!a.late.length) - Number(!b.late.length) || nextOpen(a) - nextOpen(b) || 0,
+  );
+
+  const nextExam = (exams: Exam[]) => min(exams.map((e) => e.start));
+  const newestResult = (b: { tests: Result[]; tasks: Graded[] }) =>
+    Math.max(
+      0,
+      ...b.tasks.map((t) => t.due ?? 0),
+      ...b.tests.map((r) => ('quiz' in r ? r.quiz.due : appealDate(r.test.appealBy)) ?? 0),
+    );
+  const testBlocks = results
+    .all()
+    .sort(
+      (a, b) =>
+        Number(!a.course) - Number(!b.course) ||
+        nextExam(a.exams) - nextExam(b.exams) ||
+        newestResult(b) - newestResult(a),
+    )
+    .map((b): Block<Tests> => ({
+      ...b,
+      exams: [...b.exams].sort((x, y) => x.start - y.start),
+      tests: fold(b.tests, (r) => 'test' in r && !appealPassed(r.test.appealBy, now)),
+      tasks: fold([...b.tasks].sort(newest)),
+    }));
+
+  const postBlocks = posts.all();
+  for (const block of postBlocks) block.posts.sort(newest);
+  postBlocks.sort((a, b) => newest(a.posts[0]!, b.posts[0]!));
+
+  const fileBlocks = files
+    .all()
+    .sort(
+      (a, b) =>
+        Number(!a.fresh.length) - Number(!b.fresh.length) || a.name.localeCompare(b.name, 'he'),
+    )
+    .map(({ all, ...block }): Block<Files> => {
+      const sections = new Map<string | undefined, FileEntry[]>();
+      for (const { section, ...file } of all) {
+        if (!sections.has(section)) sections.set(section, []);
+        sections.get(section)!.push(file);
+      }
+      return { ...block, sections: [...sections].map(([name, files]) => ({ name, files })) };
+    });
+  const listedCourses = new Set((input.files ?? []).filter((c) => !c.failed).map((c) => c.id));
+  // Saved lessons that are all over say nothing about the coming weeks.
+  const lessonsRead =
+    read(lessons) && (!lessons!.items.length || lessons!.items.some((l) => l.end > now));
+
+  // The thin line above the tabs.
+  const first = <B extends Block<object>, E>(
+    blocks: B[],
+    entries: (block: B) => E[],
+    at: (entry: E) => number,
+  ) =>
+    blocks
+      .flatMap((block) =>
+        entries(block).map((entry) => ({ entry, course: block.course, name: block.name })),
+      )
+      .sort((a, b) => at(a.entry) - at(b.entry))[0];
+  const weekBlocks = week.all();
+
+  return {
+    line: {
+      task: first(
+        taskBlocks,
+        (b) => b.open.filter((t) => t.due !== undefined && t.due >= now),
+        (t) => t.due!,
+      ),
+      late: taskBlocks.reduce((sum, b) => sum + b.late.length, 0),
+      lesson: first(
+        weekBlocks,
+        (b) => [...b.lessons, ...b.later],
+        (l) => l.start,
+      ),
+      exam: first(
+        testBlocks,
+        (b) => b.exams,
+        (e) => e.start,
+      ),
+    },
+    tasks: tab(taskBlocks, loaded, (b) => [
+      ...b.late,
+      ...b.open,
+      ...b.closed,
+      ...b.submitted,
+      ...b.other,
+    ]),
+    posts: tab(
+      postBlocks,
+      courses.filter((c) => c.posts && !c.postsFailed),
+      (b) => b.posts,
+    ),
+    tests: tab(testBlocks, read(tests) && read(exams) ? loaded : [], (b) => [
+      ...b.tests.shown,
+      ...b.tests.rest,
+      ...b.tasks.shown,
+      ...b.tasks.rest,
+    ]),
+    files: tab(
+      fileBlocks,
+      courses.filter((c) => listedCourses.has(c.id)),
+      (b) => b.fresh,
+    ),
+    week: {
+      ...tab(weekBlocks, lessonsRead ? courses : [], (b) => [...b.lessons, ...b.later]),
+      days,
+    },
+  };
+}

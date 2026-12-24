@@ -1,0 +1,385 @@
+import { expect, test } from 'vitest';
+import type { Row } from '../../lib/moodle/changes';
+import type { Item } from '../../lib/moodle/items';
+import type { Activity, Tracker } from '../../lib/moodle/tracker';
+import { buildTabs, splitPosts, type Input, type Post } from '../../lib/tabs';
+import type { Exam, Lesson } from '../../lib/yedion/schedule';
+import type { Test } from '../../lib/yedion/yedion';
+
+const BASE = 'https://moodle.example.ac.il';
+const DAY = 86_400_000;
+const HOUR = 3_600_000;
+const NOW = Date.parse('2027-01-10T12:00:00+02:00');
+const PAST = NOW - 2 * DAY;
+const AHEAD = NOW + 2 * DAY;
+
+type Course = Tracker['courses'][number];
+const course = (id: number, name: string, more: Partial<Course> = {}): Course => ({
+  id,
+  name,
+  activities: [],
+  posts: [],
+  ...more,
+});
+const address = (module: string, id: number) => `${BASE}/mod/${module}/view.php?id=${id}`;
+const act = (id: number, more: Partial<Activity> = {}): Activity => ({
+  id,
+  kind: 'assign',
+  title: `פריט ${id}`,
+  url: address(more.kind ?? 'assign', id),
+  ...more,
+});
+const item = (id: number, more: Partial<Item> = {}): Item => ({
+  id: id + 9000,
+  kind: 'homework',
+  title: `פריט ${id}`,
+  course: { id: 1, name: 'אלגברה' },
+  at: AHEAD,
+  durationMs: 0,
+  actionable: true,
+  url: address('assign', id),
+  ...more,
+});
+const build = (input: Partial<Input>) =>
+  buildTabs({ baseUrl: BASE, news: [], known: [], ...input }, NOW);
+const read = <T>(items: T[]) => ({ items, readAt: NOW });
+const info = (test: Partial<Test> & { key: string }): Test => ({
+  course: '100 אלגברה',
+  lecturer: '',
+  name: 'בוחן',
+  sitting: '',
+  appealBy: '',
+  grade: 'טרם',
+  solution: false,
+  notebook: false,
+  ...test,
+});
+
+const taskKeys = (tabs: ReturnType<typeof build>) =>
+  Object.fromEntries(
+    (['late', 'open', 'closed', 'submitted', 'other'] as const).map((group) => [
+      group,
+      tabs.tasks.blocks.flatMap((b) => b[group].map((t) => t.key)),
+    ]),
+  );
+
+test('every row of the table', () => {
+  const open = { status: 'טרם הוגש' };
+  const activities = [
+    act(1, { kind: 'quiz', grade: '80', due: PAST }),
+    act(2, { grade: '90', status: 'טרם הוגש', due: PAST }),
+    act(3, { ...open, due: AHEAD }),
+    act(4, open),
+    act(5, { ...open, due: PAST }),
+    act(6, { ...open, due: PAST }),
+    act(7, { ...open, due: PAST }),
+    act(8, { status: 'הוגש למתן ציון', due: PAST }),
+    act(9, { kind: 'quiz', finished: true, due: AHEAD }),
+    act(10, { kind: 'quiz', due: PAST }),
+    act(11),
+  ];
+  const items = [
+    item(5),
+    item(6, { at: PAST, actionable: false }),
+    item(20, { url: address('lesson', 20) }),
+    item(21, { kind: 'meeting', url: address('zoom', 21), at: NOW + HOUR, durationMs: HOUR }),
+  ];
+  const tabs = build({ courses: [course(1, 'אלגברה', { activities })], items });
+  expect(taskKeys(tabs)).toEqual({
+    late: ['mod-5'],
+    open: ['mod-3', 'mod-20', 'mod-4'],
+    closed: ['mod-6', 'mod-7'],
+    submitted: ['mod-8'],
+    other: ['mod-9', 'mod-10', 'mod-11'],
+  });
+  expect(tabs.tasks.blocks[0]!.late[0]!.accepted).toBe(true);
+  expect(tabs.tests.blocks[0]!.tests.shown.map((r) => r.key)).toEqual(['mod-1']);
+  expect(tabs.tests.blocks[0]!.tasks.shown.map((r) => r.key)).toEqual(['mod-2']);
+  expect(tabs.week.blocks[0]!.lessons).toMatchObject([{ key: 'zoom-9021', zoom: true }]);
+
+  // Without the list, we don't know whether late work is still accepted.
+  const unknown = build({ courses: [course(1, 'אלגברה', { activities })] });
+  expect(taskKeys(unknown).late).toEqual(['mod-5', 'mod-6', 'mod-7']);
+  expect(unknown.tasks.blocks[0]!.late[0]!.accepted).toBeUndefined();
+  expect(unknown.line.late).toBe(3);
+});
+
+test('two events of one activity make one row, at the nearest date ahead', () => {
+  const quiz = { url: address('quiz', 30) };
+  const items = [
+    item(30, { ...quiz, id: 1, at: PAST }),
+    item(30, { ...quiz, id: 2, at: NOW + 5 * DAY }),
+    item(30, { ...quiz, id: 3, at: AHEAD }),
+  ];
+  expect(build({ items }).tasks.blocks[0]!.open).toMatchObject([{ key: 'mod-30', due: AHEAD }]);
+});
+
+test('every activity appears exactly once', () => {
+  const statuses = [undefined, 'טרם הוגש', 'הוגש למתן ציון', 'טיוטה (לא הוגש)', 'Graded'];
+  const activities: Activity[] = [];
+  const items: Item[] = [];
+  let id = 0;
+  for (const kind of ['assign', 'quiz'] as const) {
+    for (const status of statuses) {
+      for (const grade of [undefined, '80']) {
+        for (const due of [undefined, PAST, AHEAD]) {
+          for (const finished of [undefined, true as const]) {
+            for (const listed of [undefined, true, false]) {
+              activities.push(act(++id, { kind, status, grade, due, finished }));
+              if (listed === undefined) continue;
+              const url = address(kind, id);
+              items.push(item(id, { url, actionable: listed, at: due ?? AHEAD }));
+            }
+          }
+        }
+      }
+    }
+  }
+  const courses = [course(1, 'אלגברה', { activities })];
+  for (const list of [{ items }, { items, listFailed: true }, {}]) {
+    const tabs = build({ courses, ...list });
+    const keys = [
+      ...Object.values(taskKeys(tabs)).flat(),
+      ...tabs.tests.blocks.flatMap((b) =>
+        [b.tests, b.tasks].flatMap((g) => [...g.shown, ...g.rest].map((r) => r.key)),
+      ),
+    ];
+    expect(keys.sort()).toEqual(activities.map((a) => `mod-${a.id}`).sort());
+  }
+});
+
+test('the counts add up to the marked items', () => {
+  const activities = [
+    act(1, { grade: '80', due: AHEAD }),
+    act(2, { status: 'טרם הוגש', due: AHEAD }),
+  ];
+  const mine = course(1, 'אלגברה', {
+    activities,
+    posts: [{ id: 50, title: 'ציוני בוחן', at: PAST }],
+  });
+  const row = { course: mine, url: `${BASE}/x`, title: 'כותרת' };
+  const news: Row[] = [
+    // Moved deadline of graded work, with and without its grade: one mark.
+    { ...row, key: 'due-1', kind: 'deadline', was: PAST, now: AHEAD },
+    { ...row, key: 'grade-1', kind: 'grade', grade: '80' },
+    { ...row, key: 'due-2', kind: 'deadline', was: PAST, now: AHEAD },
+    { ...row, key: 'post-50', kind: 'post' },
+    { course: mine, url: address('forum', 60), key: 'post-60', kind: 'post' },
+    { ...row, key: 'post-70', kind: 'post' },
+    { ...row, key: 'file-80', kind: 'file' },
+    { ...row, key: 'file-81', kind: 'file' },
+    // A new file of an assignment marks the assignment, not a second entry.
+    { ...row, key: 'file-2', kind: 'file' },
+  ];
+  const files = [
+    {
+      id: 1,
+      name: 'אלגברה',
+      items: [
+        {
+          id: 80,
+          name: 'מצגת',
+          module: 'resource',
+          section: 'שבוע 1',
+          url: address('resource', 80),
+        },
+        { id: 2, name: 'מטלה', module: 'assign', url: address('assign', 2) },
+      ],
+    },
+  ];
+  const tabs = build({ courses: [mine], news, files });
+  expect([tabs.tasks.count, tabs.posts.count, tabs.tests.count, tabs.files.count]).toEqual([
+    1, 3, 1, 2,
+  ]);
+  expect(tabs.tasks.blocks[0]!.open[0]).toMatchObject({ isNew: true, moved: { was: PAST } });
+  expect(tabs.posts.blocks[0]!.posts.find((p) => p.key === 'board-60')).toMatchObject({
+    title: undefined,
+    url: address('forum', 60),
+    isNew: true,
+  });
+  expect(tabs.files.blocks[0]!.fresh.map((f) => f.key)).toEqual(['file-80', 'file-81']);
+  expect(tabs.files.blocks[0]!.sections.map((s) => [s.name, s.files.length])).toEqual([
+    ['שבוע 1', 1],
+    [undefined, 1],
+  ]);
+});
+
+test('each source alone, neither, and a course that failed', () => {
+  const activities = [act(1, { status: 'טרם הוגש', due: AHEAD })];
+  const courses = [course(1, 'אלגברה', { activities })];
+  expect(taskKeys(build({ courses })).open).toEqual(['mod-1']);
+  expect(build({ items: [item(2)] }).tasks.blocks).toMatchObject([
+    { name: 'אלגברה', course: { id: 1 }, open: [{ key: 'mod-2' }] },
+  ]);
+  const nothing = build({});
+  expect([nothing.tasks, nothing.posts, nothing.tests, nothing.files, nothing.week]).toMatchObject(
+    Array(5).fill({ blocks: [], empty: [], count: 0 }),
+  );
+  expect(nothing.line).toEqual({ late: 0 });
+
+  const failed = course(1, 'אלגברה', { failed: true, posts: undefined, postsFailed: true });
+  const tabs = build({ courses: [failed], items: [item(2)] });
+  expect(tabs.tasks.blocks).toMatchObject([{ failed: true, open: [{ key: 'mod-2' }] }]);
+});
+
+test('a lesson, exam and test without a course: one block per name', () => {
+  const lesson = (title: string, start: number): Lesson => ({
+    title,
+    start,
+    end: start + HOUR,
+    room: '',
+  });
+  const exam: Exam = {
+    course: '7 פיזיקה',
+    start: AHEAD,
+    timed: false,
+    type: '',
+    sitting: '',
+    room: '',
+  };
+  const tabs = build({
+    courses: [course(1, 'אלגברה', { fullName: '2027 א אלגברה דנה לוי' })],
+    known: ['פיזיקה', 'אלגברה'],
+    lessons: read([
+      lesson("תר' פיזיקה גב' כהן", AHEAD),
+      lesson('7 פיזיקה ד"ר לוי', AHEAD + DAY),
+      lesson('אלגברה מר לוי', AHEAD),
+    ]),
+    exams: read([exam]),
+    tests: { tests: [info({ key: 'a', course: '7 פיזיקה' }), info({ key: 'b' })], readAt: NOW },
+  });
+  expect(tabs.week.blocks.map((b) => [b.name, !!b.course, b.lessons.length])).toEqual([
+    ['פיזיקה', false, 2],
+    ['אלגברה', true, 1],
+  ]);
+  // Unmatched courses come last, even with the next exam.
+  expect(tabs.tests.blocks.map((b) => [b.name, !!b.course, b.exams.length])).toEqual([
+    ['אלגברה', true, 0],
+    ['פיזיקה', false, 1],
+  ]);
+  expect(tabs.line.exam).toMatchObject({ name: 'פיזיקה', entry: exam });
+});
+
+test('which posts stay in sight', () => {
+  const post = (key: string, more: Partial<Post> = {}): Post => ({
+    key,
+    url: '',
+    isNew: false,
+    topic: 'general',
+    ...more,
+  });
+  const keys = (posts: Post[]) => splitPosts(posts, NOW).visible.map((p) => p.key);
+  const old = ['a', 'b', 'c', 'd', 'e', 'f'].map((k) => post(k));
+  expect(keys(old)).toEqual(['a', 'b', 'c']);
+  expect(splitPosts(old, NOW).older).toHaveLength(3);
+  expect(keys([...old, post('n', { isNew: true })])).toEqual(['a', 'b', 'c', 'n']);
+  expect(keys(old.map((p) => ({ ...p, isNew: true })))).toEqual(['a', 'b', 'c', 'd', 'e']);
+  const marathons = [
+    post('today', { marathon: { date: NOW - 12 * HOUR } }),
+    post('over', { marathon: { date: PAST } }),
+    post('undated', { marathon: {} }),
+  ];
+  expect(keys([...old, ...marathons])).toEqual(['a', 'b', 'c', 'today']);
+});
+
+test('posts carry topic and marathon date; newest course first', () => {
+  const posts = [{ id: 2, title: 'מרתון 20/1', at: PAST }];
+  const tabs = build({
+    courses: [
+      course(1, 'אלגברה', { posts: [{ id: 1, title: 'ברוכים הבאים', at: PAST - DAY }] }),
+      course(2, 'לוגיקה', { posts }),
+    ],
+  });
+  expect(tabs.posts.blocks.map((b) => b.name)).toEqual(['לוגיקה', 'אלגברה']);
+  expect(tabs.posts.blocks[0]!.posts[0]).toMatchObject({
+    topic: 'review',
+    url: `${BASE}/mod/forum/discuss.php?d=2`,
+    marathon: { date: Date.parse('2027-01-20T00:00:00+02:00') },
+  });
+});
+
+test('three results per group, plus new ones and open appeals', () => {
+  const tests = [
+    info({ key: 'a', grade: '90' }),
+    info({ key: 'b', grade: '90' }),
+    info({ key: 'c', grade: '90' }),
+    info({ key: 'no-date' }),
+    info({ key: 'over', appealBy: '09/01/2027' }),
+    info({ key: 'today', appealBy: '10/01/2027' }),
+    info({ key: 'unreadable', appealBy: 'בקרוב' }),
+  ];
+  const activities = [1, 2, 3, 4, 5].map((id) =>
+    act(id, { grade: '80', due: PAST - (5 - id) * DAY }),
+  );
+  const mine = course(1, 'אלגברה', { activities });
+  // The oldest grade is the new one.
+  const news: Row[] = [
+    { course: mine, url: '', title: '', key: 'grade-1', kind: 'grade', grade: '80' },
+  ];
+  const block = build({ courses: [mine], tests: { tests, readAt: NOW }, news }).tests.blocks[0]!;
+  const keys = (list: { key: string }[]) => list.map((r) => r.key);
+  expect(keys(block.tests.shown)).toEqual(['a', 'b', 'c', 'today', 'unreadable']);
+  expect(keys(block.tests.rest)).toEqual(['no-date', 'over']);
+  expect(keys(block.tasks.shown)).toEqual(['mod-5', 'mod-4', 'mod-3', 'mod-1']);
+  expect(keys(block.tasks.rest)).toEqual(['mod-2']);
+});
+
+test('only checked courses are said to have nothing', () => {
+  const courses = [
+    course(1, 'אלגברה'),
+    course(2, 'לוגיקה', { failed: true, posts: undefined, postsFailed: true }),
+    course(3, 'כלכלה', { posts: undefined }),
+    course(4, 'משפטים', { postsFailed: true }),
+  ];
+  const files = [
+    { id: 1, name: 'אלגברה', items: [] },
+    { id: 3, name: 'כלכלה', items: [], failed: true as const },
+  ];
+  const all = { courses, files, lessons: read<Lesson>([]), exams: read<Exam>([]) };
+  const names = (tab: { empty: { name: string }[] }) => tab.empty.map((c) => c.name);
+  const tabs = build({ ...all, tests: { tests: [], readAt: NOW } });
+  expect(names(tabs.tasks)).toEqual(['אלגברה', 'כלכלה', 'משפטים']);
+  expect(names(tabs.posts)).toEqual(['אלגברה']);
+  expect(names(tabs.files)).toEqual(['אלגברה']);
+  expect(names(tabs.tests)).toEqual(['אלגברה', 'כלכלה', 'משפטים']);
+  expect(names(tabs.week)).toHaveLength(4);
+
+  // מידע-נט not read, unreadable, or with only lessons that are over.
+  const unread = build({ courses, exams: read<Exam>([]) });
+  expect([names(unread.tests), names(unread.week)]).toEqual([[], []]);
+  const over = { title: 'אלגברה', start: PAST, end: PAST + HOUR, room: '' };
+  for (const lessons of [read([over]), { ...read<Lesson>([]), unreadable: true as const }]) {
+    expect(names(build({ courses, lessons }).week)).toEqual([]);
+  }
+});
+
+test('days of the week', () => {
+  const lesson = (start: number, title = 'אלגברה'): Lesson => ({
+    title,
+    start,
+    end: start + HOUR,
+    room: '',
+  });
+  const running = lesson(NOW - HOUR / 2);
+  const midnight = Date.parse('2027-01-11T00:00:00+02:00');
+  const lessons = [
+    ...[0, 1, 2, 3, 4, 5, 6, 7, 8].map((d) => lesson(AHEAD + d * DAY)),
+    lesson(AHEAD + HOUR * 3),
+    lesson(midnight - HOUR, 'לוגיקה'),
+    lesson(midnight, 'לוגיקה'),
+    lesson(NOW - 2 * HOUR),
+    running,
+  ];
+  const tabs = build({
+    courses: [course(1, 'אלגברה'), course(2, 'לוגיקה')],
+    lessons: read(lessons),
+  });
+  const [algebra, logic] = tabs.week.blocks;
+  expect(tabs.week.days).toHaveLength(7);
+  expect(tabs.line.lesson!.entry).toMatchObject({ start: running.start, running: true });
+  expect(logic!.lessons[1]!.day - logic!.lessons[0]!.day).toBe(1);
+  // Today, tomorrow (only the other course), then five days of this one.
+  expect(algebra!.lessons).toHaveLength(7);
+  expect(algebra!.lessons[1]!.day).toBe(algebra!.lessons[2]!.day);
+  expect(algebra!.later).toHaveLength(4);
+});

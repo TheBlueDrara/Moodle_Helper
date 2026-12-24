@@ -58,7 +58,7 @@ line up with every row and stay under the tabs, every file has its own line, and
 - Added after looking at the real pictures: a long course's name stays in sight while scrolling, and the file buttons of a test stay together.
 - `ux-expert` found no "must"; its 6 smaller points are fixed (the tests column says "תאריך", because "מועד" also means the sitting; tab height in `rem`).
 - The ponytail review found nothing. Not checked: a real screen reader.
-- **Open:** the user opens מידע-נט once in their own Chrome, so the lessons are saved, and says whether the button led to the page with the lessons.
+- **The timetable works in the user's own Chrome (2026-12-24):** they logged in to מידע-נט and the lessons appeared.
 
 ## Study pack, the rest of D6: done (2026-12-24)
 - **One tool instead of five:** favourites, notes and study packs become one study pack per course in חומרי לימוד. The user picks files, they show at the top of the
@@ -121,8 +121,7 @@ Rules for every recon script: the user runs it, it asks before opening pages, ne
 The user asked (2026-12-23) that Claude gets site data itself, in its own browser window (above). The user only types the login.
 
 ## Waiting for the user
-1. Reload the extension (0.10.1), then open מידע-נט from the מערכת שעות tab and log in. Do the lessons appear? If not: a picture of the page it landed on.
-   For exam dates: בחינות ← תוכנית בחינות והגשות, then "ביצוע". Are the tabs easier to read now?
+1. Say whether the tabs are easier to read now. For exam dates in their Chrome: בחינות ← תוכנית בחינות והגשות, then "ביצוע".
 2. Import the calendar file once into a new, separate calendar. Look at events without an end time, mixed Hebrew and English titles, and a second import.
 3. Send one real שעת קבלה request.
 4. Tell what happens with: the first homework reminder (late on 25 December), the number on the icon (from 26 December), the exam reminder (2 January 2027,

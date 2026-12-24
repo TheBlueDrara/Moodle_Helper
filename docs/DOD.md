@@ -42,7 +42,7 @@ Last run: 2026-12-24 (0.10.1), by Claude in the test window (`tools/browser.mjs`
 | Calendar file (D6) | **Open** | Real: a file with 13 exams and 2 deadlines equals the saved exam plan and homework list, and passes an independent format check. Not yet imported into a calendar |
 | Column titles, one file per line (0.10.1) | Done | Real: titles line up with every row in all tabs and stay in view, every file has its own line. The user's opinion is open |
 | Timetable names every course (0.10.1) | Done | Real: 6 courses with lessons and 3 named without. The "not loaded" message and lessons arriving without a reload: test only |
-| "פתיחת מידע-נט" leads to the lessons | **Open** | In the test window it stops at the college login. The user has to log in once |
+| "פתיחת מידע-נט" leads to the lessons | Done | Real (user, 2026-12-24): after logging in, the lessons appeared in their own Chrome |
 | Study pack (D6) | Done | Real: star, note, reload, remove, failed save |
 | Clean install from the zip | Done | 0.10.1 in an empty browser: settings open, no site access, no web requests, no errors |
 | Final grades | Waiting | No number exists in מידע-נט yet |

@@ -1,7 +1,7 @@
 import { render } from 'preact';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
-import { Search } from '../../entrypoints/dashboard/Search';
+import { Search, useSearchList } from '../../entrypoints/dashboard/Search';
 import he from '../../public/_locales/he/messages.json';
 
 const BASE = 'https://moodle.example.ac.il';
@@ -20,10 +20,21 @@ beforeEach(() => {
   document.body.replaceChildren(root);
 });
 
+function Card() {
+  const files = useSearchList(BASE);
+  return (
+    <Search
+      look={{ baseUrl: BASE, colors: {} }}
+      files={files}
+      courses={files.list?.courses ?? []}
+    />
+  );
+}
+
 async function show(at: number, items: { id: number; name: string; url: string }[]) {
   const courses = [{ id: 1, name: 'Algebra', items }];
   await browser.storage.local.set({ searchIndex: { baseUrl: BASE, at, courses } });
-  render(<Search baseUrl={BASE} known={[]} />, root);
+  render(<Card />, root);
 }
 
 const type = (text: string) => {
@@ -42,6 +53,18 @@ test('a capped list has no count, and a locked item says it opens the course pag
   type('open');
   await vi.waitFor(() => expect(status()).toBe(`${he.searchCount.message} 1`));
   expect(root.querySelector('li')!.textContent).not.toContain(he.searchOpensCourse.message);
+});
+
+test('courses that were not checked are named before anything is typed', async () => {
+  const courses = [{ id: 1, name: 'Algebra', items: [], failed: true }];
+  await browser.storage.local.set({ searchIndex: { baseUrl: BASE, at: Date.now(), courses } });
+  render(<Card />, root);
+  await vi.waitFor(() =>
+    expect(root.querySelector('.notice')!.textContent).toContain(he.searchNotChecked.message),
+  );
+  expect(root.querySelector('.notice a')!.getAttribute('href')).toBe(page(1));
+  // The list's date and its update button are there too.
+  expect(root.querySelector('.search-foot button')).not.toBeNull();
 });
 
 test('while an old list updates, no hits yet is not "no results"', async () => {

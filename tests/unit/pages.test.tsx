@@ -135,51 +135,49 @@ test('settings page turns reminders off', async () => {
   );
 });
 
+const panelOf = (tab: string) => root.querySelector(`#panel-${tab}`)!;
+const textOf = (tab: string) => root.querySelector(`#panel-${tab}`)?.textContent ?? '';
+const inTab = (tab: string, text: string) => vi.waitFor(() => expect(textOf(tab)).toContain(text));
+const unchecked = () => root.querySelector('.unchecked')?.textContent ?? '';
+const uncheckedLinks = () => [...root.querySelectorAll('.unchecked a')];
+const groupNames = (tab: string) =>
+  [...panelOf(tab).querySelectorAll('.group h2')].map((h) => h.textContent);
+
 test('dashboard shows saved data together with the error', async () => {
   const baseUrl = 'https://moodle.example.ac.il';
   const activities = [
     { id: 1, kind: 'quiz', title: 'בוחן לדוגמה', url: `${baseUrl}/x`, grade: '8', max: '10' },
     { id: 2, kind: 'assign', title: 'מטלה', url: `${baseUrl}/y`, grade: '7', max: null },
+    { id: 3, kind: 'assign', title: 'מטלה במילה', url: `${baseUrl}/z`, grade: 'הוגש' },
   ];
   const courses = [
-    { id: 1, name: 'קורס לדוגמה', activities },
+    { id: 1, name: 'קורס לדוגמה', activities, posts: [] },
     { id: 2, name: 'קורס שנכשל', activities: [], failed: true },
-    { id: 3, name: 'קורס ריק', activities: [] },
+    { id: 3, name: 'קורס ריק', activities: [], posts: [] },
   ];
   await browser.storage.local.set({ baseUrl, tracker: { baseUrl, fetchedAt: 1, courses } });
   // Without the מידע-נט connection, which the Moodle side must not need.
   contains.mockImplementation(async ({ origins }) => !origins[0].includes('wwwi'));
   render(<Dashboard />, root);
   await shows(he.notLoggedIn.message);
-  await shows('בוחן לדוגמה');
+  await inTab('tests', 'בוחן לדוגמה');
   expect(sendMessage).toHaveBeenCalledWith('tracker');
   expect(root.textContent).toContain(he.savedData.message);
-  expect(root.querySelectorAll('th')).toHaveLength(4);
-  expect([...root.querySelectorAll('tbody td')].map((td) => td.textContent)).toEqual([
-    `בוחן לדוגמה${he.type_quiz.message}`,
-    '—',
-    he.statusGraded.message,
-    '8 / 10',
-    `מטלה${he.type_assign.message}`,
-    '—',
-    he.statusGraded.message,
-    '7',
-  ]);
-  expect(root.querySelector('tbody bdi[dir]')!.getAttribute('dir')).toBe('ltr');
-  expect(root.textContent).toContain(he.courseFailed.message);
-  // Every course is listed, the empty and the failed one too.
-  expect(root.querySelector('.course-list h2')!.textContent).toBe(`${he.myCourses.message} (3)`);
-  const rows = [...root.querySelectorAll('.course-list details')];
-  expect(rows.map((r) => r.querySelector('h3')!.textContent)).toEqual([
-    'קורס שנכשל',
-    'קורס לדוגמה',
-    'קורס ריק',
-  ]);
-  expect(rows.map((r) => (r as HTMLDetailsElement).open)).toEqual([false, false, false]);
-  expect(rows[0]!.querySelector('.course-info')!.textContent).toBe(he.courseNotLoaded.message);
-  expect(rows[2]!.querySelector('.course-info')!.textContent).toContain(he.courseEmpty.message);
-  expect(rows[2]!.querySelector('.course-head a')!.getAttribute('href')).toBe(
-    `${baseUrl}/course/view.php?id=3`,
+  expect(root.querySelector('[role=alert] a')!.getAttribute('href')).toBe(`${baseUrl}/my/`);
+  // Two labelled parts, and a grade that is a word stays plain.
+  const part = (name: string) =>
+    [...panelOf('tests').querySelectorAll(`.${name} .row`)].map((row) => row.textContent);
+  expect(part('tests-part')).toEqual([`בוחן לדוגמה✓ ${he.columnGrade.message} 8 / 10`]);
+  expect(part('tasks-part')).toEqual([`מטלה✓ ${he.columnGrade.message} 7`, 'מטלה במילההוגש']);
+  expect(panelOf('tests').querySelector('.pill bdi')!.getAttribute('dir')).toBe('ltr');
+  // Graded work has left the tasks; the failed course and the empty one are still named.
+  expect(textOf('tasks')).not.toContain('בוחן לדוגמה');
+  expect(groupNames('tasks')).toEqual(['קורס שנכשל']);
+  expect(textOf('tasks')).toContain(he.courseNotLoaded.message);
+  expect(textOf('tasks')).toContain(he.courseFailed.message);
+  expect(textOf('tasks')).toContain(`${he.tasksNone.message} קורס לדוגמה, קורס ריק.`);
+  expect(panelOf('tasks').querySelector('h2 a')!.getAttribute('href')).toBe(
+    `${baseUrl}/course/view.php?id=2`,
   );
   expect(root.querySelector('summary a, summary button')).toBeNull();
 });
@@ -189,14 +187,14 @@ const dashboard = async (tests?: object) => {
   await browser.storage.local.set({ baseUrl, ...(tests && { tests }) });
   render(<Dashboard />, root);
 };
-const link = () => root.querySelector('.tests a')?.getAttribute('href');
+const link = () => panelOf('tests').querySelector('.box a')?.getAttribute('href');
 
 test('dashboard offers to connect מידע-נט', async () => {
   contains.mockImplementation(async ({ origins }) => !origins[0].includes('wwwi'));
   await dashboard();
   await shows(he.testsConnectHint.message);
   expect(root.textContent).not.toContain(he.averageHint.message);
-  root.querySelector<HTMLButtonElement>('.tests button')!.click();
+  panelOf('tests').querySelector<HTMLButtonElement>('.box button')!.click();
   expect(request).toHaveBeenCalledWith({ origins: ['https://wwwi.colman.ac.il/*'] });
 });
 
@@ -219,12 +217,15 @@ test('dashboard lists saved tests with only the files that exist', async () => {
   await shows('קורס א');
   await shows(he.testsUnreadable.message);
   await shows(he.testsReadAt.message);
-  const files = [...root.querySelectorAll('.tests td.files')].map((td) => td.textContent);
-  expect(files).toEqual([he.fileNotebook.message, '—']);
+  // No course is matched without a tracker: each name gets its own block.
+  expect(groupNames('tests')).toEqual(['קורס א', 'קורס ב']);
+  expect(textOf('tests')).toContain(he.courseUnknown.message);
+  const files = [...panelOf('tests').querySelectorAll('.group .row')].map((row) =>
+    [...row.querySelectorAll('button')].map((b) => b.textContent),
+  );
+  expect(files).toEqual([[he.fileNotebook.message], []]);
 });
 
-const posts = () => root.querySelector('.grade-posts')!.textContent;
-const notChecked = he.gradePostsNotChecked.message;
 const course = (id: number, extra: object) => ({
   id,
   name: `קורס ${id}`,
@@ -240,62 +241,140 @@ async function withCourses(courses: object[], loading = false) {
   if (loading) sendMessage.mockReturnValue(new Promise(() => {}));
   else sendMessage.mockResolvedValue({ ok: true, tracker });
   render(<Dashboard />, root);
-  await shows(he.gradePosts.message);
+  await shows(he.tabPosts.message);
 }
 
-test('grade posts: newest first, unknown dates last, linked by ID', async () => {
+const postLinks = () =>
+  [...panelOf('posts').querySelectorAll('.row a')].map((a) => a.getAttribute('href'));
+
+test('posts: courses by their newest, unknown dates last, linked by ID', async () => {
+  location.hash = 'posts/grades';
   await withCourses([
-    course(1, { posts: [post(5), post(6, 1000), { id: 8, title: 'שינוי חדר', at: 3000 }] }),
-    course(2, { posts: [post(7, 2000)] }),
+    course(1, {
+      posts: [post(5), post(6, 1000), { id: 8, title: 'שינוי חדר', at: 3000 }],
+      changes: { at: 1, files: [], posts: [] },
+    }),
+    course(2, { posts: [post(7, 2000)], changes: { at: 1, files: [], posts: [] } }),
   ]);
-  await vi.waitFor(() => expect(root.querySelectorAll('.grade-posts > ul li')).toHaveLength(3));
-  const hrefs = [...root.querySelectorAll('.grade-posts > ul li a')].map((a) =>
-    a.getAttribute('href'),
+  await vi.waitFor(() =>
+    expect(postLinks()).toEqual(
+      [7, 6, 5].map((id) => `https://moodle.example.ac.il/mod/forum/discuss.php?d=${id}`),
+    ),
   );
-  expect(hrefs).toEqual(
-    [7, 6, 5].map((id) => `https://moodle.example.ac.il/mod/forum/discuss.php?d=${id}`),
-  );
-  expect(posts()).toContain(he.dateUnknown.message);
-  expect(root.querySelector('.grade-posts .notice')).toBeNull();
+  expect(textOf('posts')).toContain(he.dateUnknown.message);
+  expect(unchecked()).toBe('');
 });
 
-test('grade posts: empty only when every course was checked', async () => {
-  await withCourses([course(1, { posts: [] })]);
-  await vi.waitFor(() => expect(posts()).toContain(he.noGradePosts.message));
+test('posts: empty only when every course was checked', async () => {
+  await withCourses([course(1, { posts: [], changes: { at: 1, files: [], posts: [] } })]);
+  await inTab('posts', he.postsEmpty.message);
 });
 
-test('grade posts: some courses not checked, saved rows stay', async () => {
+test('posts: some courses not checked, saved rows stay', async () => {
+  const changes = { at: 1, files: [], posts: [] };
   await withCourses([
-    course(1, { posts: [] }),
-    course(2, { posts: [post(5)], postsFailed: true }),
-    course(3, {}),
+    course(1, { posts: [], changes }),
+    course(2, { posts: [post(5)], postsFailed: true, changes }),
+    course(3, { changes }),
   ]);
-  await vi.waitFor(() => expect(posts()).toContain(notChecked));
-  expect(posts()).toContain(he.savedData.message);
-  expect(posts()).toContain('ציון 5');
-  expect(posts()).not.toContain(he.noGradePosts.message);
-  const links = [...root.querySelectorAll('.grade-posts .notice a')];
-  expect(links.map((a) => a.textContent)).toEqual(['קורס 2', 'קורס 3']);
-  expect(links.map((a) => a.getAttribute('href'))).toEqual(
+  await inTab('posts', 'ציון 5');
+  expect(textOf('posts')).not.toContain(he.postsEmpty.message);
+  expect(uncheckedLinks().map((a) => a.textContent)).toEqual(['קורס 2', 'קורס 3']);
+  expect(uncheckedLinks().map((a) => a.getAttribute('href'))).toEqual(
     [2, 3].map((id) => `https://moodle.example.ac.il/course/view.php?id=${id}`),
   );
+  // Never listed as having nothing.
+  expect(textOf('posts')).toContain(`${he.postsNone.message} קורס 1.`);
 });
 
-test('grade posts: data saved without the field counts as not checked', async () => {
+test('posts: data saved without the field counts as not checked', async () => {
   await withCourses([course(1, {})]);
-  await vi.waitFor(() => expect(posts()).toContain(he.gradePostsAllFailed.message));
-  expect(posts()).not.toContain(he.savedData.message);
+  await vi.waitFor(() => expect(unchecked()).toBe(he.alertPartial.message));
+  expect(textOf('posts')).not.toContain(he.postsEmpty.message);
 });
 
-test('grade posts: loading, not "not checked", during the first load', async () => {
-  await withCourses([course(1, {})], true);
-  await vi.waitFor(() => expect(posts()).toContain(he.loading.message));
-  expect(posts()).not.toContain(he.gradePostsAllFailed.message);
+test('posts: loading, not "not checked", during the first load', async () => {
+  const baseUrl = 'https://moodle.example.ac.il';
+  await browser.storage.local.set({ baseUrl });
+  sendMessage.mockReturnValue(new Promise(() => {}));
+  render(<Dashboard />, root);
+  await inTab('posts', he.loading.message);
+  expect(unchecked()).toBe('');
+  expect(root.querySelector('header .seen')).toBeNull();
+  expect(root.querySelectorAll('.count')).toHaveLength(0);
+  expect(root.querySelector('.now')!.textContent).toContain(he.loading.message);
 });
 
-test('grade posts: logged out with nothing saved', async () => {
+test('posts: logged out with nothing saved', async () => {
   await dashboard();
-  await vi.waitFor(() => expect(posts()).toContain(he.gradePostsAllFailed.message));
+  await inTab('posts', he.coursesNotLoaded.message);
+  expect(textOf('posts')).not.toContain(he.postsEmpty.message);
+  expect(textOf('tasks')).toContain(he.coursesNotLoaded.message);
+  expect(textOf('tasks')).not.toContain(he.noHomework.message);
+});
+
+test('posts: the old ones fold away, and every course can be asked for a session', async () => {
+  location.hash = 'posts';
+  const posts = [1, 2, 3, 4, 5].map((id) => post(id, id * 1000));
+  await withCourses([
+    course(1, { posts }),
+    course(2, { posts: [] }),
+    course(3, { name: 'לומדה לדוגמה', posts: [] }),
+  ]);
+  await inTab('posts', `${he.postsOlder.message} (2)`);
+  expect(panelOf('posts').querySelectorAll('.ask-button')).toHaveLength(0);
+  location.hash = 'posts/help';
+  await vi.waitFor(() => expect(groupNames('posts')).toEqual(['קורס 1', 'קורס 2']));
+  expect(panelOf('posts').querySelectorAll('.ask-button')).toHaveLength(2);
+  expect(textOf('posts')).toContain(he.topicEmpty.message);
+});
+
+test('posts: help says which course was not checked, and keeps every help post', async () => {
+  location.hash = 'posts/help';
+  const help = (id: number) => ({ id, title: 'שעות קבלה', at: 1000 });
+  const changes = { at: 1, files: [], posts: [] };
+  await withCourses([
+    course(1, { posts: [help(5)], postsFailed: true, changes }),
+    // No lecturer to ask, yet its post is counted on the button, so it shows.
+    course(2, { name: 'לומדה לדוגמה', posts: [help(6)], changes }),
+  ]);
+  await inTab('posts', he.postsNotChecked.message);
+  expect(panelOf('posts').querySelectorAll('.row')).toHaveLength(2);
+  expect(panelOf('posts').querySelectorAll('.ask-button')).toHaveLength(1);
+  expect(textOf('posts').split(he.postsNotChecked.message)).toHaveLength(2);
+});
+
+test('posts: nothing found, but not every course was checked', async () => {
+  await withCourses([course(1, { posts: [] }), course(2, {})]);
+  await inTab('posts', he.postsEmptyPartial.message);
+  expect(textOf('posts')).not.toContain(he.postsEmpty.message);
+});
+
+test.each([
+  ['today', 0, true],
+  ['tomorrow', 1, true],
+  ['past', -2, false],
+] as const)('posts: a marathon %s', async (_, ahead, pill) => {
+  const now = Date.parse('2027-01-10T08:00:00Z');
+  vi.spyOn(Date, 'now').mockReturnValue(now);
+  const title = `מרתון ${10 + ahead}.1.2027`;
+  await withCourses([course(1, { posts: [{ id: 5, title, at: now }] })]);
+  await inTab('posts', he.marathonOn.message);
+  const sub = panelOf('posts').querySelector('.row .sub')!;
+  const found = sub.querySelector('.pill.warn')?.textContent;
+  expect(found).toBe(pill ? `◷ ${ahead ? 'מחר' : 'היום'}` : undefined);
+  if (!pill) expect(sub.textContent).not.toContain('לפני');
+  vi.mocked(Date.now).mockRestore();
+});
+
+test.each([
+  [3, true],
+  [4, false],
+])('tests: an exam %i days away', async (days, warn) => {
+  await next({ exams: saved([examAt(TODAY + days * 24 * hour)]) });
+  await says('tests', 'partTests');
+  expect(!!panelOf('tests').querySelector('.row .pill.warn')).toBe(warn);
+  vi.mocked(Date.now).mockRestore();
 });
 
 const unit = { lecturer: '', sitting: '', appealBy: '', notebook: false, solution: true };
@@ -321,17 +400,17 @@ async function calculate(number: string, file: Blob) {
   numberInput.value = number;
   const input = root.querySelector('.score-form input[type=file]')!;
   Object.defineProperty(input, 'files', { value: [file], configurable: true });
-  root.querySelector('.score-form form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+  root.querySelector('.score-form')!.dispatchEvent(new Event('submit', { cancelable: true }));
 }
 
 test('score: form opens with focus, and Cancel and Escape give it back', async () => {
   await dashboard(graded('טרם'));
-  const open = await element<HTMLButtonElement>('.calc button');
+  const open = await element<HTMLButtonElement>('.score-open');
   for (const close of [
     () => root.querySelector<HTMLButtonElement>('.score-form button[type=button]')!.click(),
     () =>
       root
-        .querySelector('.score-form form')!
+        .querySelector('.score-form')!
         .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
   ]) {
     open.click();
@@ -339,8 +418,22 @@ test('score: form opens with focus, and Cancel and Escape give it back', async (
     expect(open.getAttribute('aria-expanded')).toBe('true');
     close();
     await vi.waitFor(() => expect(root.querySelector('.score-form')).toBeNull());
-    await focused('.calc button');
+    await focused('.score-open');
   }
+});
+
+test('score: the file button is ours, in Hebrew, and shows the chosen name', async () => {
+  await dashboard(graded('טרם'));
+  (await element<HTMLButtonElement>('.score-open')).click();
+  const input = await element<HTMLInputElement>('.pick input[type=file]');
+  expect(input.required).toBe(true);
+  expect(input.classList.contains('sr')).toBe(true);
+  const pick = () => root.querySelector('.pick')!.textContent;
+  expect(pick()).toContain(he.fileChoose.message);
+  expect(pick()).toContain(he.fileNone.message);
+  Object.defineProperty(input, 'files', { value: [new File([], 'תוצאות.xlsx')] });
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+  await vi.waitFor(() => expect(pick()).toContain('תוצאות.xlsx'));
 });
 
 test.each([
@@ -355,7 +448,7 @@ test.each([
   ['scoreUnreadable', 'input[type=file]', '72', new Blob(['text'])],
 ] as const)('score: %s', async (key, input, number, file) => {
   await dashboard(graded('טרם'));
-  (await element<HTMLButtonElement>('.calc button')).click();
+  (await element<HTMLButtonElement>('.score-open')).click();
   await calculate(number, file);
   await shows(he[key].message);
   await focused(`.score-form ${input}`);
@@ -368,20 +461,20 @@ test.each([
 
 test('score: result is shown, saved and removed', async () => {
   await dashboard(graded('טרם'));
-  (await element<HTMLButtonElement>('.calc button')).click();
+  (await element<HTMLButtonElement>('.score-open')).click();
   await calculate('072', good);
   await shows(he.scoreUnofficial.message);
-  expect(root.querySelector('.calc .label')!.textContent).toBe(
+  expect(root.querySelector('.result .pill')!.textContent).toBe(
     `${he.scoreCalculated.message} 66.7`,
   );
-  expect(root.querySelector('.calc bdi[dir=ltr]')!.textContent).toBe('2 / 3');
-  expect(root.querySelector('.score')).toBeNull();
-  await focused('.calc .label');
+  expect(root.querySelector('.result bdi[dir=ltr]')!.textContent).toBe('2 / 3');
+  expect(root.querySelector('.pill.ok')).toBeNull();
+  await focused('.result .pill');
   expect(await browser.storage.local.get('scores')).toEqual({
     scores: { a: { correct: 2, total: 3 } },
   });
-  root.querySelector<HTMLButtonElement>('.calc button')!.click();
-  await focused('.calc button[aria-expanded]');
+  root.querySelector<HTMLButtonElement>('.result button')!.click();
+  await focused('.score-open');
   expect(await browser.storage.local.get('scores')).toEqual({ scores: {} });
 });
 
@@ -391,46 +484,43 @@ test.each([
 ])('score: nothing to show with %s', async (_, tests) => {
   await browser.storage.local.set({ scores: { a: { correct: 2, total: 3 } } });
   await dashboard(tests);
-  await shows('900002 קורס');
-  expect(root.querySelector('.calc')).toBeNull();
+  await inTab('tests', he.courseUnknown.message);
+  expect(root.querySelector('.score-open, .result')).toBeNull();
   expect(root.textContent).not.toContain(he.scoreCalculated.message);
 });
 
-const fresh = () => root.querySelector('.whats-new')!.textContent;
-const activityRows = () => [
-  ...root.querySelectorAll('.whats-new > ul li, .whats-new > details li'),
-];
-const files = (n: number) =>
-  Array.from({ length: n }, (_, i) => ({ id: 100 + i, title: `קובץ ${i}`, url: 'https://x/f' }));
-const changed = (n: number) => ({ changes: { at: 1, files: files(n), posts: [] } });
-const button = () => root.querySelector<HTMLButtonElement>('.whats-new > button');
-
-test('what’s new: empty only when every course was checked', async () => {
-  await withCourses([course(1, changed(0))]);
-  await vi.waitFor(() => expect(fresh()).toContain(he.newNone.message));
-  expect(button()).toBeNull();
+/** `first`: module IDs are unique across courses. */
+const files = (n: number, first: number) =>
+  Array.from({ length: n }, (_, i) => ({ id: first + i, title: `קובץ ${i}`, url: 'https://x/f' }));
+const changed = (n: number, first = 100) => ({
+  posts: [],
+  changes: { at: 1, files: files(n, first), posts: [] },
 });
+const button = () => root.querySelector<HTMLButtonElement>('header .seen');
+const marks = () => root.querySelectorAll('.row .new');
+const badge = (tab: string) => root.querySelector(`.tabs a[href="#${tab}"] .count`)?.textContent;
 
-test('what’s new: some courses not checked, all failed, and loading', async () => {
-  await withCourses([course(1, changed(0)), course(2, { ...changed(1), changesFailed: true })]);
-  await vi.waitFor(() => expect(fresh()).toContain(he.newNotChecked.message));
-  expect(fresh()).toContain(he.savedData.message);
-  expect(fresh()).not.toContain(he.newNone.message);
-  expect(root.querySelector('.whats-new .notice a')!.textContent).toBe('קורס 2');
-  // Nothing checked is on the list, so there is nothing to mark.
+test('new: nothing to mark, some courses not checked, all failed', async () => {
+  await withCourses([course(1, changed(0))]);
+  await inTab('posts', he.postsEmpty.message);
+  expect(button()).toBeNull();
+
+  render(null, root);
+  await withCourses([
+    course(1, changed(0)),
+    course(2, { ...changed(1, 200), changesFailed: true }),
+  ]);
+  await vi.waitFor(() => expect(uncheckedLinks().map((a) => a.textContent)).toEqual(['קורס 2']));
+  // Nothing checked is new, so there is nothing to mark.
+  await vi.waitFor(() => expect(marks()).toHaveLength(1));
   expect(button()).toBeNull();
 
   render(null, root);
   await withCourses([course(1, {})]);
-  await vi.waitFor(() => expect(fresh()).toContain(he.newAllFailed.message));
-
-  render(null, root);
-  await withCourses([course(1, {})], true);
-  await vi.waitFor(() => expect(fresh()).toContain(he.loading.message));
-  expect(fresh()).not.toContain(he.newAllFailed.message);
+  await vi.waitFor(() => expect(unchecked()).toBe(he.alertPartial.message));
 });
 
-test('what’s new: the cap never hides a grade, then Seen and Undo', async () => {
+test('new: every mark is counted, the files are five in sight, then Seen and Undo', async () => {
   const activities = Array.from({ length: 12 }, (_, i) => ({
     id: i,
     kind: 'assign',
@@ -443,33 +533,41 @@ test('what’s new: the cap never hides a grade, then Seen and Undo', async () =
     courses: { 1: { since: 0, baseline: {} } },
   };
   await browser.storage.local.set({ seen });
-  await withCourses([course(1, { ...changed(3), activities })]);
-  await vi.waitFor(() => expect(activityRows()).toHaveLength(15));
-  expect(root.querySelectorAll('.whats-new details li')).toHaveLength(3);
-  expect(fresh()).toContain(`${he.whatsNew.message} (15)`);
+  await withCourses([course(1, { ...changed(7), activities })]);
+  await vi.waitFor(() => expect(badge('tests')).toBe(`12 ${he.newCount.message}`));
+  expect(badge('files')).toBe(`7 ${he.newCount.message}`);
+  // No new grade hides in a fold, and the fold of files says what is inside.
+  expect(panelOf('tests').querySelectorAll('.row .new')).toHaveLength(12);
+  expect(panelOf('tests').querySelector('.group details')).toBeNull();
+  expect(panelOf('files').querySelectorAll('.row')).toHaveLength(5);
+  expect(panelOf('files').querySelector('summary .new')!.textContent).toBe(
+    `2 ${he.newCount.message}`,
+  );
 
   const toggle = button()!;
   // The second click of a double click does nothing.
   toggle.dispatchEvent(new MouseEvent('click', { detail: 2 }));
   toggle.dispatchEvent(new MouseEvent('click', { detail: 1 }));
   await vi.waitFor(() => expect(toggle.textContent).toBe(he.newUndo.message));
-  expect(activityRows()).toHaveLength(0);
-  expect(root.querySelector('.whats-new [role=status]')!.textContent).toBe(he.newSeenDone.message);
+  expect(marks()).toHaveLength(0);
+  expect(root.querySelector('.seen-status')!.textContent).toBe(he.newSeenDone.message);
   toggle.click();
-  await vi.waitFor(() => expect(activityRows()).toHaveLength(15));
+  await vi.waitFor(() => expect(badge('tests')).toBe(`12 ${he.newCount.message}`));
   expect(button()).toBe(toggle);
   expect(await browser.storage.local.get('seen')).toEqual({ seen });
 });
 
-test('what’s new: Seen keeps what an unchecked course still shows', async () => {
-  await withCourses([course(1, changed(2)), course(2, { ...changed(1), changesFailed: true })]);
-  await vi.waitFor(() => expect(activityRows()).toHaveLength(3));
+test('new: Seen keeps what an unchecked course still shows', async () => {
+  await withCourses([
+    course(1, changed(2)),
+    course(2, { ...changed(1, 200), changesFailed: true }),
+  ]);
+  await vi.waitFor(() => expect(badge('files')).toBe(`3 ${he.newCount.message}`));
   button()!.click();
   await vi.waitFor(() => expect(button()!.textContent).toBe(he.newUndo.message));
-  expect(activityRows()).toHaveLength(1);
+  expect(badge('files')).toBe(`1 ${he.newMark.message}`);
 });
 
-const card = () => root.querySelector('.next')!.textContent;
 const TODAY = Date.parse('2027-01-10T08:00:00Z');
 const hour = 3_600_000;
 const saved = (items: object[], extra: object = {}) => ({ items, readAt: TODAY, ...extra });
@@ -494,29 +592,31 @@ async function next(storage: object, reply?: object) {
   await browser.storage.local.set({ baseUrl, ...storage });
   if (reply) sendMessage.mockResolvedValue(reply);
   render(<Dashboard />, root);
-  await shows(he.whatsNext.message);
+  await shows(he.tabWeek.message);
 }
-const says = (key: keyof typeof he) => vi.waitFor(() => expect(card()).toContain(he[key].message));
-const silent = (...keys: (keyof typeof he)[]) =>
-  keys.forEach((key) => expect(card()).not.toContain(he[key].message));
+const says = (tab: string, key: keyof typeof he) => inTab(tab, he[key].message);
+const silent = (tab: string, ...keys: (keyof typeof he)[]) =>
+  keys.forEach((key) => expect(textOf(tab)).not.toContain(he[key].message));
+const line = () => root.querySelector('.now')!.textContent;
 
-test('what’s next: not connected shows only the connect line for מידע-נט', async () => {
+test('week: not connected shows only the connect box for מידע-נט', async () => {
   contains.mockImplementation(async ({ origins }) => !origins[0].includes('wwwi'));
   await next({});
-  await says('nextConnect');
-  await says('nextTaskFailed');
-  silent('nextLesson', 'nextExam', 'savedData');
-  expect(root.querySelector('.next a')!.getAttribute('href')).toBe('#tests');
+  await says('week', 'weekConnectHint');
+  await shows(he.notLoggedIn.message);
+  silent('week', 'nextLessonsHint', 'testsReadAt');
+  panelOf('week').querySelector<HTMLButtonElement>('.box button')!.click();
+  expect(request).toHaveBeenCalledOnce();
   // No element may carry a tab's hash, or the browser jumps to it.
-  expect(root.querySelector('#next, #new, #courses, #tests')).toBeNull();
+  expect(root.querySelector('#tasks, #posts, #tests, #files, #week')).toBeNull();
   vi.mocked(Date.now).mockRestore();
 });
 
 test.each([
-  ['a homework list saved with the courses, while logged out', TODAY, 'courseNothingOpen'],
-  ['only an older homework list', TODAY - 24 * hour, 'courseOpen'],
-  ['no homework list', undefined, 'courseOpen'],
-] as const)('a quiz missing from %s', async (_, fetchedAt, text) => {
+  ['a homework list saved with the courses, while logged out', TODAY, true],
+  ['only an older homework list', TODAY - 24 * hour, false],
+  ['no homework list', undefined, false],
+] as const)('a quiz missing from %s', async (_, fetchedAt, finished) => {
   const baseUrl = 'https://moodle.example.ac.il';
   const url = `${baseUrl}/mod/quiz/view.php?id=7`;
   const quiz = { id: 7, kind: 'quiz', title: 'בוחן', url, due: TODAY + 48 * hour };
@@ -527,23 +627,27 @@ test.each([
   };
   await next({ tracker, ...(fetchedAt && { cache: { baseUrl, items: [], fetchedAt } }) });
   await shows(he.notLoggedIn.message);
-  await vi.waitFor(() =>
-    expect(root.querySelector('.course-info')!.textContent).toContain(he[text].message),
-  );
+  await vi.waitFor(() => {
+    const row = panelOf('tasks').querySelector('.row')!;
+    expect(!!row.closest('details')).toBe(finished);
+  });
   vi.mocked(Date.now).mockRestore();
 });
 
-test('what’s next: connected and never read', async () => {
+test('connected and never read', async () => {
   const baseUrl = 'https://moodle.example.ac.il';
-  await next({}, { ok: true, cache: { baseUrl, items: [], fetchedAt: TODAY } });
-  await says('nextLessonsHint');
-  await says('nextExamsHint');
-  await says('noHomework');
-  silent('testsReadAt', 'nextConnect');
+  const tracker = { baseUrl, fetchedAt: TODAY, courses: [] };
+  await next({ tracker }, { ok: true, cache: { baseUrl, items: [], fetchedAt: TODAY }, tracker });
+  await says('week', 'nextLessonsHint');
+  await says('tests', 'nextExamsHint');
+  await says('tests', 'testsOpenHint');
+  await says('tasks', 'noHomework');
+  silent('tests', 'testsReadAt');
+  silent('week', 'testsReadAt', 'weekConnectHint');
   vi.mocked(Date.now).mockRestore();
 });
 
-test('what’s next: filled', async () => {
+test('filled: every item in its tab, and the line above', async () => {
   const baseUrl = 'https://moodle.example.ac.il';
   const item = (id: number, at: number) => ({
     id,
@@ -552,7 +656,7 @@ test('what’s next: filled', async () => {
     course: { id: 1, name: 'קורס' },
     at,
     actionable: true,
-    url: `${baseUrl}/a`,
+    url: `${baseUrl}/mod/assign/view.php?id=${id}`,
   });
   const posts = [{ id: 7, title: 'מרתון', at: TODAY }];
   const courses = [{ id: 1, name: 'קורס', activities: [], posts }];
@@ -562,51 +666,80 @@ test('what’s next: filled', async () => {
   await browser.storage.local.set({
     tracker,
     cache: { baseUrl, items: [item(1, TODAY - hour), item(2, TODAY + hour)], fetchedAt: TODAY },
+    courseColors: { baseUrl, slots: { 1: 4 } },
   });
   sendMessage.mockReturnValue(new Promise(() => {}));
   await next({ lessons, exams });
-  await says('nextDateInPost');
-  await shows('מטלה 2');
-  await shows('קורס במבחן');
-  expect(card()).toContain('מחר');
-  expect(card()).toContain(`${he.nextMoreLessons.message} (1)`);
-  expect(card()).toContain(`${he.group_overdue.message} (1)`);
-  expect(root.querySelector<HTMLDetailsElement>('.next details[open]')).toBeNull();
-  expect(card()).not.toContain(he.nextMoreExams.message);
-  silent('nextOld', 'nextExamsPast', 'nextMarathonsUnchecked', 'nextTaskFailed');
-  expect(root.querySelector('.next a[href$="d=7"]')).not.toBeNull();
+  await says('posts', 'nextDateInPost');
+  await inTab('tasks', 'מטלה 2');
+  await inTab('tests', 'קורס במבחן');
+  await inTab('week', 'שיעור');
+  expect(line()).toContain('מחר');
+  expect(line()).toContain(`1 ${he.lineOverdue.message}`);
+  expect(line()).toContain('מטלה 2');
+  expect([...root.querySelectorAll('.now a')].map((a) => a.getAttribute('href'))).toEqual([
+    '#tasks',
+    '#week',
+    '#tests',
+  ]);
+  // One column per day, and both lessons are in sight.
+  expect(panelOf('week').querySelectorAll('.dayhead span')).toHaveLength(2);
+  expect(panelOf('week').querySelectorAll('.slot')).toHaveLength(2);
+  // The same colour for the course in every tab; an unmatched one has none.
+  for (const tab of ['tasks', 'posts']) {
+    expect(panelOf(tab).querySelector('.group')!.className).toBe('group c4');
+  }
+  expect(panelOf('tests').querySelector('.group')!.className).toBe('group none');
+  expect(panelOf('tasks').querySelector('.pill.bad')!.textContent).toBe(
+    `! ${he.group_overdue.message}`,
+  );
+  silent('week', 'nextOld');
+  silent('tests', 'nextExamsPast');
+  expect(panelOf('posts').querySelector('a[href$="d=7"]')).not.toBeNull();
   vi.mocked(Date.now).mockRestore();
 });
 
 test.each([
-  ['nextUnreadable', saved([lessonAt(TODAY + hour)], { unreadable: true }), 'שיעור לדוגמה'],
+  ['nextUnreadable', saved([lessonAt(TODAY + hour)], { unreadable: true }), '101'],
   ['nextLessonsPast', saved([lessonAt(TODAY - 2 * hour)]), he.testsReadAt.message],
-  ['nextOld', saved([lessonAt(TODAY + hour)], { readAt: TODAY - 8 * 86_400_000 }), 'שיעור לדוגמה'],
+  ['nextOld', saved([lessonAt(TODAY + hour)], { readAt: TODAY - 8 * 86_400_000 }), '101'],
   ['nextNoLessons', saved([]), he.testsReadAt.message],
-] as const)('what’s next: %s', async (key, lessons, also) => {
+] as const)('week: %s', async (key, lessons, also) => {
   await next({ lessons });
-  await says(key);
-  expect(card()).toContain(also);
+  await says('week', key);
+  await inTab('week', also);
   vi.mocked(Date.now).mockRestore();
 });
 
-test('what’s next: past exams, a failed refresh with saved tasks, unchecked boards', async () => {
+test('past exams, a failed refresh with saved tasks, unchecked boards', async () => {
   const baseUrl = 'https://moodle.example.ac.il';
   const at = TODAY + 5 * hour;
-  const task = { id: 1, kind: 'homework', title: 'מטלה', url: 'x', course: { name: 'קורס' }, at };
+  const task = {
+    id: 1,
+    kind: 'homework',
+    title: 'מטלה',
+    url: 'x',
+    course: { id: 1, name: 'קורס' },
+    at,
+  };
+  const tracker = { baseUrl, fetchedAt: TODAY, courses: [course(1, {})] };
   await browser.storage.local.set({
     cache: { baseUrl, items: [task], fetchedAt: TODAY },
-    tracker: { baseUrl, fetchedAt: TODAY, courses: [course(1, {})] },
+    tracker,
   });
+  sendMessage.mockImplementation(async (message) =>
+    message === 'tracker' ? { ok: true, tracker } : { ok: false, error: 'NETWORK' },
+  );
   await next({ exams: saved([examAt(TODAY - 72 * hour)]) });
-  await says('nextExamsPast');
-  await says('nextExamsHint');
-  await says('nextTaskFailed');
-  await says('savedData');
+  await says('tests', 'nextExamsPast');
+  await says('tests', 'nextExamsHint');
+  await shows(he.nextTaskFailed.message);
+  const failed = () => root.querySelector('.tasks-failed')!.textContent;
   // Their own date: the page's update time belongs to the courses.
-  await says('updated');
-  await says('nextMarathonsUnchecked');
-  silent('noHomework');
+  await vi.waitFor(() => expect(failed()).toContain(he.updated.message));
+  expect(failed()).toContain(he.savedData.message);
+  expect(unchecked()).toBe(he.alertPartial.message);
+  silent('tasks', 'noHomework');
   vi.mocked(Date.now).mockRestore();
 });
 
@@ -633,7 +766,7 @@ test('grade calculator: parts, focus, error and answer, with nothing stored', as
   await dashboard();
   await vi.waitFor(() => expect(root.querySelector('.needed')).not.toBeNull());
   await shows(he.testsOpenHint.message);
-  expect(needed().parentElement!.id).toBe('panel-tests');
+  expect(needed().closest('.panel')!.id).toBe('panel-tests');
   const written = vi.spyOn(browser.storage.local, 'set');
   const add = calcButton(he.calcAdd.message);
   expect(needed().querySelectorAll('fieldset button')).toHaveLength(0);
@@ -680,10 +813,10 @@ test('dashboard points to the official average once something was read', async (
 
 const ASK_BASE = 'https://moodle.example.ac.il';
 const contactForm = { action: 'https://wwwi.colman.ac.il/yedion/login.aspx', code: 'FAKE000123' };
-const head = (i = 0) => root.querySelectorAll<HTMLButtonElement>('.course-head button')[i]!;
+const head = (i = 0) => root.querySelectorAll<HTMLButtonElement>('.ask-button')[i]!;
 const panel = () => root.querySelector('.ask')?.textContent ?? '';
 
-/** Two courses: one with a card, one in the list without assignments. */
+/** Two courses under the help topic. */
 async function askPage(reply: unknown = { form: contactForm }) {
   const activity = { id: 1, kind: 'assign', title: 'מטלה', url: `${ASK_BASE}/y`, grade: '7' };
   const courses = [
@@ -697,8 +830,9 @@ async function askPage(reply: unknown = { form: contactForm }) {
     baseUrl: ASK_BASE,
     tracker: { baseUrl: ASK_BASE, fetchedAt: 1, courses },
   });
+  location.hash = 'posts/help';
   render(<Dashboard />, root);
-  await vi.waitFor(() => expect(root.querySelectorAll('.course-head button')).toHaveLength(2));
+  await vi.waitFor(() => expect(root.querySelectorAll('.ask-button')).toHaveLength(2));
 }
 
 const posted: Record<string, string>[] = [];
@@ -801,7 +935,7 @@ test.each([
   stubTab();
   head(1).click();
   await vi.waitFor(() => expect(panel()).toContain(he[state].message));
-  expect(root.querySelector('details .ask.notice')).not.toBeNull();
+  expect(root.querySelector('#panel-posts .ask.notice')).not.toBeNull();
   expect(root.querySelector('.ask a')?.getAttribute('href')).toBe(href);
   expect(window.open).not.toHaveBeenCalled();
   vi.mocked(window.open).mockRestore();
@@ -829,42 +963,70 @@ test('ask: the date the form was last opened', async () => {
   await askPage();
   await shows(he.askLast.message);
   expect(root.querySelectorAll('.ask-date')).toHaveLength(1);
-  expect(root.querySelector('details .ask-date bdi')!.textContent).toContain('2027');
+  expect(root.querySelector('.name .ask-date bdi')!.textContent).toContain('2027');
 });
 
 const shownPanel = () => [...root.querySelectorAll('.panel:not([hidden])')].map((p) => p.id);
 const goTo = async (hash: string) => {
   location.hash = hash;
-  await vi.waitFor(() => expect(shownPanel()).toEqual([`panel-${hash}`]));
+  await vi.waitFor(() => expect(shownPanel()).toEqual([`panel-${hash.split('/')[0]}`]));
 };
 const tabLink = (hash: string) =>
   root.querySelector<HTMLAnchorElement>(`.tabs a[href="#${hash}"]`)!;
 
-test('tabs: the hash picks one, and an unknown hash gives What’s next', async () => {
-  location.hash = 'courses';
+test('tabs: the hash picks one, and an unknown hash gives the tasks', async () => {
+  location.hash = 'files';
   await dashboard();
-  await vi.waitFor(() => expect(shownPanel()).toEqual(['panel-courses']));
-  expect(tabLink('courses').getAttribute('aria-current')).toBe('page');
+  await vi.waitFor(() => expect(shownPanel()).toEqual(['panel-files']));
+  expect(tabLink('files').getAttribute('aria-current')).toBe('page');
   await vi.waitFor(() =>
-    expect(document.title).toBe(`${he.linkCourses.message} · ${he.extName.message}`),
+    expect(document.title).toBe(`${he.tabFiles.message} · ${he.extName.message}`),
   );
-  await shows(he.coursesNotLoaded.message);
-  await goTo('new');
+  await inTab('files', he.coursesNotLoaded.message);
+  // The list of files is loaded once the tab is opened.
+  await vi.waitFor(() => expect(sendMessage).toHaveBeenCalledWith('index'));
+  await goTo('posts');
   location.hash = 'nothing';
-  await vi.waitFor(() => expect(shownPanel()).toEqual(['panel-next']));
-  expect(root.querySelectorAll('[aria-current]')).toHaveLength(1);
+  await vi.waitFor(() => expect(shownPanel()).toEqual(['panel-tasks']));
+  expect(root.querySelectorAll('.tabs [aria-current]')).toHaveLength(1);
+});
+
+test('tabs: the files are not loaded for another tab', async () => {
+  await dashboard();
+  await shows(he.notLoggedIn.message);
+  expect(sendMessage).not.toHaveBeenCalledWith('index');
+});
+
+test.each([
+  ['next', 'tasks', 'topicAll'],
+  ['courses', 'tasks', 'topicAll'],
+  ['new', 'posts', 'topicAll'],
+  ['posts/nothing', 'posts', 'topicAll'],
+  ['posts/grades', 'posts', 'topicGrades'],
+] as const)('tabs: the address #%s opens %s', async (hash, tab, topic) => {
+  location.hash = hash;
+  await dashboard();
+  await vi.waitFor(() => expect(shownPanel()).toEqual([`panel-${tab}`]));
+  await vi.waitFor(() =>
+    expect(root.querySelector('.chip[aria-current=true]')!.textContent).toBe(he[topic].message),
+  );
 });
 
 test('tabs: a link inside a panel moves focus to the new panel, a tab link keeps it', async () => {
-  contains.mockImplementation(async ({ origins }) => !origins[0].includes('wwwi'));
-  await dashboard();
-  const connect = await element<HTMLAnchorElement>('#panel-next a[href="#tests"]');
-  connect.focus();
+  await withCourses([course(1, { posts: [] })]);
+  const graded = await element<HTMLAnchorElement>('#panel-tasks a[href="#tests"]');
+  graded.focus();
   await goTo('tests');
   await focused('#panel-tests');
-  tabLink('new').focus();
-  await goTo('new');
-  expect(document.activeElement).toBe(tabLink('new'));
+  tabLink('posts').focus();
+  await goTo('posts');
+  expect(document.activeElement).toBe(tabLink('posts'));
+  // A topic filter is not another tab: focus stays on it.
+  const filter = root.querySelector<HTMLAnchorElement>('.chip[href="#posts/grades"]')!;
+  filter.focus();
+  await goTo('posts/grades');
+  await vi.waitFor(() => expect(filter.getAttribute('aria-current')).toBe('true'));
+  expect(document.activeElement).toBe(filter);
 });
 
 test('tabs: typed values survive a switch, and the error is on every tab', async () => {
@@ -873,7 +1035,7 @@ test('tabs: typed values survive a switch, and the error is on every tab', async
   await goTo('tests');
   await element('.needed input');
   type('80');
-  for (const hash of ['next', 'new', 'courses', 'tests']) {
+  for (const hash of ['tasks', 'posts', 'files', 'week', 'tests']) {
     await goTo(hash);
     const alert = [...root.querySelectorAll('[role=alert]')].find((a) =>
       a.textContent!.includes(he.notLoggedIn.message),
@@ -881,19 +1043,6 @@ test('tabs: typed values survive a switch, and the error is on every tab', async
     expect(alert.closest('.panel')).toBeNull();
   }
   expect(fields()[0]!.value).toBe('80');
-});
-
-test('tabs: the badge counts what is new and clears with Mark all as seen', async () => {
-  await withCourses([course(1, changed(2))]);
-  const badge = () => tabLink('new').querySelector('.badge')?.textContent;
-  await vi.waitFor(() => expect(badge()).toBe('2'));
-  button()!.click();
-  await vi.waitFor(() => expect(badge()).toBeUndefined());
-  button()!.click();
-  await vi.waitFor(() => expect(badge()).toBe('2'));
-  render(null, root);
-  await withCourses([course(1, changed(100))]);
-  await vi.waitFor(() => expect(badge()).toBe('99+'));
 });
 
 test('alerts point to the other tabs, and leave out the open one', async () => {
@@ -910,29 +1059,52 @@ test('alerts point to the other tabs, and leave out the open one', async () => {
   render(<Dashboard />, root);
   const links = () =>
     [...root.querySelectorAll('.alerts a')].map((a) => a.getAttribute('href') ?? '');
-  await vi.waitFor(() => expect(links()).toEqual(['#courses', '#tests']));
-  // The task and lesson problems are on this tab already.
+  await vi.waitFor(() => expect(links()).toEqual(['#week', '#tests']));
   expect(root.querySelector('.alerts a')!.getAttribute('aria-label')).toBe(
-    `${he.alertDetails.message}: ${he.linkCourses.message}`,
+    `${he.alertDetails.message}: ${he.tabWeek.message}`,
   );
-  await goTo('new');
-  await vi.waitFor(() => expect(links()).toEqual(['#next', '#courses', '#next', '#tests']));
+  await goTo('week');
+  await vi.waitFor(() => expect(links()).toEqual(['#tests']));
+  await goTo('tests');
+  await vi.waitFor(() => expect(links()).toEqual(['#week']));
 });
 
 test('short names are shown, with the full name one hover away', async () => {
   const full = '2027 א מבוא לניהול כהן דנה';
-  await browser.storage.local.set({ exams: { items: [{ course: 'מבוא לניהול' }], readAt: 1 } });
+  await browser.storage.local.set({
+    exams: { items: [examAt(0)].map((e) => ({ ...e, course: 'מבוא לניהול' })), readAt: 1 },
+  });
   await withCourses([{ id: 1, name: full, activities: [], posts: [post(5)] }]);
   await vi.waitFor(() => {
-    const heading = root.querySelector('.course-list h3')!;
-    expect(heading.textContent).toBe('מבוא לניהול');
-    expect(heading.getAttribute('title')).toBe(full);
+    const name = panelOf('posts').querySelector('h2 a')!;
+    expect(name.textContent).toBe('מבוא לניהול');
+    expect(name.getAttribute('title')).toBe(full);
   });
-  expect(root.querySelector('.course-head a')!.textContent).toBe(full);
-  expect(root.querySelector('.grade-posts li bdi')!.getAttribute('title')).toBe(full);
   // Only the screen is shortened.
   const { tracker } = await browser.storage.local.get('tracker');
   expect(JSON.stringify(tracker)).not.toContain('fullName');
+});
+
+test('settings page disconnects מידע-נט, or offers to connect', async () => {
+  const removeAccess = vi.fn().mockResolvedValue(true);
+  Object.assign(browser.permissions, { remove: removeAccess });
+  Object.assign(browser.scripting, {
+    unregisterContentScripts: vi.fn().mockResolvedValue(undefined),
+  });
+  await browser.storage.local.set({ tests: { tests: [], readAt: 1 }, scores: {} });
+  render(<Options />, root);
+  await shows(he.yedionConnected.message);
+  const disconnect = root.querySelector<HTMLButtonElement>('button.danger')!;
+  expect(disconnect.getAttribute('aria-describedby')).toBe('yedion-deletes');
+  disconnect.click();
+  await vi.waitFor(() => expect(removeAccess).toHaveBeenCalled());
+  expect(await browser.storage.local.get(['tests', 'scores'])).toEqual({});
+
+  contains.mockResolvedValue(false);
+  render(null, root);
+  render(<Options />, root);
+  await shows(he.testsConnectHint.message);
+  expect(root.querySelector('button.danger')).toBeNull();
 });
 
 const calendar = () => root.querySelector('.calendar')!;
@@ -959,7 +1131,8 @@ const homework = (...ids: number[]) => ({
 
 test('calendar: Select all, mixed state, and an item that arrives later is ticked', async () => {
   const cache = homework(1, 2);
-  await next({ cache }, { ok: true, cache });
+  const tracker = { baseUrl: cache.baseUrl, fetchedAt: 1, courses: [] };
+  await next({ cache }, { ok: true, cache, tracker });
   await vi.waitFor(() => expect(save().textContent).toBe(`${he.calDownload.message} (2)`));
   expect(boxes('tasks').map((b) => b.checked)).toEqual([true, true]);
   expect(calendar().querySelector('.cal-title')!.textContent).toBe('הגשה: מטלה 1 · קורס');
@@ -974,7 +1147,7 @@ test('calendar: Select all, mixed state, and an item that arrives later is ticke
   await vi.waitFor(() => expect(save().disabled).toBe(true));
   expect(save().textContent).toBe(`${he.calDownload.message} (0)`);
 
-  sendMessage.mockResolvedValue({ ok: true, cache: homework(1, 2, 3) });
+  sendMessage.mockResolvedValue({ ok: true, cache: homework(1, 2, 3), tracker });
   [...root.querySelectorAll('button')].find((b) => b.textContent === he.refresh.message)!.click();
   await vi.waitFor(() =>
     expect(boxes('tasks').map((b) => b.checked)).toEqual([false, false, true]),
@@ -984,7 +1157,8 @@ test('calendar: Select all, mixed state, and an item that arrives later is ticke
 
 test('calendar: no download while loading', async () => {
   sendMessage.mockReturnValue(new Promise(() => {}));
-  await next({ cache: homework(1) });
+  const baseUrl = 'https://moodle.example.ac.il';
+  await next({ cache: homework(1), tracker: { baseUrl, fetchedAt: 1, courses: [] } });
   await vi.waitFor(() => expect(boxes('tasks')).toHaveLength(1));
   expect(save().disabled).toBe(true);
   expect(save().textContent).toBe(he.loading.message);

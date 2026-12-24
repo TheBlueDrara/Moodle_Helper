@@ -53,16 +53,18 @@ Chrome adds ("בעוד יומיים (2)"). Checked in the real window (English C
   `private/looks/plan/`.
 - **Step 2a, `lib/tabs.ts`: written and run on the real data.** All 34 activities appear exactly once. The real data also showed three wrong rules (a coming exam
   listed twice, a lesson and its Zoom meeting listed twice, a quiz given as an assignment); the rules are in `docs/D8-TABS.md` and `coder` fixes them first.
-- **Now step 2b** (`coder`, task in `brief-2b.md` in the scratchpad): the five tabs on screen, the thin line, the new colours, and the מידע-נט section in the settings
-  page ("ניתוק ומחיקה" leaves the dashboard, so both change in the same step). Must also: replace Chrome's own file button in חישוב ציון, which shows English
-  ("Choose File") in an English Chrome, with a Hebrew one. **Step 3:** course colours in the popup, last details. Each step: review, `ux-expert`, all checks, real window, commit.
+- **Step 2b is done** (2026-12-24, 11:20): the five tabs, the line on top, course colours, מידע-נט in the settings. Reviewed by `ux-expert` (all 16 points fixed).
+  Checks: 374 unit and 15 browser tests pass. In the real window: no item twice, one colour per course in every tab, no errors, no overflow.
+  The user was asked to reload the extension and look at it.
+- **Step 3, the popup, is being built by `coder`** (task: `brief-3.md` in the scratchpad): each row in its course's colour with the short name, the same labels
+  for urgent and late as the dashboard, no white cards. The list stays sorted by deadline.
 - **Checked on the real site:** every lesson, exam and test name matches exactly one Moodle course. The topic rules were tried on 43 real titles, read by
   clicking, list pages only. The test window is logged in (10:20).
 - **D5's open search check is done:** seven real searches gave the expected results ("מטלה 8", "אישור לימודים", no result for nonsense).
 - Old looks: `private/looks/`.
 
-**D6, the calendar file: built and committed (2026-12-24).** `lib/calendar.ts` (events and file), `entrypoints/dashboard/Calendar.tsx` (preview, second card
-in What's next), `parts.tsx` (pieces shared with What's next). Open homework and coming exams only. No new permission, nothing is sent.
+**D6, the calendar file: built and committed (2026-12-24).** `lib/calendar.ts` (events and file), `entrypoints/dashboard/Calendar.tsx` (preview, at the bottom
+of מערכת שעות), `parts.tsx` (pieces shared by the tabs). Open homework and coming exams only. No new permission, nothing is sent.
 - **Rules that are easy to break:** timed events have no end (the standard forbids an equal one, and none is known). Exam IDs have no date, so a moved
   exam keeps its ID. The preview and the file use the same `parts`. Exams of a disconnected מידע-נט are never exported.
 - **Checked on real data:** 13 coming exams and 2 deadlines equal the saved exam plan and homework list. The copy is in `private/downloads/calendar-check.ics`.

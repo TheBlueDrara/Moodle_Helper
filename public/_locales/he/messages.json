@@ -132,16 +132,7 @@
     "message": "תזכורת 3 ימים לפני מועד הגשה או מבחן"
   },
   "openDashboard": {
-    "message": "מטלות, מבחנים וציונים"
-  },
-  "columnName": {
-    "message": "שם"
-  },
-  "columnDue": {
-    "message": "מועד הגשה"
-  },
-  "columnStatus": {
-    "message": "מצב הגשה"
+    "message": "כל המטלות, ההודעות והציונים"
   },
   "columnGrade": {
     "message": "ציון"
@@ -176,29 +167,17 @@
   "testsUnreadable": {
     "message": "לא ניתן היה לקרוא את דף המבחנים: ייתכן שהוא ריק או השתנה. מבחנים שמוצגים כאן הם מקריאה קודמת."
   },
-  "noTests": {
-    "message": "לא הופיעו מבחנים בדף."
-  },
   "testsReadAt": {
     "message": "נקרא ממידע-נט:"
   },
   "testsDisconnect": {
     "message": "ניתוק ומחיקה"
   },
-  "columnCourse": {
-    "message": "קורס"
-  },
   "columnTest": {
     "message": "מבחן"
   },
-  "columnGradeStatus": {
-    "message": "ציון / מצב"
-  },
   "columnAppealBy": {
     "message": "תאריך אחרון לערעור"
-  },
-  "columnFiles": {
-    "message": "קבצים"
   },
   "fileNotebook": {
     "message": "מחברת בחינה"
@@ -209,14 +188,8 @@
   "savedData": {
     "message": "המידע למטה הוא מהעדכון האחרון."
   },
-  "statusGraded": {
-    "message": "יש ציון"
-  },
   "statusSubmitted": {
     "message": "הוגש"
-  },
-  "statusNotSubmitted": {
-    "message": "טרם הוגש"
   },
   "statusPastDue": {
     "message": "לא הוגש, המועד עבר"
@@ -230,23 +203,8 @@
   "settingsPageTitle": {
     "message": "הגדרות"
   },
-  "gradePosts": {
-    "message": "הודעות על ציונים ב-Moodle"
-  },
-  "gradePostsHint": {
-    "message": "הציון נמצא בתוך ההודעה. נבדקות רק כותרות, ולכן הודעה עם כותרת אחרת לא תופיע כאן."
-  },
   "dateUnknown": {
     "message": "תאריך לא ידוע"
-  },
-  "noGradePosts": {
-    "message": "אין הודעות שהכותרת שלהן מזכירה ציון."
-  },
-  "gradePostsNotChecked": {
-    "message": "לא נבדק. כדאי לבדוק ב-Moodle את לוח ההודעות של:"
-  },
-  "gradePostsAllFailed": {
-    "message": "הודעות על ציונים לא נבדקו. כדאי לבדוק את לוחות ההודעות ב-Moodle."
   },
   "scoreOpen": {
     "message": "חישוב ציון"
@@ -296,23 +254,8 @@
   "whatsNew": {
     "message": "מה חדש"
   },
-  "newSince": {
-    "message": "שינויים מאז"
-  },
-  "newFirstRun": {
-    "message": "מועדים שהוזזו וציונים חדשים יופיעו מהביקור הבא."
-  },
   "newDeadline": {
     "message": "מועד השתנה"
-  },
-  "newGrade": {
-    "message": "ציון חדש"
-  },
-  "newFile": {
-    "message": "קובץ חדש או מעודכן"
-  },
-  "newPost": {
-    "message": "הודעה"
   },
   "newPostLink": {
     "message": "הודעה חדשה בלוח ההודעות"
@@ -320,14 +263,8 @@
   "newWas": {
     "message": "היה:"
   },
-  "newNow": {
-    "message": "עכשיו:"
-  },
   "newNoDate": {
     "message": "ללא מועד"
-  },
-  "newMore": {
-    "message": "שינויים נוספים"
   },
   "newSeen": {
     "message": "סימון הכול כנצפה"
@@ -337,30 +274,6 @@
   },
   "newSeenDone": {
     "message": "סומן כנצפה."
-  },
-  "newNone": {
-    "message": "אין שינויים."
-  },
-  "newNotChecked": {
-    "message": "לא נבדק. ייתכן שיש שינויים בקורסים:"
-  },
-  "newAllFailed": {
-    "message": "לא ניתן היה לבדוק מה חדש. כדאי לבדוק ב-Moodle."
-  },
-  "whatsNext": {
-    "message": "מה הלאה"
-  },
-  "nextLesson": {
-    "message": "השיעור הבא"
-  },
-  "nextTask": {
-    "message": "המטלה הבאה"
-  },
-  "nextExam": {
-    "message": "המבחן הבא"
-  },
-  "nextMarathons": {
-    "message": "מרתונים"
   },
   "nextSitting": {
     "message": "מועד"
@@ -376,9 +289,6 @@
   },
   "nextDateInPost": {
     "message": "המועד בתוך ההודעה"
-  },
-  "nextConnect": {
-    "message": "כדי לראות כאן שיעורים ומבחנים:"
   },
   "nextLessonsHint": {
     "message": "השיעורים יופיעו כאן אחרי פתיחת דף הבית של מידע-נט."
@@ -406,9 +316,6 @@
   },
   "nextTaskFailed": {
     "message": "לא ניתן היה לעדכן את המטלות. כדאי לבדוק ב-Moodle."
-  },
-  "nextMarathonsUnchecked": {
-    "message": "לא כל לוחות ההודעות נבדקו. ייתכן שיש מרתונים נוספים."
   },
   "nextMarathonsHint": {
     "message": "השעה והקישור בתוך ההודעה."
@@ -557,27 +464,6 @@
   "courseNotLoaded": {
     "message": "לא נטען"
   },
-  "courseNotChecked": {
-    "message": "לא נבדק במלואו"
-  },
-  "courseNotCheckedHint": {
-    "message": "ייתכן שיש בקורס הזה קבצים או הודעות שלא מופיעים כאן. כדאי לבדוק ב-Moodle."
-  },
-  "courseOpen": {
-    "message": "פתוחות:"
-  },
-  "courseNextDue": {
-    "message": "המועד הקרוב:"
-  },
-  "courseNothingOpen": {
-    "message": "אין כרגע מטלות פתוחות"
-  },
-  "courseEmpty": {
-    "message": "אין מטלות או בחנים ב-Moodle."
-  },
-  "courseTestsHint": {
-    "message": "מבחנים וציוני מבחנים נמצאים בלשונית:"
-  },
   "coursesNotLoaded": {
     "message": "הקורסים לא נטענו."
   },
@@ -600,7 +486,7 @@
     "message": "לא נמצאו תוצאות. החיפוש הוא רק בשמות של פריטים בקורסים ושל כמה מסכים במידע-נט, לא בתוך הקבצים."
   },
   "searchNotChecked": {
-    "message": "לא נבדק. ייתכן שחסרות תוצאות, או שהן ישנות, מהקורסים:"
+    "message": "החומרים בקורסים הבאים לא נבדקו. ייתכן שהרשימה חסרה או ישנה:"
   },
   "searchAllFailed": {
     "message": "לא ניתן היה לטעון את רשימת הפריטים. כדאי לחפש ב-Moodle."
@@ -727,5 +613,134 @@
   },
   "calNoEnd": {
     "message": "שעת הסיום לא ידועה."
+  },
+  "tabTasks": {
+    "message": "מטלות"
+  },
+  "tabPosts": {
+    "message": "הודעות"
+  },
+  "tabFiles": {
+    "message": "חומרי לימוד"
+  },
+  "tabWeek": {
+    "message": "מערכת שעות"
+  },
+  "lineLabel": {
+    "message": "הבא בתור"
+  },
+  "lineLesson": {
+    "message": "שיעור"
+  },
+  "lineOverdue": {
+    "message": "באיחור"
+  },
+  "newMark": {
+    "message": "חדש"
+  },
+  "newCount": {
+    "message": "חדשים"
+  },
+  "tasksSubmitted": {
+    "message": "הוגשו ומחכות לציון"
+  },
+  "tasksNone": {
+    "message": "אין מטלות:"
+  },
+  "tasksGraded": {
+    "message": "מטלות שקיבלו ציון נמצאות בלשונית:"
+  },
+  "topics": {
+    "message": "סינון לפי נושא"
+  },
+  "topicAll": {
+    "message": "הכול"
+  },
+  "topicDates": {
+    "message": "שינויי מועדים"
+  },
+  "topicGrades": {
+    "message": "ציונים"
+  },
+  "topicPrep": {
+    "message": "הכנה למבחנים"
+  },
+  "topicReview": {
+    "message": "מרתונים ותגבורים"
+  },
+  "topicLessons": {
+    "message": "שיעורים ותרגול"
+  },
+  "topicHelp": {
+    "message": "עזרה ושעות קבלה"
+  },
+  "topicGeneral": {
+    "message": "כללי"
+  },
+  "topicEmpty": {
+    "message": "אין הודעות בנושא הזה."
+  },
+  "topicHint": {
+    "message": "הנושא נקבע לפי הכותרת בלבד, ולכן הודעה עם כותרת לא ברורה נמצאת ב״כללי״."
+  },
+  "postsOlder": {
+    "message": "הודעות קודמות"
+  },
+  "postsNotChecked": {
+    "message": "ההודעות בקורס הזה לא נבדקו. כדאי לבדוק ב-Moodle."
+  },
+  "postsEmptyPartial": {
+    "message": "לא נמצאו הודעות בקורסים שנבדקו."
+  },
+  "postsNone": {
+    "message": "אין הודעות:"
+  },
+  "postsEmpty": {
+    "message": "אין הודעות בלוחות של הקורסים."
+  },
+  "marathonOn": {
+    "message": "מתקיים:"
+  },
+  "partTests": {
+    "message": "מבחנים ובחנים"
+  },
+  "moreIn": {
+    "message": "עוד"
+  },
+  "testsNone": {
+    "message": "אין מבחנים או ציונים:"
+  },
+  "testsEmpty": {
+    "message": "אין עדיין מבחנים או ציונים."
+  },
+  "courseUnknown": {
+    "message": "לא נמצא קורס מתאים ב-Moodle"
+  },
+  "filesAll": {
+    "message": "כל החומרים"
+  },
+  "filesNone": {
+    "message": "אין חומרים:"
+  },
+  "filesEmpty": {
+    "message": "לא נמצאו חומרים בקורסים."
+  },
+  "weekConnectHint": {
+    "message": "כאן אפשר לראות את השיעורים והחדרים שמופיעים במידע-נט."
+  },
+  "settingsYedion": {
+    "message": "מידע-נט"
+  },
+  "yedionConnected": {
+    "message": "מידע-נט מחובר."
+  },
+  "yedionDeletes": {
+    "message": "הניתוק מוחק מהתוסף את המבחנים, השיעורים, חישובי הציון ותאריכי הבקשות לשעת קבלה. במידע-נט עצמו לא נמחק דבר."
+  },
+  "fileChoose": {
+    "message": "בחירת קובץ"
+  },
+  "fileNone": {
+    "message": "לא נבחר קובץ"
   }
 }

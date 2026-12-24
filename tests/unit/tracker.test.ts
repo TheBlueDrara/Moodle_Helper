@@ -5,12 +5,9 @@ import {
   loadTracker,
   readTracker,
   toActivity,
-  displayOrder,
-  courseOrder,
   isOpen,
   markFinished,
   statusLabel,
-  type Activity,
 } from '../../lib/moodle/tracker';
 import type { Item } from '../../lib/moodle/items';
 import denied from '../fixtures/error-accessdenied.json';
@@ -215,67 +212,6 @@ test.each([
   [undefined, undefined, 500, undefined],
 ] as const)('status %s, grade %s, due %s is labelled %s', (status, grade, due, label) => {
   expect(statusLabel({ status, grade, due }, NOW)).toBe(label);
-});
-
-test('rows show open work first, soonest first, then the rest, newest first', () => {
-  const row = (id: number, due?: number, status?: string): Activity => ({
-    id,
-    kind: 'assign',
-    title: '',
-    url: '',
-    due,
-    status,
-  });
-  const stored = [
-    row(1),
-    row(2, 100, 'טרם הוגש'),
-    row(3, 500, 'הוגש למתן ציון'),
-    row(4, undefined, 'טרם הוגש'),
-    row(5, 3000, 'טרם הוגש'),
-    row(6, 2000, 'טרם הוגש'),
-    row(7, 900),
-  ];
-  // 2 is past due without a grade: before the finished work.
-  expect(displayOrder(stored, NOW).map((a) => a.id)).toEqual([6, 5, 4, 2, 7, 3, 1]);
-  expect(stored.map((a) => a.id)).toEqual([1, 2, 3, 4, 5, 6, 7]);
-});
-
-test('a quiz that is still open counts as open work', () => {
-  const quiz = (id: number, due?: number, grade?: string) =>
-    ({ id, kind: 'quiz', title: '', url: '', due, grade }) as const;
-  const list = [quiz(1, 50), quiz(2, 300), quiz(3, 200), quiz(4), quiz(5, 400, '90')];
-  expect(displayOrder(list, 100).map((a) => a.id)).toEqual([3, 2, 5, 1, 4]);
-});
-
-test('a graded past-due row is finished work', () => {
-  const row = (id: number, due: number, grade?: string) =>
-    ({ id, kind: 'assign', title: '', url: '', status: 'טרם הוגש', due, grade }) as const;
-  expect(displayOrder([row(1, 900, '0'), row(2, 100)], NOW).map((a) => a.id)).toEqual([2, 1]);
-});
-
-test('courses go by their soonest open date, the rest keep their order', () => {
-  const course = (id: number, due?: number, status = 'טרם הוגש') => ({
-    id,
-    name: '',
-    activities: [{ id, kind: 'assign' as const, title: '', url: '', status, due }],
-  });
-  const list = [
-    course(1),
-    course(2, 500),
-    course(3, 3000),
-    course(4, 2000),
-    course(5, 1500, 'הוגש למתן ציון'),
-  ];
-  expect(courseOrder(list, NOW).map((c) => c.id)).toEqual([4, 3, 1, 2, 5]);
-
-  // Failed courses and open work without a date (a tie) come before those with nothing open.
-  const undated = [
-    { id: 6, name: '', activities: [] },
-    { id: 7, name: '', activities: [], failed: true as const },
-    course(1),
-    course(2, 3000),
-  ];
-  expect(courseOrder(undated, NOW).map((c) => c.id)).toEqual([2, 7, 1, 6]);
 });
 
 const listPage = (rows: string) =>

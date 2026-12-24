@@ -102,33 +102,6 @@ export function markFinished(
   }));
 }
 
-/** Open work first, soonest first. Then ungraded past-due work, then the rest, both newest first. */
-export function displayOrder(activities: Activity[], now: number): Activity[] {
-  const rank = (a: Activity) => {
-    if (isOpen(a, now)) return 0;
-    return !a.grade && statusLabel(a, now) === 'pastDue' ? 1 : 2;
-  };
-  return [...activities].sort((a, b) => {
-    if (rank(a) !== rank(b)) return rank(a) - rank(b);
-    if (rank(a) === 0) return (a.due ?? Infinity) - (b.due ?? Infinity) || 0;
-    return (b.due ?? -Infinity) - (a.due ?? -Infinity) || 0;
-  });
-}
-
-/**
- * Courses by their soonest open due date, then open work without a date and courses that failed,
- * then the rest. Ties keep their order.
- */
-export function courseOrder(courses: Tracker['courses'], now: number): Tracker['courses'] {
-  const next = (c: Tracker['courses'][number]) =>
-    Math.min(
-      ...c.activities.filter((a) => isOpen(a, now)).map((a) => a.due ?? Number.MAX_VALUE),
-      c.failed ? Number.MAX_VALUE : Infinity,
-    );
-  // Infinity - Infinity is NaN.
-  return [...courses].sort((a, b) => next(a) - next(b) || 0);
-}
-
 export type TrackerResult = { ok: true; tracker: Tracker } | { ok: false; error: MoodleErrorCode };
 
 // A due date is a date object, or a plain "-" when there is none.

@@ -1,21 +1,186 @@
-/** Shared by the What's next card and the calendar card. */
+/** The pieces that more than one tab uses. */
 import type { ComponentChildren } from 'preact';
 import { dayWords, israelDate } from '../../lib/israelTime';
+import { courseUrl } from '../../lib/moodle/search';
 import { t } from '../../lib/page';
+import type { Course } from '../../lib/tabs';
+import { requestYedion } from '../../lib/useYedion';
+import { YEDION_LOGIN } from '../../lib/yedion/yedion';
+
+/** What every course block needs. */
+export interface Look {
+  baseUrl: string;
+  /** Colour slot by course ID. */
+  colors: Record<number, number>;
+}
 
 export const clock = (at: number) =>
   israelDate(at, t('locale'), { hour: '2-digit', minute: '2-digit' });
-
+export const shortDay = (at: number) =>
+  israelDate(at, t('locale'), { weekday: 'short', day: 'numeric', month: 'short' });
+export const dayAndTime = (at: number) => `${shortDay(at)} ${clock(at)}`;
+export const mediumDate = (at: number) => israelDate(at, t('locale'), { dateStyle: 'medium' });
 export const fullDate = (at: number) =>
   israelDate(at, t('locale'), { dateStyle: 'medium', timeStyle: 'short' });
 
+/** The course's colour. A course that has none yet stays neutral: never a guess. */
+export const colorClass = (look: Look, course?: Course) =>
+  course ? (look.colors[course.id] ? `c${look.colors[course.id]}` : '') : 'none';
+
+export function CourseLink({ look, course }: { look: Look; course: Course }) {
+  return (
+    <a
+      title={course.fullName}
+      href={courseUrl(look.baseUrl, course.id)}
+      target="_blank"
+      rel="noreferrer"
+    >
+      <bdi>{course.name}</bdi>
+    </a>
+  );
+}
+
+/** One course: its name at the side, its items beside it. */
+export function Group(props: {
+  look: Look;
+  course?: Course;
+  name: string;
+  aside?: ComponentChildren;
+  children: ComponentChildren;
+}) {
+  const { look, course, name, aside, children } = props;
+  return (
+    <section class={`group ${colorClass(look, course)}`}>
+      <div class="name">
+        <h2>{course ? <CourseLink look={look} course={course} /> : <bdi>{name}</bdi>}</h2>
+        {!course && <p class="muted">{t('courseUnknown')}</p>}
+        {aside}
+      </div>
+      <div class="body">{children}</div>
+    </section>
+  );
+}
+
+const NewMark = () => <span class="new">{t('newMark')}</span>;
+
+const countText = (n: number) => `${n} ${t(n > 1 ? 'newCount' : 'newMark')}`;
+
+/** `fresh`: how many new ones are inside, so none hides unnoticed. */
+export function Fold(props: {
+  label: string;
+  count: number;
+  fresh?: number;
+  children: ComponentChildren;
+}) {
+  return (
+    <details>
+      <summary>
+        {props.label} (<bdi>{props.count}</bdi>)
+        {!!props.fresh && <span class="new">{countText(props.fresh)}</span>}
+      </summary>
+      {props.children}
+    </details>
+  );
+}
+
+export function Row(props: {
+  title: ComponentChildren;
+  middle?: ComponentChildren;
+  end?: ComponentChildren;
+  under?: ComponentChildren;
+}) {
+  return (
+    <li class="row">
+      <div>{props.title}</div>
+      <div class="num">{props.middle}</div>
+      <div class="num">{props.end}</div>
+      {props.under && <div class="under">{props.under}</div>}
+    </li>
+  );
+}
+
+/** A row's name, its new mark and the small line under it. */
+export function Title(props: {
+  title: string;
+  url?: string;
+  isNew?: boolean;
+  sub?: ComponentChildren;
+}) {
+  const { title, url, isNew, sub } = props;
+  return (
+    <>
+      <span class="title">
+        {url ? (
+          <a href={url} target="_blank" rel="noreferrer" dir="auto">
+            <bdi>{title}</bdi>
+          </a>
+        ) : (
+          <bdi>{title}</bdi>
+        )}
+      </span>
+      {isNew && <NewMark />}
+      {sub && <span class="sub">{sub}</span>}
+    </>
+  );
+}
+
+/** Course names in the line at the bottom of a tab. */
+export const names = (courses: Course[]) =>
+  courses.map((course, i) => (
+    <span key={course.id}>
+      {i > 0 && ', '}
+      <bdi title={course.fullName}>{course.name}</bdi>
+    </span>
+  ));
+
+export function YedionLink({ button }: { button?: boolean }) {
+  return (
+    <a
+      class={button ? 'button primary' : undefined}
+      href={YEDION_LOGIN}
+      target="_blank"
+      rel="noreferrer"
+    >
+      {t('testsOpenYedion')}
+    </a>
+  );
+}
+
+export function ConnectBox({ hint }: { hint: string }) {
+  return (
+    <div class="box">
+      <p>{t(hint)}</p>
+      <button type="button" class="primary" onClick={requestYedion}>
+        {t('testsConnect')}
+      </button>
+    </div>
+  );
+}
+
+/** A tab's own message. */
+export const Box = ({ text }: { text: string }) => (
+  <div class="box">
+    <p>{t(text)}</p>
+  </div>
+);
+
+export function Notice({ text, children }: { text?: string; children?: ComponentChildren }) {
+  return (
+    <div class="notice">
+      <p>
+        {text && t(text)} {children}
+      </p>
+    </div>
+  );
+}
+
 /** "Tomorrow · Thu, 24 Dec", and the time when there is one. */
-export function When(props: { at: number; time?: string; running?: boolean }) {
-  const { at, time, running } = props;
+export function When(props: { at: number; time?: string }) {
+  const { at, time } = props;
   const { day, date } = dayWords(at, Date.now(), t('locale'));
   return (
     <>
-      <strong>{running ? t('meetingNow') : day}</strong>
+      <strong>{day}</strong>
       {' · '}
       <bdi>{date}</bdi>
       {time && (
@@ -25,15 +190,5 @@ export function When(props: { at: number; time?: string; running?: boolean }) {
         </>
       )}
     </>
-  );
-}
-
-export function Notice({ text, children }: { text?: string; children?: ComponentChildren }) {
-  return (
-    <div class="notice">
-      <p>
-        {text && t(text)} {children}
-      </p>
-    </div>
   );
 }

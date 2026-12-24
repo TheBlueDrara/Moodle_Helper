@@ -82,10 +82,12 @@ export function ErrorNotice(props: { error: MoodleErrorCode; baseUrl: string; sa
   const { error, baseUrl, saved } = props;
   return (
     <div role="alert" class="notice">
-      <p>{t(ERROR_KEYS[error])}</p>
+      <p>
+        <strong>{t(ERROR_KEYS[error])}</strong>
+      </p>
       {saved && <p>{t('savedData')}</p>}
       {error === 'NOT_LOGGED_IN' && (
-        <a href={`${baseUrl}/my/`} target="_blank" rel="noreferrer">
+        <a class="button" href={`${baseUrl}/my/`} target="_blank" rel="noreferrer">
           {t('openMoodle')}
         </a>
       )}
@@ -95,24 +97,30 @@ export function ErrorNotice(props: { error: MoodleErrorCode; baseUrl: string; sa
 }
 
 /** The title, with the update time and Refresh when there is something to refresh. */
-export function Header(props: { fetchedAt?: number; loading?: boolean; onRefresh?: () => void }) {
-  const { fetchedAt, loading, onRefresh } = props;
+export function Header(props: {
+  fetchedAt?: number;
+  loading?: boolean;
+  onRefresh?: () => void;
+  children?: ComponentChildren;
+}) {
+  const { fetchedAt, loading, onRefresh, children } = props;
   const now = Date.now();
   return (
     <header>
       <h1>{t('extName')}</h1>
       {onRefresh && (
-        <div class="update">
-          <span>
+        <>
+          <span class="muted update">
             {fetchedAt !== undefined &&
               (now - fetchedAt < 60_000
                 ? t('updatedNow')
                 : `${t('updated')} ${relativeTime(fetchedAt, now, t('locale'))}`)}
           </span>
-          <button type="button" disabled={loading} onClick={() => void onRefresh()}>
+          {children}
+          <button type="button" class="refresh" disabled={loading} onClick={() => void onRefresh()}>
             {t(loading ? 'loading' : 'refresh')}
           </button>
-        </div>
+        </>
       )}
     </header>
   );

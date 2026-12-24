@@ -1,227 +1,64 @@
-import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { ErrorNotice, Header, Page, useMoodleData } from '../../components/Page';
-import { withShortNames } from '../../lib/courseName';
+import { readCourseColors } from '../../lib/courseColor';
+import { knownCourses, withShortNames } from '../../lib/courseName';
+import { dayWords } from '../../lib/israelTime';
 import { isChecked } from '../../lib/moodle/changes';
-import { t } from '../../lib/page';
-import {
-  courseOrder,
-  displayOrder,
-  isOpen,
-  markFinished,
-  readTracker,
-  statusLabel,
-  type Activity,
-  type Tracker,
-  type TrackerResult,
-} from '../../lib/moodle/tracker';
-import { CourseHead, useAsk } from './Ask';
-import { Grade, GradePosts } from './GradePosts';
-import { Needed } from './Needed';
-import { Search } from './Search';
-import { Tests, useYedion } from './Tests';
-import { useWhatsNew, WhatsNew } from './WhatsNew';
-import { WhatsNext } from './WhatsNext';
+import { relativeTime } from '../../lib/moodle/items';
 import { readCache, type RefreshResult } from '../../lib/moodle/refresh';
+import { markFinished, readTracker, type TrackerResult } from '../../lib/moodle/tracker';
+import { t } from '../../lib/page';
+import { buildTabs } from '../../lib/tabs';
+import { useYedion } from '../../lib/useYedion';
+import type { Asked } from '../../lib/yedion/ask';
 import type { Exam, Lesson, Saved } from '../../lib/yedion/schedule';
+import { readScores } from '../../lib/yedion/score';
 import type { TestsData } from '../../lib/yedion/yedion';
-
-const COLUMNS = ['columnName', 'columnDue', 'columnStatus', 'columnGrade'];
-const LABELS = {
-  graded: ['statusGraded', 'ok'],
-  submitted: ['statusSubmitted', 'info'],
-  notSubmitted: ['statusNotSubmitted', 'warn'],
-  pastDue: ['statusPastDue', 'bad'],
-} as const;
-
-function Status({ activity, now }: { activity: Activity; now: number }) {
-  const label = statusLabel(activity, now);
-  if (!label) return <>—</>;
-  const [key, tone] = label === 'other' ? [undefined, 'neutral'] : LABELS[label];
-  return (
-    <span class={`label ${tone}`} title={activity.status} dir="auto">
-      {key ? t(key) : activity.status}
-    </span>
-  );
-}
-
-type Course = Tracker['courses'][number];
-
-const isPartial = (c: Course) => !isChecked(c) || c.postsFailed || !c.posts;
-
-function Activities({ activities, now }: { activities: Activity[]; now: number }) {
-  const format = new Intl.DateTimeFormat(t('locale'), {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-  return (
-    <div class="scroll">
-      <table>
-        <thead>
-          <tr>
-            {COLUMNS.map((key) => (
-              <th key={key} scope="col">
-                {t(key)}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {displayOrder(activities, now).map((a) => (
-            <tr key={a.id}>
-              <td>
-                <a href={a.url} target="_blank" rel="noreferrer" dir="auto">
-                  {a.title}
-                </a>
-                <span class="muted">{t(`type_${a.kind}`)}</span>
-              </td>
-              <td class="num" data-label={t('columnDue')}>
-                <bdi>{a.due === undefined ? '—' : format.format(a.due)}</bdi>
-              </td>
-              <td data-label={t('columnStatus')}>
-                <Status activity={a} now={now} />
-              </td>
-              <td class="num" data-label={t('columnGrade')}>
-                <Grade grade={a.grade} max={a.max} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-/** What a closed course row says, so nothing important hides inside it. */
-function CourseInfo({ course, now }: { course: Course; now: number }) {
-  if (course.failed) return <span class="label warn">{t('courseNotLoaded')}</span>;
-  const { activities } = course;
-  const pastDue = activities.filter((a) => !a.grade && statusLabel(a, now) === 'pastDue').length;
-  const open = activities.filter((a) => isOpen(a, now));
-  const next = Math.min(...open.map((a) => a.due ?? Infinity));
-  return (
-    <>
-      {isPartial(course) && <span class="label warn">{t('courseNotChecked')}</span>}
-      {pastDue > 0 && (
-        <span class="label bad">
-          {t('statusPastDue')}: <bdi>{pastDue}</bdi>
-        </span>
-      )}
-      {open.length > 0 && (
-        <span>
-          {t('courseOpen')} <bdi>{open.length}</bdi>
-          {next !== Infinity && (
-            <>
-              {' · '}
-              {t('courseNextDue')}{' '}
-              <bdi>
-                {new Intl.DateTimeFormat(t('locale'), { day: 'numeric', month: 'short' }).format(
-                  next,
-                )}
-              </bdi>
-            </>
-          )}
-        </span>
-      )}
-      {!activities.length ? (
-        <span>{t('courseEmpty')}</span>
-      ) : (
-        !pastDue && !open.length && <span>{t('courseNothingOpen')}</span>
-      )}
-    </>
-  );
-}
-
-function CourseRow(props: { baseUrl: string; course: Course; asking: ReturnType<typeof useAsk> }) {
-  const { baseUrl, course, asking } = props;
-  const now = Date.now();
-  return (
-    <details>
-      <summary>
-        <h3 title={course.fullName}>
-          <bdi>{course.name}</bdi>
-        </h3>
-        <span class="course-info">
-          <CourseInfo course={course} now={now} />
-        </span>
-      </summary>
-      <CourseHead
-        baseUrl={baseUrl}
-        course={{ id: course.id, name: course.fullName ?? course.name }}
-        asking={asking}
-      />
-      {course.failed ? (
-        <div class="notice">
-          <p>{t('courseFailed')}</p>
-        </div>
-      ) : (
-        <>
-          {isPartial(course) && (
-            <div class="notice">
-              <p>{t('courseNotCheckedHint')}</p>
-            </div>
-          )}
-          {course.activities.length > 0 ? (
-            <Activities activities={course.activities} now={now} />
-          ) : (
-            <p>
-              {t('courseTestsHint')} <a href="#tests">{t('tabTests')}</a>
-            </p>
-          )}
-        </>
-      )}
-    </details>
-  );
-}
-
-function CourseList(props: {
-  baseUrl: string;
-  courses?: Course[];
-  loading: boolean;
-  asking: ReturnType<typeof useAsk>;
-}) {
-  const { baseUrl, courses, loading, asking } = props;
-  return (
-    <section class="course-list card">
-      <h2>
-        {t('myCourses')}
-        {courses && (
-          <>
-            {' '}
-            (<bdi>{courses.length}</bdi>)
-          </>
-        )}
-      </h2>
-      {!courses && <p>{t(loading ? 'loading' : 'coursesNotLoaded')}</p>}
-      {courses?.length === 0 && <p>{t('noCourses')}</p>}
-      {courses &&
-        courseOrder(courses, Date.now()).map((course) => (
-          <CourseRow key={course.id} baseUrl={baseUrl} course={course} asking={asking} />
-        ))}
-    </section>
-  );
-}
+import { useAsk } from './Ask';
+import { Calendar } from './Calendar';
+import { Files } from './Files';
+import { colorClass, CourseLink, fullDate, type Look } from './parts';
+import { Posts, TOPICS, type Filter } from './Posts';
+import { useSearchList } from './Search';
+import { Tasks } from './Tasks';
+import { Tests } from './Tests';
+import { useSeen } from './useSeen';
+import { Week } from './Week';
 
 const TABS = [
-  ['next', 'whatsNext'],
-  ['new', 'whatsNew'],
-  ['courses', 'linkCourses'],
+  ['tasks', 'tabTasks'],
+  ['posts', 'tabPosts'],
   ['tests', 'tabTests'],
+  ['files', 'tabFiles'],
+  ['week', 'tabWeek'],
 ] as const;
-type Tab = (typeof TABS)[number][0];
+type TabId = (typeof TABS)[number][0];
 
-const tabName = (tab: Tab) => t(TABS.find(([id]) => id === tab)![1]);
-const hashTab = (): Tab => TABS.find(([id]) => location.hash === `#${id}`)?.[0] ?? 'next';
+/** Addresses of the earlier tabs. */
+const OLD: Record<string, TabId> = { next: 'tasks', courses: 'tasks', new: 'posts' };
 
-/** The tab in the address, so Back, reload and links work. */
-function useTab() {
-  const [nav, setNav] = useState({ tab: hashTab(), focus: false });
+const tabName = (tab: TabId) => t(TABS.find(([id]) => id === tab)![1]);
+
+function address(): { tab: TabId; topic: Filter } {
+  const [hash = '', topic] = location.hash.slice(1).split('/');
+  return {
+    tab: TABS.find(([id]) => id === (OLD[hash] ?? hash))?.[0] ?? 'tasks',
+    topic: TOPICS.find(([id]) => id === topic)?.[0] ?? 'all',
+  };
+}
+
+/** The tab and the topic are in the address, so Back, reload and links work. */
+function useAddress() {
+  const [nav, setNav] = useState({ ...address(), focus: false });
   useEffect(() => {
+    let tab = address().tab;
     const changed = () => {
+      const next = address();
+      // Another topic of the same tab: the focus and the scroll stay where they are.
+      if (next.tab === tab) return setNav({ ...next, focus: false });
+      tab = next.tab;
       // A link inside a panel is about to be hidden with it: focus moves to the new panel.
-      setNav({ tab: hashTab(), focus: !document.activeElement?.closest('.tabs') });
+      setNav({ ...next, focus: !document.activeElement?.closest('.tabs') });
       scrollTo(0, 0);
     };
     addEventListener('hashchange', changed);
@@ -232,40 +69,100 @@ function useTab() {
     if (nav.focus) document.getElementById(`panel-${nav.tab}`)!.focus({ preventScroll: true });
     document.title = `${tabName(nav.tab)} · ${t('extName')}`;
   }, [nav]);
-  return nav.tab;
+  return nav;
 }
 
 const loadedTracker = (result: Extract<TrackerResult, { ok: true }>) => result.tracker;
 
 const loadedCache = (result: Extract<RefreshResult, { ok: true }>) => result.cache;
 
-async function readUnreadable() {
-  const saved = (await browser.storage.local.get(['lessons', 'exams', 'tests'])) as {
+async function readSaved(baseUrl: string) {
+  const saved = (await browser.storage.local.get(['lessons', 'exams', 'tests', 'asked'])) as {
     lessons?: Saved<Lesson>;
     exams?: Saved<Exam>;
     tests?: TestsData;
+    asked?: Asked;
   };
   return {
-    next: !!(saved.lessons?.unreadable || saved.exams?.unreadable),
-    tests: !!saved.tests?.unreadable,
+    ...saved,
+    scores: await readScores(),
+    known: await knownCourses(),
+    colors: await readCourseColors(baseUrl),
   };
 }
 
-/** Problems whose details are in another tab. */
-function Alerts({ tab, lines }: { tab: Tab; lines: (false | undefined | [string, Tab])[] }) {
-  const shown = lines.filter((line) => !!line).filter(([, to]) => to !== tab);
-  if (!shown.length) return null;
+/** The one line above the tabs: what comes next. */
+function Line(props: {
+  look: Look;
+  line: ReturnType<typeof buildTabs>['line'];
+  now: number;
+  loading: boolean;
+}) {
+  const { look, line, now, loading } = props;
+  const { task, late, lesson, exam } = line;
+  const day = (at: number) => dayWords(at, now, t('locale')).day;
+  const item = (
+    hash: TabId,
+    kind: string,
+    found: { course?: { id: number; name: string }; name: string } | undefined,
+    when?: string,
+    what?: preact.ComponentChildren,
+    pill?: preact.ComponentChildren,
+  ) =>
+    (found || pill) && (
+      <a href={`#${hash}`}>
+        <span class="muted">{kind}</span>
+        {pill}
+        {found && (
+          <>
+            <span class={`dot ${colorClass(look, found.course)}`} />
+            <span class="txt">
+              <b>{when}</b> · <bdi>{found.course?.name ?? found.name}</bdi>
+              {what}
+            </span>
+          </>
+        )}
+      </a>
+    );
+  const then = (text: string) =>
+    text && (
+      <>
+        , <bdi>{text}</bdi>
+      </>
+    );
   return (
-    <div class="alerts notice">
-      {shown.map(([text, to]) => (
-        <p key={text}>
-          {t(text)}{' '}
-          <a href={`#${to}`} aria-label={`${t('alertDetails')}: ${tabName(to)}`}>
-            {t('alertDetails')}
-          </a>
-        </p>
-      ))}
-    </div>
+    <nav class="now" aria-label={t('lineLabel')}>
+      {loading ? (
+        ['type_assign', 'lineLesson', 'columnTest'].map((key) => (
+          <span key={key} class="muted">
+            {t(key)}: {t('loading')}
+          </span>
+        ))
+      ) : (
+        <>
+          {item(
+            'tasks',
+            t('type_assign'),
+            task,
+            task && relativeTime(task.entry.due!, now, t('locale')),
+            task && then(task.entry.title),
+            late > 0 && (
+              <span class="pill bad">
+                ! <bdi>{late}</bdi> {t('lineOverdue')}
+              </span>
+            ),
+          )}
+          {item(
+            'week',
+            t('lineLesson'),
+            lesson,
+            lesson && (lesson.entry.running ? t('meetingNow') : day(lesson.entry.start)),
+            lesson && then(lesson.entry.room || (lesson.entry.zoom ? 'Zoom' : '')),
+          )}
+          {item('tests', t('columnTest'), exam, exam && day(exam.entry.exam.start))}
+        </>
+      )}
+    </nav>
   );
 }
 
@@ -276,12 +173,19 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
     loading,
     refresh,
   } = useMoodleData(baseUrl, 'tracker', loadedTracker, readTracker);
-  // The popup's homework list, for the next task. Its failure must not hide the rest, or the reverse.
+  // The homework list. Its failure must not hide the rest, or the reverse.
   const tasks = useMoodleData(baseUrl, 'refresh', loadedCache, readCache);
-  const asking = useAsk();
-  const tab = useTab();
-  const unreadable = useYedion(readUnreadable);
-  const news = useWhatsNew(baseUrl, tracker, loading);
+  const saved = useYedion(useCallback(() => readSaved(baseUrl), [baseUrl]));
+  const asking = useAsk(saved);
+  const files = useSearchList(baseUrl);
+  const { tab, topic } = useAddress();
+  // A tab left open overnight must not still say "tomorrow".
+  const [, setShown] = useState(0);
+  useEffect(() => {
+    const shown = () => setShown((n) => n + 1);
+    document.addEventListener('visibilitychange', shown);
+    return () => document.removeEventListener('visibilitychange', shown);
+  }, []);
   // The dashboard shows the new grades, so their notification has done its job.
   useEffect(() => {
     void browser.notifications.getAll().then((open) => {
@@ -290,7 +194,15 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
       }
     });
   }, []);
+  // The file list is one request per course: only once someone looks at the files.
+  const loadFiles = files.load;
+  useEffect(() => {
+    if (tab === 'files') void loadFiles(false);
+  }, [tab, loadFiles]);
   const refreshAll = () => void Promise.all([refresh(), tasks.refresh()]);
+
+  const now = Date.now();
+  const known = saved?.known ?? [];
   // For the screen only: `tracker` itself is what gets saved and compared.
   const shown = tracker && {
     ...tracker,
@@ -299,18 +211,60 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
       tasks.data && tasks.data.fetchedAt > tracker.fetchedAt - 600_000
         ? markFinished(tracker.courses, tasks.data)
         : tracker.courses,
-      asking.known,
+      known,
     ),
   };
-  const rows = shown ? news.rows(shown) : [];
-  const count = news.pending ? 0 : rows.length;
-  const firstLoad = loading && !tracker?.courses.some((c) => c.changes);
-  const panel = (id: Tab) => ({
+  const fileCourses = withShortNames(files.list?.courses ?? [], known);
+  const news = useSeen(baseUrl, tracker, shown, loading);
+  // Never anything from a disconnected מידע-נט.
+  const yedion = saved?.access ? saved : undefined;
+  const tabs = buildTabs(
+    {
+      baseUrl,
+      courses: shown?.courses,
+      items: tasks.data?.items,
+      listFailed: !!tasks.error,
+      lessons: yedion?.lessons,
+      exams: yedion?.exams,
+      tests: yedion?.tests,
+      scores: saved?.scores,
+      files: files.list && fileCourses,
+      news: news.rows,
+      known,
+    },
+    now,
+  );
+  const look: Look = { baseUrl, colors: saved?.colors ?? {} };
+  // Only the very first load: later ones keep what is on screen.
+  const firstLoad = loading && !tracker && !error;
+  const courses = shown?.courses;
+  const unchecked = firstLoad
+    ? []
+    : (courses ?? []).filter((c) => !isChecked(c) || c.postsFailed || !c.posts);
+  // Details are on the tab that shows the data.
+  const alerts: [string, TabId][] = [];
+  if (yedion?.lessons?.unreadable && tab !== 'week') alerts.push(['alertYedionNext', 'week']);
+  else if (yedion?.exams?.unreadable && tab !== 'tests') alerts.push(['alertYedionNext', 'tests']);
+  if (yedion?.tests?.unreadable && tab !== 'tests') alerts.push(['alertYedionTests', 'tests']);
+
+  const panel = (id: TabId) => ({
     id: `panel-${id}`,
     class: 'panel',
     hidden: tab !== id,
     tabIndex: -1,
   });
+  const content = (id: TabId, children: preact.ComponentChildren) => (
+    <div {...panel(id)}>
+      <h2 class="sr">{tabName(id)}</h2>
+      {firstLoad ? (
+        <div class="box quiet">
+          <p>{t('loading')}</p>
+        </div>
+      ) : (
+        children
+      )}
+    </div>
+  );
 
   return (
     <>
@@ -318,54 +272,138 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
         fetchedAt={tracker?.fetchedAt}
         loading={loading || tasks.loading}
         onRefresh={refreshAll}
-      />
-      <nav class="tabs" aria-label={t('sections')}>
-        {TABS.map(([id, label]) => (
-          <a key={id} href={`#${id}`} aria-current={tab === id ? 'page' : undefined}>
-            {t(label)}
-            {id === 'new' && count > 0 && (
-              <>
-                {' '}
-                <span class="badge">{count > 99 ? '99+' : count}</span>
-              </>
-            )}
-          </a>
-        ))}
+      >
+        {news.button && (
+          <button type="button" class="seen" onClick={(e) => void news.toggle(e)}>
+            {t(news.done ? 'newUndo' : 'newSeen')}
+          </button>
+        )}
+      </Header>
+      <p class="sr seen-status" role="status">
+        {news.done && t('newSeenDone')}
+      </p>
+      <Line look={look} line={tabs.line} now={now} loading={firstLoad} />
+      <nav class={`tabs ${tab}`} aria-label={t('sections')}>
+        {TABS.map(([id, label]) => {
+          const count = id === 'week' ? tabs.week.count : tabs[id].count;
+          return (
+            <a key={id} href={`#${id}`} aria-current={tab === id ? 'page' : undefined}>
+              {t(label)}
+              {!firstLoad && count > 0 && (
+                <>
+                  {' '}
+                  <span class="count">
+                    <bdi>{count}</bdi> {t(count > 1 ? 'newCount' : 'newMark')}
+                  </span>
+                </>
+              )}
+            </a>
+          );
+        })}
       </nav>
       {error && <ErrorNotice error={error} baseUrl={baseUrl} saved={!!tracker} />}
-      <Alerts
-        tab={tab}
-        lines={[
-          tasks.error && tasks.error !== error && ['nextTaskFailed', 'next'],
-          !firstLoad && tracker?.courses.some(isPartial) && ['alertPartial', 'courses'],
-          unreadable?.access && unreadable.next && ['alertYedionNext', 'next'],
-          unreadable?.access && unreadable.tests && ['alertYedionTests', 'tests'],
-        ]}
-      />
-      {/* All stay mounted, so typed input, Undo and the ask panel survive a switch. */}
-      <div {...panel('next')}>
-        <WhatsNext
-          baseUrl={baseUrl}
-          tracker={shown}
-          trackerLoading={loading}
-          items={tasks.data?.items}
-          tasksFetchedAt={tasks.data?.fetchedAt}
-          tasksLoading={tasks.loading}
-          tasksError={tasks.error}
-        />
-      </div>
-      <div {...panel('new')}>
-        <WhatsNew baseUrl={baseUrl} tracker={shown} rows={rows} news={news} />
-      </div>
-      <div {...panel('courses')}>
-        <Search baseUrl={baseUrl} known={asking.known} />
-        <CourseList baseUrl={baseUrl} courses={shown?.courses} loading={loading} asking={asking} />
-      </div>
-      <div {...panel('tests')}>
-        <Tests />
-        <GradePosts baseUrl={baseUrl} courses={shown?.courses} loading={loading} />
-        <Needed />
-      </div>
+      {tasks.error && tasks.error !== error && (
+        <div class="notice tasks-failed">
+          <p>{t('nextTaskFailed')}</p>
+          {tasks.data && (
+            <p>
+              {t('savedData')} {t('updated')} <bdi>{fullDate(tasks.data.fetchedAt)}</bdi>
+            </p>
+          )}
+        </div>
+      )}
+      {unchecked.length > 0 && (
+        <div class="notice unchecked">
+          <p>
+            {t('alertPartial')}
+            {unchecked.length < courses!.length &&
+              unchecked.map((course, i) => (
+                <span key={course.id}>
+                  {i > 0 ? ', ' : ' '}
+                  <CourseLink look={look} course={course} />
+                </span>
+              ))}
+          </p>
+        </div>
+      )}
+      {alerts.length > 0 && (
+        <div class="notice alerts">
+          {alerts.map(([text, to]) => (
+            <p key={text}>
+              {t(text)}{' '}
+              <a href={`#${to}`} aria-label={`${t('alertDetails')}: ${tabName(to)}`}>
+                {t('alertDetails')}
+              </a>
+            </p>
+          ))}
+        </div>
+      )}
+      {/* All stay mounted, so typed input, open folds and the ask panel survive a switch. */}
+      {content(
+        'tasks',
+        <Tasks
+          look={look}
+          tab={tabs.tasks}
+          now={now}
+          courses={courses?.length}
+          listed={!!tasks.data && !tasks.error}
+        />,
+      )}
+      {content(
+        'posts',
+        <Posts
+          look={look}
+          tab={tabs.posts}
+          filter={topic}
+          now={now}
+          courses={courses}
+          asking={asking}
+        />,
+      )}
+      {content(
+        'tests',
+        <Tests
+          look={look}
+          tab={tabs.tests}
+          now={now}
+          loaded={!!tracker}
+          courses={courses?.filter((c) => !c.failed).length ?? 0}
+          access={saved?.access}
+          tests={yedion?.tests}
+          exams={yedion?.exams}
+        />,
+      )}
+      {content(
+        'files',
+        <Files
+          look={look}
+          tab={tabs.files}
+          files={files}
+          courses={fileCourses}
+          loaded={!!tracker}
+          total={courses?.length ?? 0}
+        />,
+      )}
+      {content(
+        'week',
+        <>
+          <Week
+            look={look}
+            tab={tabs.week}
+            now={now}
+            access={saved?.access}
+            lessons={yedion?.lessons}
+          />
+          <Calendar
+            yedion={saved}
+            items={tasks.data?.items}
+            courses={courses}
+            tasksFetchedAt={tasks.data?.fetchedAt}
+            tasksLoading={tasks.loading}
+            tasksError={tasks.error}
+          />
+        </>,
+      )}
     </>
   );
 }

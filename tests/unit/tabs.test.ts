@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import type { Row } from '../../lib/moodle/changes';
 import type { Item } from '../../lib/moodle/items';
 import type { Activity, Tracker } from '../../lib/moodle/tracker';
-import { buildTabs, splitPosts, type Input, type Post } from '../../lib/tabs';
+import { buildTabs, savedState, splitPosts, type Input, type Post } from '../../lib/tabs';
 import type { Exam, Lesson } from '../../lib/yedion/schedule';
 import type { Test } from '../../lib/yedion/yedion';
 
@@ -257,7 +257,7 @@ test('a lesson, exam and test without a course: one block per name', () => {
     ['אלגברה', true, 0],
     ['פיזיקה', false, 1],
   ]);
-  expect(tabs.line.exam).toMatchObject({ name: 'פיזיקה', entry: exam });
+  expect(tabs.line.exam).toMatchObject({ name: 'פיזיקה', entry: { exam } });
 });
 
 test('which posts stay in sight', () => {
@@ -333,6 +333,7 @@ test('only checked courses are said to have nothing', () => {
   ];
   const files = [
     { id: 1, name: 'אלגברה', items: [] },
+    { id: 2, name: 'לוגיקה', items: [] },
     { id: 3, name: 'כלכלה', items: [], failed: true as const },
   ];
   const all = { courses, files, lessons: read<Lesson>([]), exams: read<Exam>([]) };
@@ -382,4 +383,135 @@ test('days of the week', () => {
   expect(algebra!.lessons).toHaveLength(7);
   expect(algebra!.lessons[1]!.day).toBe(algebra!.lessons[2]!.day);
   expect(algebra!.later).toHaveLength(4);
+});
+
+test('the columns are the coming week, across a change of clocks', () => {
+  const at = (day: string, time = '10:00') => Date.parse(`2027-03-${day}T${time}:00+03:00`);
+  const lesson = (title: string, start: number): Lesson => ({
+    title,
+    start,
+    end: start + HOUR,
+    room: '',
+  });
+  // Israel moves its clocks forward on 26 March 2027.
+  const now = Date.parse('2027-03-24T23:30:00+02:00');
+  const week = (lessons: Lesson[]) =>
+    buildTabs(
+      {
+        baseUrl: BASE,
+        news: [],
+        known: [],
+        courses: [course(1, 'אלגברה'), course(2, 'לוגיקה')],
+        lessons: { items: lessons, readAt: now },
+      },
+      now,
+    ).week;
+  // 30 March is day 6, and 31 March at half past midnight is day 7, under 7 days of milliseconds.
+  const full = week([
+    lesson('אלגברה', at('30', '23:00')),
+    lesson('לוגיקה', at('31', '00:00') + HOUR / 2),
+  ]);
+  expect(full.days).toHaveLength(1);
+  expect(full.blocks.map((b) => [b.lessons.length, b.later.length])).toEqual([
+    [1, 0],
+    [0, 1],
+  ]);
+  // An empty week: the next days that have a lesson.
+  const empty = week([lesson('אלגברה', at('31')), lesson('אלגברה', at('31') + 20 * DAY)]);
+  expect(empty.days).toHaveLength(2);
+  expect(empty.blocks[0]!.later).toEqual([]);
+});
+
+test('a coming exam and its test row are one entry', () => {
+  const exam = (sitting: string, start: number): Exam => ({
+    course: '100 אלגברה',
+    start,
+    timed: true,
+    type: 'מבחן סופי',
+    sitting,
+    room: '',
+  });
+  const row = (sitting: string, more: Partial<Test> = {}) =>
+    info({ key: sitting, name: 'מבחן סופי ', course: '999 אלגברה', sitting, ...more });
+  const shown = (exams: Exam[], tests: Test[]) => {
+    const block = build({ exams: read(exams), tests: { tests, readAt: NOW } }).tests.blocks[0]!;
+    return [block.exams.map((e) => e.test?.key), block.tests.shown.map((r) => r.key)];
+  };
+  const both = [exam('1', AHEAD), exam('2', AHEAD + DAY)];
+  expect(shown(both, [row('1')])).toEqual([[undefined, undefined], []]);
+  for (const more of [{ grade: '90' }, { solution: true }, { notebook: true }]) {
+    expect(shown(both, [row('1', more)])).toEqual([['1', undefined], []]);
+  }
+  // The exam's day is over: only the test row is left.
+  expect(shown([exam('1', PAST), both[1]!], [row('1')])).toEqual([[undefined], ['1']]);
+});
+
+test('a meeting during a lesson of its course is that lesson’s link', () => {
+  const at = (hours: number) => NOW + DAY + hours * HOUR;
+  const lesson = (title: string, from: number): Lesson => ({
+    title,
+    room: '101',
+    start: at(from),
+    end: at(from + 1),
+  });
+  const meeting = (id: number, from: number, hours: number) =>
+    item(id, {
+      kind: 'meeting',
+      url: address('zoom', id),
+      at: at(from),
+      durationMs: hours * HOUR,
+    });
+  const tabs = build({
+    courses: [course(1, 'אלגברה'), course(2, 'לוגיקה')],
+    lessons: read([lesson('אלגברה', 0), lesson('אלגברה', 1), lesson('לוגיקה', 5)]),
+    items: [meeting(5, 0.5, 1), meeting(6, 5, 0), meeting(7, 8, 1)],
+  });
+  const [algebra, logic] = tabs.week.blocks;
+  const link = { url: address('zoom', 5), zoom: true, room: '101' };
+  expect(algebra!.lessons).toMatchObject([
+    { ...link, start: at(0), end: at(1) },
+    { ...link, start: at(1) },
+    // During another course's lesson: its own.
+    { key: 'zoom-9006' },
+    { key: 'zoom-9007', zoom: true },
+  ]);
+  expect(algebra!.lessons).toHaveLength(4);
+  // Another course's lesson never takes it.
+  expect(logic!.lessons.map((l) => l.zoom)).toEqual([undefined]);
+  expect(algebra!.course).toEqual({ id: 1, name: 'אלגברה' });
+});
+
+test('an assignment that is really a test goes with the tests', () => {
+  const titles = ['בוחן 1', 'המבחן המסכם', 'בחינה לדוגמה', 'מבדק', 'מבחנים לדוגמה', 'על הבוחן'];
+  const activities = titles.map((title, i) => act(i + 1, { title, grade: '80' }));
+  const block = build({ courses: [course(1, 'אלגברה', { activities })] }).tests.blocks[0]!;
+  const keys = (group: { shown: { key: string }[]; rest: { key: string }[] }) =>
+    [...group.shown, ...group.rest].map((r) => r.key).sort();
+  expect(keys(block.tests)).toEqual(['mod-1', 'mod-2', 'mod-3', 'mod-4']);
+  expect(keys(block.tasks)).toEqual(['mod-5', 'mod-6']);
+});
+
+test('course order: late work, the nearest deadline, only folds', () => {
+  const open = (id: number, days: number) =>
+    course(id, `קורס ${id}`, {
+      activities: [act(id * 10, { status: 'טרם הוגש', due: NOW + days * DAY })],
+    });
+  const done = act(50, { status: 'הוגש למתן ציון', due: PAST });
+  const courses = [
+    course(5, 'קורס 5', { activities: [done] }),
+    open(1, 4),
+    open(2, 2),
+    course(3, 'קורס 3', { activities: [act(30, { status: 'טרם הוגש' })] }),
+    open(4, -1),
+  ];
+  expect(build({ courses }).tasks.blocks.map((b) => b.course!.id)).toEqual([4, 2, 1, 3, 5]);
+});
+
+test('a saved list is old only after its days, and past when nothing in it is ahead', () => {
+  const read = (days: number) => ({ items: [1], readAt: NOW - days * DAY });
+  expect(savedState(read(7), [1], 7, NOW)).toEqual({ past: false, old: false });
+  expect(savedState(read(8), [1], 7, NOW)).toEqual({ past: false, old: true });
+  expect(savedState(read(31), [1], 30, NOW)).toEqual({ past: false, old: true });
+  expect(savedState(read(31), [], 30, NOW)).toEqual({ past: true, old: false });
+  expect(savedState(undefined, [], 30, NOW)).toBeUndefined();
 });

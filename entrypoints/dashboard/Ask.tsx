@@ -1,10 +1,12 @@
 import { useRef, useState } from 'preact/hooks';
-import { knownCourses, shortCourseName } from '../../lib/courseName';
+import { shortCourseName } from '../../lib/courseName';
+import { courseUrl } from '../../lib/moodle/search';
 import { t } from '../../lib/page';
+import type { Course } from '../../lib/tabs';
+import { requestYedion } from '../../lib/useYedion';
 import { askText, type AskReply, type Asked } from '../../lib/yedion/ask';
 import { YEDION_ORIGIN } from '../../lib/yedion/yedion';
-import { CourseLink } from './GradePosts';
-import { useYedion } from './Tests';
+import { fullDate, type Look } from './parts';
 
 /**
  * The only posting step: opens the college's form in a new tab. False if no tab opened.
@@ -45,17 +47,11 @@ interface Panel {
   press: number;
 }
 
-const readAsked = async () => ({
-  asked: (await browser.storage.local.get('asked')).asked as Asked | undefined,
-  known: await knownCourses(),
-});
-
 /** One panel for the whole page, as there is only one pending message. */
-export function useAsk() {
+export function useAsk(saved?: { asked?: Asked; known: string[]; access: boolean }) {
   const [panel, setPanel] = useState<Panel>();
   const busy = useRef(false);
   const presses = useRef(0);
-  const saved = useYedion(readAsked);
 
   async function ask(course: { id: number; name: string }) {
     if (busy.current) return;
@@ -105,84 +101,75 @@ function Copy({ text }: { text: string }) {
   );
 }
 
-/** A course's name with the button that asks its lecturer for office hours. */
-export function CourseHead(props: {
-  baseUrl: string;
-  course: { id: number; name: string };
-  asking: ReturnType<typeof useAsk>;
-}) {
-  const { baseUrl, course, asking } = props;
-  const panel = asking.panel?.id === course.id ? asking.panel : undefined;
+export type Asking = ReturnType<typeof useAsk>;
+
+/** The name that the lecturer's form and message get: Moodle's full one. */
+const formName = (course: Course) => course.fullName ?? course.name;
+
+const panelOf = (asking: Asking, course: Course) =>
+  asking.panel?.id === course.id ? asking.panel : undefined;
+
+/** The button under a course's name, and when the form was last opened. */
+export function AskButton({ course, asking }: { course: Course; asking: Asking }) {
+  const panel = panelOf(asking, course);
   const busy = !!panel && !panel.show;
-  const show = panel?.show;
   const openedAt = asking.asked?.[course.id];
-  const notice = show === 'askLogin' || show === 'networkError' || show === 'askManual';
   return (
     <>
-      <div class="course-head">
-        <span>
-          <CourseLink baseUrl={baseUrl} course={course} />
-        </span>
-        <button
-          type="button"
-          aria-disabled={busy}
-          aria-label={`${t(busy ? 'loading' : 'askButton')}: ${course.name}`}
-          // The second click of a double click must not press again.
-          onClick={(e) => e.detail > 1 || void asking.ask(course)}
-        >
-          {t(busy ? 'loading' : 'askButton')}
-        </button>
-      </div>
+      <button
+        type="button"
+        class="ask-button"
+        aria-disabled={busy}
+        aria-label={`${t(busy ? 'loading' : 'askButton')}: ${course.name}`}
+        // The second click of a double click must not press again.
+        onClick={(e) => e.detail > 1 || void asking.ask({ id: course.id, name: formName(course) })}
+      >
+        {t(busy ? 'loading' : 'askButton')}
+      </button>
       {openedAt !== undefined && (
         <p class="muted ask-date">
-          {t('askLast')}{' '}
-          <bdi>
-            {new Intl.DateTimeFormat(t('locale'), {
-              dateStyle: 'medium',
-              timeStyle: 'short',
-            }).format(openedAt)}
-          </bdi>
+          {t('askLast')} <bdi>{fullDate(openedAt)}</bdi>
         </p>
       )}
-      <div role="status">
-        {show && (
-          <div key={panel.press} class={notice ? 'notice ask' : 'ask'}>
-            {show === 'askOpened' && (
-              <p>
-                <strong>{t('askNotSent')}</strong>
-              </p>
-            )}
-            <p>{t(show)}</p>
-            {show === 'askOpened' && (
-              <Copy text={askText(shortCourseName(course.name, asking.known))} />
-            )}
-            {show === 'askConnect' && !asking.access && (
-              <button
-                type="button"
-                class="primary"
-                // Nothing may be awaited before this call, or the click no longer counts.
-                onClick={() => void browser.permissions.request({ origins: [YEDION_ORIGIN] })}
-              >
-                {t('testsConnect')}
-              </button>
-            )}
-            {show === 'askLogin' && (
-              <a href={`${baseUrl}/my/`} target="_blank" rel="noreferrer">
-                {t('openMoodle')}
-              </a>
-            )}
-            {show === 'askManual' && (
-              <a
-                href={`${baseUrl}/course/view.php?id=${course.id}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {t('askCoursePage')}
-              </a>
-            )}
-          </div>
-        )}
-      </div>
     </>
+  );
+}
+
+/** What came of the press, announced at the top of the course. */
+export function AskPanel({ look, course, asking }: { look: Look; course: Course; asking: Asking }) {
+  const panel = panelOf(asking, course);
+  const show = panel?.show;
+  const notice = show === 'askLogin' || show === 'networkError' || show === 'askManual';
+  return (
+    <div role="status">
+      {show && (
+        <div key={panel.press} class={notice ? 'notice ask' : 'panelbox ask'}>
+          {show === 'askOpened' && (
+            <p>
+              <strong>{t('askNotSent')}</strong>
+            </p>
+          )}
+          <p>{t(show)}</p>
+          {show === 'askOpened' && (
+            <Copy text={askText(shortCourseName(formName(course), asking.known))} />
+          )}
+          {show === 'askConnect' && !asking.access && (
+            <button type="button" class="primary" onClick={requestYedion}>
+              {t('testsConnect')}
+            </button>
+          )}
+          {show === 'askLogin' && (
+            <a href={`${look.baseUrl}/my/`} target="_blank" rel="noreferrer">
+              {t('openMoodle')}
+            </a>
+          )}
+          {show === 'askManual' && (
+            <a href={courseUrl(look.baseUrl, course.id)} target="_blank" rel="noreferrer">
+              {t('askCoursePage')}
+            </a>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

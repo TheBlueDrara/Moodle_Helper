@@ -5,11 +5,11 @@ import { calendarEvents, fileName, icsText, type CalEvent } from '../../lib/cale
 import type { Item } from '../../lib/moodle/items';
 import type { MoodleErrorCode } from '../../lib/moodle/moodleClient';
 import type { Tracker } from '../../lib/moodle/tracker';
-import type { chooseNext } from '../../lib/next';
+import { israelDay } from '../../lib/israelTime';
 import { t } from '../../lib/page';
 import type { Exam, Saved } from '../../lib/yedion/schedule';
-import { clock, fullDate, Notice, When } from './parts';
-import { YedionLink } from './Tests';
+import { savedState } from '../../lib/tabs';
+import { clock, fullDate, Notice, When, YedionLink } from './parts';
 
 interface Props {
   yedion?: { access: boolean; exams?: Saved<Exam> };
@@ -18,7 +18,6 @@ interface Props {
   tasksFetchedAt?: number;
   tasksLoading: boolean;
   tasksError?: MoodleErrorCode;
-  exams: ReturnType<typeof chooseNext>['exams'];
 }
 
 function download(events: CalEvent[]) {
@@ -120,7 +119,12 @@ function Rows(props: {
 }
 
 /** Why the file will have no exams, or what is doubtful about the ones shown. */
-function ExamNotices({ yedion, exams, rows }: Pick<Props, 'yedion' | 'exams'> & { rows: number }) {
+function ExamNotices(props: {
+  yedion?: Props['yedion'];
+  exams?: ReturnType<typeof savedState>;
+  rows: number;
+}) {
+  const { yedion, exams, rows } = props;
   if (!yedion) return <p>{t('loading')}</p>;
   const none = <strong>{t('calNoExams')}</strong>;
   if (!yedion.access) {
@@ -170,7 +174,12 @@ function ExamNotices({ yedion, exams, rows }: Pick<Props, 'yedion' | 'exams'> & 
 }
 
 export function Calendar(props: Props) {
-  const { yedion, items, tasksFetchedAt, tasksLoading, tasksError, exams } = props;
+  const { yedion, items, tasksFetchedAt, tasksLoading, tasksError } = props;
+  const now = Date.now();
+  const ahead = (yedion?.exams?.items ?? [])
+    .filter((e) => israelDay(e.start) >= israelDay(now))
+    .sort((a, b) => a.start - b.start);
+  const exams = savedState(yedion?.exams, ahead, 30, now);
   // What was unticked, not what was ticked: an item that arrives later starts ticked.
   const [unticked, setUnticked] = useState(new Set<string>());
   const [done, setDone] = useState<{ tasks: number; exams: number }>();
@@ -181,8 +190,8 @@ export function Calendar(props: Props) {
       tasksFetchedAt,
       exams: yedion?.exams,
       // Never from a disconnected מידע-נט.
-      upcoming: yedion?.access && exams?.next ? [exams.next, ...exams.more] : [],
-      now: Date.now(),
+      upcoming: yedion?.access ? ahead : [],
+      now,
     },
     t,
   );
@@ -204,114 +213,114 @@ export function Calendar(props: Props) {
   }
 
   return (
-    <section class="calendar card">
+    <section class="foot calendar-fold">
       <details>
-        <summary>
-          <h2>{t('calTitle')}</h2>
-        </summary>
-        <p>{t('calIntro')}</p>
-        <div class="next-grid">
-          <div>
-            <h3 id="cal-tasks">
-              {t('calTasks')}
-              {items && (
-                <>
-                  {' '}
-                  (<bdi>{events.tasks.length}</bdi>)
-                </>
-              )}
-            </h3>
-            {events.tasks.length > 0 && <p class="muted">{t('calTasksHint')}</p>}
-            {events.overdue && <p class="muted">{t('calOverdue')}</p>}
-            {!items && tasksLoading ? (
-              <p>{t('loading')}</p>
-            ) : (
-              tasksError && (
-                <Notice>
-                  {!items && <strong>{t('calNoTasks')}</strong>} {t('nextTaskFailed')}
-                  {items && tasksFetchedAt !== undefined && (
-                    <>
-                      {' '}
-                      {t('savedData')} {t('updated')} <bdi>{fullDate(tasksFetchedAt)}</bdi>
-                    </>
-                  )}
-                </Notice>
-              )
-            )}
-            {items && !events.tasks.length && <p>{t('calNoTasks')}</p>}
-            <Rows
-              labelledBy="cal-tasks"
-              name={t('calTasks')}
-              events={events.tasks}
-              unticked={unticked}
-              onTick={tick}
-            />
-          </div>
-          <div>
-            <h3 id="cal-exams">
-              {t('calExams')}
-              {yedion && (
-                <>
-                  {' '}
-                  (<bdi>{events.exams.length}</bdi>)
-                </>
-              )}
-            </h3>
-            <ExamNotices yedion={yedion} exams={exams} rows={events.exams.length} />
-            <Rows
-              labelledBy="cal-exams"
-              name={t('calExams')}
-              events={events.exams}
-              unticked={unticked}
-              onTick={tick}
-            />
-            {events.exams.length > 0 && (
-              <p class="muted">
-                {t('testsReadAt')} <bdi>{fullDate(yedion!.exams!.readAt)}</bdi>
-              </p>
-            )}
-          </div>
-        </div>
-        {(any || busy) && (
-          <>
-            {any && <p class="muted">{t('calNotIncluded')}</p>}
-            <button
-              type="button"
-              class="primary"
-              disabled={busy || !count}
-              onClick={(e) => {
-                // The second click of a double click must not save a second file.
-                if (e.detail > 1) return;
-                download([...chosen.tasks, ...chosen.exams]);
-                setDone({ tasks: chosen.tasks.length, exams: chosen.exams.length });
-              }}
-            >
-              {busy ? (
-                t('loading')
+        <summary>{t('calTitle')}</summary>
+        <div class="calendar">
+          <p>{t('calIntro')}</p>
+          <div class="two">
+            <div>
+              <h3 id="cal-tasks">
+                {t('calTasks')}
+                {items && (
+                  <>
+                    {' '}
+                    (<bdi>{events.tasks.length}</bdi>)
+                  </>
+                )}
+              </h3>
+              {events.tasks.length > 0 && <p class="muted">{t('calTasksHint')}</p>}
+              {events.overdue && <p class="muted">{t('calOverdue')}</p>}
+              {!items && tasksLoading ? (
+                <p>{t('loading')}</p>
               ) : (
-                <>
-                  {t('calDownload')} (<bdi>{count}</bdi>)
-                </>
+                tasksError && (
+                  <Notice>
+                    {!items && <strong>{t('calNoTasks')}</strong>} {t('nextTaskFailed')}
+                    {items && tasksFetchedAt !== undefined && (
+                      <>
+                        {' '}
+                        {t('savedData')} {t('updated')} <bdi>{fullDate(tasksFetchedAt)}</bdi>
+                      </>
+                    )}
+                  </Notice>
+                )
               )}
-            </button>
-          </>
-        )}
-        <div role="status">
-          {done && any && (
+              {items && !events.tasks.length && <p>{t('calNoTasks')}</p>}
+              <Rows
+                labelledBy="cal-tasks"
+                name={t('calTasks')}
+                events={events.tasks}
+                unticked={unticked}
+                onTick={tick}
+              />
+            </div>
+            <div>
+              <h3 id="cal-exams">
+                {t('calExams')}
+                {yedion && (
+                  <>
+                    {' '}
+                    (<bdi>{events.exams.length}</bdi>)
+                  </>
+                )}
+              </h3>
+              <ExamNotices yedion={yedion} exams={exams} rows={events.exams.length} />
+              <Rows
+                labelledBy="cal-exams"
+                name={t('calExams')}
+                events={events.exams}
+                unticked={unticked}
+                onTick={tick}
+              />
+              {events.exams.length > 0 && (
+                <p class="muted">
+                  {t('testsReadAt')} <bdi>{fullDate(yedion!.exams!.readAt)}</bdi>
+                </p>
+              )}
+            </div>
+          </div>
+          {(any || busy) && (
             <>
-              <p>
-                {t('calDone')} {t('calTasks')}: <bdi>{done.tasks}</bdi> · {t('calExams')}:{' '}
-                <bdi>{done.exams}</bdi>
-              </p>
-              <p>
-                {t('calGoogle')}{' '}
-                <a href="https://calendar.google.com/" target="_blank" rel="noreferrer">
-                  {t('calGoogleLink')}
-                </a>
-              </p>
-              <p class="muted">{t('calTip')}</p>
+              {any && <p class="muted">{t('calNotIncluded')}</p>}
+              <button
+                type="button"
+                class="primary"
+                disabled={busy || !count}
+                onClick={(e) => {
+                  // The second click of a double click must not save a second file.
+                  if (e.detail > 1) return;
+                  download([...chosen.tasks, ...chosen.exams]);
+                  setDone({ tasks: chosen.tasks.length, exams: chosen.exams.length });
+                }}
+              >
+                {busy ? (
+                  t('loading')
+                ) : (
+                  <>
+                    {t('calDownload')} (<bdi>{count}</bdi>)
+                  </>
+                )}
+              </button>
             </>
           )}
+          <div role="status">
+            {done && any && (
+              <>
+                <p>
+                  {t('calDone')} {t('calTasks')}: <bdi>{done.tasks}</bdi> · {t('calExams')}:{' '}
+                  <bdi>{done.exams}</bdi>
+                </p>
+                <p>
+                  {t('calGoogle')}{' '}
+                  <a href="https://calendar.google.com/" target="_blank" rel="noreferrer">
+                    {t('calGoogleLink')}
+                  </a>
+                </p>
+                <p class="muted">{t('calTip')}</p>
+              </>
+            )}
+          </div>
         </div>
       </details>
     </section>

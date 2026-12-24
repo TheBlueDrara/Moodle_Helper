@@ -15,11 +15,12 @@ export function ScoreResult(props: {
   score: Score;
   labelRef: Ref<HTMLSpanElement>;
   onRemove: () => void;
+  removeLabel: string;
 }) {
   const { correct, total } = props.score;
   return (
-    <>
-      <span class="label neutral" tabIndex={-1} ref={props.labelRef}>
+    <div class="result">
+      <span class="pill plain" tabIndex={-1} ref={props.labelRef}>
         {t('scoreCalculated')} <bdi>{Math.round((correct / total) * 1000) / 10}</bdi>
       </span>
       <span class="muted">
@@ -29,14 +30,14 @@ export function ScoreResult(props: {
         </bdi>{' '}
         · {t('scoreUnofficial')}
       </span>
-      <button type="button" onClick={props.onRemove}>
+      <button type="button" aria-label={props.removeLabel} onClick={props.onRemove}>
         {t('scoreRemove')}
       </button>
-    </>
+    </div>
   );
 }
 
-/** The table row under a test. */
+/** Under a test's row. */
 export function ScoreForm(props: {
   course: string;
   onScore: (score: Score) => void;
@@ -44,6 +45,7 @@ export function ScoreForm(props: {
 }) {
   const [error, setError] = useState<ScoreError>();
   const [reading, setReading] = useState(false);
+  const [fileName, setFileName] = useState<string>();
   const [message, field] = error ? ERRORS[error] : [];
   const invalid = (name: 'number' | 'file') =>
     field === name ? { 'aria-invalid': true, 'aria-describedby': 'score-error' } : {};
@@ -62,50 +64,59 @@ export function ScoreForm(props: {
   }
 
   return (
-    <tr class="score-form">
-      <td colSpan={5}>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void submit(e.currentTarget);
-          }}
-          onKeyDown={(e) => e.key === 'Escape' && props.onCancel()}
-        >
-          <p>{t('scoreIntro')}</p>
-          <label>
-            {t('scoreStep1')}
-            <input
-              dir="ltr"
-              inputMode="numeric"
-              pattern="[0-9]{1,4}"
-              maxLength={4}
-              autocomplete="off"
-              required
-              ref={focusOnMount}
-              {...invalid('number')}
-            />
-          </label>
-          <label>
-            {t('scoreStep2')}
-            <input type="file" accept=".xlsx" required {...invalid('file')} />
-          </label>
-          <p class="muted">{t('scorePrivacy')}</p>
-          <div role="alert">
-            {message && (
-              <p class="notice" id="score-error">
-                {t(message)}
-              </p>
-            )}
-          </div>
-          <button type="submit" class="primary" disabled={reading}>
-            {t(reading ? 'loading' : 'scoreSubmit')}
-          </button>
-          <button type="button" onClick={props.onCancel}>
-            {t('cancel')}
-          </button>
-        </form>
-      </td>
-    </tr>
+    <form
+      class="panelbox score-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit(e.currentTarget);
+      }}
+      onKeyDown={(e) => e.key === 'Escape' && props.onCancel()}
+    >
+      <p>{t('scoreIntro')}</p>
+      <label>
+        {t('scoreStep1')}
+        <input
+          dir="ltr"
+          inputMode="numeric"
+          pattern="[0-9]{1,4}"
+          maxLength={4}
+          autocomplete="off"
+          required
+          ref={focusOnMount}
+          {...invalid('number')}
+        />
+      </label>
+      {/* Chrome's own file button follows Chrome's language: ours shows instead. */}
+      <label class="pick">
+        <span>{t('scoreStep2')}</span>
+        <input
+          type="file"
+          class="sr"
+          accept=".xlsx"
+          required
+          onChange={(e) => setFileName(e.currentTarget.files?.[0]?.name)}
+          {...invalid('file')}
+        />
+        <span class="button" aria-hidden="true">
+          {t('fileChoose')}
+        </span>{' '}
+        <bdi>{fileName ?? t('fileNone')}</bdi>
+      </label>
+      <p class="muted">{t('scorePrivacy')}</p>
+      <div role="alert">
+        {message && (
+          <p class="notice" id="score-error">
+            {t(message)}
+          </p>
+        )}
+      </div>
+      <button type="submit" class="primary" disabled={reading}>
+        {t(reading ? 'loading' : 'scoreSubmit')}
+      </button>{' '}
+      <button type="button" onClick={props.onCancel}>
+        {t('cancel')}
+      </button>
+    </form>
   );
 }
 

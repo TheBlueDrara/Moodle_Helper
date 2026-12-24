@@ -10,6 +10,8 @@ import {
   type SaveResult,
 } from '../../lib/settings';
 import { useSetup } from '../../lib/useSetup';
+import { requestYedion, useYedion } from '../../lib/useYedion';
+import { disconnectYedion } from '../../lib/yedion/yedionAccess';
 
 const ERROR_KEYS = {
   invalid: 'urlInvalid',
@@ -100,6 +102,44 @@ function GradeAlerts() {
   );
 }
 
+const nothing = async () => ({});
+
+/** Connecting, and the only place that disconnects and deletes. */
+function Yedion() {
+  const access = useYedion(nothing)?.access;
+  if (access === undefined) return null;
+  return (
+    <section class="card">
+      <h2>{t('settingsYedion')}</h2>
+      {access ? (
+        <>
+          <p>
+            <span class="pill ok">✓ {t('yedionConnected')}</span>
+          </p>
+          <p class="muted" id="yedion-deletes">
+            {t('yedionDeletes')}
+          </p>
+          <button
+            type="button"
+            class="danger"
+            aria-describedby="yedion-deletes"
+            onClick={() => void disconnectYedion()}
+          >
+            {t('testsDisconnect')}
+          </button>
+        </>
+      ) : (
+        <>
+          <p>{t('testsConnectHint')}</p>
+          <button type="button" class="primary" onClick={requestYedion}>
+            {t('testsConnect')}
+          </button>
+        </>
+      )}
+    </section>
+  );
+}
+
 export function Options() {
   const setup = useSetup();
   const [draft, setDraft] = useState<string>();
@@ -168,6 +208,7 @@ export function Options() {
           {!error && setup.state === 'noAccess' && t('accessMissing')}
         </p>
       </section>
+      <Yedion />
       <section class="card">
         <h2>{t('settingsReminders')}</h2>
         <Reminders />

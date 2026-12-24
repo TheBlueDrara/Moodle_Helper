@@ -73,12 +73,11 @@ export function Needed() {
 
   const grade = { type: 'number', min: 0, max: 100, step: 'any', dir: 'ltr' } as const;
   return (
-    <section class="needed card">
+    <section class="needed">
       <details>
-        <summary>
-          <h2>{t('calcTitle')}</h2>
-        </summary>
+        <summary>{t('calcTitle')}</summary>
         <form
+          class="calc"
           ref={form}
           onInput={() => setAnswer(undefined)}
           onSubmit={(e) => {

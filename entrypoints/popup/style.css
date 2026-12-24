@@ -2,35 +2,60 @@
 
 body {
   inline-size: 360px;
+  font-size: 0.875rem;
 }
 
 main {
-  padding: var(--s3);
+  padding: 12px;
 }
 
 .card {
-  padding: var(--s3);
+  padding: 12px;
+}
+
+header {
+  margin-block-end: 12px;
+}
+
+h2,
+summary {
+  margin: 0 0 4px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+summary {
+  margin: 0;
+  cursor: pointer;
+}
+
+/* dir="auto" text still lines up with the page, not with its own language. */
+html[dir='rtl'] :is(.title, .course) {
+  text-align: right;
+}
+
+.badge {
+  padding-inline: 6px;
+  border-radius: 999px;
+  background: var(--bad);
+  color: var(--surface);
+  font-size: 0.75rem;
 }
 
 /* The update time goes under the title, with Refresh beside both. */
 header {
   display: grid;
   grid-template-columns: 1fr auto;
-  gap: 0 var(--s2);
+  gap: 0 8px;
 }
 
-.update {
-  display: contents;
-}
-
-.update span {
+header .update {
   grid-area: 2 / 1;
-  color: var(--muted);
-  font-size: var(--fs-s);
 }
 
-.update button {
+header .refresh {
   grid-area: 1 / 2 / span 2;
+  min-inline-size: 6.25rem; /* stays put while it says "Loading" */
 }
 
 ul {
@@ -42,14 +67,14 @@ ul {
 .row {
   display: grid;
   gap: 2px;
-  padding-block: var(--s2);
-  border-block-start: 1px solid var(--border);
+  padding-block: 8px;
+  border-block-start: 1px solid var(--line);
   color: inherit;
   text-decoration: none;
 }
 
 .row:hover {
-  background: var(--hover);
+  background: color-mix(in oklab, var(--text) 7%, var(--surface));
 }
 
 .row:hover .title {
@@ -64,26 +89,26 @@ ul {
 .course,
 time {
   color: var(--muted);
-  font-size: var(--fs-s);
+  font-size: 0.8125rem;
 }
 
 .due {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: var(--s2);
+  gap: 8px;
   font-variant-numeric: tabular-nums;
 }
 
 .overdue {
-  border-inline-start: 4px solid var(--danger);
+  border-inline-start: 4px solid var(--bad);
   /* The thicker edge must not push the text in. */
   padding-inline-start: 9px;
 }
 
 .overdue h2,
 .overdue strong {
-  color: var(--danger);
+  color: var(--bad);
 }
 
 .today strong {
@@ -92,45 +117,45 @@ time {
 
 .dashboard-link {
   display: flex;
-  margin-block-start: var(--s3);
+  margin-block-start: 12px;
 }
 
 .quick {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 var(--s1);
-  margin-block-start: var(--s2);
+  gap: 0 4px;
+  margin-block-start: 8px;
 }
 
 .quick a {
   display: inline-flex;
   align-items: center;
-  gap: var(--s1);
+  gap: 4px;
   min-block-size: 32px;
-  padding-inline: var(--s2);
-  border-radius: var(--radius);
-  font-size: var(--fs-s);
+  padding-inline: 8px;
+  border-radius: 6px;
+  font-size: 0.8125rem;
   text-decoration: none;
 }
 
 .quick a:hover {
-  background: var(--hover);
+  background: color-mix(in oklab, var(--text) 7%, var(--surface));
 }
 
 .courses[open] summary {
-  margin-block-end: var(--s2);
+  margin-block-end: 8px;
 }
 
 .courses li {
   display: flex;
   align-items: center;
-  gap: var(--s2);
-  padding-block: var(--s2);
-  border-block-start: 1px solid var(--border);
+  gap: 8px;
+  padding-block: 8px;
+  border-block-start: 1px solid var(--line);
 }
 
 .courses li:hover {
-  background: var(--hover);
+  background: color-mix(in oklab, var(--text) 7%, var(--surface));
 }
 
 .courses .title {
@@ -145,5 +170,5 @@ time {
 }
 
 .course-links {
-  font-size: var(--fs-s);
+  font-size: 0.8125rem;
 }

@@ -68,7 +68,14 @@ export interface Graded extends Entry {
   max?: string | null;
 }
 
-export type Result = Entry & ({ test: Test; score?: Score } | { quiz: Graded });
+export type Result = Entry & ({ test: Test; score?: Score } | { work: Graded });
+
+export interface ExamEntry {
+  exam: Exam;
+  /** Its row in the tests list, when that has something to show. */
+  test?: Test;
+  score?: Score;
+}
 
 export interface Post extends Entry {
   /** Missing: a new post that is only known by its board. */
@@ -114,7 +121,7 @@ export interface Folded<T> {
 }
 export interface Tests {
   /** The next exam first. */
-  exams: Exam[];
+  exams: ExamEntry[];
   tests: Folded<Result>;
   tasks: Folded<Graded>;
 }
@@ -144,6 +151,33 @@ const NOT_FILES = ['assign', 'quiz', 'forum', 'label', 'zoom'];
 const MODULE = /\/mod\/(\w+)\/[^?]*\?(?:.*&)?id=(\d+)/;
 
 export const isOfficial = (grade: string) => /^\d+([.,]\d+)?$/.test(grade);
+
+/** An assignment that is really a test, by its title. */
+const QUIZ_TITLE = /^\s*ה?(?:בוחן|מבחן|בחינה|מבדק)(?![א-ת])/;
+
+/** מידע-נט's course text without its code number. */
+const bare = (course: string) => course.replace(/^\d+\s+/, '').trim();
+
+/** What is wrong with a saved lessons or exams list, of which `ahead` are not over. */
+export function savedState(
+  saved: Saved<unknown> | undefined,
+  ahead: unknown[],
+  oldAfterDays: number,
+  now: number,
+) {
+  return (
+    saved && {
+      past: saved.items.length > 0 && !ahead.length,
+      old: ahead.length > 0 && now - saved.readAt > oldAfterDays * 86_400_000,
+    }
+  );
+}
+
+const brief = ({ id, name, fullName }: Course): Course => ({
+  id,
+  name,
+  ...(fullName && { fullName }),
+});
 
 /** The newest 3 (up to 5 when they are new) and marathons still ahead; `posts` newest first. */
 export function splitPosts(posts: Post[], now: number) {
@@ -184,7 +218,9 @@ function grouper<T extends object>(content: () => T) {
     at(course: Course | undefined, name = course!.name): Block<T> {
       const key = course ? String(course.id) : `name:${name}`;
       let block = blocks.get(key);
-      if (!block) blocks.set(key, (block = { key, course, name, ...content() }));
+      if (!block) {
+        blocks.set(key, (block = { key, course: course && brief(course), name, ...content() }));
+      }
       return block;
     },
     all: () => [...blocks.values()],
@@ -199,7 +235,7 @@ function tab<T>(
   const used = new Set(blocks.map((b) => b.course?.id));
   return {
     blocks,
-    empty: checked.filter((c) => !used.has(c.id)),
+    empty: checked.filter((c) => !used.has(c.id)).map(brief),
     count: blocks.flatMap(entries).filter((e) => e.isNew).length,
   };
 }
@@ -214,7 +250,7 @@ export function buildTabs(input: Input, now: number) {
   const { baseUrl, items, lessons, exams, tests, news, known } = input;
   const today = israelDay(now);
   const courses = input.courses ?? [];
-  const byId = new Map<number, Course>(courses.map((c) => [c.id, c]));
+  const byId = new Map<number, Course>(courses.map((c) => [c.id, brief(c)]));
 
   const moved = new Map<string, { was?: number }>();
   const newGrades = new Set<string>();
@@ -252,7 +288,7 @@ export function buildTabs(input: Input, now: number) {
   const listKnown = !!items && !input.listFailed;
 
   // Exams and tests: מידע-נט names, matched to Moodle courses.
-  const fullNames = courses.map((c) => ({ name: c.fullName ?? c.name, course: c as Course }));
+  const fullNames = courses.map((c) => ({ name: c.fullName ?? c.name, course: byId.get(c.id)! }));
   const match = (title: string) => {
     const own = title.replace(/^\d+\s+/, '').replace(/^תר['׳]\s*/, '');
     const name = known
@@ -270,14 +306,14 @@ export function buildTabs(input: Input, now: number) {
     submitted: [],
     other: [],
   }));
-  const results = grouper<{ exams: Exam[]; tests: Result[]; tasks: Graded[] }>(() => ({
+  const results = grouper<{ exams: ExamEntry[]; tests: Result[]; tasks: Graded[] }>(() => ({
     exams: [],
     tests: [],
     tasks: [],
   }));
 
   for (const course of courses) {
-    if (course.failed) tasks.at(course).failed = true;
+    if (course.failed) tasks.at(byId.get(course.id)!).failed = true;
     for (const activity of course.activities) {
       const key = `mod-${activity.id}`;
       const entry = listed.get(key);
@@ -289,8 +325,9 @@ export function buildTabs(input: Input, now: number) {
         const isNew = newGrades.has(key) || moved.has(key) || file;
         const graded = { key, module, title, url, due, grade, max, isNew };
         const block = results.at(course);
-        if (module === 'quiz') block.tests.push({ key, isNew, quiz: graded });
-        else block.tasks.push(graded);
+        if (module === 'quiz' || QUIZ_TITLE.test(title)) {
+          block.tests.push({ key, isNew, work: graded });
+        } else block.tasks.push(graded);
         continue;
       }
       const task: Task = {
@@ -333,11 +370,25 @@ export function buildTabs(input: Input, now: number) {
     else block.closed.push(task);
   }
 
-  for (const exam of exams?.items ?? []) {
-    if (israelDay(exam.start) >= today) results.at(...match(exam.course)).exams.push(exam);
-  }
   const useful = (t: Test) => Number(t.notebook || t.solution || isOfficial(t.grade));
+  // An exam and its row in the tests list are one thing while it is ahead.
+  const sameExam = (test: Test, exam: Exam) =>
+    bare(test.course) === bare(exam.course) &&
+    test.name.trim() === exam.type.trim() &&
+    test.sitting.trim() === exam.sitting.trim();
+  const onExam = new Set<Test>();
+  for (const exam of exams?.items ?? []) {
+    if (israelDay(exam.start) < today) continue;
+    const test = tests?.tests.find((t) => !onExam.has(t) && sameExam(t, exam));
+    if (test) onExam.add(test);
+    results
+      .at(...match(exam.course))
+      .exams.push(
+        test && useful(test) ? { exam, test, score: input.scores?.[test.key] } : { exam },
+      );
+  }
   for (const test of [...(tests?.tests ?? [])].sort((a, b) => useful(b) - useful(a))) {
+    if (onExam.has(test)) continue;
     const score = input.scores?.[test.key];
     results.at(...match(test.course)).tests.push({ key: test.key, isNew: false, test, score });
   }
@@ -345,8 +396,8 @@ export function buildTabs(input: Input, now: number) {
   for (const { tests } of results.all()) {
     tests.sort(
       (a, b) =>
-        Number('quiz' in a) - Number('quiz' in b) ||
-        ('quiz' in a && 'quiz' in b ? newest(a.quiz, b.quiz) : 0),
+        Number('work' in a) - Number('work' in b) ||
+        ('work' in a && 'work' in b ? newest(a.work, b.work) : 0),
     );
   }
 
@@ -404,22 +455,37 @@ export function buildTabs(input: Input, now: number) {
       slot: { key, title, room, isNew: false, ...slot(start, end) },
     });
   }
+  const lessonSlots = [...slots];
   for (const item of meetings) {
     const end = item.at + item.durationMs;
-    if (end <= now) continue;
     const course = byId.get(item.course.id) ?? item.course;
     const id = MODULE.exec(item.url)?.[2];
-    const isNew = id !== undefined && takeFile(Number(id));
     const { title, url } = item;
-    const key = `zoom-${item.id}`;
-    slots.push({
-      course,
-      name: course.name,
-      slot: { key, title, url, zoom: true, isNew, ...slot(item.at, end) },
-    });
+    const during = lessonSlots.filter(
+      (s) =>
+        s.course?.id === course.id &&
+        item.at < s.slot.end &&
+        Math.max(end, item.at + 1) > s.slot.start,
+    );
+    if (!during.length && end <= now) continue;
+    const isNew = id !== undefined && takeFile(Number(id));
+    for (const { slot } of during) Object.assign(slot, { url, zoom: true });
+    // Marked once, however many lessons share the meeting.
+    if (during.length) during[0]!.slot.isNew ||= isNew;
+    else {
+      const key = `zoom-${item.id}`;
+      slots.push({
+        course,
+        name: course.name,
+        slot: { key, title, url, zoom: true, isNew, ...slot(item.at, end) },
+      });
+    }
   }
   slots.sort((a, b) => a.slot.start - b.slot.start);
-  const days = [...new Set(slots.map((s) => s.slot.day))].slice(0, COLUMNS);
+  const all = [...new Set(slots.map((s) => s.slot.day))];
+  // The coming week; with nothing in it, the next days that have something.
+  const near = all.filter((day) => day < today + COLUMNS);
+  const days = (near.length ? near : all).slice(0, COLUMNS);
   const week = grouper<Week>(() => ({ lessons: [], later: [] }));
   for (const { course, name, slot } of slots) {
     week.at(course, name)[days.includes(slot.day) ? 'lessons' : 'later'].push(slot);
@@ -465,12 +531,12 @@ export function buildTabs(input: Input, now: number) {
     (a, b) => Number(!a.late.length) - Number(!b.late.length) || nextOpen(a) - nextOpen(b) || 0,
   );
 
-  const nextExam = (exams: Exam[]) => min(exams.map((e) => e.start));
+  const nextExam = (exams: ExamEntry[]) => min(exams.map((e) => e.exam.start));
   const newestResult = (b: { tests: Result[]; tasks: Graded[] }) =>
     Math.max(
       0,
       ...b.tasks.map((t) => t.due ?? 0),
-      ...b.tests.map((r) => ('quiz' in r ? r.quiz.due : appealDate(r.test.appealBy)) ?? 0),
+      ...b.tests.map((r) => ('work' in r ? r.work.due : appealDate(r.test.appealBy)) ?? 0),
     );
   const testBlocks = results
     .all()
@@ -482,7 +548,7 @@ export function buildTabs(input: Input, now: number) {
     )
     .map((b): Block<Tests> => ({
       ...b,
-      exams: [...b.exams].sort((x, y) => x.start - y.start),
+      exams: [...b.exams].sort((x, y) => x.exam.start - y.exam.start),
       tests: fold(b.tests, (r) => 'test' in r && !appealPassed(r.test.appealBy, now)),
       tasks: fold([...b.tasks].sort(newest)),
     }));
@@ -539,7 +605,7 @@ export function buildTabs(input: Input, now: number) {
       exam: first(
         testBlocks,
         (b) => b.exams,
-        (e) => e.start,
+        (e) => e.exam.start,
       ),
     },
     tasks: tab(taskBlocks, loaded, (b) => [
@@ -562,7 +628,7 @@ export function buildTabs(input: Input, now: number) {
     ]),
     files: tab(
       fileBlocks,
-      courses.filter((c) => listedCourses.has(c.id)),
+      loaded.filter((c) => listedCourses.has(c.id)),
       (b) => b.fresh,
     ),
     week: {

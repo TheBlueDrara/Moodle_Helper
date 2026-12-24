@@ -81,6 +81,7 @@ activity types and knows whether Moodle still accepts work (`actionable`). Join 
   Only a meeting without a lesson gets its own slot (real data: the same course has both, every Friday).
 - **Quizzes given as assignments.** An assignment whose title starts with בוחן, מבחן, בחינה or מבדק (with or without ה) belongs to "מבחנים ובחנים" when graded. Moodle's
   own quizzes always do, whatever their title.
+- **Week columns.** Only days within 7 Israel calendar days from today are columns, the rest go to "later". With nothing in those days, the next days that have lessons are the columns.
 - A grade can be a word, such as "הוגש". It counts as graded, and is shown as plain text without "ציון".
 - A lesson, exam or test finds its course with `findCourse`. No match: its own block, without a colour.
 - A new file that is not in the saved file list yet comes from the changes, so it still shows. Files already shown as new are not listed again above the fold only;

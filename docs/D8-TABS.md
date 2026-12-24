@@ -50,6 +50,45 @@ Pictures, page, CSS and tools: `private/looks/plan/` (`plan-he.html`, `plan.css`
 - **Also needed:** old addresses (`#next`, `#new`, `#courses`) lead to a new tab, the topic is in the address, real table meaning for the timetable, files loaded at most once a day.
 - **Not drawn:** loading, login error, empty tabs, score form, office-hours panel, calculator, settings page.
 
+## Step 2: where every item goes (data rules)
+
+One pure module decides the home of every item, so "no repeats" and "nothing lost" can be tested without a screen. Input: the shown tracker, the homework
+list (cache), lessons, exams, tests, scores, the file list, the "Seen" state, now. Output: per tab, course blocks with their items.
+
+**Homework, from two sources.** The tracker has every assignment and quiz with status and grade. The homework list (timeline, 60 days) also has other
+activity types and knows whether Moodle still accepts work (`actionable`). Join them by the module ID in the address, never by the event ID or the title.
+
+| Case | Home |
+|---|---|
+| Has a grade (`statusLabel` is graded, or a grade with another status) | מבחנים וציונים: quiz in "מבחנים ובחנים", assignment in "מטלות" |
+| Open (`isOpen`) | מטלות, soonest first, without a date last |
+| Late, and the list says `actionable` | מטלות, "באיחור, אפשר להגיש", above the open ones |
+| Late, and the list loaded but says it is closed or does not have it | מטלות, folded "באיחור, ההגשה סגורה" |
+| Late, and the homework list could not be loaded at all | מטלות, on top, "לא הוגש, המועד עבר": we don't know whether it is still open |
+| Submitted, no grade | מטלות, folded "הוגשו ומחכות לציון" |
+| Quiz without a status: finished, or its date has passed and the list does not have it | מטלות, last fold "עוד מטלות". We don't know that it was submitted, so the text must not say so |
+| Anything else, such as no status, no date and no grade | The same last fold. Never dropped |
+| In the homework list, not in the tracker (another type, or the course failed to load) | מטלות, from the list alone |
+| Zoom meeting in the list | מערכת שעות |
+
+**The other tabs**
+
+- Exams that are over disappear, as today. A test row from מידע-נט and an exam row can be the same exam on different days of its life: an exam shows until
+  its day is over, a test when מידע-נט lists it. Both at once is possible only on the exam day; accept it.
+- A lesson, exam or test finds its course with `findCourse`. No match: its own block, without a colour.
+- A new file that is not in the saved file list yet comes from the changes, so it still shows. Files already shown as new are not listed again above the fold only;
+  inside "כל החומרים" everything is listed, because the fold is the full list.
+- A new post that is not on the list page keeps its board row ("הודעה חדשה בלוח ההודעות").
+
+**New marks.** `whatsNew` rows carry the item's ID in their key (`due-`, `grade-`, `post-`, `file-`). The mark and the count go to the tab where the item lives:
+a moved deadline of graded work counts nowhere twice. The sum of the tab counts must equal the number of marked items.
+
+**Failures.** The tracker, the homework list and מידע-נט fail separately, and one failure must not hide the others. "אין ..." may be said only about a course that
+was really checked. Data of an older version (`posts` missing) counts as not checked.
+
+**Tests this needs:** every activity of a mixed course appears in exactly one place; each row of the table; both sources failing alone; an unmatched name; the
+sum of the counts; the old addresses.
+
 ## Topics, tried on 43 real titles (2026-12-24)
 
 First match wins: שינויי מועדים, ציונים, מרתונים ותגבורים, עזרה ושעות קבלה, then כללי. No wrong grade, marathon or help title.

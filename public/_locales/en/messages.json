@@ -664,5 +664,68 @@
   },
   "searchOpensCourse": {
     "message": "Opens the course page"
+  },
+  "calTitle": {
+    "message": "Add dates to your calendar"
+  },
+  "calIntro": {
+    "message": "Download a file and import it into your calendar. It does not update by itself, so a changed date will not show there. Importing again may create duplicates: untick what is already in your calendar."
+  },
+  "calTasks": {
+    "message": "Homework"
+  },
+  "calExams": {
+    "message": "Exams"
+  },
+  "calTasksHint": {
+    "message": "Homework due in the next 60 days."
+  },
+  "calOverdue": {
+    "message": "Homework past its due date is not in the file."
+  },
+  "calAll": {
+    "message": "Select all"
+  },
+  "calNoTasks": {
+    "message": "The file will have no homework."
+  },
+  "calNoExams": {
+    "message": "The file will have no exams."
+  },
+  "calAllDay": {
+    "message": "No time is listed, so this is an all-day event."
+  },
+  "calNotIncluded": {
+    "message": "Not included: lessons, Zoom meetings and marathons. The file is made on your computer and is not sent anywhere."
+  },
+  "calDownload": {
+    "message": "Download calendar file"
+  },
+  "calDone": {
+    "message": "Download started."
+  },
+  "calGoogle": {
+    "message": "Google Calendar, only in a computer's browser: Settings → Import & export → Import. The events also show on a phone with the same account."
+  },
+  "calGoogleLink": {
+    "message": "Open Google Calendar"
+  },
+  "calTip": {
+    "message": "Tip: import into a new, separate calendar. Then you can delete it all at once and import again."
+  },
+  "calDue": {
+    "message": "Due:"
+  },
+  "calExam": {
+    "message": "Exam:"
+  },
+  "calFromMoodle": {
+    "message": "From Moodle, checked on:"
+  },
+  "calMayChange": {
+    "message": "The date may have changed."
+  },
+  "calNoEnd": {
+    "message": "The end time is not known."
   }
 }

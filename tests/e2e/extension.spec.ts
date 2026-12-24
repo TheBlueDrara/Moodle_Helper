@@ -6,7 +6,7 @@ import {
   type Page,
   type TestInfo,
 } from '@playwright/test';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser } from 'wxt/browser';
 import { assignment, COURSE_CODE, startMoodle } from './mockMoodle';
@@ -1102,5 +1102,197 @@ for (const language of ['en', 'he']) {
       expect(await fitsWidth(options)).toBe(true);
       await shoot(options, info, `settings-alerts-${language}-${width}`);
     }
+  });
+}
+
+for (const language of ['en', 'he']) {
+  test(`calendar file, ${language}`, async ({ moodle }, info) => {
+    test.slow();
+    const he = language === 'he';
+    const yedion = await startYedion();
+    const extension = await start(info.outputPath('profile'), language, [], yedion.port);
+    const { context, worker } = extension;
+    await login(context, moodle.url);
+    await configure(extension, moodle.url);
+    for (const path of ['home', 'exams']) {
+      const site = await context.newPage();
+      await site.goto(`https://wwwi.colman.ac.il/yedion/${path}`);
+      await expect
+        .poll(() =>
+          worker.evaluate(async () =>
+            Object.keys(await chrome.storage.local.get(['lessons', 'exams'])),
+          ),
+        )
+        .toContain(path === 'home' ? 'lessons' : 'exams');
+      await site.close();
+    }
+    const url = `chrome-extension://${extension.id}/dashboard.html`;
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 1100, height: 700 });
+    await page.goto(url);
+    await page.bringToFront();
+    const card = page.locator('section.calendar');
+    const summary = card.locator('summary');
+    const save = card.locator('button.primary');
+    const name = he ? 'הורדת קובץ ליומן' : 'Download calendar file';
+    const noExams = he ? 'בקובץ לא יהיו מבחנים.' : 'The file will have no exams.';
+    const rows = (of: Page, group: 'tasks' | 'exams') =>
+      of.locator(`section.calendar ul[aria-labelledby="cal-${group}"] li`);
+    const shootBoth = async (of: Page, shot: string) => {
+      for (const width of [1100, 400]) {
+        await of.setViewportSize({ width, height: 700 });
+        expect(await fitsWidth(of)).toBe(true);
+        await of.evaluate(() => scrollTo(0, 0));
+        await shoot(of, info, `calendar-${shot}-${language}-${width}`);
+      }
+      await of.setViewportSize({ width: 1100, height: 700 });
+    };
+    /** Downloads, and returns the file's name and text with the folded lines joined. */
+    const download = async (of: Page) => {
+      const started = of.waitForEvent('download');
+      await of.locator('section.calendar button.primary').click();
+      const file = await started;
+      const text = readFileSync(await file.path(), 'utf8').replace(/\r\n /g, '');
+      return { file: file.suggestedFilename(), text };
+    };
+
+    await expect(card.locator('details')).not.toHaveAttribute('open');
+    await expect(page.locator('section.next')).toContainText('305ב בניין ב');
+    await shootBoth(page, 'closed');
+
+    // A timed exam with a room, one without, and a date only.
+    await worker.evaluate(async () => {
+      const { exams } = (await chrome.storage.local.get('exams')) as {
+        exams: { items: object[] };
+      };
+      const start = Date.now() + 5 * 86_400_000;
+      const lab = {
+        course: '900003 מעבדה לדוגמה',
+        type: 'מבחן אמצע',
+        sitting: 'א',
+        room: '204',
+        start,
+        timed: true,
+      };
+      await chrome.storage.local.set({ exams: { ...exams, items: [...exams.items, lab] } });
+    });
+    await summary.click();
+    await expect(rows(page, 'exams')).toHaveCount(3);
+    await expect(save).toBeEnabled();
+    const homework = await rows(page, 'tasks').count();
+    expect(homework).toBeGreaterThan(1);
+    await expect(save).toHaveText(`${name} (${homework + 3})`);
+    // The parts of a title follow the page: a text check can't see them run backwards.
+    await expect(rows(page, 'exams').first().locator('.cal-title')).toHaveCSS(
+      'direction',
+      he ? 'rtl' : 'ltr',
+    );
+    const title = await rows(page, 'tasks').first().locator('.cal-title').innerText();
+    const kept = await rows(page, 'tasks').nth(1).locator('.cal-title').innerText();
+    await rows(page, 'tasks').first().locator('input').uncheck();
+    await expect(save).toHaveText(`${name} (${homework + 2})`);
+    const all = card.getByRole('checkbox', {
+      name: he ? 'בחירת הכול: מטלות' : 'Select all: Homework',
+    });
+    await expect(all).toBeChecked({ indeterminate: true });
+    await shootBoth(page, 'open');
+
+    const first = await download(page);
+    expect(first.file).toMatch(/^moodle-calendar-\d{4}-\d{2}-\d{2}\.ics$/);
+    expect(first.text).not.toContain(`SUMMARY:${title}\r\n`);
+    expect(first.text).toContain(`SUMMARY:${kept}\r\n`);
+    expect(first.text.match(/BEGIN:VEVENT/g)).toHaveLength(homework + 2);
+    expect(first.text).toContain('LOCATION:204');
+    expect(first.text.match(/DTEND;VALUE=DATE:/g)).toHaveLength(1);
+    expect(first.text.match(/DTEND/g)).toHaveLength(1);
+    await info.attach('calendar.ics', { body: first.text, contentType: 'text/calendar' });
+    await expect(card.getByRole('status')).toContainText(he ? 'ההורדה התחילה' : 'Download started');
+    await expect(save).toBeFocused();
+    await shootBoth(page, 'downloaded');
+
+    // Keyboard: from the summary to the first checkbox.
+    await summary.focus();
+    await page.keyboard.press('Tab');
+    await expect(all).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Space');
+    await expect(card.getByRole('status')).toBeEmpty();
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      await page.screenshot({
+        path: info.outputPath(`calendar-focus-${language}-${colorScheme}.png`),
+      });
+    }
+
+    // The e2e build has the access built in, so this page only pretends it is missing.
+    const unconnected = await context.newPage();
+    await unconnected.addInitScript(() => {
+      const contains = chrome.permissions.contains.bind(chrome.permissions);
+      chrome.permissions.contains = (async (p: { origins?: string[] }) =>
+        !p.origins?.[0]?.includes('wwwi') && contains(p)) as typeof chrome.permissions.contains;
+    });
+    await unconnected.goto(url);
+    await unconnected.locator('section.calendar summary').click();
+    await expect(unconnected.locator('section.calendar')).toContainText(noExams);
+    await expect(unconnected.locator('section.calendar button.primary')).toBeEnabled();
+    await shootBoth(unconnected, 'unconnected');
+    const without = await download(unconnected);
+    expect(without.text).toContain('UID:moodle-');
+    expect(without.text).not.toContain('UID:exam-');
+    await unconnected.close();
+
+    // 13 exams and long names.
+    await worker.evaluate(async () => {
+      const start = Date.now() + 86_400_000;
+      const exam = {
+        course: "900004 כלים מתמטיים לקבלת החלטות בניהול ובכלכלה למתקדמים א'",
+        type: 'שעור ותרגיל - בחינה בקמפוס',
+        room: '305ב בניין ב ראשון לציון',
+        timed: true,
+      };
+      await chrome.storage.local.set({
+        exams: {
+          readAt: Date.now(),
+          items: Array.from({ length: 13 }, (_, i) => ({
+            ...exam,
+            start: start + i * 86_400_000,
+            sitting: i < 7 ? 'א' : 'ב',
+          })),
+        },
+      });
+    });
+    await page.reload();
+    await summary.click();
+    await expect(rows(page, 'exams')).toHaveCount(13);
+    await shootBoth(page, 'long');
+
+    // A failed homework update and an unreadable exams page, with the saved rows.
+    await worker.evaluate(async () => {
+      const { exams } = (await chrome.storage.local.get('exams')) as { exams: object };
+      await chrome.storage.local.set({ exams: { ...exams, unreadable: true } });
+    });
+    await context.clearCookies();
+    await page.reload();
+    await summary.click();
+    await expect(card.locator('.notice')).toHaveCount(2);
+    await expect(rows(page, 'exams')).toHaveCount(13);
+    await expect(rows(page, 'tasks')).toHaveCount(homework);
+    await shootBoth(page, 'old');
+
+    // Nothing at all.
+    await worker.evaluate(() =>
+      chrome.storage.local.set({ exams: { items: [], readAt: Date.now() } }),
+    );
+    moodle.state.events = [];
+    await login(context, moodle.url);
+    await page.reload();
+    await summary.click();
+    await expect(card).toContainText(
+      he ? 'בקובץ לא יהיו מטלות.' : 'The file will have no homework.',
+    );
+    await expect(card).toContainText(noExams);
+    await expect(save).toHaveCount(0);
+    await shootBoth(page, 'nothing');
+    yedion.close();
   });
 }

@@ -162,8 +162,17 @@ h2 {
   }
 }
 
-.next p.muted {
+.next p.muted,
+.calendar p.muted {
   margin-block: var(--s2) 0;
+}
+
+.calendar h3 + p.muted {
+  margin-block-start: 0;
+}
+
+.calendar .next-grid + p.muted {
+  margin-block-start: var(--s4);
 }
 
 .next > p:last-child {
@@ -178,7 +187,8 @@ h2 {
   white-space: nowrap;
 }
 
-.next h3 {
+.next h3,
+.calendar h3 {
   margin: 0 0 var(--s1);
   font-size: var(--fs-m);
 }
@@ -187,8 +197,49 @@ h2 {
   padding-block: var(--s2);
 }
 
-.next .notice {
+.next .notice,
+.calendar .notice {
   margin-block: var(--s2);
+}
+
+.calendar li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s2);
+}
+
+.calendar label {
+  display: block;
+  flex: 1;
+  min-inline-size: 0;
+  cursor: pointer;
+}
+
+.calendar label > span {
+  display: block;
+}
+
+.calendar label::first-letter {
+  text-transform: uppercase;
+}
+
+.calendar label.cal-all {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding-block: var(--s2);
+}
+
+.calendar input {
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.calendar .primary {
+  margin-block: var(--s3);
 }
 
 .tests .notice {
@@ -361,7 +412,8 @@ td .muted {
   margin-inline-start: var(--s2);
 }
 
-.needed summary h2 {
+.needed summary h2,
+.calendar summary h2 {
   display: inline;
 }
 

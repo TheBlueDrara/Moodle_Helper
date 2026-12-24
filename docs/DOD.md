@@ -13,7 +13,7 @@ Last run: 2026-12-23, by Claude in the test window (`tools/browser.mjs`), unless
 | Quick links | Done | Real: all five open. "Courses" lands on the Moodle home page, because Colman redirects it |
 | Links per course | Done | Real (user) |
 | Normal login, no password | Done | Real. The code has no password field or storage |
-| Unit and browser tests | Done | 289 unit, 22 browser |
+| Unit and browser tests | Done | 308 unit, 24 browser |
 | First run and permission prompt | Done | Real (user) |
 | Logged out, session expiry, many items, cookies blocked | Done | Test |
 | Badge correct and clears | **Open** | Test. Real: empty is right today. Should show 1 from 26 December 23:59 until מטלה 8 is submitted |
@@ -39,6 +39,7 @@ Last run: 2026-12-23, by Claude in the test window (`tools/browser.mjs`), unless
 | Ask for a שעת קבלה (D7) | **Open** | Real up to the filled-in form: right lecturer, text in place, course code not saved. Never sent: the exit needs one real request by the user |
 | Search by name (D5) | **Open** | Real: מידע-נט screens are found, and logged out it says so. Finding real course items: test only, needs a login in the test window |
 | New grade alert (D5) | **Open** | Test only. Real proof comes with the next grade a lecturer publishes in Moodle |
+| Calendar file (D6) | **Open** | Real: a file with 13 exams and 2 deadlines equals the saved exam plan and homework list, and passes an independent format check. Not yet imported into a calendar |
 | Final grades | Waiting | No number exists in מידע-נט yet |
 
 ## Not in the DoD, not done

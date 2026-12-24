@@ -32,9 +32,14 @@ to read, and five of the nine courses were only listed at the very bottom.
 - **Finished quizzes:** Moodle's course page gives quizzes no status. `markFinished` in `lib/moodle/tracker.ts` uses the homework list, which
   leaves out finished ones. Without a fresh list, a quiz counts as open.
 
-**In progress: D6, the calendar file** (user's choice, 2026-12-24). `coder` is building it from [D6-CALENDAR.md](D6-CALENDAR.md); the decisions at
-its top win. Then: ponytail review, `ux-expert` on the screenshots, all checks, a look in the real window, a real import by the user, commit.
-The other D6 ideas (favourites, notes, study packs, copy link, shortcuts) are not chosen yet.
+**D6, the calendar file: built and committed (2026-12-24).** `lib/calendar.ts` (events and file), `entrypoints/dashboard/Calendar.tsx` (preview, second card
+in What's next), `parts.tsx` (pieces shared with What's next). Open homework and coming exams only. No new permission, nothing is sent.
+- **Rules that are easy to break:** timed events have no end (the standard forbids an equal one, and none is known). Exam IDs have no date, so a moved
+  exam keeps its ID. The preview and the file use the same `parts`. Exams of a disconnected מידע-נט are never exported.
+- **Checked on real data:** 13 coming exams and 2 deadlines equal the saved exam plan and homework list. The copy is in `private/downloads/calendar-check.ics`.
+- **Open, needs the user:** one real import into a new, separate calendar. Look at events without an end time, at mixed Hebrew and English titles,
+  and at what a second import does.
+- **Next step is the user's choice:** favourites, notes, study packs, copy link, shortcuts (rest of D6), or M8 packaging.
 
 **D5, search and the new grade alert: built and committed (2026-12-24).**
 - **Search:** `lib/moodle/search.ts`, `entrypoints/dashboard/Search.tsx`, first card in the Courses tab. By name only. The list is loaded on first use and
@@ -42,7 +47,8 @@ The other D6 ideas (favourites, notes, study packs, copy link, shortcuts) are no
 - **Grade alert:** `lib/gradeAlerts.ts`, `lib/moodle/knownGrades.ts`. From the 30-minute alarm, at most every 6 hours. Never shows the grade. Grades the
   dashboard already loaded are not announced. Switch in the settings.
 - **Finished quizzes while logged out:** the saved homework list is used when it is as recent as the course data (`App.tsx`).
-- **Still open, needs the user:** the test window was logged out of Moodle overnight. After a login there, run
+- **Still open, needs the user:** the test window was logged out of Moodle overnight. The user wrote "logged in" (09:32), but that window was still on
+  the login page, so it was probably another window. A fresh login page is open there. After a login there, run
   `/tmp/claude-1000/s/208896037836/scratchpad/t4.mjs` (temporary; reloads the extension, types seven queries, opens nothing). An open page keeps
   showing an old "Updated …" text, so read it only after a reload.
 
@@ -62,7 +68,7 @@ The other D6 ideas (favourites, notes, study packs, copy link, shortcuts) are no
 
 The user asked (2026-12-23) to keep going step by step without stopping, ask only real questions, and commit at the end with a summary.
 
-**State of the code (2026-12-23, late evening):** all checks pass (289 unit, 22 browser tests), and the production build matches the last commit (D7 and the lessons fix).
+**State of the code (2026-12-23, late evening):** all checks pass (308 unit, 24 browser tests), and the production build matches the last commit (D7 and the lessons fix).
 
 After each: ponytail review, `ux-expert` screenshots, all checks, build, a look in the real site with `tools/browser.mjs`, handoff update.
 

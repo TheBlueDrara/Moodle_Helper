@@ -29,6 +29,9 @@ export interface Exam {
   room: string;
 }
 
+/** Empty when the plan has no room yet. */
+export const knownRoom = (room: string) => (room === 'טרם נקבע' ? '' : room);
+
 const LESSON_COLUMNS = ['תאריך ושעה', 'כותרת', 'כיתה'];
 
 const EXAMS_HEADING = 'תוכנית בחינות והגשות';

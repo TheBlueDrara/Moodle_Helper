@@ -3,7 +3,7 @@ import { groupHomework, relativeTime, type Item } from './moodle/items';
 import { t } from './page';
 import { readCache } from './moodle/refresh';
 import { getBaseUrl, hasAccess, remindersEnabled } from './settings';
-import type { Exam, Saved } from './yedion/schedule';
+import { knownRoom, type Exam, type Saved } from './yedion/schedule';
 import { YEDION_ORIGIN } from './yedion/yedion';
 
 const HOUR = 3_600_000;
@@ -52,8 +52,7 @@ function examReminder(exam: Exam, readAt: number, now: number): Reminder {
   const time = exam.timed
     ? israelDate(exam.start, locale, { hour: '2-digit', minute: '2-digit' })
     : t('examNotSet');
-  const where =
-    room && room !== 'טרם נקבע' ? `${t('nextWhere')} ${isolate(room)}` : t('examNoRoom');
+  const where = knownRoom(room) ? `${t('nextWhere')} ${isolate(room)}` : t('examNoRoom');
   const name = [
     course && isolate(course),
     type && isolate(type),

@@ -1,41 +1,18 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { dayWords, israelDate } from '../../lib/israelTime';
 import type { Item } from '../../lib/moodle/items';
 import type { MoodleErrorCode } from '../../lib/moodle/moodleClient';
 import type { Tracker } from '../../lib/moodle/tracker';
 import { chooseNext } from '../../lib/next';
 import { t } from '../../lib/page';
 import type { Exam, Lesson, Saved } from '../../lib/yedion/schedule';
+import { Calendar } from './Calendar';
+import { clock, fullDate, Notice, When } from './parts';
 import { useYedion, YedionLink } from './Tests';
 
 async function readSaved() {
   const { lessons, exams } = await browser.storage.local.get(['lessons', 'exams']);
   return { lessons: lessons as Saved<Lesson> | undefined, exams: exams as Saved<Exam> | undefined };
-}
-
-const clock = (at: number) => israelDate(at, t('locale'), { hour: '2-digit', minute: '2-digit' });
-
-const fullDate = (at: number) =>
-  israelDate(at, t('locale'), { dateStyle: 'medium', timeStyle: 'short' });
-
-/** "Tomorrow · Thu, 24 Dec", and the time when there is one. */
-function When(props: { at: number; time?: string; running?: boolean }) {
-  const { at, time, running } = props;
-  const { day, date } = dayWords(at, Date.now(), t('locale'));
-  return (
-    <>
-      <strong>{running ? t('meetingNow') : day}</strong>
-      {' · '}
-      <bdi>{date}</bdi>
-      {time && (
-        <>
-          {' '}
-          <bdi dir="ltr">{time}</bdi>
-        </>
-      )}
-    </>
-  );
 }
 
 function Room({ room }: { room: string }) {
@@ -113,16 +90,6 @@ function TaskRow({ item, courses }: { item: Item; courses?: Tracker['courses'] }
         course={courses?.find((c) => c.id === item.course.id) ?? item.course}
       />
     </li>
-  );
-}
-
-function Notice({ text, children }: { text: string; children?: ComponentChildren }) {
-  return (
-    <div class="notice">
-      <p>
-        {t(text)} {children}
-      </p>
-    </div>
   );
 }
 
@@ -220,108 +187,119 @@ export function WhatsNext(props: Props) {
     (!courses || courses.some((c) => c.gradePostsFailed || !c.marathons));
 
   return (
-    <section class="next card">
-      <h2>{t('whatsNext')}</h2>
-      <div class="next-grid">
-        {yedion?.access && (
-          <Yedion
-            title="nextLesson"
-            hint="nextLessonsHint"
-            empty="nextNoLessons"
-            pastText="nextLessonsPast"
-            saved={yedion.lessons}
-            chosen={lessons}
-            rows={lessons?.next.map((l) => (
-              <LessonRow key={`${l.start} ${l.title}`} {...l} />
-            ))}
-            more={lessons?.more.length ?? 0}
-            moreTitle="nextMoreLessons"
-            moreRows={lessons?.more.map((l) => (
-              <LessonRow key={`${l.start} ${l.title}`} {...l} />
-            ))}
-          />
-        )}
-        <div>
-          <h3>{t('nextTask')}</h3>
-          {tasksError && (
-            <Notice text="nextTaskFailed">
-              {(task || overdue.length > 0) && tasksFetchedAt !== undefined && (
-                <>
-                  {t('savedData')} {t('updated')} <bdi>{fullDate(tasksFetchedAt)}</bdi>
-                </>
-              )}
-            </Notice>
+    <>
+      <section class="next card">
+        <h2>{t('whatsNext')}</h2>
+        <div class="next-grid">
+          {yedion?.access && (
+            <Yedion
+              title="nextLesson"
+              hint="nextLessonsHint"
+              empty="nextNoLessons"
+              pastText="nextLessonsPast"
+              saved={yedion.lessons}
+              chosen={lessons}
+              rows={lessons?.next.map((l) => (
+                <LessonRow key={`${l.start} ${l.title}`} {...l} />
+              ))}
+              more={lessons?.more.length ?? 0}
+              moreTitle="nextMoreLessons"
+              moreRows={lessons?.more.map((l) => (
+                <LessonRow key={`${l.start} ${l.title}`} {...l} />
+              ))}
+            />
           )}
-          {!items && tasksLoading && <p>{t('loading')}</p>}
-          {items && !tasksError && !task && !overdue.length && <p>{t('noHomework')}</p>}
-          {task && (
-            <ul>
-              <TaskRow item={task} courses={courses} />
-            </ul>
-          )}
-          {overdue.length > 0 && (
-            <details open={!task}>
-              <summary>
-                {t('group_overdue')} (<bdi>{overdue.length}</bdi>)
-              </summary>
-              <ul>
-                {overdue.map((item) => (
-                  <TaskRow key={item.id} item={item} courses={courses} />
-                ))}
-              </ul>
-            </details>
-          )}
-        </div>
-        {yedion?.access && (
-          <Yedion
-            title="nextExam"
-            hint="nextExamsHint"
-            empty="nextNoExams"
-            pastText="nextExamsPast"
-            pastHint="nextExamsHint"
-            saved={yedion.exams}
-            chosen={exams}
-            rows={exams?.next && <ExamRow {...exams.next} />}
-            more={exams?.more.length ?? 0}
-            moreTitle="nextMoreExams"
-            moreRows={exams?.more.map((e) => (
-              <ExamRow key={`${e.start} ${e.course} ${e.type}`} {...e} />
-            ))}
-          />
-        )}
-        {(marathons.length > 0 || unchecked) && (
           <div>
-            <h3>{t('nextMarathons')}</h3>
-            {unchecked && <Notice text="nextMarathonsUnchecked" />}
-            {marathons.length > 0 && (
-              <>
+            <h3>{t('nextTask')}</h3>
+            {tasksError && (
+              <Notice text="nextTaskFailed">
+                {(task || overdue.length > 0) && tasksFetchedAt !== undefined && (
+                  <>
+                    {t('savedData')} {t('updated')} <bdi>{fullDate(tasksFetchedAt)}</bdi>
+                  </>
+                )}
+              </Notice>
+            )}
+            {!items && tasksLoading && <p>{t('loading')}</p>}
+            {items && !tasksError && !task && !overdue.length && <p>{t('noHomework')}</p>}
+            {task && (
+              <ul>
+                <TaskRow item={task} courses={courses} />
+              </ul>
+            )}
+            {overdue.length > 0 && (
+              <details open={!task}>
+                <summary>
+                  {t('group_overdue')} (<bdi>{overdue.length}</bdi>)
+                </summary>
                 <ul>
-                  {marathons.map((m) => (
-                    <li key={m.id}>
-                      {m.date === undefined ? (
-                        <strong>{t('nextDateInPost')}</strong>
-                      ) : (
-                        <When at={m.date} />
-                      )}
-                      <Linked
-                        url={`${baseUrl}/mod/forum/discuss.php?d=${m.id}`}
-                        title={m.title}
-                        course={m.course}
-                      />
-                    </li>
+                  {overdue.map((item) => (
+                    <TaskRow key={item.id} item={item} courses={courses} />
                   ))}
                 </ul>
-                <p class="muted">{t('nextMarathonsHint')}</p>
-              </>
+              </details>
             )}
           </div>
+          {yedion?.access && (
+            <Yedion
+              title="nextExam"
+              hint="nextExamsHint"
+              empty="nextNoExams"
+              pastText="nextExamsPast"
+              pastHint="nextExamsHint"
+              saved={yedion.exams}
+              chosen={exams}
+              rows={exams?.next && <ExamRow {...exams.next} />}
+              more={exams?.more.length ?? 0}
+              moreTitle="nextMoreExams"
+              moreRows={exams?.more.map((e) => (
+                <ExamRow key={`${e.start} ${e.course} ${e.type}`} {...e} />
+              ))}
+            />
+          )}
+          {(marathons.length > 0 || unchecked) && (
+            <div>
+              <h3>{t('nextMarathons')}</h3>
+              {unchecked && <Notice text="nextMarathonsUnchecked" />}
+              {marathons.length > 0 && (
+                <>
+                  <ul>
+                    {marathons.map((m) => (
+                      <li key={m.id}>
+                        {m.date === undefined ? (
+                          <strong>{t('nextDateInPost')}</strong>
+                        ) : (
+                          <When at={m.date} />
+                        )}
+                        <Linked
+                          url={`${baseUrl}/mod/forum/discuss.php?d=${m.id}`}
+                          title={m.title}
+                          course={m.course}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                  <p class="muted">{t('nextMarathonsHint')}</p>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+        {yedion && !yedion.access && (
+          <p>
+            {t('nextConnect')} <a href="#tests">{t('testsConnect')}</a>
+          </p>
         )}
-      </div>
-      {yedion && !yedion.access && (
-        <p>
-          {t('nextConnect')} <a href="#tests">{t('testsConnect')}</a>
-        </p>
-      )}
-    </section>
+      </section>
+      <Calendar
+        yedion={yedion}
+        items={items}
+        courses={courses}
+        tasksFetchedAt={tasksFetchedAt}
+        tasksLoading={tasksLoading}
+        tasksError={tasksError}
+        exams={exams}
+      />
+    </>
   );
 }

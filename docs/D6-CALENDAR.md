@@ -1,6 +1,7 @@
 # D6, first part: the calendar file
 
-Status: designed by `ux-expert` (2026-12-24), being built.
+Status: designed by `ux-expert` (2026-12-24), built. One real import by the user is still open (checks A to C).
+Changed after the review: the preview isolates only the site's text, not our labels, because titles ran backwards in Hebrew.
 
 ## Decisions by the main session (they win over the design below)
 

@@ -934,3 +934,87 @@ test('short names are shown, with the full name one hover away', async () => {
   const { tracker } = await browser.storage.local.get('tracker');
   expect(JSON.stringify(tracker)).not.toContain('fullName');
 });
+
+const calendar = () => root.querySelector('.calendar')!;
+const calText = () => calendar().textContent!;
+const boxes = (group: 'tasks' | 'exams') => [
+  ...calendar().querySelectorAll<HTMLInputElement>(`ul[aria-labelledby=cal-${group}] input`),
+];
+const all = () => calendar().querySelector<HTMLInputElement>('.cal-all input')!;
+const save = () => calendar().querySelector<HTMLButtonElement>('button.primary')!;
+const task = (id: number) => ({
+  id,
+  kind: 'homework',
+  title: `מטלה ${id}`,
+  course: { id: 1, name: 'קורס' },
+  at: TODAY + id * hour,
+  actionable: true,
+  url: 'https://moodle.example.ac.il/a',
+});
+const homework = (...ids: number[]) => ({
+  baseUrl: 'https://moodle.example.ac.il',
+  items: ids.map(task),
+  fetchedAt: TODAY,
+});
+
+test('calendar: Select all, mixed state, and an item that arrives later is ticked', async () => {
+  const cache = homework(1, 2);
+  await next({ cache }, { ok: true, cache });
+  await vi.waitFor(() => expect(save().textContent).toBe(`${he.calDownload.message} (2)`));
+  expect(boxes('tasks').map((b) => b.checked)).toEqual([true, true]);
+  expect(calendar().querySelector('.cal-title')!.textContent).toBe('הגשה: מטלה 1 · קורס');
+
+  boxes('tasks')[0]!.click();
+  await vi.waitFor(() => expect(all().indeterminate).toBe(true));
+  expect(save().textContent).toBe(`${he.calDownload.message} (1)`);
+  all().click();
+  await vi.waitFor(() => expect(boxes('tasks').map((b) => b.checked)).toEqual([true, true]));
+  expect(all().indeterminate).toBe(false);
+  all().click();
+  await vi.waitFor(() => expect(save().disabled).toBe(true));
+  expect(save().textContent).toBe(`${he.calDownload.message} (0)`);
+
+  sendMessage.mockResolvedValue({ ok: true, cache: homework(1, 2, 3) });
+  [...root.querySelectorAll('button')].find((b) => b.textContent === he.refresh.message)!.click();
+  await vi.waitFor(() =>
+    expect(boxes('tasks').map((b) => b.checked)).toEqual([false, false, true]),
+  );
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('calendar: no download while loading', async () => {
+  sendMessage.mockReturnValue(new Promise(() => {}));
+  await next({ cache: homework(1) });
+  await vi.waitFor(() => expect(boxes('tasks')).toHaveLength(1));
+  expect(save().disabled).toBe(true);
+  expect(save().textContent).toBe(he.loading.message);
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('calendar: saved exams of a disconnected מידע-נט are not offered', async () => {
+  contains.mockImplementation(async ({ origins }) => !origins[0].includes('wwwi'));
+  const cache = homework(1);
+  await next({ cache, exams: saved([examAt(TODAY + 72 * hour)]) }, { ok: true, cache });
+  await vi.waitFor(() => expect(calText()).toContain(he.calNoExams.message));
+  expect(calText()).not.toContain('קורס במבחן');
+  expect(calendar().querySelector('a[href="#tests"]')).not.toBeNull();
+  vi.mocked(Date.now).mockRestore();
+});
+
+test.each([
+  ['never read', undefined, ['nextExamsHint']],
+  ['unreadable', saved([], { unreadable: true }), ['nextUnreadable']],
+  ['all passed', saved([examAt(TODAY - 72 * hour)]), ['nextExamsPast', 'nextExamsHint']],
+  ['empty', saved([]), ['nextNoExams', 'testsReadAt']],
+] as const)('calendar: no exams, %s', async (_, exams, keys) => {
+  await next({ ...(exams && { exams }) });
+  await vi.waitFor(() => {
+    const notice = [...calendar().querySelectorAll('.notice')].at(-1)!.textContent;
+    for (const key of ['calNoExams', ...keys] as const) expect(notice).toContain(he[key].message);
+  });
+  // Nothing at all to save: logged out, and no exams.
+  await vi.waitFor(() => expect(calText()).toContain(he.calNoTasks.message));
+  expect(save()).toBeNull();
+  expect(calText()).not.toContain(he.calNotIncluded.message);
+  vi.mocked(Date.now).mockRestore();
+});

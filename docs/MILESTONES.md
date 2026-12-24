@@ -234,6 +234,7 @@ popup (+ optional side panel) ── reads cache instantly, asks SW to refresh
   - **Rules:** never sends by itself, in the background or to several lecturers at once. No automatic retry: after an unclear failure, tell the user to check before sending again. Shows who gets the message, and when a request was last sent for that course, so nobody is asked twice by accident. The text is not kept after sending.
   - **Later, if possible:** show when the lecturer has answered. This depends on the route: the extension can't read the user's email.
   - **Exit:** one real request, approved by the user, reaches a lecturer, and the answer arrives.
+- **D8: Five tabs and one colour per course (user's request, 2026-12-24).** Tabs by type, no repeats, messages by topic. Decisions and plan: `docs/D8-TABS.md`.
 
 Each step: plan with a strong model, code with the `coder` agent, ponytail review, browser tests, then a check on the real site.
 

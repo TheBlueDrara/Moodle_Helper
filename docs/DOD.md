@@ -37,7 +37,7 @@ Last run: 2026-12-23, by Claude in the test window (`tools/browser.mjs`), unless
 | Exam calculator | Done | Real window |
 | Big tabs, all nine courses in one list | Done | Real: four tabs, nine rows with short names, Back works. Found and fixed here: a finished quiz was counted as open. Warnings on every tab: test only |
 | Ask for a שעת קבלה (D7) | **Open** | Real up to the filled-in form: right lecturer, text in place, course code not saved. Never sent: the exit needs one real request by the user |
-| Search by name (D5) | **Open** | Real: מידע-נט screens are found, and logged out it says so. Finding real course items: test only, needs a login in the test window |
+| Search by name (D5) | Done | Real, 2026-12-24: seven searches over the real courses gave the expected items, מידע-נט screens are found, and logged out it says so |
 | New grade alert (D5) | **Open** | Test only. Real proof comes with the next grade a lecturer publishes in Moodle |
 | Calendar file (D6) | **Open** | Real: a file with 13 exams and 2 deadlines equals the saved exam plan and homework list, and passes an independent format check. Not yet imported into a calendar |
 | Final grades | Waiting | No number exists in מידע-נט yet |

@@ -40,9 +40,17 @@ Chrome adds ("בעוד יומיים (2)"). Checked in the real window (English C
 **In progress: a new look (user, 2026-12-24: "i want improvments in UX UI design", "propoe me the different looks").**
 - **Skills installed** in `~/.claude/skills` with the user's OK, copied from GitHub after a check, not through an installer: `frontend-design` (anthropics/skills
   `719bc4d`), `ui-ux-pro-max` (nextlevelbuilder `ac91467`, without its tests), `web-design-guidelines` (vercel-labs `18e8440`).
-- **Now:** `ux-expert` designs three looks, judged in Hebrew, as CSS only, on static copies of the dashboard and popup with invented data, in
-  `/tmp/claude-1000/s/208896037836/scratchpad/looks/` (temporary). `node look.mjs <name> all` there makes the pictures. Nothing in the repo changes.
-- **Then:** show the pictures, the user picks one, `coder` builds it, the usual reviews and checks, commit.
+- **User's choice (2026-12-24):** look C's style, but other colours and a cleaner order. Nothing is built yet. Decisions:
+  - **Tabs by type:** מטלות, הודעות, מבחנים וציונים, חומרי לימוד, מערכת שעות. Each item has one home; inside each tab, items are grouped by course.
+  - **One short line above the tabs** (next task, lesson, exam): the only allowed repeat.
+  - **Messages:** topic first, then course. Topics come from the title only (posts are never fetched); unclear titles go to כללי.
+  - **Colours:** every course has its own background colour, the same in every tab, so the user groups by colour. Tabs use colours no course has.
+- **Now: the pictures wait for the user's approval** (`private/looks/plan/`). Questions: soft or strong course colours, graded work moving to
+  מבחנים וציונים, two extra message topics. After that `coder` starts with step 1 (data) of the build plan, `docs/D8-TABS.md`.
+- **Checked on the real site:** every lesson, exam and test name matches exactly one Moodle course. The topic rules were tried on 43 real titles, read by
+  clicking, list pages only. The test window is logged in (10:20).
+- **D5's open search check is done:** seven real searches gave the expected results ("מטלה 8", "אישור לימודים", no result for nonsense).
+- Old looks: `private/looks/`.
 
 **D6, the calendar file: built and committed (2026-12-24).** `lib/calendar.ts` (events and file), `entrypoints/dashboard/Calendar.tsx` (preview, second card
 in What's next), `parts.tsx` (pieces shared with What's next). Open homework and coming exams only. No new permission, nothing is sent.
@@ -59,10 +67,8 @@ in What's next), `parts.tsx` (pieces shared with What's next). Open homework and
 - **Grade alert:** `lib/gradeAlerts.ts`, `lib/moodle/knownGrades.ts`. From the 30-minute alarm, at most every 6 hours. Never shows the grade. Grades the
   dashboard already loaded are not announced. Switch in the settings.
 - **Finished quizzes while logged out:** the saved homework list is used when it is as recent as the course data (`App.tsx`).
-- **Still open, needs the user:** the test window was logged out of Moodle overnight. The user wrote "logged in" (09:32), but that window was still on
-  the login page, so it was probably another window. A fresh login page is open there. After a login there, run
-  `/tmp/claude-1000/s/208896037836/scratchpad/t4.mjs` (temporary; reloads the extension, types seven queries, opens nothing). An open page keeps
-  showing an old "Updated …" text, so read it only after a reload.
+- **Search on the real courses: checked** (2026-12-24). The grade alert still waits for a newly published grade.
+- **Checking a login:** look at the address and the page of the test window itself. An open dashboard keeps an old "Updated" text until it is reloaded.
 
 **Done and committed (`c48db9d`, 2026-12-23):** dashboard with assignments and grades (D1), Tests section from מידע-נט, grade posts, all 9 courses, new look, sorted folders. Checked on the real site.
 

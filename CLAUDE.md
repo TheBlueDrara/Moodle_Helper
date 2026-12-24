@@ -17,7 +17,8 @@ Chrome MV3 extension for **https://moodle.colman.ac.il** that:
 - sesskey: fetch `/my/` and regex `"sesskey":"…"`, or `chrome.scripting.executeScript({world:'MAIN'})` → `M.cfg.sesskey`.
 - Fallback if SW fetch loses cookies (3rd-party cookie blocking): run the fetch inside an open Moodle tab.
 - Stack: WXT + TypeScript + Preact, zod, Vitest, Playwright (unpacked extension), moodlehq/moodle-docker for a local test Moodle.
-- Hebrew/RTL first, English toggle. No telemetry, minimal permissions (optional host permission for one origin).
+- The interface is always Hebrew, right to left, whatever Chrome's language is (user, 2026-12-24). Code, docs and commits stay in English.
+  Moodle itself may be in English, so keep reading its English texts. No telemetry, minimal permissions (optional host permission for one origin).
 
 ## Environment
 - Project lives in WSL: `~/Projects/moodle-extension`. Node v26 LTS via nvm (WSL).
@@ -29,7 +30,7 @@ Chrome MV3 extension for **https://moodle.colman.ac.il** that:
   The user asked for this, so no need to ask before using that agent. Tiny edits (a few lines) can be done directly.
 - **Give `coder` a complete task:** goal, files, exact behavior, edge cases, tests to add. It starts with no context.
 - **UX/UI expert:** every change the user can see goes through the `ux-expert` agent (`.claude/agents/ux-expert.md`) twice:
-  before coding, for guidance that goes into the plan, and after coding, with screenshots (Hebrew and English, light and dark).
+  before coding, for guidance that goes into the plan, and after coding, with screenshots (Hebrew, light and dark).
   Fix every "must", and "should" unless there is a reason not to. The user asked for this (2026-12-23), so no need to ask first.
   Changes with nothing visible skip it.
 - **Review with ponytail:** when code for a milestone or feature is finished, run the `ponytail:ponytail-review` skill

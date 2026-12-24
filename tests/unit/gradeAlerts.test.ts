@@ -5,7 +5,7 @@ import { openReminder } from '../../lib/alerts';
 import { checkGrades } from '../../lib/gradeAlerts';
 import { readKnownGrades } from '../../lib/moodle/knownGrades';
 import { loadTracker } from '../../lib/moodle/tracker';
-import en from '../../public/_locales/en/messages.json';
+import he from '../../public/_locales/he/messages.json';
 import denied from '../fixtures/error-accessdenied.json';
 
 const BASE = 'https://moodle.example.ac.il';
@@ -53,7 +53,7 @@ beforeEach(async () => {
   Object.assign(browser.tabs, { create: openTab });
   Object.assign(browser.runtime, { getURL: (path: string) => `chrome-extension://id${path}` });
   vi.spyOn(browser.i18n, 'getMessage').mockImplementation(
-    (key: string) => en[key as keyof typeof en]?.message ?? '',
+    (key: string) => he[key as keyof typeof he]?.message ?? '',
   );
   await browser.storage.local.set({ baseUrl: BASE });
   grades = { 1: { 11: '93.00' }, 2: { 21: '-' } };
@@ -97,16 +97,16 @@ test('silent the first time; a new grade and a changed one alert once, without t
   await check();
   expect(notify).toHaveBeenCalledOnce();
   expect(notify.mock.calls[0]![0]).toMatch(/^grades:\d+$/);
-  expect(notify.mock.calls[0]![1]).toMatchObject({ title: 'New or changed grade in Moodle' });
+  expect(notify.mock.calls[0]![1]).toMatchObject({ title: 'ציון חדש או מעודכן ב-Moodle' });
   expect(message()).toBe('Task 21 · Course 2');
   expect(JSON.stringify(notify.mock.calls)).not.toContain('77');
 
   grades = { 1: { 11: '94.00', 12: '1', 13: '2' }, 2: { 21: '78.00' } };
   await check();
   expect(message().split('\n')).toHaveLength(4);
-  expect(message()).toContain('and more: 1');
+  expect(message()).toContain('ועוד 1');
   expect(notify.mock.calls.at(-1)![1]).toMatchObject({
-    title: 'New or changed grades in Moodle: 4',
+    title: 'ציונים חדשים או מעודכנים ב-Moodle: 4',
   });
 });
 

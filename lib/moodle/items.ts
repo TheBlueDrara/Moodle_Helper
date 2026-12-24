@@ -80,9 +80,13 @@ export function nextMeeting(items: Item[], now: number): Item | undefined {
 /** "in 6 days", "3 hours ago". Rounds down, so it never overstates the time left. */
 export function relativeTime(at: number, now: number, locale: string): string {
   const minutes = Math.trunc((at - now) / 60_000);
-  const format = new Intl.RelativeTimeFormat(locale);
-  if (Math.abs(minutes) < 60) return format.format(minutes, 'minute');
   const hours = Math.trunc(minutes / 60);
-  if (Math.abs(hours) < 48) return format.format(hours, 'hour');
-  return format.format(Math.trunc(hours / 24), 'day');
+  const [value, unit]: [number, Intl.RelativeTimeFormatUnit] =
+    Math.abs(minutes) < 60
+      ? [minutes, 'minute']
+      : Math.abs(hours) < 48
+        ? [hours, 'hour']
+        : [Math.trunc(hours / 24), 'day'];
+  // Hebrew ICU data adds the number again after one and two: "בעוד יומיים (2)".
+  return new Intl.RelativeTimeFormat(locale).format(value, unit).replace(/ \([12]\)$/, '');
 }

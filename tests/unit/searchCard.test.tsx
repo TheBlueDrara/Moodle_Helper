@@ -2,7 +2,7 @@ import { render } from 'preact';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { Search } from '../../entrypoints/dashboard/Search';
-import en from '../../public/_locales/en/messages.json';
+import he from '../../public/_locales/he/messages.json';
 
 const BASE = 'https://moodle.example.ac.il';
 const page = (id: number) => `${BASE}/course/view.php?id=${id}`;
@@ -12,7 +12,7 @@ let root: HTMLElement;
 beforeEach(() => {
   fakeBrowser.reset();
   vi.spyOn(browser.i18n, 'getMessage').mockImplementation(
-    (key: string) => en[key as keyof typeof en]?.message ?? '',
+    (key: string) => he[key as keyof typeof he]?.message ?? '',
   );
   sendMessage.mockReset().mockReturnValue(new Promise(() => {}));
   Object.assign(browser.runtime, { sendMessage });
@@ -37,17 +37,17 @@ test('a capped list has no count, and a locked item says it opens the course pag
   const items = Array.from({ length: 25 }, (_, id) => ({ id, name: 'sheet', url: page(1) }));
   await show(Date.now(), [...items, { id: 99, name: 'open', url: `${BASE}/mod/page/view.php` }]);
   type('sheet');
-  await vi.waitFor(() => expect(status()).toBe(en.searchCapped.message));
-  expect(root.querySelector('li')!.textContent).toContain(en.searchOpensCourse.message);
+  await vi.waitFor(() => expect(status()).toBe(he.searchCapped.message));
+  expect(root.querySelector('li')!.textContent).toContain(he.searchOpensCourse.message);
   type('open');
-  await vi.waitFor(() => expect(status()).toBe(`${en.searchCount.message} 1`));
-  expect(root.querySelector('li')!.textContent).not.toContain(en.searchOpensCourse.message);
+  await vi.waitFor(() => expect(status()).toBe(`${he.searchCount.message} 1`));
+  expect(root.querySelector('li')!.textContent).not.toContain(he.searchOpensCourse.message);
 });
 
 test('while an old list updates, no hits yet is not "no results"', async () => {
   await show(0, []);
   type('missing');
-  await vi.waitFor(() => expect(status()).toBe(en.searchNone.message));
+  await vi.waitFor(() => expect(status()).toBe(he.searchNone.message));
   root.querySelector('input')!.dispatchEvent(new Event('focus'));
-  await vi.waitFor(() => expect(status()).toBe(en.searchLoading.message));
+  await vi.waitFor(() => expect(status()).toBe(he.searchLoading.message));
 });

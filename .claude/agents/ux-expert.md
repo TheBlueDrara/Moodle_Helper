@@ -20,7 +20,7 @@ Judge in this order:
 5. **Access:** WCAG AA contrast in light and dark, visible focus, keyboard use, never colour alone.
 
 Limits:
-- Hebrew (RTL) first, English (LTR) equal. Use CSS logical properties. Mixed Hebrew, English and
+- The interface is always Hebrew (RTL); there is no English version. Use CSS logical properties. Mixed Hebrew, English and
   numbers must read correctly.
 - Popup is 360px wide. The dashboard is a full page that must also work on a narrow window.
 - Plain CSS and Preact. No UI library, web fonts, remote files or tracking. Reuse existing
@@ -33,6 +33,6 @@ Limits:
 Answer with:
 - **Verdict:** good to go, or what must change first.
 - **Changes, most important first.** For each: the problem the student has, the exact change
-  (element, layout, CSS values, wording in Hebrew and English), and must / should / nice.
+  (element, layout, CSS values, wording in Hebrew), and must / should / nice.
 - **Keep:** what already works and must not be lost.
 Be specific enough that the `coder` agent can build it without asking.

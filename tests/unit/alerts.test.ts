@@ -3,7 +3,7 @@ import { fakeBrowser } from 'wxt/testing/fake-browser';
 import background from '../../entrypoints/background';
 import { badgeFor, openReminder, updateAlerts } from '../../lib/alerts';
 import type { Item } from '../../lib/moodle/items';
-import en from '../../public/_locales/en/messages.json';
+import he from '../../public/_locales/he/messages.json';
 
 const BASE = 'https://moodle.example.ac.il';
 const NOW = Date.parse('2027-01-19T10:00:00Z');
@@ -50,7 +50,7 @@ beforeEach(() => {
   });
   Object.assign(browser.runtime, { getURL: (path: string) => `chrome-extension://id${path}` });
   vi.spyOn(browser.i18n, 'getMessage').mockImplementation(
-    (key: string) => en[key as keyof typeof en]?.message ?? '',
+    (key: string) => he[key as keyof typeof he]?.message ?? '',
   );
 });
 afterEach(() => vi.useRealTimers());
@@ -71,7 +71,7 @@ test('reminds once, 3 days before, for homework only', async () => {
   await updateAlerts();
   expect(notify).toHaveBeenCalledOnce();
   expect(notify.mock.calls[0]![1]).toMatchObject({
-    title: 'Homework due in 2 days',
+    title: 'מועד הגשה בעוד יומיים',
     message: 'Task 1\nCourse',
   });
   vi.setSystemTime(NOW + 2 * HOUR);
@@ -171,11 +171,11 @@ test('one exam reminder, 3 days before, without any Moodle address', async () =>
   expect(notify).toHaveBeenCalledOnce();
   expect(notify.mock.calls[0]![0]).toBe(`exam:${NOW + 71 * HOUR}:Sample|Final|A`);
   // 2027-01-22T09:00Z, in Israel.
-  expect(notify.mock.calls[0]![1]).toMatchObject({ title: 'Exam in 3 days · Fri 22 Jan' });
+  expect(notify.mock.calls[0]![1]).toMatchObject({ title: 'מבחן בעוד 3 ימים · יום ו׳, 22 בינו׳' });
   expect(sentMessage()).toBe(
-    'Sample · Final · Sitting A\n' +
-      'From מידע-נט, read on: 2 Jan 2027. The date or room may have changed.\n' +
-      'Time: 11:00 · Where: 305',
+    'Sample · Final · מועד A\n' +
+      'לפי מידע-נט מ: 2 בינו׳ 2027. ייתכן שהמועד או החדר השתנו.\n' +
+      'שעה: 11:00 · מיקום: 305',
   );
   expect(badge).toHaveBeenLastCalledWith({ text: '' });
 });
@@ -189,8 +189,8 @@ test('an exam without a time or room, from a page that could not be read later',
   expect(notify).not.toHaveBeenCalled();
   vi.setSystemTime(start + 9 * HOUR - 72 * HOUR);
   await updateAlerts();
-  expect(sentMessage()).toContain('read on: 2 Jan 2027');
-  expect(sentMessage()).toContain('Time: Not set yet · Room not set yet.');
+  expect(sentMessage()).toContain('מ: 2 בינו׳ 2027');
+  expect(sentMessage()).toContain('שעה: טרם נקבע · החדר טרם נקבע.');
   await saveExams([exam(0, { start, timed: false, room: '', course: 'Today' })]);
   vi.setSystemTime(start + HOUR);
   await updateAlerts();

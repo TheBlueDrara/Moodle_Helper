@@ -9,7 +9,7 @@ Working today:
 - Popup with open homework: course, due date, time left. Groups: overdue but still open, today, next 7 days, later, and a collapsed "submissions closed" section.
 - Next Zoom meeting, quick links with unread counts, and the course list.
 - Refresh every 30 minutes, a number on the icon, and one reminder 3 days before a deadline (can be turned off).
-- Hebrew and English, following Chrome's language. Light and dark mode.
+- Always in Hebrew, whatever Chrome's language is. Light and dark mode.
 
 ## Status
 | Milestone | State |
@@ -32,6 +32,18 @@ to read, and five of the nine courses were only listed at the very bottom.
 - **Finished quizzes:** Moodle's course page gives quizzes no status. `markFinished` in `lib/moodle/tracker.ts` uses the homework list, which
   leaves out finished ones. Without a fresh list, a quiz counts as open.
 
+**Hebrew only: done and committed (user, 2026-12-24: "the extention should be all in hebrew").** `public/_locales/en` is gone, so Chrome always
+falls back to Hebrew. One browser test starts Chrome in English and checks the screens stay Hebrew. `relativeTime` strips the number that Hebrew
+Chrome adds ("בעוד יומיים (2)"). Checked in the real window (English Chrome): 308 unit and 15 browser tests pass (24 before: nine ran once per language).
+- The user must reload the extension and reopen its tabs; until then Chrome keeps the old texts.
+
+**In progress: a new look (user, 2026-12-24: "i want improvments in UX UI design", "propoe me the different looks").**
+- **Skills installed** in `~/.claude/skills` with the user's OK, copied from GitHub after a check, not through an installer: `frontend-design` (anthropics/skills
+  `719bc4d`), `ui-ux-pro-max` (nextlevelbuilder `ac91467`, without its tests), `web-design-guidelines` (vercel-labs `18e8440`).
+- **Now:** `ux-expert` designs three looks, judged in Hebrew, as CSS only, on static copies of the dashboard and popup with invented data, in
+  `/tmp/claude-1000/s/208896037836/scratchpad/looks/` (temporary). `node look.mjs <name> all` there makes the pictures. Nothing in the repo changes.
+- **Then:** show the pictures, the user picks one, `coder` builds it, the usual reviews and checks, commit.
+
 **D6, the calendar file: built and committed (2026-12-24).** `lib/calendar.ts` (events and file), `entrypoints/dashboard/Calendar.tsx` (preview, second card
 in What's next), `parts.tsx` (pieces shared with What's next). Open homework and coming exams only. No new permission, nothing is sent.
 - **Rules that are easy to break:** timed events have no end (the standard forbids an equal one, and none is known). Exam IDs have no date, so a moved
@@ -39,7 +51,7 @@ in What's next), `parts.tsx` (pieces shared with What's next). Open homework and
 - **Checked on real data:** 13 coming exams and 2 deadlines equal the saved exam plan and homework list. The copy is in `private/downloads/calendar-check.ics`.
 - **Open, needs the user:** one real import into a new, separate calendar. Look at events without an end time, at mixed Hebrew and English titles,
   and at what a second import does.
-- **Next step is the user's choice:** favourites, notes, study packs, copy link, shortcuts (rest of D6), or M8 packaging.
+- **Later, the user's choice:** favourites, notes, study packs, copy link, shortcuts (rest of D6), or M8 packaging.
 
 **D5, search and the new grade alert: built and committed (2026-12-24).**
 - **Search:** `lib/moodle/search.ts`, `entrypoints/dashboard/Search.tsx`, first card in the Courses tab. By name only. The list is loaded on first use and

@@ -73,3 +73,12 @@ test('time left is rounded down', () => {
   expect(at(6.9 * 86_400_000)).toBe('in 6 days');
   expect(at(-29.2 * 86_400_000)).toBe('29 days ago');
 });
+
+test('Hebrew times of one and two have no number in brackets', () => {
+  const at = (ms: number) => relativeTime(NOW + ms, NOW, 'he-IL');
+  expect([at(-60_000), at(2 * 3_600_000), at(2 * 86_400_000)]).toEqual([
+    'לפני דקה',
+    'בעוד שעתיים',
+    'בעוד יומיים',
+  ]);
+});

@@ -134,7 +134,7 @@ popup (+ optional side panel) ── reads cache instantly, asks SW to refresh
 - [x] States: loading, empty ("No open tasks 🎉"), not logged in (button "Open Moodle to log in"), error, "last updated X min ago" with a refresh button.
 - [x] Cache shows instantly, then a background refresh runs.
 - [x] Hebrew RTL by default (`dir="rtl"`), `dir="auto"` on Moodle titles, dark mode via `prefers-color-scheme`.
-- [ ] English toggle. For now the language follows Chrome.
+- [x] English toggle: dropped. The extension is always in Hebrew (user, 2026-12-24).
 - **Tests:** component tests for grouping and countdown with fake timers (DST and the Asia/Jerusalem timezone).
 - [x] (user) Checked on the real site, 2026-12-22.
 - **Exit:** DoD #1 met on the real site.

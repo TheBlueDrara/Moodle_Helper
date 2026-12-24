@@ -20,7 +20,7 @@ Last run: 2026-12-23, by Claude in the test window (`tools/browser.mjs`), unless
 | Reminder 3 days before | **Open** | Test. The first real one is due about 25 December 23:59 |
 | Refresh after a browser restart | **Open** | Test, and the 30-minute alarm runs in the real window. A real restart is for the user |
 | Permission removed: clear message | Done | Real: popup and dashboard say so and link to settings, which gives it back |
-| Long mixed Hebrew and English names, right to left | Done | Test screenshots, and real names in the English interface |
+| Long mixed Hebrew and English names, right to left | Done | Test screenshots, and real names on the real site |
 | Dark mode | Done | Real |
 
 ## Dashboard (v2)
@@ -44,5 +44,5 @@ Last run: 2026-12-23, by Claude in the test window (`tools/browser.mjs`), unless
 
 ## Not in the DoD, not done
 
-- English toggle: the language follows Chrome.
+- English interface: dropped, the extension is always in Hebrew (user, 2026-12-24).
 - Test coverage was never measured (M7 aims for 80% on `moodleClient`).

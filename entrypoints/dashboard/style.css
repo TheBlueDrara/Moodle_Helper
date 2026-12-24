@@ -826,7 +826,7 @@ details .row {
 }
 
 .slot b,
-.slot > .muted {
+.slot .muted {
   display: block;
 }
 
@@ -848,6 +848,10 @@ details .row {
   flex-wrap: wrap;
   gap: 0 10px;
   padding-block: 4px;
+}
+
+.later .lesson {
+  display: contents;
 }
 
 @media (forced-colors: active) {
@@ -896,9 +900,9 @@ details .row {
 
   .slot {
     grid-area: auto;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 10px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 10px;
     min-block-size: 0;
     text-align: start;
   }
@@ -908,6 +912,11 @@ details .row {
     inline-size: auto;
     block-size: auto;
     clip-path: none;
+  }
+
+  /* A second lesson on the same day goes under the first, not beside its room. */
+  .slot .lesson {
+    grid-column: 2;
   }
 }
 

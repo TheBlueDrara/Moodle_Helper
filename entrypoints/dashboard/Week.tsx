@@ -37,7 +37,7 @@ function Place({ slot }: { slot: Slot }) {
 
 function Time({ slot }: { slot: Slot }) {
   return (
-    <>
+    <div class="lesson">
       <b>
         <bdi dir="ltr">
           {clock(slot.start)}
@@ -47,7 +47,7 @@ function Time({ slot }: { slot: Slot }) {
       </b>
       <Place slot={slot} />
       {slot.running && <span class="pill now-on">{t('meetingNow')}</span>}
-    </>
+    </div>
   );
 }
 

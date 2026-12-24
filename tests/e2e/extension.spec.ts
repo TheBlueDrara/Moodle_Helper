@@ -1092,6 +1092,33 @@ function tabsData(baseUrl: string) {
   };
 }
 
+test(`two lessons on one day stay apart in a narrow window`, async ({ moodle }, info) => {
+  const extension = await start(info.outputPath('profile'));
+  const data = tabsData(moodle.url);
+  // Tomorrow at 08:00 UTC, so both are on one day in Israel.
+  const start1 = Math.floor(Date.now() / 86_400_000 + 1) * 86_400_000 + 8 * 3_600_000;
+  const lesson = (hours: number) => ({
+    title: 'שיעור לדוגמה',
+    room: '101 בניין לדוגמה בעיר לדוגמה',
+    start: start1 + hours * 3_600_000,
+    end: start1 + (hours + 0.75) * 3_600_000,
+  });
+  await extension.worker.evaluate((data) => chrome.storage.local.set(data), {
+    ...data,
+    lessons: { readAt: Date.now(), items: [lesson(0), lesson(1)] },
+  });
+  const page = await extension.context.newPage();
+  await page.setViewportSize({ width: 400, height: 700 });
+  await page.goto(`chrome-extension://${extension.id}/dashboard.html#week`);
+  const slot = page.locator('#panel-week .slot').filter({ hasText: '101' });
+  await expect(slot.locator('b')).toHaveCount(2);
+  const [room, second] = await Promise.all([
+    slot.getByText('101').first().boundingBox(),
+    slot.locator('b').nth(1).boundingBox(),
+  ]);
+  expect(second!.y).toBeGreaterThanOrEqual(room!.y + room!.height - 1);
+});
+
 test(`dashboard tabs`, async ({ moodle }, info) => {
   test.slow();
   const extension = await start(info.outputPath('profile'));

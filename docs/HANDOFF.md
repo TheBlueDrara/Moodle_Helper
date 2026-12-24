@@ -23,7 +23,7 @@ Working today:
 | D7: ask a lecturer for a שעת קבלה | Done up to the filled-in form. One real request by the user is open |
 | D8: five tabs, one colour per course | Done. Waits for the user's opinion |
 | M7: manual checks | A few left, see "Waiting for the user" |
-| M8: README, zip, CI | README and zip done (0.14.0). The CI file is written and waits until the repo is on GitHub |
+| M8: README, zip, CI | README and zip done (0.14.1). The CI file is written and waits until the repo is on GitHub |
 
 The DoD checklist with proof is in [DOD.md](DOD.md).
 
@@ -99,10 +99,11 @@ The user wants all plans finished, then goes over the result and asks for fixes.
 - **Checked:** 444 unit and 19 browser tests, `ux-expert`, code review, the real window and a clean install of the zip.
 - Still to do: a restart of the test browser. It may log my window out, so it comes after the pictures.
 
-## In progress: ideas for a better UI (user's request, 2026-12-24)
-- 29 pictures of every feature with the real data were taken (they are personal, so they stay outside the repo).
-- Two reviews are running: `ux-expert`, who knows the history, and a second one with fresh eyes who tries five everyday tasks as a new student.
-- Next: compare the two, give the user one ordered list, and build only what they choose.
+## Ideas for a better UI: waiting for the user's choice (2026-12-24)
+- Two reviews of 30 pictures with the real data (personal, so they stay outside the repo). The ordered list is in [UI-IDEAS.md](UI-IDEAS.md): 12 ideas.
+- **Bug found by both and fixed (0.14.1):** in a narrow window, a second lesson on the same day showed its time beside the first lesson's room. Each lesson is now its own
+  block (`.lesson` in `Week.tsx`). A browser test fails without the fix. Checked with the real timetable at 400 and 1440.
+- Next: build only what the user picks.
 
 ## The side panel: done, 0.13.0 (user's request, 2026-12-24)
 The homework list stays open next to any page. New `entrypoints/sidepanel/`, which reuses the popup's list. The toolbar icon still opens the popup.
@@ -149,9 +150,9 @@ Choose how long before a deadline the reminder comes: 1, 2, 3 (default), 5 or 7 
 ## M8, packaging: done except CI (2026-12-24)
 - **Audit of the whole repo** (`ponytail-audit`) found two bugs, both fixed: a click on an exam or grade notification opened the wrong tab (now `#tests`), and the popup
   used the computer's time zone (now Israel's, like the dashboard).
-- **Zip:** `npm run zip` writes `.output/moodle-helper-0.14.0-chrome.zip`. Only the extension's own files. The 0.14.0 zip was tried in a clean browser: the settings open,
+- **Zip:** `npm run zip` writes `.output/moodle-helper-0.14.1-chrome.zip`. Only the extension's own files. The 0.14.1 zip was tried in a clean browser: the settings open,
   no site access before the user allows it, no web requests, no errors.
-- **Version:** 0.14.0 (0.9.0 plus the study pack, column titles, direct file links, hiding files, the reminder time, the side panel, the course filter and the check interval) until the last manual checks are done, then 1.0.0.
+- **Version:** 0.14.1 (0.9.0 plus the study pack, column titles, direct file links, hiding files, the reminder time, the side panel, the course filter and the check interval) until the last manual checks are done, then 1.0.0.
 - **Only colman.ac.il (user, 2026-12-24):** the manifest allows no other site, and the settings refuse other addresses with their own message (`urlNotCollege`). The browser tests
   use `mock.colman.ac.il`, a made-up name that the test browser sends to this computer.
 
@@ -196,7 +197,7 @@ Rules for every recon script: the user runs it, it asks before opening pages, ne
 The user asked (2026-12-23) that Claude gets site data itself, in its own browser window (above). The user only types the login.
 
 ## Waiting for the user
-1. Reload to 0.14.0. Open the side panel from the popup: is the name עוזר Moodle above it? Try "הסתרה" in חומרי לימוד, and say whether the tabs and the file list are comfortable now. For exam dates in their Chrome: בחינות ← תוכנית בחינות והגשות, then "ביצוע".
+1. Reload to 0.14.1. Open the side panel from the popup: is the name עוזר Moodle above it? Try "הסתרה" in חומרי לימוד, and say whether the tabs and the file list are comfortable now. For exam dates in their Chrome: בחינות ← תוכנית בחינות והגשות, then "ביצוע".
 2. Import the calendar file once into a new, separate calendar. Look at events without an end time, mixed Hebrew and English titles, and a second import.
 3. Send one real שעת קבלה request.
 4. Tell what happens with: the first homework reminder (late on 25 December), the number on the icon (from 26 December), the exam reminder (2 January 2027,

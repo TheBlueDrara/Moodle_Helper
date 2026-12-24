@@ -23,7 +23,7 @@ Working today:
 | D7: ask a lecturer for a שעת קבלה | Done with sending (0.20.0). One real request by the user is open |
 | D8: five tabs, one colour per course | Done. Waits for the user's opinion |
 | M7: manual checks | A few left, see "Waiting for the user" |
-| M8: README, zip, CI | README and zip done (0.20.0). The CI file is written and waits until the repo is on GitHub |
+| M8: README, zip, CI | README and zip done (0.21.0). The CI file is written and waits until the repo is on GitHub |
 
 The DoD checklist with proof is in [DOD.md](DOD.md).
 
@@ -129,6 +129,13 @@ Shown to the user on 2026-12-24, with before and after pictures (invented data, 
 **Project manager (user's request, 2026-12-24):** `.claude/agents/project-manager.md` keeps the task list, runs the approved work and proposes ideas. To talk to it directly: `claude --agent project-manager`.
 New ideas are built only after the user picks them.
 Its first check changed the order of the look work and found clashes, now in LOOK-1, [LOOK-2.md](LOOK-2.md) and D7-SEND. The user approved all five of its feature ideas on 2026-12-24 ("yes, build all five ideas"); the order is in the task list.
+**0.21.0 is built, 2026-12-24:** the message mark on a lesson, changes in the exam dates, the reminder before the last day to appeal. Plan and texts: [CHANGES.md](CHANGES.md).
+
+- Checks: 623 unit and 28 browser tests, zip, clean install in an empty browser. `ux-expert`: no musts; five of six small fixes are in. Left out: at 400 px "התאריך שונה" beside the exam in the top line, which 0.23.0 replaces with cards.
+- Real data, look only (22:11): 49 messages, no lesson marked, and that is right: the one fitting message was about 6 December, the other two are about a test and about office hours. No exam mark yet, as there is only one reading.
+- Not seen for real yet: a mark on a lesson, a changed exam, an appeal reminder (none of the tests has a last day to appeal).
+- Limits: with reminders at 1 day, the appeal reminder comes on the last day itself. "14.10" beside a weekday is read as a date. A room change followed by a change of the hour only shows the hour.
+
 The plan for the first three (a message mark on a lesson, changes in the exam dates, a reminder before the last day to appeal) is in [CHANGES.md](CHANGES.md); with the texts and places from `ux-expert`, and checked against the real saved titles and exams. Not started: after 0.20.0.
 Plans ready for all later versions: exact values for the look in [LOOK-VALUES.md](LOOK-VALUES.md), features 3 and 5 in [OWN-TASKS.md](OWN-TASKS.md) and [ONE-COURSE.md](ONE-COURSE.md).
 
@@ -143,7 +150,7 @@ The user chose both. This changes the older rule that the extension never sends:
 - **Built, 0.20.0, 2026-12-24.** Plan, texts and review: [D7-SEND.md](D7-SEND.md). The buttons are in הודעות, topic "עזרה ושעות קבלה".
   - Mock: one press sends once, also on a double click. Nothing is sent after a change of lecturer, email, phone or text, a reload, another page, a closed tab or the user's own "ביצוע".
   - Checks: 575 unit and 27 browser tests, zip, clean install in an empty browser (no site access, no requests, no errors).
-  - Real site, look only (21:54): 7 courses with both buttons; one form opened and filled, lecturer, email and phone shown in the dashboard; "ביטול" closed the form's tab, and nothing was recorded.
+  - Real site, look only (21:53): 7 courses with both buttons; one form opened and filled, lecturer, email and phone shown in the dashboard; "ביטול" closed the form's tab, and nothing was recorded.
   - Editor: the real form has TinyMCE 8.10.2. `fillEditor` was tried with that version on a local page: 10 texts right, and it refuses after a change by hand.
   - **Not known until the user's first real request:** whether the site accepts the extension's press on "ביצוע", and what it answers.
   - Known limit: if the user opens another course's contact form by hand while a request is being prepared, that form can take the message. The panel then shows that form's lecturer, so the name must be read before "שליחה".

@@ -27,10 +27,60 @@ export interface Exam {
   type: string;
   sitting: string;
   room: string;
+  /** What it was before the last change of it that was noticed. */
+  was?: { start: number; timed: boolean; room: string; at: number };
 }
 
 /** Empty when the plan has no room yet. */
 export const knownRoom = (room: string) => (room === 'טרם נקבע' ? '' : room);
+
+const CHANGE_DAYS = 14;
+
+const recent = (at: number, now: number) => israelDay(now) - israelDay(at) < CHANGE_DAYS;
+
+const same = (a: NonNullable<Exam['was']> | Exam, b: Exam) =>
+  a.start === b.start && a.timed === b.timed && knownRoom(a.room) === knownRoom(b.room);
+
+/** The new list, each exam with what it was before. Only one that both lists have once is compared. */
+export function withChanges(older: Exam[], newer: Exam[], now: number): Exam[] {
+  const id = (e: Exam) => [e.course, e.type, e.sitting].join('|');
+  const only = (list: Exam[], exam: Exam) => {
+    const found = list.filter((e) => id(e) === id(exam));
+    return found.length === 1 ? found[0] : undefined;
+  };
+  return newer.map((exam) => {
+    const old = only(newer, exam) && only(older, exam);
+    if (!old) return exam;
+    const kept = old.was && recent(old.was.at, now) ? old.was : undefined;
+    if (same(old, exam)) return kept ? { ...exam, was: kept } : exam;
+    // Back to the old value: nothing to say.
+    if (kept && same(kept, exam)) return exam;
+    const { start, timed, room } = old;
+    return { ...exam, was: { start, timed, room, at: now } };
+  });
+}
+
+/** The labels of a change, as message names. "Set" ones are a first hour or room, not a change. */
+export function examChange({ start, timed, room, was }: Exam, now: number) {
+  if (!was || !recent(was.at, now)) return {};
+  const date =
+    israelDay(was.start) !== israelDay(start)
+      ? 'examDateChanged'
+      : was.timed && (!timed || was.start !== start)
+        ? 'examTimeChanged'
+        : timed && !was.timed
+          ? 'examTimeSet'
+          : undefined;
+  const moved = knownRoom(was.room) !== knownRoom(room);
+  const where = moved ? (knownRoom(was.room) ? 'examRoomChanged' : 'examRoomSet') : undefined;
+  return { date, room: where } as const;
+}
+
+/** The one label for a line with no space for two: date, then hour, then room. */
+export function examMark(exam: Exam, now: number) {
+  const { date, room } = examChange(exam, now);
+  return date && date !== 'examTimeSet' ? date : room === 'examRoomChanged' ? room : undefined;
+}
 
 /** Three calendar days or less: the warning colour. */
 export const examSoon = (start: number, now: number) => israelDay(start) - israelDay(now) <= 3;

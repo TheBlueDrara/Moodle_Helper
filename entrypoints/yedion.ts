@@ -4,16 +4,21 @@
  */
 import type { AskShown } from '../lib/yedion/ask';
 import { fillAsked, isAsked, pressAsk } from '../lib/yedion/askNote';
-import { readExams, readLessons } from '../lib/yedion/schedule';
+import { readExams, readLessons, withChanges, type Exam } from '../lib/yedion/schedule';
 import { findButton, findStep, readTests, type FileKind, type Step } from '../lib/yedion/yedion';
 
 /** `found` is undefined on other pages. A page that cannot be read keeps the older list. */
 async function keep(key: string, field: 'tests' | 'items', found: unknown[] | string | undefined) {
   if (!found) return;
   let data: object = { [field]: found, readAt: Date.now() };
+  const previous = async () =>
+    (await browser.storage.local.get(key))[key] as { items?: Exam[] } | undefined;
   if (found === 'unreadable') {
-    const previous = (await browser.storage.local.get(key))[key] as object | undefined;
-    data = { ...(previous ?? { ...data, [field]: [] }), unreadable: true };
+    data = { ...((await previous()) ?? { ...data, [field]: [] }), unreadable: true };
+  } else if (key === 'exams') {
+    // Before the older list is overwritten.
+    const older = (await previous())?.items ?? [];
+    data = { ...data, items: withChanges(older, found as Exam[], Date.now()) };
   }
   await browser.storage.local.set({ [key]: data });
 }

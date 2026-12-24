@@ -7,11 +7,9 @@ const EARLIEST = 30 * 24 * 60 * 60 * 1000;
 // Alone: not "מהיום".
 const RELATIVE = /(?<![א-ת])(היום|מחר)(?![א-ת])/;
 
-/**
- * Midnight in Israel of the date in a title such as "מרתון 24/12/26", or of "היום" and "מחר"
- * counted from the posting day; undefined without any.
- */
-export function marathonDate(title: string, postedAt: number | undefined): number | undefined {
+/** Midnight in Israel of every date in a title, in the title's order. */
+export function datesIn(title: string, postedAt: number | undefined): number[] {
+  const dates: number[] = [];
   for (const [, day, separator, month, year] of title.matchAll(DATE)) {
     let date: number | undefined;
     if (year) {
@@ -22,8 +20,18 @@ export function marathonDate(title: string, postedAt: number | undefined): numbe
         .map((y) => israelTime(y, Number(month), Number(day)))
         .find((d) => d !== undefined && d >= postedAt - EARLIEST);
     }
-    if (date !== undefined) return date;
+    if (date !== undefined) dates.push(date);
   }
+  return dates;
+}
+
+/**
+ * The first date in a title such as "מרתון 24/12/26", or that of "היום" and "מחר" counted from the
+ * posting day; undefined without any.
+ */
+export function marathonDate(title: string, postedAt: number | undefined): number | undefined {
+  const [date] = datesIn(title, postedAt);
+  if (date !== undefined) return date;
   const word = RELATIVE.exec(title)?.[1];
   if (!word || postedAt === undefined) return undefined;
   const day = new Date((israelDay(postedAt) + (word === 'מחר' ? 1 : 0)) * 86_400_000);

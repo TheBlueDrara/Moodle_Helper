@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { relativeTime } from '../lib/moodle/items';
 import type { MoodleErrorCode } from '../lib/moodle/moodleClient';
 import { t } from '../lib/page';
+import type { Change } from '../lib/moodle/lessonChange';
 import { checkMinutes } from '../lib/settings';
 import { useSetup } from '../lib/useSetup';
 
@@ -13,6 +14,22 @@ const ERROR_KEYS: Record<MoodleErrorCode, string> = {
   NETWORK: 'networkError',
   UNEXPECTED_SHAPE: 'unexpectedError',
 };
+
+/** A post says a lesson's schedule changed. `short`: the top line's mark. */
+export function ChangeLink({ change, short }: { change: Change; short?: boolean }) {
+  return (
+    <a
+      class={short ? 'changed' : 'changed pill warn'}
+      href={change.url}
+      title={change.title}
+      aria-label={`${t('lessonChange')}: ${change.title}`}
+      target="_blank"
+      rel="noreferrer"
+    >
+      {short ? <span class="pill warn">{t('lessonChangeShort')}</span> : t('lessonChange')}
+    </a>
+  );
+}
 
 /** `quiet`: the small way there on a page that is already set up. */
 export function OpenSettings({ primary, quiet }: { primary?: boolean; quiet?: boolean }) {

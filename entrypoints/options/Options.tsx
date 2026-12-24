@@ -67,7 +67,7 @@ function Reminders() {
         </select>
       </label>
       <p id="exam-hint" class="muted">
-        {t('examReminderHint')}
+        {t('examReminderHint')} {t('appealReminderHint')}
       </p>
     </>
   );

@@ -1,5 +1,14 @@
 import { expect, test } from 'vitest';
-import { readExams, readLessons, examSoon, noRoomsYet } from '../../lib/yedion/schedule';
+import {
+  readExams,
+  readLessons,
+  examSoon,
+  noRoomsYet,
+  withChanges,
+  examChange,
+  examMark,
+  type Exam,
+} from '../../lib/yedion/schedule';
 
 const parse = (html: string) => new DOMParser().parseFromString(html, 'text/html');
 const utc = (iso: string) => Date.parse(iso);
@@ -118,4 +127,71 @@ test('an exam is soon up to three calendar days ahead', () => {
   const now = Date.parse('2027-01-10T21:00:00Z'); // 23:00 in Israel
   expect(examSoon(Date.parse('2027-01-13T21:59:00Z'), now)).toBe(true);
   expect(examSoon(Date.parse('2027-01-13T22:01:00Z'), now)).toBe(false);
+});
+
+const NOW = utc('2027-01-10T10:00:00Z');
+const DAY = 86_400_000;
+const plan = (extra: Partial<Exam> = {}): Exam => ({
+  start: utc('2027-01-20T14:00:00Z'),
+  timed: true,
+  course: 'קורס',
+  type: 'בחינה',
+  sitting: 'א',
+  room: '101',
+  ...extra,
+});
+/** What the screen says after the list went from `older` to `newer`. */
+const labels = (older: Partial<Exam>, newer: Partial<Exam>) => {
+  const [exam] = withChanges([plan(older)], [plan(newer)], NOW);
+  return [examChange(exam!, NOW), examMark(exam!, NOW)];
+};
+const none = { date: undefined, room: undefined };
+
+test.each([
+  [{ room: 'טרם נקבע' }, {}, { ...none, room: 'examRoomSet' }, undefined],
+  [{}, { room: '202' }, { ...none, room: 'examRoomChanged' }, 'examRoomChanged'],
+  [{}, { room: 'טרם נקבע' }, { ...none, room: 'examRoomChanged' }, 'examRoomChanged'],
+  [{ room: '' }, { room: 'טרם נקבע' }, {}, undefined],
+  [{ timed: false }, {}, { ...none, date: 'examTimeSet' }, undefined],
+  [
+    {},
+    { start: plan().start + 3_600_000 },
+    { ...none, date: 'examTimeChanged' },
+    'examTimeChanged',
+  ],
+  [
+    {},
+    { start: plan().start + DAY, room: '202' },
+    { date: 'examDateChanged', room: 'examRoomChanged' },
+    'examDateChanged',
+  ],
+])('exam from %j to %j', (older, newer, change, mark) => {
+  expect(labels(older, newer)).toEqual([change, mark]);
+});
+
+test('the two ways of saying "no room yet" are not a change', () => {
+  const [exam] = withChanges([plan({ room: '' })], [plan({ room: 'טרם נקבע' })], NOW);
+  expect(exam).not.toHaveProperty('was');
+});
+
+test('two exams with one key are not compared, in either list', () => {
+  const two = [plan(), plan({ room: '103' })];
+  expect(withChanges(two, [plan({ room: '202' })], NOW)[0]).not.toHaveProperty('was');
+  expect(withChanges([plan()], two, NOW).some((e) => e.was)).toBe(false);
+  // Another sitting is another exam.
+  expect(withChanges([plan()], [plan({ sitting: 'ב', room: '202' })], NOW)[0]!.was).toBeUndefined();
+});
+
+test('what it was stays, is replaced, goes back, and gets old', () => {
+  const read = (older: Exam[], room: string, days = 0) =>
+    withChanges(older, [plan({ room })], NOW + days * DAY);
+  const changed = read([plan()], '202');
+  expect(changed[0]!.was).toMatchObject({ room: '101', at: NOW });
+  expect(read(changed, '202', 1)[0]!.was).toEqual(changed[0]!.was);
+  expect(read(changed, '303', 1)[0]!.was).toMatchObject({ room: '202', at: NOW + DAY });
+  expect(read(changed, '101', 1)[0]).not.toHaveProperty('was');
+  expect(read(changed, '202', 13)[0]!.was).toBeDefined();
+  expect(examMark(changed[0]!, NOW + 13 * DAY)).toBe('examRoomChanged');
+  expect(examMark(changed[0]!, NOW + 14 * DAY)).toBeUndefined();
+  expect(read(changed, '202', 14)[0]).not.toHaveProperty('was');
 });

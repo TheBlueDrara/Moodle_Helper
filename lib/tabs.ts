@@ -5,6 +5,7 @@
 import { findCourse, shortCourseName } from './courseName';
 import { israelDay, israelTime } from './israelTime';
 import type { Row } from './moodle/changes';
+import { changeOn, type Change } from './moodle/lessonChange';
 import { safeUrl, type Item } from './moodle/items';
 import { isMarathon, marathonDate } from './moodle/marathons';
 import { directUrl, type SearchItem, type SearchList } from './moodle/search';
@@ -127,6 +128,8 @@ export interface Slot extends Entry {
   room?: string;
   zoom?: true;
   url?: string;
+  /** A post says something about this day's schedule. */
+  change?: Change;
 }
 
 export interface Tasks {
@@ -188,7 +191,7 @@ export const isOfficial = (grade: string) => /^\d+([.,]\d+)?$/.test(grade);
 const QUIZ_TITLE = /^\s*ה?(?:בוחן|מבחן|בחינה|מבדק)(?![א-ת])/;
 
 /** מידע-נט's course text without its code number. */
-const bare = (course: string) => course.replace(/^\d+\s+/, '').trim();
+export const bare = (course: string) => course.replace(/^\d+\s+/, '').trim();
 
 /** What is wrong with a saved lessons or exams list, of which `ahead` are not over. */
 export function savedState(
@@ -298,7 +301,7 @@ function appealPassed(appealBy: string, now: number) {
   return date !== undefined && israelDay(date) < israelDay(now);
 }
 
-function appealDate(text: string) {
+export function appealDate(text: string) {
   const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text);
   return match ? israelTime(Number(match[3]), Number(match[2]), Number(match[1])) : undefined;
 }
@@ -637,6 +640,10 @@ export function buildTabs(input: Input, now: number) {
     }
   }
   slots.sort((a, b) => a.slot.start - b.slot.start);
+  const postsOf = new Map(courses.map((c) => [c.id, c.posts]));
+  for (const { course, slot } of slots) {
+    if (course) slot.change = changeOn(postsOf.get(course.id), slot.day, baseUrl);
+  }
   const all = [...new Set(slots.map((s) => s.slot.day))];
   // The coming week; with nothing in it, the next days that have something.
   const near = all.filter((day) => day < today + COLUMNS);

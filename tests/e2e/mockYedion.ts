@@ -46,14 +46,14 @@ setTimeout(() => {
 const EXAMS = 'תוכנית בחינות והגשות';
 
 const examsPage = (
-  room: string,
+  { room, ahead, later }: { room: string; ahead: number; later: number },
   headers = ['מועד', 'שם קורס', 'סוג מקצוע', 'תאריך', 'שעת התחלה', 'חדר בחינה'],
 ) => `<meta charset="utf-8"><h2>${EXAMS}</h2><div class="Table">
 <div class="Th row">${col(headers)}</div>
 ${[
   ['א`', 'ניתוח בדיות', 'מבחן סופי', day(-20), '09:00', '101'],
-  ['א`', 'מבוא לדוגמאות', 'מבחן סופי', day(12), '16:00', room],
-  ['ב`', 'מבוא לדוגמאות', 'מבחן סופי', day(40), '', 'טרם נקבע'],
+  ['א`', 'מבוא לדוגמאות', 'מבחן סופי', day(ahead), '16:00', room],
+  ['ב`', 'מבוא לדוגמאות', 'מבחן סופי', day(later), '', 'טרם נקבע'],
 ]
   .map((row) => `<div class="Father Tr row">${col(row)}</div>`)
   .join('')}</div>`;
@@ -132,7 +132,15 @@ export async function startYedion() {
   /** What the next contact form holds. */
   const form = newContact();
   /** `plan`: every choice the exam plan was run with. */
-  const state = { loggedOut: false, room: 'טרם נקבע', brokenExams: false, plan: [] as string[] };
+  const state = {
+    loggedOut: false,
+    room: 'טרם נקבע',
+    /** Days from now to the two exams ahead. */
+    ahead: 12,
+    later: 40,
+    brokenExams: false,
+    plan: [] as string[],
+  };
   /** The button argument of every POST. */
   const posts: string[] = [];
   /** Every request, of any kind. */
@@ -160,7 +168,7 @@ export async function startYedion() {
         if (go === 'exams') return res.end(examsForm());
         if (go === 'exams-run') {
           state.plan.push(`${fields.get('year')} ${fields.get('term')}`);
-          return res.end(examsPage(state.room, state.brokenExams ? ['אחר'] : undefined));
+          return res.end(examsPage(state, state.brokenExams ? ['אחר'] : undefined));
         }
         const argument = fields.get('ARGUMENTS')!.split(',')[0]!;
         posts.push(argument);
@@ -178,7 +186,7 @@ export async function startYedion() {
     } else if (req.url === '/yedion/home') {
       res.end(homePage());
     } else if (req.url === '/yedion/exams') {
-      res.end(examsPage(state.room));
+      res.end(examsPage(state));
     } else if (req.url!.toLowerCase() === '/yedion/fireflyweb.aspx') {
       res.end(yedionPage({ script: SITE_SCRIPT }));
     } else {

@@ -1,10 +1,11 @@
-import { dayWords, israelDate } from './israelTime';
+import { dayWords, israelDate, israelTime, israelDay } from './israelTime';
 import { groupHomework, type Item } from './moodle/items';
 import { t } from './page';
 import { readCache } from './moodle/refresh';
 import { getBaseUrl, hasAccess, reminderDays, remindersEnabled } from './settings';
 import { knownRoom, type Exam, type Saved } from './yedion/schedule';
-import { YEDION_ORIGIN } from './yedion/yedion';
+import { YEDION_ORIGIN, type TestsData } from './yedion/yedion';
+import { appealDate, bare, isOfficial } from './tabs';
 
 const HOUR = 3_600_000;
 const BADGE_WINDOW = 48 * HOUR;
@@ -86,11 +87,41 @@ async function exams(now: number, until: number): Promise<Reminder[]> {
     .map((e) => examReminder(e, saved!.readAt, now));
 }
 
+/** The last day to appeal a test that has a grade or files. */
+async function appeals(now: number, until: number): Promise<Reminder[]> {
+  if (!(await browser.permissions.contains({ origins: [YEDION_ORIGIN] }))) return [];
+  const saved = (await browser.storage.local.get('tests')).tests as TestsData | undefined;
+  const locale = t('locale');
+  return (saved?.tests ?? []).flatMap((test) => {
+    const { grade, notebook, solution, sitting } = test;
+    const date = appealDate(test.appealBy);
+    if (date === undefined || !(isOfficial(grade) || notebook || solution)) return [];
+    // The day counts until its end, which is the next midnight in Israel.
+    const next = new Date((israelDay(date) + 1) * 24 * HOUR);
+    const end = israelTime(next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate())!;
+    if (end <= now || end > until) return [];
+    const words = dayWords(date, now, locale);
+    const name = [
+      test.course && isolate(bare(test.course)),
+      test.name && isolate(test.name),
+      sitting && `${t('nextSitting')} ${isolate(sitting)}`,
+    ];
+    return {
+      key: `appeal:${end}:${test.key}`,
+      title: `${t('appealReminder')} ${words.day} · ${words.date}`,
+      message: [
+        name.filter(Boolean).join(' · '),
+        `${t('examAsOf')} ${israelDate(saved!.readAt, locale, { dateStyle: 'medium' })}. ${t('appealMayChange')}`,
+      ].join('\n'),
+    };
+  });
+}
+
 /** Throws the first failure, after trying every reminder. */
 async function sendReminders(due: Reminder[], now: number, until: number) {
   const { reminded } = await browser.storage.local.get('reminded');
   // Forget deadlines that are past, or out of range since fewer days were chosen: those are
-  // announced again when they come closer. Go by the deadline in the key (second in both kinds),
+  // announced again when they come closer. Go by the deadline in the key (second in every kind),
   // not by `due`: after a failed read, everything would be announced again.
   const sent = ((reminded ?? []) as string[]).filter((key) => {
     const at = Number(key.split(':')[1]);
@@ -119,7 +150,11 @@ async function sendReminders(due: Reminder[], now: number, until: number) {
 export async function updateAlerts() {
   const now = Date.now();
   const until = now + (await reminderDays()) * 24 * HOUR;
-  const kinds = await Promise.allSettled([homework(now, until), exams(now, until)]);
+  const kinds = await Promise.allSettled([
+    homework(now, until),
+    exams(now, until),
+    appeals(now, until),
+  ]);
   if (await remindersEnabled()) {
     await sendReminders(
       kinds.flatMap((kind) => (kind.status === 'fulfilled' ? kind.value : [])),
@@ -134,9 +169,9 @@ export async function updateAlerts() {
 export async function openReminder(key: string) {
   let url: string;
   // These come first: they need no Moodle address.
-  const view = /^(exam|grades):/.exec(key)?.[1];
+  const view = /^(exam|grades|appeal):/.exec(key)?.[1];
   if (view) {
-    const filter = view === 'exam' ? 'exams' : view;
+    const filter = view === 'exam' ? 'exams' : 'grades';
     url = `${browser.runtime.getURL('/dashboard.html')}#tests/${filter}`;
   } else {
     const baseUrl = await getBaseUrl();

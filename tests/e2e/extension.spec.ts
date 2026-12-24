@@ -2486,3 +2486,98 @@ test('messages between two specific dates', async ({ moodle }, info) => {
   await expect(select).toBeFocused();
   await expect(rows.first()).toBeVisible();
 });
+
+test('a lesson with a message about it, and an exam that moved', async ({ moodle }, info) => {
+  test.slow();
+  const yedion = await startYedion();
+  const extension = await start(info.outputPath('profile'), yedion.port);
+  const { context, worker } = extension;
+  await login(context, moodle.url);
+  await configure(extension, moodle.url);
+  const at = (ahead: number) => Date.now() + ahead * 86_400_000;
+  const date = (ahead: number) =>
+    new Date(at(ahead)).toLocaleDateString('en-GB', { timeZone: 'Asia/Jerusalem' });
+  const title = `ביטול שיעור ${date(1)} וגם ${date(9)}`;
+  moodle.state.extraPost = title;
+
+  const readExamPage = async () => {
+    const site = await context.newPage();
+    await site.goto('https://wwwi.colman.ac.il/yedion/exams');
+    await site.waitForTimeout(500);
+    await site.close();
+  };
+  await readExamPage();
+  yedion.state.ahead = 13;
+  yedion.state.later = 41;
+  yedion.state.room = '512';
+  await readExamPage();
+
+  const dashboard = await context.newPage();
+  await dashboard.setViewportSize({ width: 1440, height: 700 });
+  await dashboard.goto(`chrome-extension://${extension.id}/dashboard.html#week`);
+  const href = `${moodle.url}/mod/forum/discuss.php?d=7357`;
+  await expect(dashboard.locator(`#panel-posts a[href="${href}"]`)).toBeAttached();
+  await worker.evaluate(async () => {
+    const { tracker } = (await chrome.storage.local.get('tracker')) as {
+      tracker: { courses: { id: number; name: string }[] };
+    };
+    const name = tracker.courses.find((c) => c.id === 101)!.name.replace(/^\d{4} \S+ /, '');
+    const day = 86_400_000;
+    await chrome.storage.local.set({
+      lessons: {
+        readAt: Date.now(),
+        items: [1, 2, 9].map((ahead) => {
+          const start = Date.now() + ahead * day;
+          return { start, end: start + 5_400_000, title: name, room: '305ב בניין ב' };
+        }),
+      },
+    });
+  });
+
+  const week = dashboard.locator('#panel-week');
+  // Tomorrow's lesson, not the one after it.
+  const mark = week.locator('ul.days a.changed');
+  await expect(mark).toHaveCount(1);
+  await expect(mark).toHaveText('יש הודעה על שינוי');
+  await expect(mark).toHaveAttribute('href', href);
+  await expect(mark).toHaveAttribute('title', title);
+  await expect(mark).toHaveAttribute('aria-label', `יש הודעה על שינוי: ${title}`);
+  await expect(week.locator('summary .pill')).toHaveText('יש הודעה על שינוי');
+  await expect(week.locator('div.foot')).toContainText('לפי כותרת ההודעה בלבד');
+  const line = dashboard.locator('.now');
+  await expect(line.locator('a.changed')).toHaveAttribute('href', href);
+  await expect(line.locator('a.changed')).toHaveText('יש הודעה');
+  await expect(line).toContainText('התאריך שונה');
+  await openFolds(dashboard);
+  // Open, the lesson's own mark is enough.
+  await expect(week.locator('summary .pill')).toBeHidden();
+  await shootWidths(dashboard, info, 'week', [1440, 1100, 400]);
+
+  await dashboard.setViewportSize({ width: 1440, height: 700 });
+  await openTab(dashboard, 'tests');
+  const tests = dashboard.locator('#panel-tests');
+  await expect(tests.locator('summary .pill')).toHaveText('יש שינוי');
+  await openFolds(dashboard);
+  const moved = tests.locator('.row').filter({ hasText: 'התאריך שונה' });
+  await expect(moved).toHaveCount(2);
+  await expect(moved.first()).toContainText('לפני השינוי:');
+  await expect(moved.first()).toContainText('16:00');
+  await expect(moved.first()).toContainText('נקבע חדר');
+  await shootWidths(dashboard, info, 'tests', [1440, 400]);
+  await dashboard.locator('.chip[href="#tests/exams"]').click();
+  await expect(moved).toHaveCount(2);
+
+  const popup = await openPage(extension, 'popup');
+  const link = popup.locator('a.changed');
+  await expect(link).toHaveAttribute('href', href);
+  // Outside the card's own link.
+  await expect(popup.locator('a.item a')).toHaveCount(0);
+  await expect(popup.locator('a.item', { hasText: 'התאריך שונה' })).toHaveCount(1);
+  expect(await fitsWidth(popup)).toBe(true);
+  await shoot(popup, info, 'popup');
+
+  const options = await openPage(extension, 'options');
+  await expect(options.getByText('התאריך האחרון לערעור מתעדכן')).toBeVisible();
+  await shootWidths(options, info, 'settings', [1440, 400]);
+  yedion.close();
+});

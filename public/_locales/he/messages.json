@@ -132,7 +132,7 @@
     "message": "מועד הגשה"
   },
   "remindersLabel": {
-    "message": "תזכורת לפני מועד הגשה או מבחן"
+    "message": "תזכורת לפני מועד הגשה, מבחן או סוף הזמן לערעור"
   },
   "openDashboard": {
     "message": "כל המטלות, ההודעות והציונים"
@@ -1111,5 +1111,44 @@
   },
   "updateDone": {
     "message": "המידע עודכן."
+  },
+  "appealReminderHint": {
+    "message": "התאריך האחרון לערעור מתעדכן רק כשפותחים את דף המבחנים במידע-נט."
+  },
+  "appealReminder": {
+    "message": "היום האחרון לערעור:"
+  },
+  "appealMayChange": {
+    "message": "ייתכן שהתאריך השתנה."
+  },
+  "lessonChange": {
+    "message": "יש הודעה על שינוי"
+  },
+  "lessonChangeShort": {
+    "message": "יש הודעה"
+  },
+  "lessonChangeHint": {
+    "message": "הסימון \"יש הודעה על שינוי\" נקבע לפי כותרת ההודעה בלבד. כדאי לבדוק גם בלשונית הודעות."
+  },
+  "examDateChanged": {
+    "message": "התאריך שונה"
+  },
+  "examTimeChanged": {
+    "message": "השעה שונתה"
+  },
+  "examRoomChanged": {
+    "message": "החדר שונה"
+  },
+  "examRoomSet": {
+    "message": "נקבע חדר"
+  },
+  "examTimeSet": {
+    "message": "נקבעה שעה"
+  },
+  "examBefore": {
+    "message": "לפני השינוי:"
+  },
+  "examHasChange": {
+    "message": "יש שינוי"
   }
 }

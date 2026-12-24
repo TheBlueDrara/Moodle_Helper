@@ -1,8 +1,14 @@
 import { useCallback, useState } from 'preact/hooks';
-import { ErrorNotice, Header, OpenSettings, useMoodleData } from '../../components/Page';
+import {
+  ChangeLink,
+  ErrorNotice,
+  Header,
+  OpenSettings,
+  useMoodleData,
+} from '../../components/Page';
 import { colorClass, readCourseColors } from '../../lib/courseColor';
 import { knownCourses, onlyNamesCourse, withShortNames } from '../../lib/courseName';
-import { israelDate } from '../../lib/israelTime';
+import { israelDate, israelDay } from '../../lib/israelTime';
 import {
   dueSoon,
   groupHomework,
@@ -10,6 +16,8 @@ import {
   relativeTime,
   type Item,
 } from '../../lib/moodle/items';
+import { changeOn } from '../../lib/moodle/lessonChange';
+import { readTracker } from '../../lib/moodle/tracker';
 import { t } from '../../lib/page';
 import { useYedion } from '../../lib/useYedion';
 import type { Exam, Lesson, Saved } from '../../lib/yedion/schedule';
@@ -111,7 +119,12 @@ export function Report({ baseUrl, panel }: { baseUrl: string; panel?: boolean })
         lessons?: Saved<Lesson>;
         exams?: Saved<Exam>;
       };
-      return { ...yedion, colors: await readCourseColors(baseUrl), known: await knownCourses() };
+      return {
+        ...yedion,
+        tracker: await readTracker(baseUrl),
+        colors: await readCourseColors(baseUrl),
+        known: await knownCourses(),
+      };
     }, [baseUrl]),
   );
   const look: { colors: Colors; known: string[] } = saved ?? { colors: {}, known: [] };
@@ -146,6 +159,13 @@ export function Report({ baseUrl, panel }: { baseUrl: string; panel?: boolean })
     closed: all.closed.filter(filter.shown),
   };
   const meeting = cache && nextMeeting(cache.items, now);
+  const change =
+    meeting &&
+    changeOn(
+      saved?.tracker?.courses.find((c) => c.id === meeting.course.id)?.posts,
+      israelDay(meeting.at),
+      baseUrl,
+    );
   const open =
     groups && (['overdue', 'today', 'week', 'later'] as const).filter((g) => groups[g].length);
 
@@ -178,6 +198,11 @@ export function Report({ baseUrl, panel }: { baseUrl: string; panel?: boolean })
         <section>
           <h2>{t('nextMeeting')}</h2>
           {rows([meeting])}
+          {change && (
+            <p class="change-line">
+              <ChangeLink change={change} />
+            </p>
+          )}
         </section>
       )}
       {groups && groups.closed.length > 0 && (

@@ -286,3 +286,21 @@ test('the page script never moves to the exams without steps', async () => {
   expect(clicked).toEqual(['ביצוע']);
   vi.useRealTimers();
 });
+
+test('a changed exam remembers what it was, through an unreadable page and a second reading', async () => {
+  fakeBrowser.reset();
+  const stored = async () =>
+    (await browser.storage.local.get('exams')).exams as { items: { was?: { start: number } }[] };
+  const visit = async (html: string) => {
+    document.body.innerHTML = html;
+    await script.main();
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    return (await stored()).items[0]!.was;
+  };
+  // The first reading has nothing to compare with.
+  expect(await visit(examsPage('05/01/2027'))).toBeUndefined();
+  expect(await visit(examsPage('31/02/2027'))).toBeUndefined();
+  const was = await visit(examsPage('07/01/2027'));
+  expect(was).toMatchObject({ start: Date.parse('2027-01-05T07:00:00Z') });
+  expect(await visit(examsPage('07/01/2027'))).toEqual(was);
+});

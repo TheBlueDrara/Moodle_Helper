@@ -15,7 +15,14 @@ import {
   type Tests as Content,
   type TestsView,
 } from '../../lib/tabs';
-import { examSoon, knownRoom, noRoomsYet, type Exam, type Saved } from '../../lib/yedion/schedule';
+import {
+  examChange,
+  examSoon,
+  knownRoom,
+  noRoomsYet,
+  type Exam,
+  type Saved,
+} from '../../lib/yedion/schedule';
 import { saveScore, type Score } from '../../lib/yedion/score';
 import type { Test, TestsData } from '../../lib/yedion/yedion';
 import { getFile, loadExams, type FileState } from './getFile';
@@ -296,6 +303,22 @@ function useTestTools() {
 }
 type Tools = ReturnType<typeof useTestTools>;
 
+/** What changed in an exam, and what it was. A first hour or room has no "before". */
+function Changed({ label, before }: { label?: string; before: string }) {
+  if (!label) return null;
+  const first = label.endsWith('Set');
+  return (
+    <div>
+      <span class={first ? 'pill plain' : 'pill warn'}>{t(label)}</span>
+      {!first && (
+        <span class="sub before">
+          {t('examBefore')} <bdi>{before}</bdi>
+        </span>
+      )}
+    </div>
+  );
+}
+
 function ExamRow(props: {
   entry: ExamEntry;
   course: string;
@@ -308,6 +331,8 @@ function ExamRow(props: {
   const { exam, test, score } = entry;
   const { day } = dayWords(exam.start, now, t('locale'));
   const soon = examSoon(exam.start, now);
+  const change = examChange(exam, now);
+  const { was } = exam;
   const days = soon ? (
     <span class="pill warn">
       ◷ <bdi>{day}</bdi>
@@ -323,11 +348,13 @@ function ExamRow(props: {
             <bdi>{exam.type}</bdi>
             {sitting(exam.sitting)}
           </span>
-          {(!noRooms || soon) && (
+          {/* A removed room is said here even when "no rooms yet" hides the others. */}
+          {(!noRooms || soon || change.room) && (
             <span class="sub">
               {t('nextWhere')} <bdi>{knownRoom(exam.room) || t('examNotSet')}</bdi>
             </span>
           )}
+          {change.room && <Changed label={change.room} before={knownRoom(was!.room)} />}
         </>
       }
       middle={
@@ -337,6 +364,12 @@ function ExamRow(props: {
             <bdi>{exam.timed ? dayAndTime(exam.start) : shortDay(exam.start)}</bdi>
           </b>
           <div>{days}</div>
+          {change.date && (
+            <Changed
+              label={change.date}
+              before={was!.timed ? dayAndTime(was!.start) : shortDay(was!.start)}
+            />
+          )}
         </>
       }
       end={
@@ -542,7 +575,14 @@ export function Tests({ look, tab, view, now, loaded, courses, access, tests, ex
                   ))}
                 </ul>
                 {more.length > 0 && (
-                  <Fold label={t('nextMoreExams')} count={more.length}>
+                  <Fold
+                    label={t('nextMoreExams')}
+                    count={more.length}
+                    note={
+                      more.some(({ exam }) => Object.values(examChange(exam, now)).some(Boolean)) &&
+                      t('examHasChange')
+                    }
+                  >
                     <ul>
                       {more.map((entry) => (
                         <ExamRow

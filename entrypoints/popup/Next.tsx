@@ -1,12 +1,21 @@
 /** The next lesson and the next exam, for someone who connected מידע-נט. */
 import type { ComponentChildren } from 'preact';
+import { ChangeLink } from '../../components/Page';
 import { colorClass } from '../../lib/courseColor';
 import { onlyNamesCourse } from '../../lib/courseName';
 import { dayWords, israelDate, israelDay } from '../../lib/israelTime';
 import type { Item } from '../../lib/moodle/items';
+import type { Tracker } from '../../lib/moodle/tracker';
 import { t } from '../../lib/page';
 import { buildTabs, savedState, type Course } from '../../lib/tabs';
-import { examSoon, knownRoom, type Exam, type Lesson, type Saved } from '../../lib/yedion/schedule';
+import {
+  examMark,
+  examSoon,
+  knownRoom,
+  type Exam,
+  type Lesson,
+  type Saved,
+} from '../../lib/yedion/schedule';
 
 /** A bare number beside a date reads as an hour. */
 const place = (room = '') => (room && !room.includes(' ') ? `${t('nextWhere')} ${room}` : room);
@@ -16,6 +25,8 @@ interface Props {
   saved: {
     lessons?: Saved<Lesson>;
     exams?: Saved<Exam>;
+    /** For the board posts. */
+    tracker?: Tracker;
     colors: Record<number, number>;
     known: string[];
   };
@@ -28,13 +39,17 @@ interface Props {
 }
 
 export function Next({ baseUrl, saved, items, courses, now, meetingRow }: Props) {
-  const { lessons, exams, colors, known } = saved;
+  const { lessons, exams, tracker, colors, known } = saved;
   const dashboard = browser.runtime.getURL('/dashboard.html');
   // The dashboard's top line, so that both merge a lesson with its Zoom meeting alike.
   const { lesson, exam } = buildTabs(
     {
       baseUrl,
-      courses: courses.map((c) => ({ ...c, activities: [] })),
+      courses: courses.map((c) => ({
+        ...c,
+        activities: [],
+        posts: tracker?.courses.find((saved) => saved.id === c.id)?.posts,
+      })),
       items,
       lessons,
       exams,
@@ -66,6 +81,8 @@ export function Next({ baseUrl, saved, items, courses, now, meetingRow }: Props)
     side: ComponentChildren,
     more: string[],
     extra?: string,
+    mark?: ComponentChildren,
+    below?: ComponentChildren,
   ) => (
     <ul>
       <li>
@@ -95,8 +112,10 @@ export function Next({ baseUrl, saved, items, courses, now, meetingRow }: Props)
                 <bdi>{text}</bdi>
               </span>
             ))}
+            {mark && <> {mark}</>}
           </span>
         </a>
+        {below}
       </li>
     </ul>
   );
@@ -115,6 +134,13 @@ export function Next({ baseUrl, saved, items, courses, now, meetingRow }: Props)
   const name = lesson?.course?.name ?? lesson?.name ?? '';
   const extra = meeting && !onlyNamesCourse(meeting.title, name) ? meeting.title : undefined;
   const soon = exam && examSoon(exam.entry.exam.start, now);
+  const mark = exam && examMark(exam.entry.exam, now);
+  // Outside the card's link: it leads somewhere else.
+  const changed = lesson?.entry.change && (
+    <p class="change-line">
+      <ChangeLink change={lesson.entry.change} />
+    </p>
+  );
 
   return (
     <>
@@ -125,6 +151,7 @@ export function Next({ baseUrl, saved, items, courses, now, meetingRow }: Props)
         <section>
           <h2>{t('nextMeeting')}</h2>
           {meetingRow(alone)}
+          {changed}
         </section>
       )}
       {lesson && !alone && (
@@ -142,6 +169,8 @@ export function Next({ baseUrl, saved, items, courses, now, meetingRow }: Props)
             ),
             [place(lesson.entry.room), lesson.entry.zoom ? 'Zoom' : ''],
             extra,
+            undefined,
+            changed,
           )}
         </section>
       )}
@@ -162,6 +191,8 @@ export function Next({ baseUrl, saved, items, courses, now, meetingRow }: Props)
               <span class="rel">{day(exam.entry.exam.start)}</span>
             ),
             [place(knownRoom(exam.entry.exam.room)) || (soon ? t('roomNotSet') : '')],
+            undefined,
+            mark && <span class="pill warn">{t(mark)}</span>,
           )}
         </section>
       )}

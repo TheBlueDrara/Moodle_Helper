@@ -363,3 +363,67 @@ test('the alarm follows the setting, and a matching one is left alone', async ()
   await browser.storage.local.set({ checkMinutes: 15 });
   await vi.waitFor(async () => expect(await periods()).toEqual([15]));
 });
+
+const test1 = (appealBy: string, extra: object = {}) => ({
+  key: 'Sample|Final|A',
+  course: '900001 Sample',
+  lecturer: '',
+  name: 'Final',
+  sitting: 'A',
+  appealBy,
+  grade: '88',
+  solution: false,
+  notebook: false,
+  ...extra,
+});
+const saveTests = (...tests: object[]) =>
+  browser.storage.local.set({ tests: { tests, readAt: Date.parse('2027-01-02T10:00:00Z') } });
+/** The end of 20 January in Israel. */
+const END = Date.parse('2027-01-20T22:00:00Z');
+
+test('the last day to appeal: once, without the grade', async () => {
+  await saveTests(test1('23/01/2027'), test1('', { key: 'none' }));
+  await updateAlerts();
+  expect(notify).not.toHaveBeenCalled();
+  await saveTests(test1('20/01/2027'));
+  await updateAlerts();
+  await updateAlerts();
+  expect(notify).toHaveBeenCalledOnce();
+  expect(notify.mock.calls[0]![0]).toBe(`appeal:${END}:Sample|Final|A`);
+  expect(notify.mock.calls[0]![1]).toMatchObject({
+    title: 'היום האחרון לערעור: מחר · יום ד׳, 20 בינו׳',
+  });
+  expect(sentMessage()).toBe(
+    'Sample · Final · מועד A\nלפי מידע-נט מ: 2 בינו׳ 2027. ייתכן שהתאריך השתנה.',
+  );
+});
+
+test.each([
+  ['today, until its end', '19/01/2027', {}, 1],
+  ['yesterday', '18/01/2027', {}, 0],
+  ['no grade and no files', '20/01/2027', { grade: 'טרם' }, 0],
+  ['files without a grade', '20/01/2027', { grade: 'טרם', notebook: true }, 1],
+  ['a questionnaire without a grade', '20/01/2027', { grade: '', solution: true }, 1],
+])('appeal %s', async (_, date, extra, times) => {
+  vi.setSystemTime(Date.parse('2027-01-19T21:59:00Z'));
+  await saveTests(test1(date, extra));
+  await updateAlerts();
+  expect(notify).toHaveBeenCalledTimes(times);
+});
+
+test('appeals need מידע-נט access and the reminders switch', async () => {
+  await saveTests(test1('20/01/2027'));
+  vi.mocked(browser.permissions.contains).mockResolvedValue(false as never);
+  await updateAlerts();
+  vi.mocked(browser.permissions.contains).mockResolvedValue(true as never);
+  await browser.storage.local.set({ reminders: false });
+  await updateAlerts();
+  expect(notify).not.toHaveBeenCalled();
+});
+
+test('clicking an appeal reminder opens the grades', async () => {
+  await openReminder(`appeal:${END}:Sample|Final|A`);
+  expect(openTab).toHaveBeenCalledWith({
+    url: 'chrome-extension://id/dashboard.html#tests/grades',
+  });
+});

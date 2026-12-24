@@ -242,6 +242,21 @@ input[type='checkbox'] {
   white-space: nowrap;
 }
 
+/* The mark of a post about a lesson: a link, and it may need two lines in a day's column. */
+.changed.pill,
+.changed .pill {
+  white-space: normal;
+  text-decoration: underline;
+}
+
+.changed.pill {
+  padding-block: 4px;
+}
+
+.change-line {
+  margin-block: 3px 0;
+}
+
 .pill.bad {
   background: var(--bad-bg);
   color: var(--bad);

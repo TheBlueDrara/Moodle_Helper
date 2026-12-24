@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from 'preact/hooks';
-import { ErrorNotice, Header, OpenSettings, Page, useMoodleData } from '../../components/Page';
+import {
+  ChangeLink,
+  ErrorNotice,
+  Header,
+  OpenSettings,
+  Page,
+  useMoodleData,
+} from '../../components/Page';
 import { readCourseColors } from '../../lib/courseColor';
 import { readHidden, readPack } from '../../lib/pack';
 import { knownCourses, withShortNames } from '../../lib/courseName';
@@ -12,7 +19,7 @@ import { t } from '../../lib/page';
 import { buildTabs, eventToday, TESTS_VIEWS, type TestsView } from '../../lib/tabs';
 import { useYedion } from '../../lib/useYedion';
 import type { Asked } from '../../lib/yedion/ask';
-import type { Exam, Lesson, Saved } from '../../lib/yedion/schedule';
+import { examMark, type Exam, type Lesson, type Saved } from '../../lib/yedion/schedule';
 import { readScores } from '../../lib/yedion/score';
 import type { TestsData } from '../../lib/yedion/yedion';
 import { useAsk } from './Ask';
@@ -130,13 +137,37 @@ function Line(props: {
     it: Parameters<typeof found>[0] | undefined,
     when?: string,
     what?: preact.ComponentChildren,
+    mark?: preact.ComponentChildren,
   ) =>
     it && (
       <a href={`#${hash}`}>
         <span class="muted">{kind}</span>
         {found(it, when!, what)}
+        {mark}
       </a>
     );
+  const lessonItem = () => {
+    // Without a timetable, a meeting is all we know of.
+    const kind = t(lesson?.entry.zoom && !lessons ? 'lineZoom' : 'lineLesson');
+    const when =
+      lesson &&
+      (lesson.entry.running
+        ? t('meetingNow')
+        : `${day(lesson.entry.start)}, ${clock(lesson.entry.start)}`);
+    const where =
+      lesson && then(lesson.entry.room || (lesson.entry.zoom && lessons ? 'Zoom' : ''), 'room');
+    const change = lesson?.entry.change;
+    if (!change) return item('week', kind, lesson, when, where);
+    // Two links side by side, as with the late mark.
+    return (
+      <div>
+        <span class="muted">{kind}</span>
+        <ChangeLink change={change} short />
+        <a href="#week">{found(lesson!, when!, where)}</a>
+      </div>
+    );
+  };
+  const mark = exam && examMark(exam.entry.exam, now);
   const then = (text: string, kind?: string) =>
     text && (
       <>
@@ -183,20 +214,7 @@ function Line(props: {
               )}
             </div>
           )}
-          {missing.lesson && !lesson
-            ? notLoaded('week', 'lineLesson')
-            : item(
-                'week',
-                // Without a timetable, a meeting is all we know of.
-                t(lesson?.entry.zoom && !lessons ? 'lineZoom' : 'lineLesson'),
-                lesson,
-                lesson &&
-                  (lesson.entry.running
-                    ? t('meetingNow')
-                    : `${day(lesson.entry.start)}, ${clock(lesson.entry.start)}`),
-                lesson &&
-                  then(lesson.entry.room || (lesson.entry.zoom && lessons ? 'Zoom' : ''), 'room'),
-              )}
+          {missing.lesson && !lesson ? notLoaded('week', 'lineLesson') : lessonItem()}
           {missing.exam
             ? notLoaded('tests/exams', 'columnTest')
             : item(
@@ -205,6 +223,8 @@ function Line(props: {
                 exam,
                 exam &&
                   `${day(exam.entry.exam.start)}${exam.entry.exam.timed ? `, ${clock(exam.entry.exam.start)}` : ''}`,
+                undefined,
+                mark && <span class="pill warn">{t(mark)}</span>,
               )}
         </>
       )}

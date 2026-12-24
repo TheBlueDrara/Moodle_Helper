@@ -1,4 +1,5 @@
 /** מערכת שעות: a column per day, the lessons of each course under it, and the calendar file. */
+import { ChangeLink } from '../../components/Page';
 import { dayWords, israelDay } from '../../lib/israelTime';
 import { t } from '../../lib/page';
 import { savedState, type Slot, type Tab, type Week as Content } from '../../lib/tabs';
@@ -47,6 +48,11 @@ function Time({ slot }: { slot: Slot }) {
       </b>
       <Place slot={slot} />
       {slot.running && <span class="pill now-on">{t('meetingNow')}</span>}
+      {slot.change && (
+        <div class="change-line">
+          <ChangeLink change={slot.change} />
+        </div>
+      )}
     </div>
   );
 }
@@ -79,6 +85,7 @@ export function Week({ look, tab, now, access, lessons }: Props) {
   // A block without a matched course could be any of the courses with no lessons.
   const named =
     !zoomOnly && tab.empty.length > 0 && tab.blocks.length > 0 && tab.blocks.every((b) => b.course);
+  const read = !!lessons && (!!lessons.items.length || !lessons.unreadable);
   return (
     <>
       {access === false && <ConnectBox hint="weekConnectHint" />}
@@ -150,6 +157,7 @@ export function Week({ look, tab, now, access, lessons }: Props) {
                 label={t(zoomOnly ? 'moreZoom' : 'nextMoreLessons')}
                 count={block.later.length}
                 fresh={block.later.filter((s) => s.isNew).length}
+                note={block.later.some((s) => s.change) && t('lessonChange')}
               >
                 <ul>
                   {block.later.map((slot) => (
@@ -166,16 +174,22 @@ export function Week({ look, tab, now, access, lessons }: Props) {
       {!tab.blocks.length && lessons && !lessons.unreadable && !lessons.items.length && (
         <Box text="nextNoLessons" />
       )}
-      {lessons && (!!lessons.items.length || !lessons.unreadable) && (
+      {(tab.blocks.length > 0 || read) && (
         <div class="foot">
-          {named && (
-            <p class="muted">
-              {t('weekNone')} {names(tab.empty)}.
-            </p>
+          {/* Also with no mark on screen: that must never read as "nothing changed". */}
+          {tab.blocks.length > 0 && <p class="muted">{t('lessonChangeHint')}</p>}
+          {read && (
+            <>
+              {named && (
+                <p class="muted">
+                  {t('weekNone')} {names(tab.empty)}.
+                </p>
+              )}
+              <p class="muted">
+                {t('testsReadAt')} <bdi>{fullDate(lessons.readAt)}</bdi>
+              </p>
+            </>
           )}
-          <p class="muted">
-            {t('testsReadAt')} <bdi>{fullDate(lessons.readAt)}</bdi>
-          </p>
         </div>
       )}
     </>

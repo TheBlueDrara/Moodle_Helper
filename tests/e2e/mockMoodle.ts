@@ -75,6 +75,8 @@ export async function startMoodle() {
     longName: '',
     /** A course page without the "פניה למרצה" button. */
     noContact: false,
+    /** One more post on course 101's board, by its title. */
+    extraPost: '',
     /** A course whose list of items fails. */
     failState: 0,
     /** Delays the list of items until it resolves. */
@@ -110,7 +112,7 @@ export async function startMoodle() {
       if (!loggedIn) return res.writeHead(303, { Location: 'https://sso.test/login' }).end();
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.end(
-        `<body  id='page-mod-forum-view' class='x' ><table>${post(7354, 'ציון מבחן אמצע')}${post(7355, 'שינוי חדר')}${post(7356, marathon)}</table>`,
+        `<body  id='page-mod-forum-view' class='x' ><table>${post(7354, 'ציון מבחן אמצע')}${post(7355, 'שינוי חדר')}${post(7356, marathon)}${state.extraPost && post(7357, state.extraPost)}</table>`,
       );
     } else if (url.pathname === '/lib/ajax/service.php') {
       let body = '';

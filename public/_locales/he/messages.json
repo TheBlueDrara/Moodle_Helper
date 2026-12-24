@@ -877,5 +877,11 @@
   },
   "reminderDays_7": {
     "message": "שבוע"
+  },
+  "openPanel": {
+    "message": "השארת הרשימה פתוחה בצד"
+  },
+  "openPanelFailed": {
+    "message": "הפתיחה בצד נכשלה. כדאי לנסות שוב."
   }
 }

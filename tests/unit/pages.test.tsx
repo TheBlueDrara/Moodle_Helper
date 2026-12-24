@@ -1,5 +1,5 @@
 import { render } from 'preact';
-import { beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { App as Dashboard } from '../../entrypoints/dashboard/App';
 import { Options } from '../../entrypoints/options/Options';
@@ -1460,4 +1460,115 @@ test.each([
   if (named) await inTab('week', `${he.weekNone.message} בלי שיעורים.`);
   else silent('week', 'weekNone');
   vi.mocked(Date.now).mockRestore();
+});
+
+const PANEL_BASE = 'https://moodle.example.ac.il';
+const MINUTE = 60_000;
+const panelCache = (ids: number[], at = TODAY + 50 * 60_000) => ({
+  baseUrl: PANEL_BASE,
+  fetchedAt: Date.now(),
+  items: ids.map((id) => popupItem(id, at)),
+  courses: [{ id: 1, name: 'קורס' }],
+});
+const refreshes = () => sendMessage.mock.calls.filter(([m]) => m === 'refresh').length;
+const refreshButton = () => root.querySelector<HTMLButtonElement>('button.refresh')!;
+
+async function openPanelPage(panel = true) {
+  vi.useFakeTimers({ now: TODAY, toFake: ['Date', 'setInterval', 'clearInterval'] });
+  await browser.storage.local.set({ baseUrl: PANEL_BASE, cache: panelCache([1]) });
+  render(<App panel={panel} />, root);
+  await shows(he.notLoggedIn.message);
+  await vi.waitFor(() => expect(popupRow(1)).not.toBeNull());
+  await vi.waitFor(() => expect(refreshButton().disabled).toBe(false));
+  // The listener and the timer are set up in an effect.
+  await new Promise((resolve) => setTimeout(resolve, 50));
+}
+const minutes = async (n: number) => {
+  await vi.advanceTimersByTimeAsync(n * MINUTE);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+};
+afterEach(() => void vi.useRealTimers());
+
+test('the panel shows the list and the dashboard link only; the popup has it all', async () => {
+  await openPanelPage();
+  const has = () =>
+    ['.dashboard-link', '.open-panel', '.quick', '.courses'].map((s) => !!root.querySelector(s));
+  expect(has()).toEqual([true, false, false, false]);
+  render(null, root);
+  render(<App />, root);
+  await vi.waitFor(() => expect(has()).toEqual([true, true, true, true]));
+  expect(
+    [...root.querySelectorAll('.dashboard-link, .open-panel, .quick, .courses')].map(
+      (e) => e.classList[0],
+    ),
+  ).toEqual(['dashboard-link', 'open-panel', 'quick', 'courses']);
+});
+
+test('the panel follows a new saved list and drops the old error', async () => {
+  await openPanelPage();
+  popupRow(1).closest<HTMLElement>('a')!.focus();
+  await browser.storage.local.set({ cache: panelCache([1, 2]) });
+  await vi.waitFor(() => expect(popupRow(2)).not.toBeNull());
+  await vi.waitFor(() => expect(root.textContent).not.toContain(he.notLoggedIn.message));
+  expect(document.activeElement).toBe(popupRow(1));
+});
+
+test('the panel redraws every minute and refreshes after 35, quietly and once', async () => {
+  await openPanelPage();
+  const left = () => popupRow(1).querySelector('b')!.nextElementSibling!.textContent;
+  const before = left();
+  const notice = root.querySelector('[role=alert]');
+  popupRow(1).closest<HTMLElement>('a')!.focus();
+  await minutes(34);
+  expect(left()).not.toBe(before);
+  expect(refreshes()).toBe(1);
+  let finish!: (value: unknown) => void;
+  sendMessage.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+  await minutes(1);
+  expect(refreshes()).toBe(2);
+  expect(refreshButton().disabled).toBe(false);
+  finish({ ok: false, error: 'NOT_LOGGED_IN' });
+  // A failure waits another 35 minutes.
+  await minutes(1);
+  expect(refreshes()).toBe(2);
+  expect(root.querySelector('[role=alert]')).toBe(notice);
+  expect(document.activeElement).toBe(popupRow(1));
+});
+
+test('a new saved list counts as an attempt; closing the panel stops everything', async () => {
+  const remove = vi.spyOn(browser.storage.onChanged, 'removeListener');
+  await openPanelPage();
+  await minutes(20);
+  await browser.storage.local.set({ cache: panelCache([1, 2]) });
+  await minutes(34);
+  expect(refreshes()).toBe(1);
+  // The list arrived between two ticks, so it takes the tick after the 35th minute.
+  await minutes(2);
+  expect(refreshes()).toBe(2);
+  const removed = remove.mock.calls.length;
+  render(null, root);
+  await vi.waitFor(() => expect(remove.mock.calls.length).toBeGreaterThan(removed));
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+test('the popup does not refresh by itself', async () => {
+  await openPanelPage(false);
+  await minutes(40);
+  expect(refreshes()).toBe(1);
+});
+
+test.each([
+  ['closes once the panel opened', true],
+  ['stays and says so when the panel did not open', false],
+])('popup %s', async (_, works) => {
+  const open = vi.fn(() => (works ? Promise.resolve() : Promise.reject(new Error('no'))));
+  Object.assign(browser, { sidePanel: { open }, windows: { WINDOW_ID_CURRENT: -2 } });
+  const close = vi.spyOn(window, 'close').mockImplementation(() => {});
+  await openPanelPage(false);
+  root.querySelector<HTMLButtonElement>('.open-panel')!.click();
+  expect(open).toHaveBeenCalledWith({ windowId: -2 });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(close).toHaveBeenCalledTimes(works ? 1 : 0);
+  expect(root.textContent!.includes(he.openPanelFailed.message)).toBe(!works);
+  close.mockRestore();
 });

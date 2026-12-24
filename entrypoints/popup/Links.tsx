@@ -10,35 +10,38 @@ const QUICK_LINKS = [
   ['linkNotifications', '/message/output/popup/notifications.php', 'unreadNotifications'],
 ] as const;
 
+export function DashboardLink() {
+  return (
+    <a
+      class="dashboard-link button primary"
+      href={browser.runtime.getURL('/dashboard.html')}
+      target="_blank"
+    >
+      {t('openDashboard')}
+    </a>
+  );
+}
+
 export function QuickLinks({ baseUrl, cache }: { baseUrl: string; cache?: Cache }) {
   return (
-    <>
-      <a
-        class="dashboard-link button primary"
-        href={browser.runtime.getURL('/dashboard.html')}
-        target="_blank"
-      >
-        {t('openDashboard')}
-      </a>
-      <nav class="quick" aria-label={t('quickLinks')}>
-        {QUICK_LINKS.map(([label, path, counter]) => {
-          const unread = counter && cache?.[counter];
-          return (
-            <a key={path} href={baseUrl + path} target="_blank" rel="noreferrer">
-              {t(label)}
-              {unread ? (
-                <>
-                  {' '}
-                  <span class="badge" title={t('unread')}>
-                    {unread}
-                  </span>
-                </>
-              ) : null}
-            </a>
-          );
-        })}
-      </nav>
-    </>
+    <nav class="quick" aria-label={t('quickLinks')}>
+      {QUICK_LINKS.map(([label, path, counter]) => {
+        const unread = counter && cache?.[counter];
+        return (
+          <a key={path} href={baseUrl + path} target="_blank" rel="noreferrer">
+            {t(label)}
+            {unread ? (
+              <>
+                {' '}
+                <span class="badge" title={t('unread')}>
+                  {unread}
+                </span>
+              </>
+            ) : null}
+          </a>
+        );
+      })}
+    </nav>
   );
 }
 

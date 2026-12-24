@@ -1,6 +1,6 @@
 /** The parts shared by the popup and the dashboard. */
 import type { ComponentChildren } from 'preact';
-import { useCallback, useEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { relativeTime } from '../lib/moodle/items';
 import type { MoodleErrorCode } from '../lib/moodle/moodleClient';
 import { t } from '../lib/page';
@@ -41,6 +41,9 @@ export function Page({ children }: { children: (baseUrl: string) => ComponentChi
   );
 }
 
+/** Longer than the worker's own 30 minutes, so that it goes first. */
+const AUTO_REFRESH = 35 * 60_000;
+
 /**
  * Saved data at once, then fresh data from the worker.
  * `pick` and `read` must be stable functions, or every render loads again.
@@ -50,29 +53,62 @@ export function useMoodleData<R extends { ok: true }, T>(
   message: 'refresh' | 'tracker',
   pick: (result: R) => T,
   read: (baseUrl: string) => Promise<T | undefined>,
+  /** For a page that stays open: follows the saved `cache` and refreshes by itself. */
+  live?: boolean,
 ) {
   const [data, setData] = useState<T>();
   const [error, setError] = useState<MoodleErrorCode>();
   const [loading, setLoading] = useState(true);
 
-  const refresh = useCallback(async () => {
-    setLoading(true);
-    try {
-      const result: R | { ok: false; error: MoodleErrorCode } =
-        await browser.runtime.sendMessage(message);
-      setError(result.ok ? undefined : result.error);
-      if (result.ok) setData(() => pick(result));
-    } catch {
-      setError('UNEXPECTED_SHAPE');
-    }
-    setLoading(false);
-  }, [message, pick]);
+  // When a refresh was last tried, not when one worked: a failure waits its turn too.
+  const attempted = useRef(0);
+
+  /** `quiet`: nobody pressed, so nothing on screen says it is loading. */
+  const refresh = useCallback(
+    async (quiet?: boolean) => {
+      attempted.current = Date.now();
+      if (!quiet) setLoading(true);
+      try {
+        const result: R | { ok: false; error: MoodleErrorCode } =
+          await browser.runtime.sendMessage(message);
+        setError(result.ok ? undefined : result.error);
+        if (result.ok) setData(() => pick(result));
+      } catch {
+        setError('UNEXPECTED_SHAPE');
+      }
+      setLoading(false);
+    },
+    [message, pick],
+  );
 
   useEffect(() => {
     // Show saved data at once, unless fresh data somehow got there first.
     void read(baseUrl).then((saved) => setData((current) => current ?? saved));
     void refresh();
   }, [baseUrl, read, refresh]);
+
+  const [, setMinute] = useState(0);
+  useEffect(() => {
+    if (!live) return;
+    const changed = (changes: Record<string, unknown>, area: string) => {
+      if (area !== 'local' || !changes.cache) return;
+      attempted.current = Date.now();
+      void read(baseUrl).then((saved) => {
+        if (!saved) return;
+        setData(() => saved);
+        setError(undefined);
+      });
+    };
+    browser.storage.onChanged.addListener(changed);
+    const timer = setInterval(() => {
+      setMinute((n) => n + 1);
+      if (Date.now() - attempted.current >= AUTO_REFRESH) void refresh(true);
+    }, 60_000);
+    return () => {
+      clearInterval(timer);
+      browser.storage.onChanged.removeListener(changed);
+    };
+  }, [live, baseUrl, read, refresh]);
 
   return { data, error, loading, refresh };
 }

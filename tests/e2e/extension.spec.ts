@@ -1777,3 +1777,34 @@ test(`a hidden file stays hidden until it is brought back`, async ({ moodle }, i
   await panel.locator('summary').click();
   await expect(link).toBeVisible();
 });
+
+test(`the list stays open in the side panel`, async ({ moodle }, info) => {
+  moodle.state.events = [assignment(1, 10)];
+  const extension = await start(info.outputPath('profile'));
+  const { context, worker } = extension;
+  await login(context, moodle.url);
+  await configure(extension, moodle.url);
+
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto(`chrome-extension://${extension.id}/sidepanel.html`);
+  await expect(page.locator('a.item')).toHaveCount(1);
+  expect(await fitsWidth(page)).toBe(true);
+  moodle.state.events = [assignment(1, 10), assignment(2, 60)];
+  // Another part of the extension refreshes, and the open panel follows.
+  const popup = await openPage(extension, 'popup');
+  await expect(page.locator('a.item')).toHaveCount(2);
+
+  // The popup closes itself once the panel is open.
+  const closed = popup.waitForEvent('close');
+  await popup.getByRole('button', { name: 'השארת הרשימה פתוחה בצד' }).click();
+  await closed;
+  await expect
+    .poll(() =>
+      worker.evaluate(
+        async () =>
+          (await chrome.runtime.getContexts({ contextTypes: ['SIDE_PANEL' as never] })).length,
+      ),
+    )
+    .toBe(1);
+});

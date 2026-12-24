@@ -7,6 +7,7 @@ It is a personal project and is not connected to the college. The screens are in
 
 ## What it does
 - **Popup:** open homework sorted by deadline, the next Zoom meeting, quick links and your courses.
+- **Side panel:** a button in the popup keeps the homework list open next to any page. It updates by itself.
 - **Dashboard with five tabs:** homework, messages by topic, tests and grades, course files with search, and the timetable. Every course has its own colour.
 - **Reminders:** before a homework deadline or an exam (you choose 1, 2, 3, 5 or 7 days; 3 at first), and when a new grade is published in Moodle. Both can be turned off.
 - **Study pack:** star course files to keep them at the top of their course, each with a short note.
@@ -16,7 +17,7 @@ It is a personal project and is not connected to the college. The screens are in
 The extension never submits work and never sends messages.
 
 ## Install
-You need Google Chrome on a computer.
+You need Google Chrome 116 or newer on a computer.
 
 1. Unzip `moodle-helper-<version>-chrome.zip` into a folder you will keep. Chrome loads the extension from there every time.
 2. Open `chrome://extensions` and turn on **Developer mode** (top right).
@@ -36,6 +37,7 @@ You need Google Chrome on a computer.
 | `storage` | Keeps your settings and the last loaded data on this computer |
 | `alarms` | Checks Moodle every 30 minutes |
 | `notifications` | Shows the reminders |
+| `sidePanel` | Shows the homework list in Chrome's side panel |
 | `scripting` | Reads the מידע-נט pages and fills in the message to a lecturer |
 
 The extension can only ever ask for addresses that end in `colman.ac.il`, and Chrome gives it only the ones you approve.

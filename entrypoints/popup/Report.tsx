@@ -11,7 +11,7 @@ import {
   type Item,
 } from '../../lib/moodle/items';
 import { t } from '../../lib/page';
-import { Courses, QuickLinks } from './Links';
+import { Courses, DashboardLink, QuickLinks } from './Links';
 import { readCache, type RefreshResult } from '../../lib/moodle/refresh';
 
 type Colors = Record<number, number>;
@@ -60,13 +60,39 @@ function Row(props: { item: Item; course: string; colors: Colors; now: number })
 
 const refreshedCache = (result: Extract<RefreshResult, { ok: true }>) => result.cache;
 
-export function Report({ baseUrl }: { baseUrl: string }) {
+function OpenPanel() {
+  const [failed, setFailed] = useState(false);
+  const open = async () => {
+    setFailed(false);
+    try {
+      // Nothing may be awaited before this call, or the click no longer counts.
+      await browser.sidePanel.open({ windowId: browser.windows.WINDOW_ID_CURRENT });
+      window.close();
+    } catch {
+      setFailed(true);
+    }
+  };
+  return (
+    <>
+      <button type="button" class="open-panel" onClick={() => void open()}>
+        {t('openPanel')}
+      </button>
+      {failed && (
+        <p role="alert" class="notice">
+          {t('openPanelFailed')}
+        </p>
+      )}
+    </>
+  );
+}
+
+export function Report({ baseUrl, panel }: { baseUrl: string; panel?: boolean }) {
   const {
     data: cache,
     error,
     loading,
     refresh,
-  } = useMoodleData(baseUrl, 'refresh', refreshedCache, readCache);
+  } = useMoodleData(baseUrl, 'refresh', refreshedCache, readCache, panel);
 
   // Saved by the same refresh as the list, which never waits for them.
   const [look, setLook] = useState<{ colors: Colors; known: string[] }>({ colors: {}, known: [] });
@@ -128,8 +154,16 @@ export function Report({ baseUrl }: { baseUrl: string }) {
           {rows(groups.closed)}
         </details>
       )}
-      <QuickLinks baseUrl={baseUrl} cache={cache} />
-      {courses.length > 0 && <Courses baseUrl={baseUrl} courses={courses} colors={look.colors} />}
+      <DashboardLink />
+      {!panel && (
+        <>
+          <OpenPanel />
+          <QuickLinks baseUrl={baseUrl} cache={cache} />
+          {courses.length > 0 && (
+            <Courses baseUrl={baseUrl} courses={courses} colors={look.colors} />
+          )}
+        </>
+      )}
     </>
   );
 }

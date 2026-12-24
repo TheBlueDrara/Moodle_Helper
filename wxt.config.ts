@@ -9,6 +9,8 @@ export default defineConfig({
     name: '__MSG_extName__',
     description: '__MSG_extDescription__',
     default_locale: 'he',
+    // The first with sidePanel.open.
+    minimum_chrome_version: '116',
     permissions: ['storage', 'alarms', 'notifications', 'scripting'],
     // Moodle and מידע-נט, each requested only when the user connects it.
     optional_host_permissions: ['https://*.colman.ac.il/*'],

@@ -153,7 +153,7 @@ popup (+ optional side panel) ── reads cache instantly, asks SW to refresh
 - [x] Settings: reminders on/off, and how many days before (1, 2, 3, 5 or 7; 0.12.0, 2026-12-24).
 - [ ] *(Optional)* Settings: refresh interval.
 - [ ] *(Optional)* iCal export fallback for when logged out.
-- [ ] *(Optional)* side panel view reusing the popup component.
+- [x] Side panel reusing the popup's list, opened from a button in the popup (0.13.0, 2026-12-24).
 - [x] (user) Checked the alarm and a notification in Chrome, 2026-12-22.
 - **Tests:** unit tests for badge logic and notification dedupe with fake timers.
 

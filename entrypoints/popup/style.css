@@ -118,6 +118,11 @@ a.item:hover b {
   margin-block-start: 12px;
 }
 
+.open-panel {
+  inline-size: 100%;
+  margin-block-start: 8px;
+}
+
 .quick {
   display: flex;
   flex-wrap: wrap;

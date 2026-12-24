@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import type { Row } from '../../lib/moodle/changes';
 import type { Item } from '../../lib/moodle/items';
 import type { Activity, Tracker } from '../../lib/moodle/tracker';
+import type { PackFile } from '../../lib/pack';
 import { buildTabs, savedState, splitPosts, type Input, type Post } from '../../lib/tabs';
 import type { Exam, Lesson } from '../../lib/yedion/schedule';
 import type { Test } from '../../lib/yedion/yedion';
@@ -514,4 +515,108 @@ test('a saved list is old only after its days, and past when nothing in it is ah
   expect(savedState(read(31), [1], 30, NOW)).toEqual({ past: false, old: true });
   expect(savedState(read(31), [], 30, NOW)).toEqual({ past: true, old: false });
   expect(savedState(undefined, [], 30, NOW)).toBeUndefined();
+});
+
+const star = (id: number, more: Partial<PackFile> = {}): PackFile => ({
+  id,
+  course: { id: 1, name: '2027 א אלגברה כהן דנה' },
+  name: `שמור ${id}`,
+  url: address('resource', id),
+  added: NOW - DAY,
+  ...more,
+});
+const listed = (ids: number[], more: object = {}) => [
+  {
+    id: 1,
+    name: 'אלגברה',
+    items: ids.map((id) => ({
+      id,
+      name: `קובץ ${id}`,
+      module: 'resource',
+      section: 'שבוע 1',
+      url: address('resource', id),
+    })),
+    ...more,
+  },
+];
+const news = (ids: number[]): Row[] =>
+  ids.map((id) => ({
+    kind: 'file',
+    key: `file-${id}`,
+    course: course(1, 'אלגברה'),
+    title: `קובץ ${id}`,
+    url: address('resource', id),
+  }));
+
+test('a new file in the pack shows once, is counted, and leaves the limit to the others', () => {
+  const ids = [1, 2, 3, 4, 5, 6, 7];
+  const tabs = build({
+    courses: [course(1, 'אלגברה')],
+    files: listed(ids),
+    filesAt: NOW,
+    pack: [star(7), star(2)],
+    news: news(ids),
+  });
+  const block = tabs.files.blocks[0]!;
+  expect(block.fresh.map((f) => f.id)).toEqual([1, 3, 4, 5, 6]);
+  // In the order they were added, with the list's name and section, and still new.
+  expect(block.pack).toMatchObject([
+    { id: 7, name: 'קובץ 7', section: 'שבוע 1', isNew: true },
+    { id: 2, isNew: true },
+  ]);
+  expect(tabs.files.count).toBe(7);
+  expect(block.sections[0]!.files.filter((f) => f.packed).map((f) => f.id)).toEqual([2, 7]);
+});
+
+test('a course block does not move when a new file of it is starred', () => {
+  const courses = [course(1, 'תורת המשחקים'), course(2, 'אלגברה')];
+  const files = [
+    { ...listed([1])[0]!, name: 'תורת המשחקים' },
+    { id: 2, name: 'אלגברה', items: listed([2])[0]!.items },
+  ];
+  const order = (pack: PackFile[]) =>
+    build({ courses, files, news: news([1]), pack }).files.blocks.map((b) => b.course!.id);
+  expect(order([star(1)])).toEqual(order([]));
+});
+
+test('a file is gone only when its course list is newer than the star and did not fail', () => {
+  const row = (input: Partial<Input>) =>
+    build({ courses: [course(1, 'אלגברה')], pack: [star(9)], ...input }).files.blocks[0]!.pack[0]!;
+  const gone = row({ files: listed([1]), filesAt: NOW });
+  expect(gone).toMatchObject({ gone: true, name: 'שמור 9' });
+  expect(gone.url).toBeUndefined();
+  for (const input of [
+    { files: listed([1]), filesAt: NOW - 2 * DAY },
+    { files: listed([1], { failed: true }), filesAt: NOW },
+    {},
+  ]) {
+    expect(row(input)).toMatchObject({ name: 'שמור 9', url: address('resource', 9) });
+    expect(row(input).gone).toBeUndefined();
+  }
+});
+
+test('a saved address of another site never becomes a link', () => {
+  const pack = [star(9, { url: 'https://evil.example.com/x' }), star(8, { url: 'javascript:1' })];
+  expect(build({ pack }).files.blocks[0]!.pack.map((r) => r.url)).toEqual([undefined, undefined]);
+});
+
+test('a course with only a pack keeps its block; one that is gone goes last', () => {
+  const courses = [course(1, 'אלגברה'), course(2, 'לוגיקה')];
+  const files = [...listed([]), { id: 2, name: 'לוגיקה', items: listed([5])[0]!.items }];
+  const lost = star(3, { course: { id: 7, name: '2027 א אנטומיה כהן דנה' } });
+  const tabs = build({
+    courses,
+    files,
+    filesAt: NOW,
+    pack: [lost, star(9)],
+    known: ['אנטומיה'],
+  });
+  expect(tabs.files.blocks.map((b) => [b.name, !!b.courseGone, b.sections.length])).toEqual([
+    ['אלגברה', false, 0],
+    ['לוגיקה', false, 1],
+    ['אנטומיה', true, 0],
+  ]);
+  expect(tabs.files.empty).toEqual([]);
+  // Before anything loaded, nothing is said about the course.
+  expect(build({ pack: [lost] }).files.blocks[0]!.courseGone).toBeUndefined();
 });

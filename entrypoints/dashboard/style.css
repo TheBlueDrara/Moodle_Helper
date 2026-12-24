@@ -354,9 +354,86 @@ details .row {
 }
 
 .sect li {
-  padding-block: 3px;
   overflow-wrap: anywhere;
   break-inside: avoid;
+}
+
+/* The study pack: a star before every file name. */
+.star {
+  inline-size: 28px;
+  min-block-size: 28px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.0625rem;
+  line-height: 1;
+}
+
+.star[aria-pressed='true'] {
+  color: var(--text);
+}
+
+.starred,
+.sect li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 4px;
+  align-items: start;
+}
+
+.starred > :last-child,
+.sect li > :last-child {
+  padding-block: 3px;
+}
+
+.sect li {
+  padding-block: 1px;
+}
+
+.starred .pill {
+  margin-inline-start: 6px;
+}
+
+.pack .under {
+  padding-inline-start: 32px;
+  font-size: 0.875rem;
+}
+
+.pack .note {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pack textarea {
+  display: block;
+  inline-size: 100%;
+  min-block-size: 60px;
+  margin-block-start: 4px;
+  padding: 5px 8px;
+  border: 1px solid var(--control);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+
+.body > ul:not(:empty) + .pack,
+.body > .pack ~ details {
+  border-block-start: 1px solid var(--line);
+}
+
+/* In sight also when the star was pressed far down the list. */
+.pack-failed {
+  position: sticky;
+  inset-block-start: 5.5rem;
+  z-index: 1;
+}
+
+/* Pack.tsx keeps the pressed star in place itself. */
+#panel-files {
+  overflow-anchor: none;
 }
 
 .results {
@@ -706,6 +783,11 @@ details .row {
 }
 
 @media (max-width: 48rem) {
+  /* Under the file name, after its star. */
+  #panel-files .row > :nth-child(2) {
+    padding-inline-start: 32px;
+  }
+
   main {
     padding: 12px;
   }

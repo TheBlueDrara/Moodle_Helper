@@ -745,5 +745,53 @@
   },
   "fileNone": {
     "message": "לא נבחר קובץ"
+  },
+  "packTitle": {
+    "message": "ערכת לימוד"
+  },
+  "packHint": {
+    "message": "לחיצה על ☆ מוסיפה את הקובץ לערכת הלימוד, שמופיעה בראש הקורס."
+  },
+  "packStar": {
+    "message": "בערכת הלימוד"
+  },
+  "packAdd": {
+    "message": "הוספה לערכת הלימוד"
+  },
+  "packRemove": {
+    "message": "הסרה מערכת הלימוד"
+  },
+  "packRemoved": {
+    "message": "הוסר מערכת הלימוד:"
+  },
+  "packAsk": {
+    "message": "להסיר מהערכה? גם ההערה תימחק."
+  },
+  "packAskYes": {
+    "message": "הסרה ומחיקת ההערה"
+  },
+  "packGone": {
+    "message": "לא נמצא ב-Moodle"
+  },
+  "packCourseGone": {
+    "message": "הקורס לא מופיע ברשימת הקורסים שלך. הערכה נשמרה."
+  },
+  "noteAdd": {
+    "message": "הוספת הערה"
+  },
+  "noteEdit": {
+    "message": "עריכת ההערה"
+  },
+  "noteLabel": {
+    "message": "הערה"
+  },
+  "noteHint": {
+    "message": "עד 300 תווים. נשמר במחשב הזה בלבד."
+  },
+  "noteSave": {
+    "message": "שמירה"
+  },
+  "noteSaved": {
+    "message": "ההערה נשמרה."
   }
 }

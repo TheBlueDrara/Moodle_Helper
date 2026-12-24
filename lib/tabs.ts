@@ -2,12 +2,13 @@
  * Which tab, course block and group every item of the dashboard belongs to (docs/D8-TABS.md,
  * "Step 2"). Data and flags only: the screen picks the words. Undefined input means "not known".
  */
-import { findCourse } from './courseName';
+import { findCourse, shortCourseName } from './courseName';
 import { israelDay, israelTime } from './israelTime';
 import type { Row } from './moodle/changes';
-import type { Item } from './moodle/items';
+import { safeUrl, type Item } from './moodle/items';
 import { isMarathon, marathonDate } from './moodle/marathons';
 import type { SearchItem, SearchList } from './moodle/search';
+import type { PackFile } from './pack';
 import { topicOf, type Topic } from './moodle/topics';
 import { isOpen, statusLabel, type Activity, type Tracker } from './moodle/tracker';
 import type { Exam, Lesson, Saved } from './yedion/schedule';
@@ -27,6 +28,9 @@ export interface Input {
   tests?: TestsData;
   scores?: Record<string, Score>;
   files?: SearchList['courses'];
+  /** When that list was loaded. */
+  filesAt?: number;
+  pack?: PackFile[];
   /** `whatsNew` of the shown courses. */
   news: Row[];
   /** `knownCourses()` */
@@ -87,9 +91,23 @@ export interface Post extends Entry {
 }
 
 export interface FileEntry extends Entry {
+  id: number;
   name: string;
   module?: string;
   url: string;
+  /** It is in the study pack. */
+  packed?: true;
+}
+
+export interface PackRow extends Entry {
+  id: number;
+  name: string;
+  section?: string;
+  /** Missing: gone from Moodle, or a saved address that is not of this Moodle. */
+  url?: string;
+  note?: string;
+  /** The course's list loaded since it was added, and the file is not in it. */
+  gone?: true;
 }
 
 export interface Slot extends Entry {
@@ -126,7 +144,11 @@ export interface Tests {
   tasks: Folded<Graded>;
 }
 export interface Files {
+  /** New ones that are not in the pack. */
   fresh: FileEntry[];
+  pack: PackRow[];
+  /** Only the pack still knows this course. */
+  courseGone?: true;
   /** Everything, the new ones too. */
   sections: { name?: string; files: FileEntry[] }[];
 }
@@ -492,26 +514,59 @@ export function buildTabs(input: Input, now: number) {
   }
 
   // חומרי לימוד
-  const files = grouper<{ fresh: FileEntry[]; all: (FileEntry & { section?: string })[] }>(() => ({
-    fresh: [],
+  type Listed = FileEntry & { section?: string };
+  const files = grouper<{ all: Listed[]; pack: PackRow[]; courseGone?: true }>(() => ({
     all: [],
+    pack: [],
   }));
-  const addFile = (course: Course, file: FileEntry & { section?: string }) => {
-    const block = files.at(course);
-    block.all.push(file);
-    if (file.isNew) block.fresh.push(file);
+  const byFile = new Map<number, Listed>();
+  const addFile = (course: Course, file: Omit<Listed, 'key'>) => {
+    const entry = { key: `file-${file.id}`, ...file };
+    byFile.set(file.id, entry);
+    files.at(course).all.push(entry);
   };
   for (const course of input.files ?? []) {
     for (const item of course.items) {
       if (NOT_FILES.includes(item.module ?? '')) continue;
       const { id, name, module, section, url }: SearchItem = item;
       const isNew = takeFile(id);
-      const shown = byId.get(course.id) ?? { id: course.id, name: course.name };
-      addFile(shown, { key: `file-${id}`, name, module, section, url, isNew });
+      const shown = byId.get(course.id) ?? brief(course);
+      addFile(shown, { id, name, module, section, url, isNew });
     }
   }
   for (const [id, row] of newFiles) {
-    addFile(row.course, { key: `file-${id}`, name: row.title, url: row.url, isNew: true });
+    addFile(row.course, { id, name: row.title, url: row.url, isNew: true });
+  }
+
+  const listCourses = new Map((input.files ?? []).map((c) => [c.id, c]));
+  // Without the tracker and the list, nothing says which courses the student has.
+  const coursesKnown = !!input.courses || !!input.files;
+  for (const saved of input.pack ?? []) {
+    const { id, note } = saved;
+    const inList = listCourses.get(saved.course.id);
+    const enrolled = byId.get(saved.course.id) ?? (inList && brief(inList));
+    const block = files.at(
+      enrolled ?? {
+        id: saved.course.id,
+        name: shortCourseName(saved.course.name, known),
+        fullName: saved.course.name,
+      },
+    );
+    if (!enrolled && coursesKnown) block.courseGone = true;
+    const entry = byFile.get(id);
+    if (entry) entry.packed = true;
+    const gone = !entry && !!inList && !inList.failed && (input.filesAt ?? 0) > saved.added;
+    const own = safeUrl(saved.url, baseUrl) === saved.url ? saved.url : undefined;
+    block.pack.push({
+      key: `file-${id}`,
+      id,
+      name: entry?.name ?? saved.name,
+      section: entry?.section ?? saved.section,
+      url: gone ? undefined : (entry?.url ?? own),
+      note,
+      isNew: !!entry?.isNew,
+      ...(gone && { gone }),
+    });
   }
 
   // Order, folds, and the courses with nothing.
@@ -559,9 +614,12 @@ export function buildTabs(input: Input, now: number) {
 
   const fileBlocks = files
     .all()
+    // By any new file, in the pack or not: a star must not move its course.
     .sort(
       (a, b) =>
-        Number(!a.fresh.length) - Number(!b.fresh.length) || a.name.localeCompare(b.name, 'he'),
+        Number(!!a.courseGone) - Number(!!b.courseGone) ||
+        Number(!a.all.some((f) => f.isNew)) - Number(!b.all.some((f) => f.isNew)) ||
+        a.name.localeCompare(b.name, 'he'),
     )
     .map(({ all, ...block }): Block<Files> => {
       const sections = new Map<string | undefined, FileEntry[]>();
@@ -569,7 +627,11 @@ export function buildTabs(input: Input, now: number) {
         if (!sections.has(section)) sections.set(section, []);
         sections.get(section)!.push(file);
       }
-      return { ...block, sections: [...sections].map(([name, files]) => ({ name, files })) };
+      return {
+        ...block,
+        fresh: all.filter((f) => f.isNew && !f.packed),
+        sections: [...sections].map(([name, files]) => ({ name, files })),
+      };
     });
   const listedCourses = new Set((input.files ?? []).filter((c) => !c.failed).map((c) => c.id));
   // Saved lessons that are all over say nothing about the coming weeks.
@@ -629,7 +691,7 @@ export function buildTabs(input: Input, now: number) {
     files: tab(
       fileBlocks,
       loaded.filter((c) => listedCourses.has(c.id)),
-      (b) => b.fresh,
+      (b) => [...b.fresh, ...b.pack],
     ),
     week: {
       ...tab(weekBlocks, lessonsRead ? courses : [], (b) => [...b.lessons, ...b.later]),

@@ -1123,12 +1123,17 @@ test(`dashboard tabs`, async ({ moodle }, info) => {
 
   // A topic filter keeps the focus and the scroll, and Back returns to the one before.
   await openTab(page, 'posts');
-  await page.setViewportSize({ width: 1100, height: 500 });
+  // Low enough that even the short filtered list can scroll.
+  await page.setViewportSize({ width: 1100, height: 300 });
   const chip = (topic: string) => page.locator(`.chip[href="#posts${topic}"]`);
   await chip('/general').click();
+  await expect(chip('/general')).toHaveAttribute('aria-current', 'true');
   await chip('').click();
+  // Scrolled only once all the posts are back, or there is nothing to scroll.
+  await expect(chip('')).toHaveAttribute('aria-current', 'true');
   await page.evaluate(() => scrollTo(0, 120));
   const scrolled = await page.evaluate(() => scrollY);
+  expect(scrolled).toBe(120);
   await chip('/grades').evaluate((a: HTMLAnchorElement) => a.focus({ preventScroll: true }));
   await page.keyboard.press('Enter');
   await expect(chip('/grades')).toHaveAttribute('aria-current', 'true');
@@ -1264,6 +1269,173 @@ test(`dashboard tabs`, async ({ moodle }, info) => {
   await openTab(page, 'posts');
   await expect(page.locator('#panel-posts')).toContainText('לא נמצאו הודעות בקורסים שנבדקו');
   await shootWidths(page, info, 'posts-empty-partial', [1100]);
+});
+
+test(`study pack`, async ({ moodle }, info) => {
+  // Many pictures.
+  test.slow();
+  const extension = await start(info.outputPath('profile'));
+  const { context, worker } = extension;
+  const baseUrl = moodle.url;
+  await configure(extension, baseUrl);
+  const page = await context.newPage();
+  // The saved data is the whole story: no refresh changes it.
+  await page.addInitScript(() => {
+    const real = chrome.runtime.sendMessage.bind(chrome.runtime);
+    chrome.runtime.sendMessage = (async (message: unknown) => {
+      if (message !== 'tracker' && message !== 'refresh') return real(message);
+      const saved = await chrome.storage.local.get(['tracker', 'cache']);
+      return message === 'tracker'
+        ? { ok: true, tracker: saved.tracker }
+        : { ok: true, cache: saved.cache };
+    }) as typeof chrome.runtime.sendMessage;
+  });
+  await page.setViewportSize({ width: 1100, height: 700 });
+
+  const now = Date.now();
+  const courses = ['אלגברה', 'שיווק דיגיטלי'].map((name, i) => ({ id: i + 1, name }));
+  const address = (id: number) => `${baseUrl}/mod/resource/view.php?id=${id}`;
+  const long =
+    'Introduction to Object-Oriented Programming - lecture slides and worked exercises (updated 2027).pdf';
+  const file = (id: number, name = `סיכום הרצאה ${id}`) => ({
+    id,
+    name,
+    module: 'resource',
+    section: id > 8 ? 'שבוע 2' : 'שבוע 1',
+    url: address(id),
+  });
+  const items = Array.from({ length: 16 }, (_, i) => file(i + 1));
+  items[15] = file(16, long);
+  const packed = (id: number, course = 1, more: object = {}) => ({
+    id,
+    course: courses[course - 1]!,
+    name: `סיכום הרצאה ${id}`,
+    url: address(id),
+    added: now - 60_000 + id,
+    ...more,
+  });
+  const show = async (
+    data: { pack?: object[]; fresh?: number[]; short?: object; failed?: boolean } = {},
+  ) => {
+    const { pack = [], fresh = [], short, failed } = data;
+    const changes = (ids: number[]) => ({
+      at: now,
+      posts: [],
+      files: ids.map((id) => ({ id, title: `סיכום הרצאה ${id}`, url: address(id) })),
+    });
+    await worker.evaluate((data) => chrome.storage.local.set(data), {
+      courseColors: { baseUrl, slots: { 1: 3, 2: 1 } },
+      cache: { baseUrl, items: [], fetchedAt: now },
+      tracker: {
+        baseUrl,
+        fetchedAt: now,
+        courses: courses.map((c) => ({
+          ...c,
+          activities: [],
+          posts: [],
+          changes: changes(c.id === 1 ? fresh : []),
+        })),
+      },
+      searchIndex: {
+        baseUrl,
+        at: now,
+        courses: [
+          { ...courses[0], items: short ? [file(1), file(2), file(3)] : items },
+          { ...courses[1], items: [file(101)], ...(failed && { failed: true }) },
+        ],
+      },
+      packs: { [baseUrl]: pack },
+    });
+    await page.goto(`chrome-extension://${extension.id}/dashboard.html#files`);
+    await page.reload();
+    await expect(page.locator('#panel-files .group').first()).toBeVisible();
+  };
+  const panel = page.locator('#panel-files');
+  const openFirst = () => panel.locator('details').first().locator('summary').click();
+  const pictures = (name: string) => shootWidths(page, info, `pack-${name}`);
+  const inFold = (name: string) =>
+    panel.locator(`details .star[aria-label="בערכת הלימוד: ${name}"]`);
+
+  // The pressed star stays under the mouse: on a page too short to scroll, and on a long one.
+  for (const [short, name] of [
+    [{}, 'סיכום הרצאה 2'],
+    [undefined, 'סיכום הרצאה 12'],
+  ] as const) {
+    await show({ short });
+    await openFirst();
+    const star = inFold(name);
+    await star.scrollIntoViewIfNeeded();
+    const before = (await star.boundingBox())!;
+    const point = [before.x + before.width / 2, before.y + before.height / 2] as const;
+    await page.mouse.click(...point);
+    await expect(panel.locator('.pack .row')).toHaveCount(1);
+    await expect
+      .poll(async () => Math.abs((await star.boundingBox())!.y - before.y))
+      .toBeLessThan(1);
+    await page.mouse.click(...point);
+    await expect(panel.locator('.pack')).toHaveCount(0);
+    await expect
+      .poll(async () => Math.abs((await star.boundingBox())!.y - before.y))
+      .toBeLessThan(1);
+  }
+
+  await show();
+  await openFirst();
+  await expect(panel).toContainText('לחיצה על ☆');
+  await pictures('none');
+
+  // It survives a reload.
+  await inFold('סיכום הרצאה 3').click();
+  await expect(panel.locator('.pack .row')).toHaveCount(1);
+  await page.reload();
+  await expect(panel.locator('.pack .row')).toHaveCount(1);
+
+  const note = 'לקרוא שוב לפני המבחן, בעיקר את הדוגמאות. '.repeat(10).slice(0, 300);
+  const three = [
+    packed(3),
+    packed(5, 1, { note: 'דף הנוסחאות נמצא בעמוד 4' }),
+    packed(7, 1, { note }),
+  ];
+  await show({ pack: three });
+  await openFirst();
+  await pictures('three');
+
+  await show({ pack: [packed(3), packed(14)], fresh: [11, 12, 14] });
+  await pictures('new-files');
+
+  await show({ pack: three });
+  await panel.locator('.pack .acts button').nth(1).click();
+  await expect(panel.locator('textarea')).toBeFocused();
+  await pictures('editor');
+  await panel.locator('textarea').fill('טקסט שלא נשמר');
+  await page.evaluate(() => {
+    chrome.storage.local.set = () => Promise.reject(new Error('full'));
+  });
+  await panel.locator('.pack button[type=submit]').click();
+  await expect(panel.getByRole('alert')).toContainText('השמירה נכשלה');
+  await pictures('editor-error');
+
+  await show({ pack: three });
+  await panel.locator('.pack .star').nth(1).click();
+  await expect(panel.locator('.pack [role=group]')).toBeVisible();
+  await pictures('ask');
+
+  await show({
+    failed: true,
+    pack: [
+      packed(3),
+      packed(90, 1, { note: 'הקובץ הוחלף' }),
+      packed(102, 2),
+      packed(200, 2, { course: { id: 9, name: '2027 א אנטומיה כהן דנה' } }),
+    ],
+  });
+  await expect(panel.locator('.pill.warn')).toHaveCount(1);
+  await expect(panel.locator('.group').last()).toContainText('לא מופיע ברשימת הקורסים');
+  await pictures('gone');
+
+  await show({ pack: [packed(16, 1, { name: long, note: 'הפתרון לתרגיל 4 נמצא בשקף 12.' })] });
+  await openFirst();
+  await pictures('long-name');
 });
 
 test(`search and the grade alert setting`, async ({ moodle }, info) => {

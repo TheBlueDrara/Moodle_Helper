@@ -71,11 +71,13 @@ export function Fold(props: {
   label: string;
   count: number;
   fresh?: number;
+  /** For moving focus to its summary. */
+  at?: string;
   children: ComponentChildren;
 }) {
   return (
     <details>
-      <summary>
+      <summary data-at={props.at}>
         {props.label} (<bdi>{props.count}</bdi>)
         {!!props.fresh && <span class="new">{countText(props.fresh)}</span>}
       </summary>

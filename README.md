@@ -9,6 +9,7 @@ It is a personal project and is not connected to the college. The screens are in
 - **Popup:** open homework sorted by deadline, the next Zoom meeting, quick links and your courses.
 - **Dashboard with five tabs:** homework, messages by topic, tests and grades, course files with search, and the timetable. Every course has its own colour.
 - **Reminders:** 3 days before a homework deadline or an exam, and when a new grade is published in Moodle. Both can be turned off.
+- **Study pack:** star course files to keep them at the top of their course, each with a short note.
 - **Calendar file:** deadlines and exams as an `.ics` file for any calendar.
 - **שעת קבלה:** fills in the college's own form for asking a lecturer for a session. You check it and send it yourself.
 
@@ -42,11 +43,11 @@ The extension can only ever ask for addresses that end in `colman.ac.il`, and Ch
 ## Privacy
 - **Your data stays in your browser.** There is no server, no analytics and no tracking. The extension talks only to Moodle and מידע-נט.
 - **It never sees your password.** It uses the login you already have in Chrome, and it does not keep that login alive.
-- **What is saved on this computer:** course names, homework, grades, message titles, file names, lessons, exams and tests. The data is not encrypted, so anyone who
+- **What is saved on this computer:** course names, homework, grades, message titles, file names, your study packs and notes, lessons, exams and tests. The data is not encrypted, so anyone who
   uses your Chrome profile can see it.
 - **Messages are never opened,** because lecturers sometimes post other students' grades in them. Only their titles are read.
 - **The answer sheet of a test** is read on your computer. Only your own result is saved.
-- **To delete it:** "ניתוק ומחיקה" in the settings deletes the מידע-נט data. Removing the extension deletes everything.
+- **To delete it:** "ניתוק ומחיקה" in the settings deletes the מידע-נט data. Removing the extension deletes everything, your notes too.
 
 ## Good to know
 - Dates from מידע-נט are as old as your last visit to that page. Always check exam times on the official site.

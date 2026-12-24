@@ -19,11 +19,11 @@ Working today:
 | D1 to D3: dashboard, tests, grade posts, test score, marathons | Done |
 | D4: exam reminders, "what do I need in the exam?" | Done, except final grades: wait for the first number in מידע-נט |
 | D5: search and new grade alert | Done. The alert waits for a newly published grade |
-| D6: study tools | Calendar file done. One real import by the user is open. The other ideas are the user's choice |
+| D6: study tools | Calendar file done. One real import by the user is open. Study pack done |
 | D7: ask a lecturer for a שעת קבלה | Done up to the filled-in form. One real request by the user is open |
 | D8: five tabs, one colour per course | Done. Waits for the user's opinion |
 | M7: manual checks | A few left, see "Waiting for the user" |
-| M8: README, zip, CI | README and zip done (0.9.0). CI waits until the repo is on GitHub |
+| M8: README, zip, CI | README and zip done (0.10.0). CI waits until the repo is on GitHub |
 
 The DoD checklist with proof is in [DOD.md](DOD.md).
 
@@ -39,12 +39,23 @@ Decisions and data rules: [D8-TABS.md](D8-TABS.md) (wins over the spec). Screen 
 - **A sideways scrollbar in the popup opened as a page is not a bug.** From the toolbar, Chrome widens the popup to fit the scrollbar (measured: 360 to 375 px).
 - **Open:** the user's opinion of the new look.
 
+## Study pack, the rest of D6: done (2026-12-24)
+- **One tool instead of five:** favourites, notes and study packs become one study pack per course in חומרי לימוד. The user picks files, they show at the top of the
+  course, and each can have a short note. Copy link and keyboard shortcuts are left out: they add little.
+- **Rules:** saved on this computer only; a course without a pack looks as today; a file that disappears from Moodle keeps its row and note; no note is lost by one click.
+- **Spec:** [D6-STUDY-PACK.md](D6-STUDY-PACK.md). `ux-expert` dropped "open all": it can mark items as viewed and opens many tabs.
+- **Code:** `lib/pack.ts` (saving, one list per Moodle address), rows in `lib/tabs.ts`, `entrypoints/dashboard/Pack.tsx` (stars, notes, focus). 394 unit and 17
+  browser tests pass. Tried in the real window: stars, a note, reload, the remove question, a failed save. A pressed star stays in place. The test pack was removed again.
+- **Known limits:** removing an older file from the open list at the very top of the page moves the list by one row. After several stars near the end of the page an
+  empty strip can stay until a reload. Notes are lost when the extension is removed (no export).
+- **Open:** the user's opinion, also on a pack file staying in the full list with a filled star.
+
 ## M8, packaging: done except CI (2026-12-24)
 - **Audit of the whole repo** (`ponytail-audit`) found two bugs, both fixed: a click on an exam or grade notification opened the wrong tab (now `#tests`), and the popup
   used the computer's time zone (now Israel's, like the dashboard).
-- **Zip:** `npm run zip` writes `.output/moodle-helper-0.9.0-chrome.zip`. Only the extension's own files. Tried in a clean browser: the settings open,
+- **Zip:** `npm run zip` writes `.output/moodle-helper-0.10.0-chrome.zip`. Only the extension's own files. Tried in a clean browser: the settings open,
   no site access before the user allows it, no web requests, no errors.
-- **Version:** 0.9.0 until the last manual checks are done, then 1.0.0.
+- **Version:** 0.10.0 (0.9.0 plus the study pack) until the last manual checks are done, then 1.0.0.
 - **Only colman.ac.il (user, 2026-12-24):** the manifest allows no other site, and the settings refuse other addresses with their own message (`urlNotCollege`). The browser tests
   use `mock.colman.ac.il`, a made-up name that the test browser sends to this computer.
 
@@ -89,7 +100,7 @@ Rules for every recon script: the user runs it, it asks before opening pages, ne
 The user asked (2026-12-23) that Claude gets site data itself, in its own browser window (above). The user only types the login.
 
 ## Waiting for the user
-1. Reload the extension, reopen its tabs, and say what they think of the five tabs and the popup.
+1. Reload the extension, reopen its tabs, and say what they think of the five tabs, the popup and the study pack.
 2. Import the calendar file once into a new, separate calendar. Look at events without an end time, mixed Hebrew and English titles, and a second import.
 3. Send one real שעת קבלה request.
 4. Tell what happens with: the first homework reminder (late on 25 December), the number on the icon (from 26 December), the exam reminder (2 January 2027,

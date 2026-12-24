@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { ErrorNotice, Header, Page, useMoodleData } from '../../components/Page';
 import { readCourseColors } from '../../lib/courseColor';
+import { readPack } from '../../lib/pack';
 import { knownCourses, withShortNames } from '../../lib/courseName';
 import { dayWords } from '../../lib/israelTime';
 import { isChecked } from '../../lib/moodle/changes';
@@ -88,6 +89,7 @@ async function readSaved(baseUrl: string) {
     scores: await readScores(),
     known: await knownCourses(),
     colors: await readCourseColors(baseUrl),
+    pack: await readPack(baseUrl),
   };
 }
 
@@ -229,6 +231,8 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
       tests: yedion?.tests,
       scores: saved?.scores,
       files: files.list && fileCourses,
+      filesAt: files.list?.at,
+      pack: saved?.pack,
       news: news.rows,
       known,
     },

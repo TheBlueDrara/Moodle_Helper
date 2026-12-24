@@ -97,7 +97,12 @@ The user wants all plans finished, then goes over the result and asks for fixes.
 - **Left out on purpose:** reading homework through Moodle's calendar link while logged out. The link holds a secret key that would have to be saved, it can't tell what was
   submitted, and the saved list already shows then. Also the open-tab fallback and a local Moodle: not needed, direct fetching works.
 - **Checked:** 444 unit and 19 browser tests, `ux-expert`, code review, the real window and a clean install of the zip.
-- **Now (user's request):** pictures of every feature with the real data go to the UX experts, for ideas to improve the UI. Still to do: a restart of the test browser.
+- Still to do: a restart of the test browser. It may log my window out, so it comes after the pictures.
+
+## In progress: ideas for a better UI (user's request, 2026-12-24)
+- 29 pictures of every feature with the real data were taken (they are personal, so they stay outside the repo).
+- Two reviews are running: `ux-expert`, who knows the history, and a second one with fresh eyes who tries five everyday tasks as a new student.
+- Next: compare the two, give the user one ordered list, and build only what they choose.
 
 ## The side panel: done, 0.13.0 (user's request, 2026-12-24)
 The homework list stays open next to any page. New `entrypoints/sidepanel/`, which reuses the popup's list. The toolbar icon still opens the popup.

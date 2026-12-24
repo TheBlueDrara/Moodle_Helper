@@ -2,7 +2,7 @@
 
 "Real" means checked on the real Moodle or מידע-נט with the user's data. "Test" means only automated tests against the mock sites. A line is done only when it was seen on the real site, or when that can't be done safely and a test covers it.
 
-Last run: 2026-12-24 (0.16.0), by Claude in the test window (`tools/browser.mjs`), unless it says "user". Lines about v1 were last tried on 2026-12-23.
+Last run: 2026-12-24 (0.17.0), by Claude in the test window (`tools/browser.mjs`), unless it says "user". Lines about v1 were last tried on 2026-12-23.
 
 ## v1
 
@@ -30,7 +30,7 @@ Last run: 2026-12-24 (0.16.0), by Claude in the test window (`tools/browser.mjs`
 | Assignment status and grades (D1) | Done | Real (user) |
 | Tests list, both file buttons | Done | Real: the files are identical to the ones from the site's own buttons |
 | Test score from the sheet | Done | Real: right result through the form |
-| What's new, Seen, Undo | Done | Real: 36 changes, cleared, brought back, still clear after a reload. Moved deadline and new grade: test only |
+| What's new, Seen, Undo | Done | Real: 36 changes, cleared, brought back, still clear after a reload; a new grade was marked on 2026-12-24. Moved deadline: test only |
 | What's next: lessons, task, exam | Done | Real. Found and fixed here: the site fills in the lessons a second after loading, so none were read |
 | Marathons | Done | Real: right date, opens the right post |
 | Exam reminder | Done | Real exam plan with a moved clock: sent 3 days before. By the real clock: 2 January 2027 |
@@ -38,7 +38,7 @@ Last run: 2026-12-24 (0.16.0), by Claude in the test window (`tools/browser.mjs`
 | Big tabs, all nine courses in one list | Done | Real: four tabs, nine rows with short names, Back works. Found and fixed here: a finished quiz was counted as open. Warnings on every tab: test only |
 | Ask for a שעת קבלה (D7) | **Open** | Real up to the filled-in form: right lecturer, text in place, course code not saved. Never sent: the exit needs one real request by the user |
 | Search by name (D5) | Done | Real, 2026-12-24: seven searches over the real courses gave the expected items, מידע-נט screens are found, and logged out it says so |
-| New grade alert (D5) | **Open** | Test only. Real proof comes with the next grade a lecturer publishes in Moodle |
+| New grade alert (D5) | **Open** | Test only. A grade was published on 2026-12-24 and the dashboard marked it; whether the user's Chrome showed the notification is not known yet |
 | Calendar file (D6) | **Open** | Real: a file with 13 exams and 2 deadlines equals the saved exam plan and homework list, and passes an independent format check. Not yet imported into a calendar |
 | Column titles, one file per line (0.10.1) | Done | Real: titles line up with every row in all tabs and stay in view, every file has its own line. The user's opinion is open |
 | Timetable names every course (0.10.1) | Done | Real: 6 courses with lessons and 3 named without. The "not loaded" message and lessons arriving without a reload: test only |
@@ -50,7 +50,12 @@ Last run: 2026-12-24 (0.16.0), by Claude in the test window (`tools/browser.mjs`
 | Side panel (0.13.0) | Done | Real: opens from the popup, same 5 rows as the popup, times move after a minute. Refresh by itself after 35 minutes, logged-out notice: test only |
 | Choose the reminder time (0.12.0) | Done | Real: the setting changes which deadlines are announced. The second reminder after choosing fewer days: test only |
 | Hide a file, show hidden ones (0.11.0) | Done | Real: hide, reload, tick, undo. Failed save and starring a hidden file: test only |
-| Clean install from the zip | Done | 0.16.0 in an empty browser: settings open, no site access, no web requests, no errors |
+| Hours in the top line, plain grades, rooms said once, list names, settings button, short Zoom titles (0.15.0) | Done | Real: hours and links right, one line about rooms, nothing cut at 1440, 1000 and 400. A late task in the top line: test only |
+| Today's and new messages first (0.16.0) | Done | Real: today's marathon first, "היום" on the tab. Order kept after "seen": test only, so that the user's own marks stay |
+| Search by course, filters for grades and exams (0.16.0) | Done | Real: results by course, the list comes back as it was, Enter opens nothing, right rows in each filter |
+| Recently added files (0.17.0) | Done | Real: the update alone marks nothing; two files taken out of the saved list came back as found today, and one really new file was found too. The 14 days: test only |
+| Next lesson and exam in the popup and side panel (0.17.0) | Done | Real: homework first, a lesson with its Zoom in one row, room and hour whole at 360 and 320. Lesson start, end and midnight: test only |
+| Clean install from the zip | Done | 0.17.0 in an empty browser: settings open, no site access, no web requests, no errors |
 | Final grades | Waiting | No number exists in מידע-נט yet |
 
 ## Not in the DoD, not done

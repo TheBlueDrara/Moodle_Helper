@@ -631,7 +631,7 @@ test(`what's new`, async ({ moodle }, info) => {
   await expect(count('files')).toHaveText('12 חדשים');
   await openTab(dashboard, 'files');
   const files = dashboard.locator('#panel-files .group').first();
-  await expect(files.locator(':scope .body > ul > li')).toHaveCount(5);
+  await expect(files.locator(':scope .recent > ul > li')).toHaveCount(5);
   await expect(files.locator('summary .new')).toHaveText('7 חדשים');
   await openFolds(dashboard);
   await shootWidths(dashboard, info, 'files-new');
@@ -2047,4 +2047,80 @@ test(`the list stays open in the side panel`, async ({ moodle }, info) => {
       ),
     )
     .toBe(1);
+});
+
+test('a file added later is listed as recent, only after the second load', async ({
+  moodle,
+}, info) => {
+  // Or Moodle's own "new" mark would list the first file by itself.
+  moodle.state.changedAt = 0;
+  const extension = await start(info.outputPath('profile'));
+  await login(extension.context, moodle.url);
+  await configure(extension, moodle.url);
+  const page = await extension.context.newPage();
+  await page.goto(`chrome-extension://${extension.id}/dashboard.html#files`);
+  const panel = page.locator('#panel-files');
+  const recent = panel.locator('.recent');
+  await expect(panel.locator('summary').first()).toBeVisible();
+  await expect(recent).toHaveCount(0);
+  moodle.state.files.push('סיכום הרצאה 2');
+  await panel.getByRole('button', { name: 'עדכון הרשימה' }).click();
+  await expect(recent.getByRole('heading', { name: 'נוספו או עודכנו לאחרונה' })).toBeVisible();
+  await expect(recent.locator('.row')).toHaveCount(1);
+  await expect(recent.locator('.row')).toContainText('סיכום הרצאה 2');
+  await expect(recent.locator('.row')).toContainText('נמצא לראשונה ב-');
+});
+
+test('the popup shows a lesson and its Zoom once, and the open panel follows the timetable', async ({
+  moodle,
+}, info) => {
+  const soon = Math.floor(Date.now() / 1000) + 3 * 3600;
+  moodle.state.events = [
+    { ...assignment(1, 3), modulename: 'zoom', timesort: soon, timeduration: 3600 },
+  ];
+  const extension = await start(info.outputPath('profile'));
+  const { worker } = extension;
+  await login(extension.context, moodle.url);
+  await configure(extension, moodle.url);
+  const popup = await openPage(extension, 'popup');
+  // No lessons were read yet: the meeting, and a line that says so.
+  await expect(popup.getByRole('heading', { name: 'מפגש Zoom הבא' })).toBeVisible();
+  await expect(popup.getByRole('link', { name: 'מערכת השעות עוד לא נטענה.' })).toBeVisible();
+
+  const course = await worker.evaluate(async () => {
+    const { cache } = (await chrome.storage.local.get('cache')) as {
+      cache: {
+        items: { course: { id: number; name: string } }[];
+        courses: { id: number; name: string }[];
+      };
+    };
+    return cache.courses.find((c) => c.id === cache.items[0]!.course.id)!.name;
+  });
+  const lessons = (room: string) => ({
+    lessons: {
+      readAt: Date.now(),
+      items: [
+        {
+          start: soon * 1000,
+          end: soon * 1000 + 3_600_000,
+          title: course.replace(/^\d{4} \S+ /, ''),
+          room,
+        },
+      ],
+    },
+  });
+  await worker.evaluate((data) => chrome.storage.local.set(data), lessons('101'));
+  await expect(popup.getByRole('heading', { name: 'השיעור הבא' })).toBeVisible();
+  await expect(popup.getByRole('heading', { name: 'מפגש Zoom הבא' })).toHaveCount(0);
+  const row = popup.locator('section', { hasText: 'השיעור הבא' }).locator('a.item');
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText('101 · Zoom');
+
+  const panel = await extension.context.newPage();
+  await panel.setViewportSize({ width: 320, height: 700 });
+  await panel.goto(`chrome-extension://${extension.id}/sidepanel.html`);
+  await expect(panel.getByText('101 · Zoom')).toBeVisible();
+  await worker.evaluate((data) => chrome.storage.local.set(data), lessons('202'));
+  await expect(panel.getByText('202 · Zoom')).toBeVisible();
+  expect(await fitsWidth(panel)).toBe(true);
 });

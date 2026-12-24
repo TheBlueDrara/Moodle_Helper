@@ -20,6 +20,9 @@ export const clock = (at: number) =>
 export const shortDay = (at: number) =>
   israelDate(at, t('locale'), { weekday: 'short', day: 'numeric', month: 'short' });
 export const dayAndTime = (at: number) => `${shortDay(at)} ${clock(at)}`;
+/** "24 Dec" */
+export const mediumDay = (at: number) =>
+  israelDate(at, t('locale'), { day: 'numeric', month: 'short' });
 export const mediumDate = (at: number) => israelDate(at, t('locale'), { dateStyle: 'medium' });
 export const fullDate = (at: number) =>
   israelDate(at, t('locale'), { dateStyle: 'medium', timeStyle: 'short' });

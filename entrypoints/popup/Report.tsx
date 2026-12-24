@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useCallback, useState } from 'preact/hooks';
 import { ErrorNotice, Header, OpenSettings, useMoodleData } from '../../components/Page';
 import { colorClass, readCourseColors } from '../../lib/courseColor';
 import { knownCourses, onlyNamesCourse, withShortNames } from '../../lib/courseName';
@@ -11,8 +11,11 @@ import {
   type Item,
 } from '../../lib/moodle/items';
 import { t } from '../../lib/page';
+import { useYedion } from '../../lib/useYedion';
+import type { Exam, Lesson, Saved } from '../../lib/yedion/schedule';
 import { useCourseFilter } from './CourseFilter';
 import { Courses, DashboardLink, QuickLinks } from './Links';
+import { Next } from './Next';
 import { readCache, type RefreshResult } from '../../lib/moodle/refresh';
 
 type Colors = Record<number, number>;
@@ -101,17 +104,17 @@ export function Report({ baseUrl, panel }: { baseUrl: string; panel?: boolean })
     refresh,
   } = useMoodleData(baseUrl, 'refresh', refreshedCache, readCache, panel);
 
-  // Saved by the same refresh as the list, which never waits for them.
-  const [look, setLook] = useState<{ colors: Colors; known: string[] }>({ colors: {}, known: [] });
-  useEffect(() => {
-    let active = true;
-    void Promise.all([readCourseColors(baseUrl), knownCourses()]).then(([colors, known]) => {
-      if (active) setLook({ colors, known });
-    });
-    return () => {
-      active = false;
-    };
-  }, [baseUrl, cache]);
+  // The colours and names are saved by the same refresh as the list, which never waits for them.
+  const saved = useYedion(
+    useCallback(async () => {
+      const yedion = (await browser.storage.local.get(['lessons', 'exams'])) as {
+        lessons?: Saved<Lesson>;
+        exams?: Saved<Exam>;
+      };
+      return { ...yedion, colors: await readCourseColors(baseUrl), known: await knownCourses() };
+    }, [baseUrl]),
+  );
+  const look: { colors: Colors; known: string[] } = saved ?? { colors: {}, known: [] };
   const courses = withShortNames(cache?.courses ?? [], look.known);
   const names = new Map(courses.map((c) => [c.id, c.name]));
 
@@ -160,7 +163,18 @@ export function Report({ baseUrl, panel }: { baseUrl: string; panel?: boolean })
             {rows(groups[group])}
           </section>
         ))}
-      {meeting && (
+      {saved?.access && (
+        <Next
+          baseUrl={baseUrl}
+          saved={saved}
+          items={cache?.items}
+          courses={courses}
+          now={now}
+          meetingRow={(item) => rows([item])}
+        />
+      )}
+      {/* Without מידע-נט, the next Zoom meeting is all there is. */}
+      {saved && !saved.access && meeting && (
         <section>
           <h2>{t('nextMeeting')}</h2>
           {rows([meeting])}

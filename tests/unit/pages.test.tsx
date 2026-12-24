@@ -53,7 +53,7 @@ test('popup reacts when site access is revoked', async () => {
   await browser.storage.local.set({ baseUrl: 'https://moodle.colman.ac.il' });
   render(<App />, root);
   await shows(he.notLoggedIn.message);
-  await vi.waitFor(() => expect(removed.size).toBe(1));
+  await vi.waitFor(() => expect(removed.size).toBe(2));
   contains.mockResolvedValue(false);
   removed.forEach((f) => f());
   await shows(he.accessMissing.message);
@@ -173,6 +173,7 @@ test('popup: course colour by ID and short name, which arrive with the first ref
 });
 
 test('popup: what stands beside the title', async () => {
+  contains.mockImplementation(async ({ origins }) => !origins[0].includes('wwwi'));
   const baseUrl = 'https://moodle.example.ac.il';
   const now = Date.parse('2027-01-10T08:00:00Z');
   vi.spyOn(Date, 'now').mockReturnValue(now);
@@ -655,7 +656,7 @@ test('new: every mark is counted, the files are five in sight, then Seen and Und
   // No new grade hides in a fold, and the fold of files says what is inside.
   expect(panelOf('tests').querySelectorAll('.row .new')).toHaveLength(12);
   expect(panelOf('tests').querySelector('.group details')).toBeNull();
-  expect(panelOf('files').querySelectorAll('.body > ul > .row')).toHaveLength(5);
+  expect(panelOf('files').querySelectorAll('.recent > ul > .row')).toHaveLength(5);
   expect(panelOf('files').querySelector('summary .new')!.textContent).toBe(
     `2 ${he.newCount.message}`,
   );
@@ -1789,6 +1790,7 @@ test('the folds of old work have their own names', async () => {
 });
 
 test('popup: a Zoom row that only names its course shows the short name once', async () => {
+  contains.mockImplementation(async ({ origins }) => !origins[0].includes('wwwi'));
   const full = 'קורס קורס לדוגמה, סימסטר א\' תשפ"ז, מרצה: דנה כהן';
   const extra = 'קורס קורס לדוגמה - תגבור';
   const at = Date.now() + 86_400_000;
@@ -2064,4 +2066,197 @@ test('tests filter: exams without files or a grade have no third title', async (
   // The hint about tests is not for this filter.
   silent('tests', 'testsOpenHint');
   vi.mocked(Date.now).mockRestore();
+});
+
+// Sunday 10 January 2027, 08:00 in Israel.
+const SUNDAY = Date.parse('2027-01-10T08:00:00+02:00');
+const HOUR = 3_600_000;
+const FULL = '2027 א אלגברה כהן דנה';
+const zoomUrl = 'https://moodle.example.ac.il/mod/zoom/view.php?id=5';
+const meetingAt = (title: string, at = SUNDAY + 2 * HOUR, extra: object = {}) =>
+  popupItem(9, at, {
+    kind: 'meeting',
+    title,
+    durationMs: HOUR,
+    url: zoomUrl,
+    course: { id: 1, name: FULL },
+    ...extra,
+  });
+const lessonOf = (start = SUNDAY + 2 * HOUR, more: object = {}) => ({
+  start,
+  end: start + HOUR,
+  title: 'אלגברה',
+  room: '101',
+  ...more,
+});
+const examOf = (more: object = {}) => ({
+  start: Date.parse('2027-01-12T00:00:00+02:00'),
+  timed: false,
+  course: '900001 אלגברה',
+  type: 'מבחן',
+  sitting: 'א',
+  room: 'טרם נקבע',
+  ...more,
+});
+
+/** The popup with מידע-נט connected. */
+async function nextPage(items: object[], stored: object = {}, panel = false) {
+  if (!vi.isFakeTimers()) vi.spyOn(Date, 'now').mockReturnValue(SUNDAY);
+  render(null, root);
+  const cache = {
+    baseUrl: PANEL_BASE,
+    fetchedAt: SUNDAY,
+    items,
+    courses: [{ id: 1, name: FULL }],
+  };
+  const courseColors = { baseUrl: PANEL_BASE, slots: { 1: 4 } };
+  // Where the course's name ends, as מידע-נט tells it.
+  const tests = { tests: [{ course: '900001 אלגברה' }], readAt: 1 };
+  await browser.storage.local.remove(['lessons', 'exams']);
+  await browser.storage.local.set({ baseUrl: PANEL_BASE, cache, courseColors, tests, ...stored });
+  sendMessage.mockResolvedValue({ ok: false, error: 'NOT_LOGGED_IN' });
+  render(<App panel={panel} />, root);
+}
+const readNow = (items: object[], readAt = SUNDAY) => ({ items, readAt });
+const heads = () => [...root.querySelectorAll('section h2')].map((h) => h.textContent);
+const under = (key: keyof typeof he) =>
+  [...root.querySelectorAll('section')].find(
+    (s) => s.querySelector('h2')!.textContent === he[key].message,
+  )!;
+const rowsUnder = (key: keyof typeof he) => [...under(key).querySelectorAll('a.item')];
+
+test('popup next: a lesson with its Zoom meeting is one row, an exam with no hour or room', async () => {
+  const late = popupItem(1, SUNDAY + 30 * 24 * HOUR, { course: { id: 1, name: FULL } });
+  await nextPage([late, meetingAt('אלגברה - תגבור')], {
+    lessons: readNow([lessonOf()]),
+    exams: readNow([examOf()]),
+  });
+  await vi.waitFor(() => expect(heads()).toContain(he.nextExam.message));
+  // Homework first, and no Zoom section of its own.
+  expect(heads()).toEqual([he.group_later.message, he.nextLesson.message, he.nextExam.message]);
+  const [lesson, ...more] = rowsUnder('nextLesson');
+  expect(more).toEqual([]);
+  // The course was matched by its name, and has its colour.
+  expect(lesson!.className).toBe('item c4');
+  expect(lesson!.querySelector('b')!.textContent).toBe('אלגברה');
+  expect(lesson!.getAttribute('href')).toBe(zoomUrl);
+  expect(lesson!.getAttribute('title')).toBe(`${FULL} · אלגברה - תגבור`);
+  expect(lesson!.querySelector('.muted')!.textContent).toMatch(/10:00 · מיקום: 101 · Zoom$/);
+  const [exam] = rowsUnder('nextExam');
+  expect(exam!.className).toBe('item c4');
+  expect(exam!.getAttribute('href')).toMatch(/dashboard\.html#tests\/exams$/);
+  expect(exam!.querySelector('.pill.warn')!.textContent).toBe('◷ מחרתיים');
+  const when = exam!.querySelector('.muted')!.textContent!;
+  expect(when).not.toContain(':');
+  expect(when).toContain(he.roomNotSet.message);
+});
+
+test('popup next: a lesson without Zoom leads to the timetable; an exam today stays all day', async () => {
+  const start = Date.parse('2027-01-10T07:00:00+02:00');
+  await nextPage([], {
+    lessons: readNow([lessonOf(SUNDAY + 26 * HOUR)]),
+    exams: readNow([examOf({ start, timed: true, room: '7' })]),
+  });
+  await vi.waitFor(() => expect(heads()).toContain(he.nextExam.message));
+  const [lesson] = rowsUnder('nextLesson');
+  expect(lesson!.getAttribute('href')).toMatch(/dashboard\.html#week$/);
+  expect(lesson!.querySelector('.rel')!.textContent).toBe('מחר');
+  expect(lesson!.textContent).not.toContain('Zoom');
+  expect(rowsUnder('nextExam')[0]!.querySelector('.muted')!.textContent).toMatch(
+    /07:00 · מיקום: 7$/,
+  );
+  // Without an hour, a bare 7 would read as one. A full room needs no label.
+  for (const [room, shown] of [
+    ['7', /· מיקום: 7$/],
+    ['305ב בניין ב', /· 305ב בניין ב$/],
+  ] as const) {
+    await nextPage([], { exams: readNow([examOf({ room })]) });
+    await vi.waitFor(() =>
+      expect(rowsUnder('nextExam')[0]!.querySelector('.muted')!.textContent).toMatch(shown),
+    );
+  }
+});
+
+test.each([
+  ['אלגברה - תגבור', 'אלגברה - תגבור'],
+  ["קורס אלגברה, סימסטר א'", 'אלגברה'],
+])('popup next: only a Zoom meeting, "%s", is drawn as without מידע-נט', async (title, shown) => {
+  const row = () => under('nextMeeting').querySelector('a.item')!.outerHTML;
+  await nextPage([meetingAt(title)], { lessons: readNow([]), exams: readNow([]) });
+  await vi.waitFor(() => expect(heads()).toEqual([he.nextMeeting.message]));
+  expect(under('nextMeeting').querySelector('b')!.textContent).toBe(shown);
+  const connected = row();
+  contains.mockImplementation(async ({ origins }) => !origins[0].includes('wwwi'));
+  await nextPage([meetingAt(title)]);
+  await vi.waitFor(() => expect(heads()).toEqual([he.nextMeeting.message]));
+  expect(row()).toBe(connected);
+});
+
+test('popup next: never read, all over, and without the connection', async () => {
+  const links = () =>
+    [...root.querySelectorAll('p.muted a')].map((a) => [
+      a.textContent,
+      a.getAttribute('href')!.replace(/.*#/, ''),
+    ]);
+  await nextPage([]);
+  await vi.waitFor(() =>
+    expect(links()).toEqual([
+      [he.weekMissing.message, 'week'],
+      [he.examsMissing.message, 'tests'],
+    ]),
+  );
+  expect(root.textContent).not.toContain(he.nextOld.message);
+
+  await nextPage([meetingAt('אלגברה')], {
+    lessons: readNow([lessonOf(SUNDAY - 48 * HOUR)]),
+    exams: readNow([examOf({ start: SUNDAY - 48 * HOUR })]),
+  });
+  await shows(he.nextLessonsPast.message);
+  await shows(he.nextExamsPast.message);
+  expect(heads()).toEqual([he.nextMeeting.message]);
+
+  contains.mockImplementation(async ({ origins }) => !origins[0].includes('wwwi'));
+  await nextPage([meetingAt('אלגברה')], {
+    lessons: readNow([lessonOf()]),
+    exams: readNow([examOf()]),
+  });
+  await vi.waitFor(() => expect(heads()).toEqual([he.nextMeeting.message]));
+  expect(root.textContent).not.toContain(he.weekMissing.message);
+});
+
+test.each([
+  ['lessons', 8, 0, 'week'],
+  ['exams', 0, 31, 'tests'],
+  ['both fresh', 6, 29, undefined],
+])('popup next: old data (%s) gets one notice', async (_, lessonDays, examDays, to) => {
+  const ago = (days: number) => SUNDAY - days * 24 * HOUR;
+  await nextPage([], {
+    lessons: readNow([lessonOf()], ago(lessonDays)),
+    exams: readNow([examOf()], ago(examDays)),
+  });
+  await vi.waitFor(() => expect(heads()).toContain(he.nextExam.message));
+  const notices = [...root.querySelectorAll('.notice:not([role])')].filter((n) =>
+    n.textContent!.includes(he.nextOld.message),
+  );
+  expect(notices).toHaveLength(to ? 1 : 0);
+  if (to) expect(notices[0]!.querySelector('a')!.getAttribute('href')).toMatch(`#${to}`);
+});
+
+test('popup next: the panel follows the clock and the saved lessons', async () => {
+  vi.useFakeTimers({ now: SUNDAY, toFake: ['Date', 'setInterval', 'clearInterval'] });
+  const start = SUNDAY + 2 * MINUTE;
+  await nextPage([], { lessons: readNow([lessonOf(start, { end: start + 2 * MINUTE })]) }, true);
+  await vi.waitFor(() => expect(heads()).toContain(he.nextLesson.message));
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  const side = () => rowsUnder('nextLesson')[0]!.querySelector('b')!.nextElementSibling!;
+  expect(side().textContent).toBe('היום');
+  await minutes(2);
+  expect(side().textContent).toBe(he.meetingNow.message);
+  await minutes(2);
+  expect(heads()).not.toContain(he.nextLesson.message);
+  await browser.storage.local.set({ lessons: readNow([lessonOf(SUNDAY + 24 * HOUR)]) });
+  await vi.waitFor(() => expect(side().textContent).toBe('מחר'));
+  // After midnight in Israel the same lesson is today's.
+  await minutes(16 * 60);
+  expect(side().textContent).toBe('היום');
 });

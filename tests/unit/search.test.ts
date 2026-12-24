@@ -148,3 +148,54 @@ test('when no course could be loaded the list does not count as loaded', async (
   await loadSearchList();
   expect((await readSearchList(BASE))!.at).toBe(0);
 });
+
+/** `courses`: the item IDs of each course ID; `null` is a course that cannot be listed. */
+function list(courses: Record<number, number[] | null>) {
+  fetchMock.mockImplementation(async (url, init) => {
+    if (String(url).endsWith('/my/')) return new Response('{"sesskey":"abc","userId":7}');
+    const [{ methodname, args }] = JSON.parse(String(init!.body));
+    if (methodname !== 'core_courseformat_get_state') {
+      return json(ok({ courses: Object.keys(courses).map((id) => ({ id: +id, fullname: id })) }));
+    }
+    const ids = courses[args.courseid as number];
+    if (!ids) return json(denied);
+    return json(ok(JSON.stringify({ cm: ids.map((id) => ({ id: String(id), name: 'f' })) })));
+  });
+}
+async function load(courses: Parameters<typeof list>[0], now: number) {
+  vi.spyOn(Date, 'now').mockReturnValue(now);
+  list(courses);
+  await loadSearchList();
+  const saved = (await readSearchList(BASE))!;
+  return Object.fromEntries(
+    saved.courses.flatMap((c) => c.items.map((i) => [i.id, i.seen] as const)),
+  );
+}
+
+test('a file is dated only when the same course was listed well before without it', async () => {
+  // The first list ever, and course 3 cannot be listed.
+  expect(await load({ 1: [10], 2: [], 3: null }, 100)).toEqual({ 10: undefined });
+  // New in a listed course, also an empty one. Not in a course the older list failed or lacks.
+  expect(await load({ 1: [10, 11], 2: [20], 3: [30], 4: [40] }, 200)).toEqual({
+    10: undefined,
+    11: 200,
+    20: 200,
+    30: undefined,
+    40: undefined,
+  });
+  // A failed course keeps its files with their dates, and the dates stay after it.
+  expect((await load({ 1: null }, 300))[11]).toBe(200);
+  expect(await load({ 1: [10, 11, 12] }, 400)).toEqual({ 10: undefined, 11: 200, 12: undefined });
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('a list of another Moodle address dates nothing', async () => {
+  const searchIndex = {
+    baseUrl: 'https://other.example.com',
+    at: 1,
+    courses: [{ id: 1, name: '1', items: [] }],
+  };
+  await browser.storage.local.set({ searchIndex });
+  expect(await load({ 1: [10] }, 100)).toEqual({ 10: undefined });
+  vi.mocked(Date.now).mockRestore();
+});

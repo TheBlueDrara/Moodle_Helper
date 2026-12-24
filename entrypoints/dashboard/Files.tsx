@@ -1,12 +1,10 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { t } from '../../lib/page';
-import type { FileEntry, Files as Content, Tab } from '../../lib/tabs';
+import { recentFiles, type FileEntry, type Files as Content, type Tab } from '../../lib/tabs';
 import { Star, usePack } from './Pack';
-import { Box, ColHead, Fold, Group, names, Row, Title, type Look } from './parts';
+import { Box, ColHead, Fold, Group, mediumDay, names, Row, Title, type Look } from './parts';
 import { inSection, Search, type, type useSearchList } from './Search';
-
-const SHOWN = 5;
 
 interface Props {
   look: Look;
@@ -137,7 +135,8 @@ export function Files({ look, tab, files, courses, loaded, total, open }: Props)
         {tab.blocks.map((block) => {
           const everything = block.sections.flatMap((s) => s.files);
           const all = everything.filter(counted).length;
-          const fresh = block.fresh.filter(onScreen).slice(0, SHOWN);
+          // A row hidden from here stays until the tab is left.
+          const recent = recentFiles(everything, Date.now(), (f) => !f.hidden || kept.has(f.id));
           return (
             <Group
               key={block.key}
@@ -146,23 +145,43 @@ export function Files({ look, tab, files, courses, loaded, total, open }: Props)
               name={block.name}
             >
               {block.courseGone && <p class="muted line">{t('packCourseGone')}</p>}
-              <ul>
-                {fresh.map((file) =>
-                  row(
-                    file,
-                    (star) => pack.toggle(block, file, star),
-                    <Title title={file.name} url={file.url} isNew />,
-                    inSection(sectionOf(file, block.sections)),
-                    'title',
-                  ),
-                )}
-              </ul>
+              {recent.length > 0 && (
+                <div class="part recent">
+                  <h3>{t('filesRecent')}</h3>
+                  <ul>
+                    {recent.map((file) =>
+                      row(
+                        file,
+                        (star) => pack.toggle(block, file, star),
+                        <Title
+                          title={file.name}
+                          url={file.url}
+                          isNew={file.isNew}
+                          sub={
+                            file.seen !== undefined && (
+                              <>
+                                {t('fileFound')}
+                                <bdi>{mediumDay(file.seen)}</bdi>
+                              </>
+                            )
+                          }
+                        />,
+                        inSection(sectionOf(file, block.sections)),
+                        'title',
+                      ),
+                    )}
+                  </ul>
+                </div>
+              )}
               {pack.part(block, type, inSection)}
               {everything.some(onScreen) ? (
                 <Fold
                   label={t('filesAll')}
                   count={all}
-                  fresh={block.fresh.filter((f) => counted(f) && !fresh.includes(f)).length}
+                  fresh={
+                    block.fresh.filter((f) => counted(f) && !recent.some((r) => r.id === f.id))
+                      .length
+                  }
                   at={`fold-${block.key}`}
                 >
                   {!block.pack.length && <p class="muted">{t('packHint')}</p>}

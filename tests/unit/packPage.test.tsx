@@ -113,11 +113,11 @@ test('a star in the fold keeps the focus, adding and removing', async () => {
 
 test('a star on a new row goes to the pack, and removing there moves on', async () => {
   await show([saved(2), saved(3)], [1]);
-  click(() => star('.body > ul', 1));
+  click(() => star('.recent > ul', 1));
   await focused(() => inPack(1));
   expect(packed()).toEqual(['קובץ 2', 'קובץ 3', 'קובץ 1']);
   // Shown once above the fold, still marked new and counted.
-  expect(root.querySelectorAll('.body > ul > li')).toHaveLength(0);
+  expect(root.querySelectorAll('.recent > ul > li')).toHaveLength(0);
   expect($('.pack .new')).not.toBeNull();
   expect($('.tabs a[href="#files"] .count').textContent).toContain('1');
   // The next row, else the previous one, else the fold.
@@ -322,9 +322,9 @@ test('everything hidden keeps the course and says so; starring unhides', async (
 
 test('a new row keeps its place as a placeholder, and no sixth is pulled up', async () => {
   await show([], [1, 2, 3, 4, 5, 6]);
-  const rows = () => root.querySelectorAll('.body > ul > li');
+  const rows = () => root.querySelectorAll('.recent > ul > li');
   expect(rows()).toHaveLength(5);
-  const b = press(2, '.body > ul');
+  const b = press(2, '.recent > ul');
   await vi.waitFor(() => expect(b.textContent).toBe(he.unhide.message));
   expect(rows()).toHaveLength(5);
   expect(rows()[1]!.textContent).toContain(he.fileHidden.message);

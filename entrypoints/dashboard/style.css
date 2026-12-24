@@ -523,8 +523,7 @@ details .row {
   resize: vertical;
 }
 
-.body > ul:not(:empty) + .pack,
-.body > .pack ~ details {
+.body > .part ~ details {
   border-block-start: 1px solid var(--line);
 }
 
@@ -1088,8 +1087,8 @@ summary:hover {
 }
 
 /* Titles keep their place, so opening a course moves nothing. */
-.files-list:not(:has(details[open] .row, .body > ul > .row, .pack .row)) .colhead,
-.files-list:not(:has(.body > ul > .row, .pack .row)) .cols > :nth-child(2) {
+.files-list:not(:has(details[open] .row, .part .row)) .colhead,
+.files-list:not(:has(.part .row)) .cols > :nth-child(2) {
   visibility: hidden;
 }
 
@@ -1122,4 +1121,10 @@ summary:hover {
     overflow: hidden;
     clip-path: inset(50%);
   }
+}
+
+/* In line with the name, not with the date under it. */
+.recent .row > :nth-child(2) {
+  align-self: start;
+  padding-block-start: 3px;
 }

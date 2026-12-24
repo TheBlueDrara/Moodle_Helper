@@ -5,6 +5,7 @@ import type { Activity, Tracker } from '../../lib/moodle/tracker';
 import type { PackFile } from '../../lib/pack';
 import {
   buildTabs,
+  recentFiles,
   comparePosts,
   eventToday,
   savedState,
@@ -12,6 +13,7 @@ import {
   testsView,
   type Input,
   type Post,
+  type FileEntry,
 } from '../../lib/tabs';
 import type { Exam, Lesson } from '../../lib/yedion/schedule';
 import type { Test } from '../../lib/yedion/yedion';
@@ -755,4 +757,45 @@ test('grades order: a grade comes first, and a calculated score is not one', () 
     testsView(build({ ...input, ...more }).tests.blocks, 'grades').map((b) => b.name);
   expect(names()).toEqual(['פיזיקה', 'אלגברה']);
   expect(names({ scores: { a: { total: 90 } as Score } })).toEqual(['פיזיקה', 'אלגברה']);
+});
+
+const file = (id: number, more: Partial<FileEntry> = {}): FileEntry => ({
+  key: `file-${id}`,
+  id,
+  name: `קובץ ${id}`,
+  url: address('resource', id),
+  isNew: false,
+  ...more,
+});
+const recent = (files: FileEntry[], now = NOW) => recentFiles(files, now).map((f) => f.id);
+
+test('recent files: 14 calendar days in Israel', () => {
+  // 23:30 and, 14 days on, 00:30 by Israel's clock.
+  const seen = Date.parse('2027-01-10T23:30:00+02:00');
+  const day = (n: number) => Date.parse(`2027-01-${10 + n}T00:30:00+02:00`);
+  expect(recent([file(1, { seen })], day(14))).toEqual([1]);
+  expect(recent([file(1, { seen })], day(15))).toEqual([]);
+  // A file with no date is recent only while it is new.
+  expect(recent([file(2), file(3, { isNew: true })])).toEqual([3]);
+});
+
+test('recent files: three, five when new, new ones first, then by date', () => {
+  const dated = [1, 2, 3, 4].map((id) => file(id, { seen: NOW - (5 - id) * DAY }));
+  expect(recent(dated)).toEqual([4, 3, 2]);
+  const fresh = (ids: number[]) => ids.map((id) => file(id, { isNew: true }));
+  expect(recent([...dated, ...fresh([5])])).toEqual([5, 4, 3]);
+  expect(recent([...dated, ...fresh([5, 6, 7, 8])])).toEqual([5, 6, 7, 8, 4].slice(0, 4));
+  expect(recent([...dated, ...fresh([5, 6, 7, 8, 9, 10])])).toEqual([5, 6, 7, 8, 9]);
+  expect(
+    recent([file(1, { isNew: true, packed: true }), file(2, { isNew: true, hidden: true })]),
+  ).toEqual([]);
+});
+
+test('a listed file keeps its date, and appears once', () => {
+  const items = [
+    { id: 80, name: 'מצגת', module: 'resource', url: address('resource', 80), seen: 5 },
+  ];
+  const tabs = build({ files: [{ id: 1, name: 'אלגברה', items }] });
+  const files = tabs.files.blocks[0]!.sections.flatMap((s) => s.files);
+  expect(files).toMatchObject([{ id: 80, seen: 5 }]);
 });

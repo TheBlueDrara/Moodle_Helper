@@ -178,3 +178,8 @@ main > .quiet {
   margin-block-start: 8px;
   padding-inline: 5px;
 }
+
+/* A room moves to the next line whole. */
+.item time ~ span bdi {
+  display: inline-block;
+}

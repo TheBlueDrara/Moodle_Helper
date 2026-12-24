@@ -9,6 +9,8 @@ export interface SearchItem {
   module?: string;
   section?: string;
   url: string;
+  /** When a load first found it in a course that was listed before (ms). */
+  seen?: number;
 }
 
 export interface SearchList {
@@ -63,6 +65,17 @@ export function toSearchItems(
   );
 }
 
+/** Keeps each date. Without a good older list of the course, all of it would look new. */
+function dated(items: SearchItem[], before?: SearchList['courses'][number]): SearchItem[] {
+  const older = new Map(before?.items.map((item) => [item.id, item]));
+  const now = before && !before.failed ? Date.now() : undefined;
+  return items.map((item) => {
+    const was = older.get(item.id);
+    const seen = was ? was.seen : now;
+    return seen === undefined ? item : { ...item, seen };
+  });
+}
+
 export function loadSearchList(): Promise<SearchResult> {
   return withMoodle(async (baseUrl) => {
     const old = await readSearchList(baseUrl);
@@ -70,14 +83,14 @@ export function loadSearchList(): Promise<SearchResult> {
     // One course at a time, to go easy on the college's server.
     for (const { id, fullname } of await getCourses(baseUrl)) {
       const name = plainText(fullname);
+      const before = old?.courses.find((c) => c.id === id);
       try {
         const items = toSearchItems(await getCourseState(baseUrl, id), baseUrl, id);
-        courses.push({ id, name, items });
+        courses.push({ id, name, items: dated(items, before) });
       } catch (error) {
         if (!(error instanceof MoodleError) || error.code !== 'UNEXPECTED_SHAPE') throw error;
         console.warn('Could not list a course', error);
-        const items = old?.courses.find((c) => c.id === id)?.items ?? [];
-        courses.push({ id, name, items, failed: true });
+        courses.push({ id, name, items: before?.items ?? [], failed: true });
       }
     }
     const none = courses.length > 0 && courses.every((c) => c.failed);

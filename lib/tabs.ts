@@ -97,6 +97,7 @@ export interface FileEntry extends Entry {
   name: string;
   module?: string;
   url: string;
+  seen?: number;
   /** It is in the study pack. */
   packed?: true;
   /** The user hid it. A file in the study pack is never hidden. */
@@ -175,6 +176,9 @@ const COLUMNS = 7;
 const RESULTS_SHOWN = 3;
 const POSTS_SHOWN = 3;
 const NEW_POSTS_SHOWN = 5;
+const RECENT_DAYS = 14;
+const RECENT_SHOWN = 3;
+const NEW_RECENT_SHOWN = 5;
 const NOT_FILES = ['assign', 'quiz', 'forum', 'label', 'zoom'];
 const MODULE = /\/mod\/(\w+)\/[^?]*\?(?:.*&)?id=(\d+)/;
 
@@ -290,6 +294,20 @@ export function testsView(blocks: Block<Tests>[], view: TestsView): Block<Tests>
       .sort((a, b) => Number(hasGrade(b)) - Number(hasGrade(a)) || newestIn(b) - newestIn(a));
   }
   return blocks;
+}
+
+/** A course's "new or updated lately": not the study pack, and no hidden files. */
+export function recentFiles(
+  files: FileEntry[],
+  now: number,
+  shown = (file: FileEntry) => !file.hidden,
+) {
+  const lately = ({ seen }: FileEntry) =>
+    seen !== undefined && israelDay(now) - israelDay(seen) <= RECENT_DAYS;
+  return files
+    .filter((f) => !f.packed && shown(f) && (f.isNew || lately(f)))
+    .sort((a, b) => Number(b.isNew) - Number(a.isNew) || (b.seen ?? 0) - (a.seen ?? 0))
+    .filter((f, i) => i < RECENT_SHOWN || (f.isNew && i < NEW_RECENT_SHOWN));
 }
 
 function fold<T extends Entry>(all: T[], keep: (entry: T) => boolean = () => false): Folded<T> {
@@ -592,10 +610,10 @@ export function buildTabs(input: Input, now: number) {
   for (const course of input.files ?? []) {
     for (const item of course.items) {
       if (NOT_FILES.includes(item.module ?? '')) continue;
-      const { id, name, module, section, url }: SearchItem = item;
+      const { id, name, module, section, url, seen }: SearchItem = item;
       const isNew = takeFile(id);
       const shown = byId.get(course.id) ?? brief(course);
-      addFile(shown, { id, name, module, section, url, isNew });
+      addFile(shown, { id, name, module, section, url, seen, isNew });
     }
   }
   for (const [id, row] of newFiles) {

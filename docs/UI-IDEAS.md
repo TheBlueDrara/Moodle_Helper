@@ -18,8 +18,8 @@ The user chose **all of them** (2026-12-24). They are built in three steps.
 | 8 | Popup and panel: a shorter Zoom row, without the course name twice | `ux-expert` | Small | 0.15.0, done |
 | 9 | Search: results in the course colours, the file list hidden meanwhile | Both | Medium | 0.16.0, done |
 | 10 | Grades: buttons הכול / ציונים / מבחנים קרובים above the list | Fresh eyes | Medium | 0.16.0, done |
-| 11 | Files: "נוספו לאחרונה", by the day the extension first saw a file. Starts empty | Fresh eyes | Large | 0.17.0 |
-| 12 | Popup and panel: the next lesson and exam too | `ux-expert` | Medium | 0.17.0 |
+| 11 | Files: "נוספו לאחרונה", by the day the extension first saw a file. Starts empty | Fresh eyes | Large | 0.17.0, done |
+| 12 | Popup and panel: the next lesson and exam too | `ux-expert` | Medium | 0.17.0, done |
 
 **Limits to keep:** the hour is never cut, the task title is; an exam's hour only when it is known; the calculated score must still look different from an official grade;
 the "no room" message may move but not disappear; a file's first-seen day is never called its upload date.

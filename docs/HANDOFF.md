@@ -23,7 +23,7 @@ Working today:
 | D7: ask a lecturer for a שעת קבלה | Done up to the filled-in form. One real request by the user is open |
 | D8: five tabs, one colour per course | Done. Waits for the user's opinion |
 | M7: manual checks | A few left, see "Waiting for the user" |
-| M8: README, zip, CI | README and zip done (0.16.0). The CI file is written and waits until the repo is on GitHub |
+| M8: README, zip, CI | README and zip done (0.17.0). The CI file is written and waits until the repo is on GitHub |
 
 The DoD checklist with proof is in [DOD.md](DOD.md).
 
@@ -99,11 +99,11 @@ The user wants all plans finished, then goes over the result and asks for fixes.
 - **Checked:** 444 unit and 19 browser tests, `ux-expert`, code review, the real window and a clean install of the zip.
 - Still to do: a restart of the test browser. It may log my window out, so it comes after the pictures.
 
-## In progress: 12 ideas for a better UI (user's choice, 2026-12-24)
+## 12 ideas for a better UI: done, 0.15.0 to 0.17.0 (user's choice, 2026-12-24)
 - Two reviews of 30 pictures with the real data (personal, so they stay outside the repo). The user chose all 12: [UI-IDEAS.md](UI-IDEAS.md), in three steps: 0.15.0
   (small ones), 0.16.0 (messages order, search, grades buttons), 0.17.0 (recently added files, next lesson and exam in the popup).
 - Each step: `ux-expert` guidance, `coder`, review, all checks, the real window, pictures to `ux-expert`, commit.
-- State: the guidance for all three is in [UI-IDEAS-DESIGN.md](UI-IDEAS-DESIGN.md). 0.15.0 and 0.16.0 are done, 0.17.0 is with `coder`.
+- State: the guidance for all three is in [UI-IDEAS-DESIGN.md](UI-IDEAS-DESIGN.md). All three steps are done.
 - **0.15.0, done:** ideas 1, 3, 4, 5, 6, 7 and 8. Types, lint, format, build, 469 unit and 21 browser tests pass. The zip installs cleanly.
   - **Real data:** the task link goes to Moodle, lesson and exam show their hour, one line says that no exam has a room, 14 grades in the new look, column titles appear only
     with an open course, no lecturer in the Zoom row, nothing cut off at 1440, 1000 and 400, saved data unchanged.
@@ -121,8 +121,14 @@ The user wants all plans finished, then goes over the result and asks for fixes.
     which counts the grade as seen. Asked the user whether their Chrome showed it.
   - **Known limit:** a "הודעה חדשה בלוח ההודעות" row goes away after "seen", as before.
   - **Not checked:** a screen reader and touch.
-- **0.17.0, with `coder`:** ideas 11 and 12. Decisions: a file gets its first-seen day only when an older good list of that course exists, so the first run marks nothing; the full
-  file list stays complete; the popup uses the timetable already saved, with no new request, and keeps homework first.
+- **0.17.0, done:** ideas 11 and 12. Types, lint, format, build, 499 unit and 24 browser tests pass. The zip installs cleanly.
+  - **Recently added files:** `seen` on each item of `searchIndex`, set by `loadSearchList` in `lib/moodle/search.ts`; the rule (14 days, 3 per course or 5 when new) is
+    `recentFiles` in `lib/tabs.ts`. A file gets a date only when an older good list of that course exists, so the first run marks nothing. The full list stays complete.
+  - **Popup and side panel:** `entrypoints/popup/Next.tsx`, from the saved timetable, with no new request. A lesson and its Zoom meeting are one row, by the dashboard's own rule. A
+    Zoom meeting without a lesson keeps its whole title when it says more than the course ("תגבור").
+  - **Fixed after the pictures:** a room that is only a number looked like an hour, so it now says "מיקום: 7"; a room moves to the next line whole.
+  - **Known limits:** the file list loads only when חומרי לימוד is opened, so a file is dated on that day; a file added while its course failed to load gets no date.
+  - **Not checked:** a screen reader, touch, and the real frame of the side panel.
 - **Checked on the real saved data (counts only), rules to build on:**
   - Idea 4: all 13 exams ahead have a time and none has a room, so say it once above the list, not on every row.
   - Idea 8: all 6 Zoom meetings are titled "קורס <course>, סימסטר …, מרצה: <name>". Only that shape may be shortened to the course name.
@@ -177,9 +183,9 @@ Choose how long before a deadline the reminder comes: 1, 2, 3 (default), 5 or 7 
 ## M8, packaging: done except CI (2026-12-24)
 - **Audit of the whole repo** (`ponytail-audit`) found two bugs, both fixed: a click on an exam or grade notification opened the wrong tab (now `#tests`), and the popup
   used the computer's time zone (now Israel's, like the dashboard).
-- **Zip:** `npm run zip` writes `.output/moodle-helper-0.16.0-chrome.zip`. Only the extension's own files. The 0.16.0 zip was tried in a clean browser: the settings open,
+- **Zip:** `npm run zip` writes `.output/moodle-helper-0.17.0-chrome.zip`. Only the extension's own files. The 0.17.0 zip was tried in a clean browser: the settings open,
   no site access before the user allows it, no web requests, no errors.
-- **Version:** 0.16.0 (0.9.0 plus the study pack, column titles, direct file links, hiding files, the reminder time, the side panel, the course filter, the check interval and ten of the 12 UI ideas) until the last manual checks are done, then 1.0.0.
+- **Version:** 0.17.0 (0.9.0 plus the study pack, column titles, direct file links, hiding files, the reminder time, the side panel, the course filter, the check interval and all 12 UI ideas) until the last manual checks are done, then 1.0.0.
 - **Only colman.ac.il (user, 2026-12-24):** the manifest allows no other site, and the settings refuse other addresses with their own message (`urlNotCollege`). The browser tests
   use `mock.colman.ac.il`, a made-up name that the test browser sends to this computer.
 
@@ -224,13 +230,19 @@ Rules for every recon script: the user runs it, it asks before opening pages, ne
 The user asked (2026-12-23) that Claude gets site data itself, in its own browser window (above). The user only types the login.
 
 ## Waiting for the user
-1. Reload to 0.16.0. Did Chrome show a notification for the new grade of 24 Dec? Open the side panel from the popup: is the name עוזר Moodle above it? Try "הסתרה" in חומרי לימוד, and say whether the tabs and the file list are comfortable now. For exam dates in their Chrome: בחינות ← תוכנית בחינות והגשות, then "ביצוע".
+1. Reload to 0.17.0 and look at:
+   - the popup: the next lesson and exam under the homework
+   - the top line, the order of the messages, search, and the buttons הכול / ציונים / מבחנים קרובים
+   - the side panel, opened from the popup: is the name עוזר Moodle above it?
+   - "הסתרה" in חומרי לימוד, and whether the tabs and the file list are comfortable now
+   - did Chrome show a notification for the new grade of 24 December?
+   - exam dates in their Chrome: in מידע-נט, בחינות ← תוכנית בחינות והגשות, then "ביצוע"
 2. Import the calendar file once into a new, separate calendar. Look at events without an end time, mixed Hebrew and English titles, and a second import.
 3. Send one real שעת קבלה request.
 4. Tell what happens with: the first homework reminder (late on 25 December), the number on the icon (from 26 December), the exam reminder (2 January 2027,
    does Chrome cut its text?), an overdue item, a new grade, and a Chrome restart.
 
-Nothing else in the plan can be done without the user (checked again after 0.14.0, 2026-12-24): what is left are these checks, final grades (no number exists yet) and CI
+Nothing else in the plan can be done without the user (checked again after 0.17.0, 2026-12-24), except a restart of the test browser: what is left are these checks, final grades (no number exists yet) and CI
 (needs GitHub). Optional ideas nobody asked for yet: MILESTONES.md, the lines marked "Optional".
 
 **Checked in the real מידע-נט on 2026-12-24, 13:55:**

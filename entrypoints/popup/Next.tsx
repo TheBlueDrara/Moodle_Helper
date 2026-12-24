@@ -1,0 +1,180 @@
+/** The next lesson and the next exam, for someone who connected מידע-נט. */
+import type { ComponentChildren } from 'preact';
+import { colorClass } from '../../lib/courseColor';
+import { onlyNamesCourse } from '../../lib/courseName';
+import { dayWords, israelDate, israelDay } from '../../lib/israelTime';
+import type { Item } from '../../lib/moodle/items';
+import { t } from '../../lib/page';
+import { buildTabs, savedState, type Course } from '../../lib/tabs';
+import { examSoon, knownRoom, type Exam, type Lesson, type Saved } from '../../lib/yedion/schedule';
+
+/** A bare number beside a date reads as an hour. */
+const place = (room = '') => (room && !room.includes(' ') ? `${t('nextWhere')} ${room}` : room);
+
+interface Props {
+  baseUrl: string;
+  saved: {
+    lessons?: Saved<Lesson>;
+    exams?: Saved<Exam>;
+    colors: Record<number, number>;
+    known: string[];
+  };
+  items?: Item[];
+  /** With their short names. */
+  courses: Course[];
+  now: number;
+  /** The popup's own row of a Zoom meeting. */
+  meetingRow: (item: Item) => ComponentChildren;
+}
+
+export function Next({ baseUrl, saved, items, courses, now, meetingRow }: Props) {
+  const { lessons, exams, colors, known } = saved;
+  const dashboard = browser.runtime.getURL('/dashboard.html');
+  // The dashboard's top line, so that both merge a lesson with its Zoom meeting alike.
+  const { lesson, exam } = buildTabs(
+    {
+      baseUrl,
+      courses: courses.map((c) => ({ ...c, activities: [] })),
+      items,
+      lessons,
+      exams,
+      news: [],
+      known,
+    },
+    now,
+  ).line;
+  const lessonState = savedState(
+    lessons,
+    (lessons?.items ?? []).filter((l) => l.end > now),
+    7,
+    now,
+  );
+  const examState = savedState(
+    exams,
+    (exams?.items ?? []).filter((e) => israelDay(e.start) >= israelDay(now)),
+    30,
+    now,
+  );
+  const oldLessons = !!(lessons?.unreadable || lessonState?.old);
+  const stale = oldLessons || !!(exams?.unreadable || examState?.old);
+
+  const row = (
+    it: { course?: Course; name: string },
+    href: string,
+    at: number,
+    timed: boolean,
+    side: ComponentChildren,
+    more: string[],
+    extra?: string,
+  ) => (
+    <ul>
+      <li>
+        <a
+          class={`item ${it.course ? colorClass(colors, it.course.id) : ''}`}
+          href={href}
+          title={[it.course?.fullName, extra].filter(Boolean).join(' · ') || undefined}
+          target="_blank"
+          rel="noreferrer"
+        >
+          <b>
+            <bdi>{it.course?.name ?? it.name}</bdi>
+          </b>
+          {side}
+          <span class="muted">
+            <time dateTime={new Date(at).toISOString()}>
+              {israelDate(at, t('locale'), {
+                weekday: 'short',
+                day: 'numeric',
+                month: 'short',
+                ...(timed && { hour: '2-digit', minute: '2-digit' }),
+              })}
+            </time>
+            {more.filter(Boolean).map((text) => (
+              <span key={text}>
+                {' · '}
+                <bdi>{text}</bdi>
+              </span>
+            ))}
+          </span>
+        </a>
+      </li>
+    </ul>
+  );
+  const day = (at: number) => <bdi>{dayWords(at, now, t('locale')).day}</bdi>;
+  const quiet = (hash: string, text: string) => (
+    <p class="muted">
+      <a href={`${dashboard}#${hash}`} target="_blank">
+        {t(text)}
+      </a>
+    </p>
+  );
+  /** Only a Zoom meeting, with no lesson in the timetable at that time. */
+  const alone = lesson && items?.find((i) => lesson.entry.key === `zoom-${i.id}`);
+  // A title that says more than the course stays at hand: it may tell this meeting apart.
+  const meeting = items?.find((i) => i.kind === 'meeting' && i.url === lesson?.entry.url);
+  const name = lesson?.course?.name ?? lesson?.name ?? '';
+  const extra = meeting && !onlyNamesCourse(meeting.title, name) ? meeting.title : undefined;
+  const soon = exam && examSoon(exam.entry.exam.start, now);
+
+  return (
+    <>
+      {lessons
+        ? lessonState!.past && <p class="muted">{t('nextLessonsPast')}</p>
+        : quiet('week', 'weekMissing')}
+      {alone && (
+        <section>
+          <h2>{t('nextMeeting')}</h2>
+          {meetingRow(alone)}
+        </section>
+      )}
+      {lesson && !alone && (
+        <section>
+          <h2>{t('nextLesson')}</h2>
+          {row(
+            lesson,
+            lesson.entry.url ?? `${dashboard}#week`,
+            lesson.entry.start,
+            true,
+            lesson.entry.running ? (
+              <span class="pill now-on">{t('meetingNow')}</span>
+            ) : (
+              <span class="rel">{day(lesson.entry.start)}</span>
+            ),
+            [place(lesson.entry.room), lesson.entry.zoom ? 'Zoom' : ''],
+            extra,
+          )}
+        </section>
+      )}
+      {exams
+        ? examState!.past && <p class="muted">{t('nextExamsPast')}</p>
+        : quiet('tests', 'examsMissing')}
+      {exam && (
+        <section>
+          <h2>{t('nextExam')}</h2>
+          {row(
+            exam,
+            `${dashboard}#tests/exams`,
+            exam.entry.exam.start,
+            exam.entry.exam.timed,
+            soon ? (
+              <span class="pill warn">◷ {day(exam.entry.exam.start)}</span>
+            ) : (
+              <span class="rel">{day(exam.entry.exam.start)}</span>
+            ),
+            [place(knownRoom(exam.entry.exam.room)) || (soon ? t('roomNotSet') : '')],
+          )}
+        </section>
+      )}
+      {stale && (
+        <div class="notice">
+          <p>
+            {t('nextOld')}{' '}
+            <a href={`${dashboard}#${oldLessons ? 'week' : 'tests'}`} target="_blank">
+              {t('alertDetails')}
+            </a>
+          </p>
+        </div>
+      )}
+    </>
+  );
+}

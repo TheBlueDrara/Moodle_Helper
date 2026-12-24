@@ -719,6 +719,24 @@
   "courseUnknown": {
     "message": "לא נמצא קורס מתאים ב-Moodle"
   },
+  "filesRecent": {
+    "message": "נוספו או עודכנו לאחרונה"
+  },
+  "fileFound": {
+    "message": "נמצא לראשונה ב-"
+  },
+  "nextLesson": {
+    "message": "השיעור הבא"
+  },
+  "nextExam": {
+    "message": "המבחן הבא"
+  },
+  "examsMissing": {
+    "message": "מועדי המבחנים עוד לא נטענו."
+  },
+  "roomNotSet": {
+    "message": "החדר טרם נקבע"
+  },
   "filesAll": {
     "message": "כל החומרים"
   },

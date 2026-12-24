@@ -225,7 +225,7 @@
     "message": "חיבור ל-Moodle"
   },
   "settingsReminders": {
-    "message": "תזכורות"
+    "message": "תזכורות והתראות"
   },
   "settingsPageTitle": {
     "message": "הגדרות"
@@ -583,5 +583,86 @@
   },
   "noCourses": {
     "message": "לא נמצאו קורסים ב-Moodle."
+  },
+  "searchLabel": {
+    "message": "חיפוש לפי שם: פריטים בקורסים ומסכים במידע-נט"
+  },
+  "searchLoading": {
+    "message": "טוען את רשימת הפריטים מהקורסים…"
+  },
+  "searchCount": {
+    "message": "תוצאות:"
+  },
+  "searchCapped": {
+    "message": "מוצגים 20 הפריטים הראשונים מהקורסים. כדאי להוסיף מילה."
+  },
+  "searchNone": {
+    "message": "לא נמצאו תוצאות. החיפוש הוא רק בשמות של פריטים בקורסים ושל כמה מסכים במידע-נט, לא בתוך הקבצים."
+  },
+  "searchNotChecked": {
+    "message": "לא נבדק. ייתכן שחסרות תוצאות, או שהן ישנות, מהקורסים:"
+  },
+  "searchAllFailed": {
+    "message": "לא ניתן היה לטעון את רשימת הפריטים. כדאי לחפש ב-Moodle."
+  },
+  "searchListFrom": {
+    "message": "הרשימה עודכנה:"
+  },
+  "searchUpdate": {
+    "message": "עדכון הרשימה"
+  },
+  "searchPath": {
+    "message": "בתפריט של מידע-נט:"
+  },
+  "type_course": {
+    "message": "קורס"
+  },
+  "type_resource": {
+    "message": "קובץ"
+  },
+  "type_folder": {
+    "message": "תיקייה"
+  },
+  "type_page": {
+    "message": "דף"
+  },
+  "type_url": {
+    "message": "קישור"
+  },
+  "type_forum": {
+    "message": "פורום"
+  },
+  "type_zoom": {
+    "message": "Zoom"
+  },
+  "type_questionnaire": {
+    "message": "שאלון"
+  },
+  "type_other": {
+    "message": "פעילות"
+  },
+  "gradeAlertsLabel": {
+    "message": "התראה על ציון חדש ב-Moodle"
+  },
+  "gradeAlertsHint": {
+    "message": "רק למטלות ובחנים שהציון שלהם מוצג ב-Moodle. נבדק כמה פעמים ביום, כש-Chrome פתוח ויש חיבור ל-Moodle. ציונים במידע-נט ובלוחות ההודעות לא נבדקים. הציון עצמו לא מופיע בהתראה."
+  },
+  "gradeAlertsChecked": {
+    "message": "כל הקורסים נבדקו לאחרונה:"
+  },
+  "gradeAlertsNever": {
+    "message": "עדיין לא נבדקו כל הקורסים."
+  },
+  "gradeAlertOne": {
+    "message": "ציון חדש או מעודכן ב-Moodle"
+  },
+  "gradeAlertMany": {
+    "message": "ציונים חדשים או מעודכנים ב-Moodle:"
+  },
+  "gradeAlertMore": {
+    "message": "ועוד"
+  },
+  "searchOpensCourse": {
+    "message": "נפתח דף הקורס"
   }
 }

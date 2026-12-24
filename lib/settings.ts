@@ -12,6 +12,11 @@ export async function remindersEnabled(): Promise<boolean> {
   return reminders !== false;
 }
 
+export async function gradeAlertsEnabled(): Promise<boolean> {
+  const { gradeAlerts } = await browser.storage.local.get('gradeAlerts');
+  return gradeAlerts !== false;
+}
+
 export function hasAccess(baseUrl: string): Promise<boolean> {
   return browser.permissions.contains({ origins: [originPattern(baseUrl)] });
 }

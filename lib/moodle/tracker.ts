@@ -13,6 +13,7 @@ import {
   type MoodleErrorCode,
   type OverviewActivity,
 } from './moodleClient';
+import { rememberGrades } from './knownGrades';
 import { isMarathon, marathonDate } from './marathons';
 import { withMoodle } from './refresh';
 
@@ -87,7 +88,7 @@ export function isOpen(a: Activity, now: number): boolean {
 
 /**
  * The course page gives quizzes no status, but the homework list leaves out finished ones.
- * Only for dates that the list covers. `list` must come from a successful load.
+ * Only for dates that the list covers. `list` must not be older than the courses.
  */
 export function markFinished(
   courses: Tracker['courses'],
@@ -221,11 +222,8 @@ async function addMax(
   }
 }
 
-async function loadActivities(
-  baseUrl: string,
-  courseId: number,
-  saved: Map<number, Activity>,
-): Promise<Activity[]> {
+/** A course's assignments and quizzes, without the maximum grades. */
+export async function readActivities(baseUrl: string, courseId: number) {
   const lists = await Promise.all(
     (['assign', 'quiz'] as const).map(async (kind) =>
       (await getOverview(baseUrl, courseId, kind)).map((raw) => ({
@@ -234,7 +232,15 @@ async function loadActivities(
       })),
     ),
   );
-  const all = lists.flat();
+  return lists.flat();
+}
+
+async function loadActivities(
+  baseUrl: string,
+  courseId: number,
+  saved: Map<number, Activity>,
+): Promise<Activity[]> {
+  const all = await readActivities(baseUrl, courseId);
   // One page at a time, like the courses.
   for (const { raw, activity } of all) {
     await addMax(baseUrl, activity, raw, saved.get(activity.id));
@@ -328,6 +334,7 @@ export function loadTracker(): Promise<TrackerResult> {
     }
     const tracker: Tracker = { baseUrl, fetchedAt, courses, ...(firstRun && { firstRun }) };
     await browser.storage.local.set({ tracker, seen: await newBaseline(tracker) });
+    await rememberGrades(baseUrl, courses);
     return { ok: true, tracker };
   });
 }

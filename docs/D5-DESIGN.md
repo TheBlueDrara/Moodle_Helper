@@ -1,18 +1,32 @@
 # D5 design: search and the new grade alert
 
-Written by `ux-expert` before the dashboard got tabs. **The place of the search card must follow the tabs design**; the rest still holds.
-Not built yet.
+Status: built and committed (2026-12-24). The user approved starting after seeing the tabs. The kind labels in the results were later replaced
+by plain text, and some texts changed after the `ux-expert` review; the code is right where they differ.
 
-Checked on the real site (2026-12-23, one course, field names only): `core_courseformat_get_state` gives `section[]` with `id`, `title`,
-`visible`, `sectionurl`, and `cm[]` with `id`, `name`, `sectionid`, `module`, `uservisible`, `url`. IDs are strings.
-`url` is missing on some items (13 of 54 there), so the link must fall back to the course page.
+## Decisions by the main session (they win over the design below)
+
+1. **Place:** the search card is the first card inside the **Courses** tab, above "My courses". Not on the other tabs.
+2. **Names:** results show the short course name (`fullName` in `title`), using `withShortNames`. Matching looks at the full name too, so searching
+   for a lecturer finds the course. The saved list holds Moodle's full names; short names are never saved.
+3. **Field names, checked on the real site** (one course): `core_courseformat_get_state` gives `section[]` with `id`, `title`, `visible`,
+   `sectionurl`, and `cm[]` with `id`, `name`, `sectionid`, `module`, `uservisible`, `url`. IDs are strings. `url` is missing on 13 of 54
+   items there. New fields must be optional in the schema, so "What's new", which shares the call, can't break when one is missing.
+4. **Links:** item links go through `safeUrl`. Names go through `plainText`.
+5. **Clicking a grade notification** opens `/dashboard.html#new`. `grades:` is handled in `openReminder` before the Moodle branch.
+6. **One writer at a time:** the grade check and `loadTracker` both write `knownGrades`, so they must never overlap. Run them through one queue in
+   the background worker. `loadTracker` merges its grades per course and leaves failed courses alone.
+7. **The grade check** runs only from the 30-minute alarm, after a refresh that succeeded, when alerts are on and the last try is over 6 hours old.
+   Its failure must not affect the refresh result, the badge or the reminders.
+8. **"New" means:** the course has an entry, and the activity's grade is set and differs from the saved one. An empty or "-" grade is no grade.
+   Use the same reading of a grade as the tracker does.
+9. **The query and what was clicked are never saved.** The list is saved under one key with its `baseUrl`, and ignored for another site.
+10. **Opening a result can mark it as done in Moodle**, so nothing opens by itself, also not on Enter.
 
 **Verdict:** good to go with the musts below. Search lives in the dashboard only. The grade alert is one summary notification, without the grade, with its own switch. I read the code and existing screenshots; nothing was run.
 
 ## 1. Search
 
 **Must**
-- **Place:** a card after `Header`/`ErrorNotice`, before "What's next". Not in the popup, whose job is deadlines. No autofocus.
 - **Loading:**
   - New worker message `index`. It shares one run and goes one course at a time, like `track()`.
   - It starts on field focus, only if the saved list is missing or over 24 hours old. One attempt per focus.

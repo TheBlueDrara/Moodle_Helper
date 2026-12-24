@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'preact/hooks';
 import { DEFAULT_MOODLE_URL } from '../../lib/moodle/moodleUrl';
 import { t } from '../../lib/page';
-import { remindersEnabled, saveMoodleUrl, type SaveResult } from '../../lib/settings';
+import { readKnownGrades } from '../../lib/moodle/knownGrades';
+import {
+  gradeAlertsEnabled,
+  getBaseUrl,
+  remindersEnabled,
+  saveMoodleUrl,
+  type SaveResult,
+} from '../../lib/settings';
 import { useSetup } from '../../lib/useSetup';
 
 const ERROR_KEYS = {
@@ -33,6 +40,62 @@ function Reminders() {
       <p id="exam-hint" class="muted">
         {t('examReminderHint')}
       </p>
+    </>
+  );
+}
+
+async function lastGradeCheck() {
+  const baseUrl = await getBaseUrl();
+  return baseUrl ? (await readKnownGrades(baseUrl))?.checkedAt : undefined;
+}
+
+function GradeAlerts() {
+  const [enabled, setEnabled] = useState<boolean>();
+  const [checkedAt, setCheckedAt] = useState<number>();
+  useEffect(() => {
+    void Promise.all([gradeAlertsEnabled(), lastGradeCheck()]).then(([on, at]) => {
+      setEnabled(on);
+      setCheckedAt(at);
+    });
+  }, []);
+  return (
+    <>
+      <label class="toggle">
+        <input
+          type="checkbox"
+          aria-describedby="grade-hint"
+          checked={enabled ?? true}
+          disabled={enabled === undefined}
+          onChange={(e) => {
+            const gradeAlerts = e.currentTarget.checked;
+            setEnabled(gradeAlerts);
+            // Switching on starts over, so the old date no longer holds.
+            if (gradeAlerts) setCheckedAt(undefined);
+            void browser.storage.local.set({ gradeAlerts });
+          }}
+        />
+        {t('gradeAlertsLabel')}
+      </label>
+      <p id="grade-hint" class="muted">
+        {t('gradeAlertsHint')}
+      </p>
+      {enabled && (
+        <p class="muted">
+          {checkedAt === undefined ? (
+            t('gradeAlertsNever')
+          ) : (
+            <>
+              {t('gradeAlertsChecked')}{' '}
+              <bdi>
+                {new Intl.DateTimeFormat(t('locale'), {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                }).format(checkedAt)}
+              </bdi>
+            </>
+          )}
+        </p>
+      )}
     </>
   );
 }
@@ -108,6 +171,7 @@ export function Options() {
       <section class="card">
         <h2>{t('settingsReminders')}</h2>
         <Reminders />
+        <GradeAlerts />
       </section>
     </main>
   );

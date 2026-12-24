@@ -47,7 +47,9 @@ async function findChanges(
   });
   const found: Omit<Changes, 'at'> = { files: [], posts: [] };
   if (!changed.length) return found;
-  const modules = new Map((await getCourseState(baseUrl, courseId)).map((m) => [Number(m.id), m]));
+  const modules = new Map(
+    (await getCourseState(baseUrl, courseId)).cm.map((m) => [Number(m.id), m]),
+  );
   for (const { id, file, talk } of changed) {
     const module = modules.get(id);
     // Not in the state: hidden from the user.

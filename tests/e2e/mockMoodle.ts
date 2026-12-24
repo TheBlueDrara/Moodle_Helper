@@ -75,6 +75,10 @@ export async function startMoodle() {
     longName: '',
     /** A course page without the "פניה למרצה" button. */
     noContact: false,
+    /** A course whose list of items fails. */
+    failState: 0,
+    /** Delays the list of items until it resolves. */
+    hold: undefined as Promise<void> | undefined,
   };
   // Fixed, or every load would look like a moved deadline.
   const lateDue = Math.floor(Date.now() / 1000) - 432000;
@@ -111,7 +115,7 @@ export async function startMoodle() {
     } else if (url.pathname === '/lib/ajax/service.php') {
       let body = '';
       req.on('data', (chunk) => (body += chunk));
-      req.on('end', () => {
+      req.on('end', async () => {
         const [{ methodname, args }] = JSON.parse(body);
         state.calls.push(methodname);
         if (!loggedIn) return json(fixture('error-servicerequireslogin'));
@@ -167,17 +171,32 @@ export async function startMoodle() {
             return json([{ error: false, data: { instances, warnings: [] } }]);
           }
           case 'core_courseformat_get_state': {
-            const module = (id: number, name: string, type: string) => ({
+            await state.hold;
+            if (args.courseid === state.failState) return json(fixture('error-accessdenied'));
+            const module = (id: number, name: string, type: string, sectionid = '1') => ({
               id: String(id),
               name,
               url: `https://${req.headers.host}/mod/${type}/view.php?id=${id}`,
               module: type,
+              sectionid,
+              uservisible: true,
             });
-            const cm = [
-              module(900, 'הודעות', 'forum'),
-              ...state.files.map((name, i) => module(950 + i, name, 'resource')),
+            let cm: object[] = [];
+            if (args.courseid === 101) {
+              cm = [
+                module(900, 'הודעות', 'forum'),
+                ...state.files.map((name, i) => module(950 + i, name, 'resource')),
+                module(970, 'תווית עם המטלה', 'label'),
+                { ...module(971, 'פתרון המטלה', 'resource', '2'), url: null, uservisible: false },
+              ];
+            } else if (args.courseid === 102) {
+              cm = [module(980, 'הנחיות למטלה 1', 'page', '2')];
+            }
+            const section = [
+              { id: '1', title: 'כללי' },
+              { id: '2', title: 'שבוע 1' },
             ];
-            return json([{ error: false, data: JSON.stringify({ cm }) }]);
+            return json([{ error: false, data: JSON.stringify({ section, cm }) }]);
           }
           default:
             return json(fixture('error-servicenotavailable'));

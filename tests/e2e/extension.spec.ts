@@ -668,7 +668,7 @@ for (const language of ['en', 'he']) {
     await shootBoth('calc-weights');
 
     const options = await openPage(extension, 'options');
-    await expect(options.getByRole('checkbox')).toHaveAccessibleDescription(
+    await expect(options.getByRole('checkbox').first()).toHaveAccessibleDescription(
       he ? /מועדי המבחנים/ : /Exam dates update/,
     );
     await shoot(options, info, `options-reminders-${language}`);
@@ -1001,5 +1001,106 @@ for (const language of ['en', 'he']) {
     await openTab(page, 'courses');
     await expect(page.locator('.course-list p')).toBeVisible();
     await shootAll('tabs-logged-out-empty');
+  });
+}
+
+for (const language of ['en', 'he']) {
+  test(`search and the grade alert setting, ${language}`, async ({ moodle }, info) => {
+    const he = language === 'he';
+    let release!: () => void;
+    moodle.state.hold = new Promise<void>((resolve) => (release = resolve));
+    moodle.state.failState = 103;
+    const extension = await start(info.outputPath('profile'), language);
+    await login(extension.context, moodle.url);
+    await configure(extension, moodle.url);
+    const page = await extension.context.newPage();
+    await page.setViewportSize({ width: 1100, height: 700 });
+    await page.goto(`chrome-extension://${extension.id}/dashboard.html#courses`);
+    const search = page.getByRole('search');
+    const field = search.locator('input');
+    const results = search.locator('ul.results li');
+    const shootBoth = async (name: string) => {
+      for (const width of [1100, 400]) {
+        await page.setViewportSize({ width, height: 700 });
+        expect(await fitsWidth(page)).toBe(true);
+        await shoot(page, info, `search-${name}-${language}-${width}`);
+      }
+      await page.setViewportSize({ width: 1100, height: 700 });
+    };
+
+    await expect(results).toHaveCount(0);
+    await shootBoth('empty');
+    await field.fill('מטלה');
+    await expect(search.getByRole('status')).toContainText(he ? 'טוען' : 'Loading');
+    await shootBoth('loading');
+    release();
+    moodle.state.hold = undefined;
+
+    await expect(results).toHaveCount(2);
+    // Locked: the course page explains why.
+    await expect(results.getByRole('link', { name: 'פתרון המטלה' })).toHaveAttribute(
+      'href',
+      `${moodle.url}/course/view.php?id=101`,
+    );
+    await expect(search.locator('.notice')).toContainText(he ? 'לא נבדק' : 'Not checked');
+    await shootBoth('failed');
+
+    // Enter goes to the first result and opens nothing.
+    const pages = extension.context.pages().length;
+    await field.press('Enter');
+    await expect(results.first().locator('a')).toBeFocused();
+    expect(extension.context.pages()).toHaveLength(pages);
+
+    // The text stays when switching tabs.
+    await openTab(page, 'next');
+    await openTab(page, 'courses');
+    await expect(field).toHaveValue('מטלה');
+
+    await field.fill('ציון');
+    await expect(results).toHaveCount(3);
+    await expect(results.first().locator('a')).toHaveAttribute(
+      'href',
+      'https://wwwi.colman.ac.il/yedion/login.aspx',
+    );
+
+    moodle.state.failState = 0;
+    await search.getByRole('button', { name: he ? 'עדכון הרשימה' : 'Update list' }).click();
+    await expect(search.locator('.notice')).toHaveCount(0);
+    await field.fill('מטלה');
+    await expect(results).toHaveCount(2);
+    await shootBoth('results');
+    await field.fill('ציון');
+    await expect(results.filter({ hasText: he ? 'בתפריט של מידע-נט' : 'menu:' })).not.toHaveCount(
+      0,
+    );
+    await shootBoth('yedion');
+
+    moodle.state.files.push(
+      'סיכום הרצאה 12 - Introduction to Object-Oriented Programming בשפת Java (גרסה מעודכנת 2027).pdf',
+    );
+    await search.getByRole('button', { name: he ? 'עדכון הרשימה' : 'Update list' }).click();
+    await field.fill('Object');
+    await expect(results).toHaveCount(1);
+    await shootBoth('long');
+    await field.fill('qqqq');
+    await expect(search.getByRole('status')).toContainText(he ? 'לא נמצאו' : 'No results');
+    await shootBoth('none');
+
+    await extension.context.clearCookies();
+    await field.fill('מטלה');
+    await search.getByRole('button', { name: he ? 'עדכון הרשימה' : 'Update list' }).click();
+    await expect(search.getByRole('alert')).toBeVisible();
+    await expect(results).toHaveCount(2);
+    await shootBoth('logged-out');
+
+    const options = await openPage(extension, 'options');
+    const boxes = options.getByRole('checkbox');
+    await expect(boxes).toHaveCount(2);
+    await expect(boxes.nth(1)).toBeChecked();
+    for (const width of [1100, 400]) {
+      await options.setViewportSize({ width, height: 700 });
+      expect(await fitsWidth(options)).toBe(true);
+      await shoot(options, info, `settings-alerts-${language}-${width}`);
+    }
   });
 }

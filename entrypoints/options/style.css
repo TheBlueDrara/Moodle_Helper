@@ -52,3 +52,11 @@ input[type='url'] {
   align-items: center;
   gap: var(--s2);
 }
+
+.toggle + .muted {
+  margin-block-start: var(--s1);
+}
+
+.muted + .toggle {
+  margin-block-start: var(--s6);
+}

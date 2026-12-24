@@ -223,8 +223,8 @@ popup (+ optional side panel) ── reads cache instantly, asks SW to refresh
   - **Exit:** values match the site, and a changed page layout gives a clear message instead of wrong data.
 - **Dashboard with big tabs (done 2026-12-23, user's request).** What's next, What's new, Courses, Tests and grades. All courses are equal rows with
   short names. Search (D5) goes at the top of Courses.
-- **D5: Alerts and search.** New grade alert, and search over all course files and activities. Hebrew search also finds מידע-נט screens ("אישור לימודים"). Optional: latest Zoom recordings and videos per course.
-- **D6: Study tools (new, from the user's list 2026-12-23).** Favourites, notes, study packs, calendar file with preview, copy link, keyboard shortcuts. All saved locally.
+- **D5: Alerts and search (built 2026-12-24, checks on real data are open in DOD.md).** New grade alert, and search over all course files and activities. Hebrew search also finds מידע-נט screens ("אישור לימודים"). Optional: latest Zoom recordings and videos per course.
+- **D6: Study tools (new, from the user's list 2026-12-23).** The calendar file comes first (user, 2026-12-24). Favourites, notes, study packs, calendar file with preview, copy link, keyboard shortcuts. All saved locally.
 - **Shortcuts to official screens** (with D3): contact the lecturer, dean's office, documents, tuition. Links only. The extension never fills in, sends, pays or saves amounts. The one exception is D7.
 - **D7: Ask for a שעת קבלה (user's request, 2026-12-23).** A button per course sends the lecturer a request for a practice session. The lecturer answers with a link to the session.
   - **Flow (`ux-expert`, 2026-12-23):** a button beside each course opens the college's form with a complete Hebrew message already in it. The user can change it there, then presses the site's own "ביצוע". No editor in the dashboard. The first version leaves out the link to existing "קישור לשעת קבלה" items.

@@ -32,8 +32,19 @@ to read, and five of the nine courses were only listed at the very bottom.
 - **Finished quizzes:** Moodle's course page gives quizzes no status. `markFinished` in `lib/moodle/tracker.ts` uses the homework list, which
   leaves out finished ones. Without a fresh list, a quiz counts as open.
 
-**Next: D5**, search and the new grade alert. The design is in [D5-DESIGN.md](D5-DESIGN.md), with field names and menu paths checked on the
-real data. Search goes at the top of the Courses tab, and a new-grade notification opens `#new`.
+**In progress: D6, the calendar file** (user's choice, 2026-12-24). `coder` is building it from [D6-CALENDAR.md](D6-CALENDAR.md); the decisions at
+its top win. Then: ponytail review, `ux-expert` on the screenshots, all checks, a look in the real window, a real import by the user, commit.
+The other D6 ideas (favourites, notes, study packs, copy link, shortcuts) are not chosen yet.
+
+**D5, search and the new grade alert: built and committed (2026-12-24).**
+- **Search:** `lib/moodle/search.ts`, `entrypoints/dashboard/Search.tsx`, first card in the Courses tab. By name only. The list is loaded on first use and
+  after 24 hours, one call per course. The query is never saved, and nothing opens without a click.
+- **Grade alert:** `lib/gradeAlerts.ts`, `lib/moodle/knownGrades.ts`. From the 30-minute alarm, at most every 6 hours. Never shows the grade. Grades the
+  dashboard already loaded are not announced. Switch in the settings.
+- **Finished quizzes while logged out:** the saved homework list is used when it is as recent as the course data (`App.tsx`).
+- **Still open, needs the user:** the test window was logged out of Moodle overnight. After a login there, run
+  `/tmp/claude-1000/s/208896037836/scratchpad/t4.mjs` (temporary; reloads the extension, types seven queries, opens nothing). An open page keeps
+  showing an old "Updated …" text, so read it only after a reload.
 
 **Done and committed (`c48db9d`, 2026-12-23):** dashboard with assignments and grades (D1), Tests section from מידע-נט, grade posts, all 9 courses, new look, sorted folders. Checked on the real site.
 
@@ -51,7 +62,7 @@ real data. Search goes at the top of the Courses tab, and a new-grade notificati
 
 The user asked (2026-12-23) to keep going step by step without stopping, ask only real questions, and commit at the end with a summary.
 
-**State of the code (2026-12-23, late evening):** all checks pass (260 unit, 20 browser tests), and the production build matches the last commit (D7 and the lessons fix).
+**State of the code (2026-12-23, late evening):** all checks pass (289 unit, 22 browser tests), and the production build matches the last commit (D7 and the lessons fix).
 
 After each: ponytail review, `ux-expert` screenshots, all checks, build, a look in the real site with `tools/browser.mjs`, handoff update.
 
@@ -90,7 +101,7 @@ The user asked (2026-12-23) that Claude gets site data itself. Pages behind the 
 **Small fixes, part of the test score step:** mention "ביצוע" in the Tests hint; leave out posts where "עם ציון" is only part of an exercise's name.
 
 ## Waiting for the user
-1. Reload the extension and look at the new tabs.
+1. The tabs were looked at and are fine (2026-12-24).
 2. Manual checks for M7 (listed above).
 
 **Before the repo is ever shared or pushed:** commit `c48db9d` has a real lecturer's name in a browser test. It was replaced later,

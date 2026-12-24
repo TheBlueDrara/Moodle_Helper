@@ -195,6 +195,52 @@ h2 {
   margin-block-end: var(--s2);
 }
 
+.search label {
+  display: block;
+  margin-block-end: var(--s1);
+  font-weight: 600;
+}
+
+.search input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 40px;
+  padding: var(--s1) var(--s3);
+  border: 1px solid var(--control);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.search [role='status'] {
+  margin-block: var(--s2);
+}
+
+.search [role='status']:empty {
+  margin: 0;
+}
+
+.search .notice {
+  margin-block-end: var(--s2);
+}
+
+.results bdi[lang='he'] {
+  display: inline-block;
+}
+
+.search input:focus-visible {
+  outline-offset: 0;
+}
+
+.search-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  margin-block: var(--s3) 0;
+}
+
 .scroll {
   overflow-x: auto;
 }

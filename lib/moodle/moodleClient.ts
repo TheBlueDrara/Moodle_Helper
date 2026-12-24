@@ -245,11 +245,23 @@ export async function getUpdatesSince(baseUrl: string, courseId: number, since: 
   return parse(updatesSchema, data).instances;
 }
 
+// The extras are only for search: a surprise in one must not break "What's new".
+const extra = <T extends z.ZodType>(schema: T) => schema.optional().catch(undefined);
 const stateSchema = z.object({
-  cm: z.array(z.object({ id: z.string(), name: z.string(), url: z.string().nullish() })),
+  section: extra(z.array(z.object({ id: z.string(), title: extra(z.string()) }))),
+  cm: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      url: z.string().nullish(),
+      module: extra(z.string()),
+      sectionid: extra(z.string()),
+      uservisible: extra(z.boolean()),
+    }),
+  ),
 });
 
-/** The course's activities that this user can see. Moodle sends them as a JSON string. */
+/** The course's sections and activities that this user can see. Moodle sends them as a JSON string. */
 export async function getCourseState(baseUrl: string, courseId: number) {
   const data = await call(baseUrl, 'core_courseformat_get_state', { courseid: courseId });
   let json: unknown;
@@ -258,7 +270,7 @@ export async function getCourseState(baseUrl: string, courseId: number) {
   } catch {
     throw new MoodleError('UNEXPECTED_SHAPE');
   }
-  return parse(stateSchema, json).cm;
+  return parse(stateSchema, json);
 }
 
 export interface GradePost {

@@ -1,0 +1,131 @@
+import { beforeEach, expect, test, vi } from 'vitest';
+import { fakeBrowser } from 'wxt/testing/fake-browser';
+import {
+  loadSearchList,
+  readSearchList,
+  search,
+  toSearchItems,
+  type SearchList,
+} from '../../lib/moodle/search';
+import denied from '../fixtures/error-accessdenied.json';
+
+const BASE = 'https://moodle.example.ac.il';
+const course = (id: number, name: string, items: string[], fullName = name) => ({
+  id,
+  name,
+  fullName,
+  items: items.map((n, i) => ({ id: id * 100 + i, name: n, url: `${BASE}/x`, section: 'שבוע 3' })),
+});
+const names = (query: string, ...courses: SearchList['courses']) =>
+  search(query, BASE, courses)?.items.map((h) => h.name) ?? [];
+
+test.each([
+  ['מטלה', 'המטלה הראשונה', true],
+  ['המטלה', 'מטלה', true],
+  ['שלום', 'שָׁלוֹם', true],
+  ['סיכומ', 'סיכום', true],
+  ['1', 'תרגיל 2027', false],
+  ['1', 'תרגיל 1.', true],
+  ['קוח', 'קו"ח', true],
+  ['קו״ח', 'קוח', true],
+  ['בית ספר', 'בית־ספר', true],
+  ['SQL', 'sql basics', true],
+])('%s in %s: %s', (query, name, found) => {
+  // Two characters at least, so a number is tried with a second word.
+  const q = query.length < 2 ? `תרגיל ${query}` : query;
+  expect(names(q, course(1, 'x', [name])).length).toBe(found ? 1 : 0);
+});
+
+test('under 2 characters there is no search', () => {
+  expect(search(' " א ', BASE, [course(1, 'x', ['א'])])).toBeUndefined();
+});
+
+test('several words match across name, section and course; names come first', () => {
+  const a = course(1, 'אלגברה', ['דף', 'תרגיל שבוע 3 אלגברה']);
+  expect(names('אלגברה תרגיל שבוע', a)).toEqual(['תרגיל שבוע 3 אלגברה']);
+  expect(names('אלגברה שבוע', a)).toEqual(['תרגיל שבוע 3 אלגברה', 'דף']);
+  expect(names('שבוע', course(1, 'x', ['א', 'ב']), course(2, 'y', ['שבוע']))).toEqual([
+    'שבוע',
+    'א',
+    'ב',
+  ]);
+});
+
+test('a lecturer finds the course first, then its items', () => {
+  const c = course(1, 'אלגברה', ['דף'], '2027 א אלגברה ישראל ישראלי');
+  expect(names('ישראלי', c)).toEqual(['אלגברה', 'דף']);
+});
+
+test('at most 20 items and 3 מידע-נט screens', () => {
+  const many = search('תרגיל', BASE, [course(1, 'x', Array(25).fill('תרגיל'))])!;
+  expect([many.items.length, many.capped]).toEqual([20, true]);
+  expect(search('ציונ', BASE, [])!.screens).toHaveLength(3);
+  expect(search('אישור לימודים', BASE, [])!.screens.map((s) => s.name)).toEqual([
+    'אישורים ומסמכים',
+  ]);
+});
+
+test('items: labels skipped, locked or linkless ones go to the course, foreign links are unused', () => {
+  const items = toSearchItems(
+    {
+      cm: [
+        { id: '1', name: 'label', module: 'label' },
+        { id: '2', name: 'no url' },
+        { id: '3', name: 'locked', url: `${BASE}/mod/page/view.php?id=3`, uservisible: false },
+        { id: '4', name: 'away', url: 'https://evil.example/x' },
+        { id: '5', name: 'A &amp; B', url: `${BASE}/mod/url/view.php?id=5`, sectionid: '9' },
+      ],
+    },
+    BASE,
+    7,
+  );
+  const coursePage = `${BASE}/course/view.php?id=7`;
+  expect(items.map((i) => [i.name, i.url])).toEqual([
+    ['no url', coursePage],
+    ['locked', coursePage],
+    ['away', `${BASE}/my/`],
+    ['A & B', `${BASE}/mod/url/view.php?id=5`],
+  ]);
+});
+
+const fetchMock = vi.fn<typeof fetch>();
+const json = (value: unknown) => new Response(JSON.stringify(value));
+const ok = (data: unknown) => [{ error: false, data }];
+
+function serve(failing: number[] = []) {
+  fetchMock.mockImplementation(async (url, init) => {
+    if (String(url).endsWith('/my/')) return new Response('{"sesskey":"abc","userId":7}');
+    const [{ methodname, args }] = JSON.parse(String(init!.body));
+    if (methodname !== 'core_courseformat_get_state') {
+      return json(ok({ courses: [1, 2].map((id) => ({ id, fullname: `Course ${id}` })) }));
+    }
+    if (failing.includes(args.courseid)) return json(denied);
+    return json(ok(JSON.stringify({ cm: [{ id: String(args.courseid), name: 'item' }] })));
+  });
+}
+
+beforeEach(async () => {
+  fakeBrowser.reset();
+  vi.stubGlobal('fetch', fetchMock);
+  Object.assign(browser.permissions, { contains: vi.fn().mockResolvedValue(true) });
+  await browser.storage.local.set({ baseUrl: BASE });
+});
+
+test('a failed course keeps its older items; another site has no list', async () => {
+  serve();
+  await loadSearchList();
+  serve([2]);
+  await loadSearchList();
+  const list = (await readSearchList(BASE))!;
+  expect(list.courses.map((c) => [c.items.length, c.failed])).toEqual([
+    [1, undefined],
+    [1, true],
+  ]);
+  expect(await readSearchList('https://other.example.com')).toBeUndefined();
+});
+
+test('when no course could be loaded the list does not count as loaded', async () => {
+  serve([1, 2]);
+  await loadSearchList();
+  expect((await readSearchList(BASE))!.at).toBe(0);
+});

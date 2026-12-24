@@ -513,21 +513,20 @@ test('what’s next: not connected shows only the connect line for מידע-נט
 });
 
 test.each([
-  ['a loaded homework list', true, 'courseNothingOpen'],
-  ['no homework list', false, 'courseOpen'],
-] as const)('a quiz missing from %s', async (_, loaded, text) => {
+  ['a homework list saved with the courses, while logged out', TODAY, 'courseNothingOpen'],
+  ['only an older homework list', TODAY - 24 * hour, 'courseOpen'],
+  ['no homework list', undefined, 'courseOpen'],
+] as const)('a quiz missing from %s', async (_, fetchedAt, text) => {
   const baseUrl = 'https://moodle.example.ac.il';
   const url = `${baseUrl}/mod/quiz/view.php?id=7`;
-  const quiz = { id: 7, kind: 'quiz', title: 'בוחן', url, due: TODAY + 24 * hour };
+  const quiz = { id: 7, kind: 'quiz', title: 'בוחן', url, due: TODAY + 48 * hour };
   const tracker = {
     baseUrl,
     fetchedAt: TODAY,
     courses: [{ id: 1, name: 'א', activities: [quiz] }],
   };
-  await next(
-    { tracker },
-    loaded ? { ok: true, tracker, cache: { baseUrl, items: [], fetchedAt: TODAY } } : undefined,
-  );
+  await next({ tracker, ...(fetchedAt && { cache: { baseUrl, items: [], fetchedAt } }) });
+  await shows(he.notLoggedIn.message);
   await vi.waitFor(() =>
     expect(root.querySelector('.course-info')!.textContent).toContain(he[text].message),
   );

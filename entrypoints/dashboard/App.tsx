@@ -17,6 +17,7 @@ import {
 import { CourseHead, useAsk } from './Ask';
 import { Grade, GradePosts } from './GradePosts';
 import { Needed } from './Needed';
+import { Search } from './Search';
 import { Tests, useYedion } from './Tests';
 import { useWhatsNew, WhatsNew } from './WhatsNew';
 import { WhatsNext } from './WhatsNext';
@@ -282,12 +283,23 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
   const tab = useTab();
   const unreadable = useYedion(readUnreadable);
   const news = useWhatsNew(baseUrl, tracker, loading);
+  // The dashboard shows the new grades, so their notification has done its job.
+  useEffect(() => {
+    void browser.notifications.getAll().then((open) => {
+      for (const id of Object.keys(open)) {
+        if (id.startsWith('grades:')) void browser.notifications.clear(id);
+      }
+    });
+  }, []);
   const refreshAll = () => void Promise.all([refresh(), tasks.refresh()]);
   // For the screen only: `tracker` itself is what gets saved and compared.
   const shown = tracker && {
     ...tracker,
     courses: withShortNames(
-      tasks.data && !tasks.error ? markFinished(tracker.courses, tasks.data) : tracker.courses,
+      // An older list may not know a quiz that was added since. Both load together, within seconds.
+      tasks.data && tasks.data.fetchedAt > tracker.fetchedAt - 600_000
+        ? markFinished(tracker.courses, tasks.data)
+        : tracker.courses,
       asking.known,
     ),
   };
@@ -347,6 +359,7 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
         <WhatsNew baseUrl={baseUrl} tracker={shown} rows={rows} news={news} />
       </div>
       <div {...panel('courses')}>
+        <Search baseUrl={baseUrl} known={asking.known} />
         <CourseList baseUrl={baseUrl} courses={shown?.courses} loading={loading} asking={asking} />
       </div>
       <div {...panel('tests')}>

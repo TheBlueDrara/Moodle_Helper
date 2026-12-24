@@ -225,7 +225,7 @@
     "message": "Moodle connection"
   },
   "settingsReminders": {
-    "message": "Reminders"
+    "message": "Reminders and alerts"
   },
   "settingsPageTitle": {
     "message": "Settings"
@@ -583,5 +583,86 @@
   },
   "noCourses": {
     "message": "No courses were found in Moodle."
+  },
+  "searchLabel": {
+    "message": "Search by name: courses, מידע-נט screens"
+  },
+  "searchLoading": {
+    "message": "Loading the list of course items…"
+  },
+  "searchCount": {
+    "message": "Results:"
+  },
+  "searchCapped": {
+    "message": "Showing the first 20 course items. Try adding a word."
+  },
+  "searchNone": {
+    "message": "No results. Only names of course items and a few מידע-נט screens are searched, not what is inside files."
+  },
+  "searchNotChecked": {
+    "message": "Not checked. Results may be missing or out of date from:"
+  },
+  "searchAllFailed": {
+    "message": "Could not load the list of items. Look in Moodle."
+  },
+  "searchListFrom": {
+    "message": "List updated:"
+  },
+  "searchUpdate": {
+    "message": "Update list"
+  },
+  "searchPath": {
+    "message": "In the מידע-נט menu:"
+  },
+  "type_course": {
+    "message": "Course"
+  },
+  "type_resource": {
+    "message": "File"
+  },
+  "type_folder": {
+    "message": "Folder"
+  },
+  "type_page": {
+    "message": "Page"
+  },
+  "type_url": {
+    "message": "Link"
+  },
+  "type_forum": {
+    "message": "Forum"
+  },
+  "type_zoom": {
+    "message": "Zoom"
+  },
+  "type_questionnaire": {
+    "message": "Questionnaire"
+  },
+  "type_other": {
+    "message": "Activity"
+  },
+  "gradeAlertsLabel": {
+    "message": "Alert me about new grades in Moodle"
+  },
+  "gradeAlertsHint": {
+    "message": "Only for assignments and quizzes whose grade is shown in Moodle. Checked a few times a day, while Chrome is open and you are logged in to Moodle. Grades in מידע-נט and in course posts are not checked. The alert does not show the grade itself."
+  },
+  "gradeAlertsChecked": {
+    "message": "All courses last checked:"
+  },
+  "gradeAlertsNever": {
+    "message": "Not all courses have been checked yet."
+  },
+  "gradeAlertOne": {
+    "message": "New or changed grade in Moodle"
+  },
+  "gradeAlertMany": {
+    "message": "New or changed grades in Moodle:"
+  },
+  "gradeAlertMore": {
+    "message": "and more:"
+  },
+  "searchOpensCourse": {
+    "message": "Opens the course page"
   }
 }

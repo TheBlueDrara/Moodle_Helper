@@ -43,7 +43,7 @@ async function homework(now: number): Promise<Reminder[]> {
 }
 
 /** Text from the site must not reorder the words around it. */
-const isolate = (text: string) => `\u2068${text}\u2069`;
+export const isolate = (text: string) => `\u2068${text}\u2069`;
 
 function examReminder(exam: Exam, readAt: number, now: number): Reminder {
   const locale = t('locale');
@@ -125,6 +125,7 @@ export async function openReminder(key: string) {
   let url: string;
   // Exams come first: they need no Moodle address.
   if (key.startsWith('exam:')) url = `${browser.runtime.getURL('/dashboard.html')}#next`;
+  else if (key.startsWith('grades:')) url = `${browser.runtime.getURL('/dashboard.html')}#new`;
   else {
     const baseUrl = await getBaseUrl();
     if (!baseUrl) return;

@@ -1,5 +1,7 @@
 import { openReminder, updateAlerts } from '../lib/alerts';
+import { checkGrades } from '../lib/gradeAlerts';
 import { refresh, type RefreshResult } from '../lib/moodle/refresh';
+import { loadSearchList, type SearchResult } from '../lib/moodle/search';
 import { loadTracker, type TrackerResult } from '../lib/moodle/tracker';
 import { handOut, prepareAsk } from '../lib/yedion/ask';
 import { connectYedion } from '../lib/yedion/yedionAccess';
@@ -34,17 +36,44 @@ async function updateAfterChange() {
   await update();
 }
 
+let queue: Promise<unknown> = Promise.resolve();
+
+/** The dashboard load and the grade check both write the known grades, so they never overlap. */
+function inTurn<T>(job: () => Promise<T>): Promise<T> {
+  const run = queue.then(job);
+  queue = run.catch(() => {});
+  return run;
+}
+
 let tracking: Promise<TrackerResult> | undefined;
 
 /** Only the dashboard asks for this: it costs two calls per course. */
 function track(): Promise<TrackerResult> {
-  tracking ??= loadTracker()
+  tracking ??= inTurn(loadTracker)
     .catch((error): TrackerResult => {
       console.error('Loading the dashboard failed', error);
       return { ok: false, error: 'UNEXPECTED_SHAPE' };
     })
     .finally(() => (tracking = undefined));
   return tracking;
+}
+
+let indexing: Promise<SearchResult> | undefined;
+
+/** The search list: one call per course. */
+function index(): Promise<SearchResult> {
+  indexing ??= loadSearchList()
+    .catch((error): SearchResult => {
+      console.error('Loading the search list failed', error);
+      return { ok: false, error: 'UNEXPECTED_SHAPE' };
+    })
+    .finally(() => (indexing = undefined));
+  return indexing;
+}
+
+async function onAlarm() {
+  if (!(await update()).ok) return;
+  await inTurn(checkGrades).catch((error) => console.error('Checking grades failed', error));
 }
 
 export default defineBackground(() => {
@@ -58,11 +87,17 @@ export default defineBackground(() => {
   // Chrome forgets the badge when it closes.
   browser.runtime.onStartup.addListener(() => void update());
   browser.alarms.onAlarm.addListener(({ name }) => {
-    if (name === ALARM) void update();
+    if (name === ALARM) void onAlarm();
   });
   browser.permissions.onRemoved.addListener(() => void updateAfterChange());
   browser.storage.onChanged.addListener((changes, area) => {
     if (area === 'local' && (changes.baseUrl || changes.reminders)) void updateAfterChange();
+  });
+  browser.storage.onChanged.addListener((changes, area) => {
+    // Switched on: what was graded meanwhile is not news.
+    if (area === 'local' && changes.gradeAlerts?.newValue === true) {
+      void inTurn(() => browser.storage.local.remove('knownGrades'));
+    }
   });
   browser.notifications.onClicked.addListener((key) => void openReminder(key));
 
@@ -79,8 +114,9 @@ export default defineBackground(() => {
       void handOut(sender, asking.takeAsk.hasBox).then(sendResponse);
       return true;
     }
-    if (message !== 'refresh' && message !== 'tracker') return;
-    void (message === 'refresh' ? update() : track()).then(sendResponse);
+    if (message !== 'refresh' && message !== 'tracker' && message !== 'index') return;
+    const run = message === 'refresh' ? update : message === 'tracker' ? track : index;
+    void run().then(sendResponse);
     return true; // the response is sent later
   });
 

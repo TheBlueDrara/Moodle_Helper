@@ -113,11 +113,12 @@ export default defineBackground(() => {
 
   browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const asking = message as {
-      ask?: { courseId: number; courseName: string };
+      ask?: { courseId: number; courseName: string; id?: string };
       takeAsk?: { hasBox: boolean };
     };
     if (asking?.ask) {
-      void prepareAsk(asking.ask.courseId, asking.ask.courseName).then(sendResponse);
+      const { courseId, courseName, id } = asking.ask;
+      void prepareAsk(courseId, courseName, id).then(sendResponse);
       return true;
     }
     if (asking?.takeAsk) {

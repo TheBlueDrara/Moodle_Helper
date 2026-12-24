@@ -20,10 +20,10 @@ Working today:
 | D4: exam reminders, "what do I need in the exam?" | Done, except final grades: wait for the first number in מידע-נט |
 | D5: search and new grade alert | Done. The alert waits for a newly published grade |
 | D6: study tools | Calendar file done. One real import by the user is open. Study pack done |
-| D7: ask a lecturer for a שעת קבלה | Done up to the filled-in form. One real request by the user is open |
+| D7: ask a lecturer for a שעת קבלה | Done with sending (0.20.0). One real request by the user is open |
 | D8: five tabs, one colour per course | Done. Waits for the user's opinion |
 | M7: manual checks | A few left, see "Waiting for the user" |
-| M8: README, zip, CI | README and zip done (0.19.0). The CI file is written and waits until the repo is on GitHub |
+| M8: README, zip, CI | README and zip done (0.20.0). The CI file is written and waits until the repo is on GitHub |
 
 The DoD checklist with proof is in [DOD.md](DOD.md).
 
@@ -140,9 +140,13 @@ The user chose both. This changes the older rule that the extension never sends:
   Never in the background, never to several lecturers, never again by itself after an unclear answer.
 - **"פניה למרצה":** a button per course that opens the college's form with an empty message. The user writes and sends there.
 - The first real sending is done by the user, never by Claude. The mock proves the rest.
-- Built after 0.18.0, because it touches the same files. The full plan with texts is in [D7-SEND.md](D7-SEND.md). In progress since 21:35, 0.20.0: a `coder` agent works on it. At 21:41 the code is written and read by the main session: the safety rules hold. One fix was sent back (a form that is ready late, or after a login, must still reach the panel); tests and pictures are open.
-  **The editor:** the real form has TinyMCE 8.10.2 (looked at, nothing typed). `fillEditor` was tried with exactly that version on a local page: 10 texts written and read back right, and it refuses after a change by hand. When it is done: read the diff
-  for "nothing without a press on שליחה", `ux-expert` on `shots/send/`, all checks, the zip. In the real window look only, without pressing שליחה or ביצוע.
+- **Built, 0.20.0, 2026-12-24.** Plan, texts and review: [D7-SEND.md](D7-SEND.md). The buttons are in הודעות, topic "עזרה ושעות קבלה".
+  - Mock: one press sends once, also on a double click. Nothing is sent after a change of lecturer, email, phone or text, a reload, another page, a closed tab or the user's own "ביצוע".
+  - Checks: 575 unit and 27 browser tests, zip, clean install in an empty browser (no site access, no requests, no errors).
+  - Real site, look only (21:54): 7 courses with both buttons; one form opened and filled, lecturer, email and phone shown in the dashboard; "ביטול" closed the form's tab, and nothing was recorded.
+  - Editor: the real form has TinyMCE 8.10.2. `fillEditor` was tried with that version on a local page: 10 texts right, and it refuses after a change by hand.
+  - **Not known until the user's first real request:** whether the site accepts the extension's press on "ביצוע", and what it answers.
+  - Known limit: if the user opens another course's contact form by hand while a request is being prepared, that form can take the message. The panel then shows that form's lecturer, so the name must be read before "שליחה".
 - **Real form, looked at 2026-12-24 (nothing typed or sent):** lecturer `R1C6` chosen (one option), email `R1C3` and the second phone `R1C2` filled in by the site,
   message `R1C4` empty and marked `_must`. One "ביצוע", a plain button without a confirm mark. No captcha seen. What the site answers after sending is unknown,
   so the extension must not claim "sent" until a real answer was seen.

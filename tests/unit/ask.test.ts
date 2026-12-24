@@ -2,8 +2,16 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { getContactForm } from '../../lib/moodle/moodleClient';
-import { ASK_TTL, askText, fillEditor, handOut, prepareAsk, takeAsk } from '../../lib/yedion/ask';
-import { fillAsked } from '../../lib/yedion/askNote';
+import {
+  ASK_TTL,
+  askText,
+  fillEditor,
+  handOut,
+  markSent,
+  prepareAsk,
+  takeAsk,
+} from '../../lib/yedion/ask';
+import { fillAsked, isAsked, pressAsk } from '../../lib/yedion/askNote';
 import { disconnectYedion } from '../../lib/yedion/yedionAccess';
 import he from '../../public/_locales/he/messages.json';
 
@@ -55,59 +63,66 @@ test.each([
 
 test('a press passes the code through and stores it nowhere', async () => {
   serve(form());
-  expect(await prepareAsk(5, 'קורס')).toEqual({ form: { action: ACTION, code: CODE } });
+  expect(await prepareAsk(5, 'קורס', 'press')).toEqual({ form: { action: ACTION, code: CODE } });
   expect(await everything()).not.toContain(CODE);
 });
 
 test('a missing button keeps the text ready; a failed press drops the older one', async () => {
   serve('<p></p>');
-  expect(await prepareAsk(5, 'קורס')).toEqual({ state: 'askManual' });
+  expect(await prepareAsk(5, 'קורס', 'press')).toEqual({ state: 'askManual' });
   expect((await takeAsk())?.text).toBe(askText('קורס'));
 
   // The message has the short name; the note on the page keeps the full one.
   await browser.storage.local.set({ exams: { items: [{ course: 'מבוא' }] } });
-  await prepareAsk(5, '2027 א מבוא כהן דנה');
+  await prepareAsk(5, '2027 א מבוא כהן דנה', 'press');
   expect(await takeAsk()).toMatchObject({
     courseName: '2027 א מבוא כהן דנה',
     text: askText('מבוא'),
   });
 
   serve(form());
-  await prepareAsk(5, 'קורס');
+  await prepareAsk(5, 'קורס', 'press');
   fetchMock.mockRejectedValue(new Error('offline'));
-  expect(await prepareAsk(6, 'אחר')).toEqual({ state: 'networkError' });
+  expect(await prepareAsk(6, 'אחר', 'press')).toEqual({ state: 'networkError' });
   expect(await takeAsk()).toBeNull();
   fetchMock.mockResolvedValue(
     Object.defineProperty(new Response(), 'type', { value: 'opaqueredirect' }),
   );
-  expect(await prepareAsk(6, 'אחר')).toEqual({ state: 'askLogin' });
+  expect(await prepareAsk(6, 'אחר', 'press')).toEqual({ state: 'askLogin' });
 });
 
 test('the text is handed out once, newest wins, and it expires', async () => {
   serve(form());
   const now = vi.spyOn(Date, 'now').mockReturnValue(1000);
-  await prepareAsk(5, 'ישן');
-  await prepareAsk(6, 'חדש');
+  await prepareAsk(5, 'ישן', 'press');
+  await prepareAsk(6, 'חדש', 'press');
   const [first, second] = await Promise.all([takeAsk(), takeAsk()]);
   expect(first?.courseName).toBe('חדש');
   expect(first?.earlier).toBeUndefined();
   expect(second).toBeNull();
 
-  // The earlier date is read before the new one is saved.
+  // Opening the form saves no date; only a "שליחה" does.
+  expect(await browser.storage.local.get(['asked', 'askSent'])).toEqual({});
   now.mockReturnValue(5000);
-  await prepareAsk(6, 'חדש');
-  expect((await takeAsk())?.earlier).toBe(1000);
-  expect(await browser.storage.local.get('asked')).toEqual({ asked: { 6: 5000 } });
+  await markSent(6);
+  await prepareAsk(6, 'חדש', 'press');
+  expect((await takeAsk())?.earlier).toBe(5000);
 
-  await prepareAsk(6, 'חדש');
+  await prepareAsk(6, 'חדש', 'press');
   now.mockReturnValue(5001 + ASK_TTL);
   expect(await takeAsk()).toBeNull();
-  expect(await browser.storage.local.get('asked')).toEqual({ asked: { 6: 5000 } });
+});
+
+test('"פניה למרצה" gets no text, and removes an older one', async () => {
+  serve(form());
+  await prepareAsk(5, 'קורס', 'press');
+  expect(await prepareAsk(5, 'קורס')).toEqual({ form: { action: ACTION, code: CODE } });
+  expect(await takeAsk()).toBeNull();
 });
 
 test('only a content script on a מידע-נט page gets the text, filled in its own frame', async () => {
   serve(form());
-  await prepareAsk(5, 'קורס');
+  await prepareAsk(5, 'קורס', 'press');
   const url = 'https://wwwi.colman.ac.il/yedion/fireflyweb.aspx';
   expect(await handOut({ url }, true)).toBeNull();
   expect(await handOut({ url: 'chrome-extension://x/dashboard.html', tab: { id: 1 } }, true)).toBe(
@@ -121,7 +136,7 @@ test('only a content script on a מידע-נט page gets the text, filled in its
     args: [askText('קורס')],
   });
 
-  await prepareAsk(5, 'קורס');
+  await prepareAsk(5, 'קורס', 'press');
   executeScript.mockClear();
   expect(await handOut({ url, tab: { id: 3 } }, false)).toMatchObject({ result: 'failed' });
   expect(executeScript).not.toHaveBeenCalled();
@@ -131,10 +146,10 @@ test('disconnecting removes the dates and the pending text', async () => {
   Object.assign(browser.scripting, { unregisterContentScripts: vi.fn().mockResolvedValue(0) });
   Object.assign(browser.permissions, { remove: vi.fn() });
   serve(form());
-  await browser.storage.local.set({ asked: { 5: 1 } });
-  await prepareAsk(5, 'קורס');
+  await browser.storage.local.set({ asked: { 5: 1 }, askSent: { 5: 2 } });
+  await prepareAsk(5, 'קורס', 'press');
   await disconnectYedion();
-  expect(await browser.storage.local.get('asked')).toEqual({});
+  expect(await browser.storage.local.get(['asked', 'askSent'])).toEqual({});
   expect(await takeAsk()).toBeNull();
 });
 
@@ -168,12 +183,117 @@ test('fills only an empty box, as escaped text with line breaks', async () => {
   }
 });
 
+test('the edited text replaces only exactly what was put there', async () => {
+  const fake = editor();
+  // The stand-in's text format, for the read back.
+  fake.getContent = (options?: object) =>
+    options ? fake.html.replace(/<br>/g, '\n').replace(/<[^>]*>/g, '') : fake.html;
+  fake.save.mockImplementation(() => (document.querySelector('textarea')!.value = fake.html));
+  expect(await fillEditor('א\nב')).toBe('filled');
+  expect(await fillEditor('ג\nד', true)).toBe('filled');
+  expect(document.querySelector('textarea')!.value).toBe('<p>ג<br>ד</p>');
+
+  fake.html += '<p>של הסטודנט</p>';
+  expect(await fillEditor('ה', true)).toBe('failed');
+  expect(fake.html).toContain('של הסטודנט');
+
+  // An editor that does not keep what it is given.
+  fake.html = '<p>ג<br>ד</p>';
+  fake.setContent = () => {};
+  expect(await fillEditor('ה', true)).toBe('failed');
+});
+
 test('gives up when the editor never shows', async () => {
   vi.useFakeTimers();
   vi.stubGlobal('tinymce', undefined);
   const result = fillEditor('א');
   await vi.advanceTimersByTimeAsync(11_000);
   expect(await result).toBe('failed');
+  vi.useRealTimers();
+});
+
+const formPage = () => {
+  document.body.innerHTML = `<h2>פניה למרצה</h2><form>
+<select id="R1C6"><option>מרצה לדוגמה</option></select>
+<input id="R1C1" value=""><input id="R1C2" value="050-0000000">
+<input id="R1C3" value="a@example.com"><div><textarea id="R1C4"></textarea></div>
+<button type="button">ביצוע</button></form>`;
+  const clicked = vi.fn();
+  document.querySelector('button')!.addEventListener('click', clicked);
+  return clicked;
+};
+const SHOWN = {
+  id: 'press',
+  lecturer: 'מרצה לדוגמה',
+  email: 'a@example.com',
+  phones: ['', '050-0000000'],
+};
+
+/** The page as it is after filling: the report to the dashboard is the second message. */
+async function filledPage() {
+  const clicked = formPage();
+  const sendMessage = vi.fn().mockResolvedValue({
+    id: 'press',
+    result: 'filled',
+    courseName: 'קורס',
+    text: 'טקסט',
+  });
+  Object.assign(browser.runtime, { sendMessage });
+  await fillAsked();
+  return { clicked, sendMessage };
+}
+
+test('the report to the dashboard holds the shown fields, and no hidden input', async () => {
+  const { sendMessage } = await filledPage();
+  expect(sendMessage.mock.calls[1]![0]).toEqual({
+    askReady: { ...SHOWN, result: 'filled', text: 'טקסט' },
+  });
+  expect(await everything()).not.toContain('example.com');
+});
+
+test('"ביצוע" is pressed once, and only after the answer', async () => {
+  const { clicked } = await filledPage();
+  vi.useFakeTimers();
+  expect(isAsked('press')).toBe(true);
+  expect(pressAsk(SHOWN)).toBe(true);
+  expect(clicked).not.toHaveBeenCalled();
+  expect(pressAsk(SHOWN)).toBe(false);
+  vi.runAllTimers();
+  expect(pressAsk(SHOWN)).toBe(false);
+  expect(clicked).toHaveBeenCalledOnce();
+  vi.useRealTimers();
+});
+
+const $ = <T = HTMLInputElement>(selector: string) => document.querySelector(selector) as T;
+
+test('the user\'s own "ביצוע" takes the "not sent yet" note away', async () => {
+  await filledPage();
+  const note = () => document.querySelector('textarea')!.previousElementSibling;
+  expect(note()).not.toBeNull();
+  document.querySelector('button')!.click();
+  expect(note()).toBeNull();
+});
+
+test.each([
+  ['another press', () => {}, { id: 'other' }],
+  ['another lecturer', () => ($('option').textContent = 'אחר'), {}],
+  ['a second lecturer', () => $('select').append(document.createElement('option')), {}],
+  ['another email', () => ($('#R1C3').value = 'b@example.com'), {}],
+  ['another phone', () => ($('#R1C1').value = '03'), {}],
+  ['a hidden email', () => ($('#R1C3').type = 'hidden'), {}],
+  ['no heading', () => $('h2').remove(), {}],
+  ['two buttons', () => $('form').append($('button').cloneNode(true)), {}],
+  ['a replaced button', () => $('button').replaceWith($('button').cloneNode(true)), {}],
+  ['a disabled button', () => ($<HTMLButtonElement>('button').disabled = true), {}],
+  ['a press of the user', () => $('button').click(), {}],
+])('nothing is pressed after %s', async (_, change, shown) => {
+  const { clicked } = await filledPage();
+  change();
+  clicked.mockClear();
+  vi.useFakeTimers();
+  expect(pressAsk({ ...SHOWN, ...shown })).toBe(false);
+  vi.runAllTimers();
+  expect(clicked).not.toHaveBeenCalled();
   vi.useRealTimers();
 });
 

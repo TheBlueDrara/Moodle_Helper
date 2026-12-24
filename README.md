@@ -12,9 +12,9 @@ It is a personal project and is not connected to the college. The screens are in
 - **Reminders:** before a homework deadline or an exam (you choose 1, 2, 3, 5 or 7 days; 3 at first), and when a new grade is published in Moodle. Both can be turned off.
 - **Study pack:** star course files to keep them at the top of their course, each with a short note.
 - **Calendar file:** deadlines and exams as an `.ics` file for any calendar.
-- **שעת קבלה:** fills in the college's own form for asking a lecturer for a session. You check it and send it yourself.
+- **שעת קבלה:** fills in the college's own form for asking a lecturer for a session, and shows the lecturer, your email and phones, and the message to edit. It is sent only when you press "שליחה" (or send it on the form yourself). "פניה למרצה" opens the same form empty.
 
-The extension never submits work and never sends messages.
+The extension never submits work. It sends only this one form, and only after a press on "שליחה".
 
 ## Install
 You need Google Chrome 123 or newer on a computer.

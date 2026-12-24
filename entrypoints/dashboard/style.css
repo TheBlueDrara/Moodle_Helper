@@ -297,6 +297,29 @@ ul {
   margin-block-start: 6px;
 }
 
+.ask-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+}
+
+.ask-buttons .contact-button {
+  padding-inline: 0;
+  text-decoration: underline;
+}
+
+@media (max-width: 48rem) {
+  .ask-buttons {
+    flex-basis: 100%;
+  }
+}
+
+/* A double click on "שליחה" must not mark a word. */
+.ask button {
+  user-select: none;
+}
+
 .group .ask-date {
   margin-block-start: 6px;
 }
@@ -701,6 +724,51 @@ details .row {
 .panelbox > * + *,
 .ask > * + * {
   margin-block-start: 8px;
+}
+
+.ask-title {
+  font-size: 0.875rem;
+}
+
+.ask-to {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 10px;
+  margin-inline: 0;
+  overflow-wrap: anywhere;
+}
+
+.ask-to dt {
+  font-weight: 600;
+}
+
+.ask-to dd {
+  margin: 0;
+}
+
+.panelbox textarea {
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  margin-block-start: 4px;
+  padding: 6px 8px;
+  border: 1px solid var(--control);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+
+.panelbox textarea[aria-invalid='true'] {
+  border: 2px solid var(--bad);
+}
+
+.ask-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .ask-text {

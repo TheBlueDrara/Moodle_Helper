@@ -68,3 +68,14 @@ message `textarea#R1C4` (class `_must`) behind TinyMCE. One `button` "ביצוע
 
 The mock counts what it is sent (`sent`). Must be proven: nothing is sent without "שליחה"; exactly one after it, with the edited text; a double click sends one; nothing when the lecturer, email,
 phone or text changed, the tab moved on or was closed; "פניה למרצה" leaves the box empty, also with an older pending text; nothing personal in `storage`.
+
+## After the review (`ux-expert`, 2026-12-24, 21:47)
+
+The rules of sending did not change. These replace the texts and places above:
+
+- While sending, and in every case that cannot be sent from here, the title no longer says "עדיין לא נשלחה".
+- After the press the doubt comes first, in the notice style, with "מעבר לטופס" while the tab exists. The same when the answer is unclear.
+- The date under the course says that it is not known whether the earlier request was sent. Hidden while the panel says the same.
+- The note on the form goes away after the user's own "ביצוע", and says that there are two ways to send and only one may be used.
+- A panel that cannot send has "סגירה", which leaves the form's tab open: the student may be typing there.
+- Both buttons stand together, also at 400 px.

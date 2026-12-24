@@ -80,11 +80,11 @@ const loadedTracker = (result: Extract<TrackerResult, { ok: true }>) => result.t
 const loadedCache = (result: Extract<RefreshResult, { ok: true }>) => result.cache;
 
 async function readSaved(baseUrl: string) {
-  const saved = (await browser.storage.local.get(['lessons', 'exams', 'tests', 'asked'])) as {
+  const saved = (await browser.storage.local.get(['lessons', 'exams', 'tests', 'askSent'])) as {
     lessons?: Saved<Lesson>;
     exams?: Saved<Exam>;
     tests?: TestsData;
-    asked?: Asked;
+    askSent?: Asked;
   };
   return {
     ...saved,

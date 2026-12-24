@@ -10,7 +10,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser } from 'wxt/browser';
 import { assignment, COURSE_CODE, startMoodle } from './mockMoodle';
-import { startYedion } from './mockYedion';
+import { newContact, startYedion } from './mockYedion';
 import { sheet } from '../fixtures/xlsx';
 
 // For the code that runs inside the extension's worker.
@@ -859,11 +859,13 @@ test(`grade calculator and exam reminder hint`, async ({ moodle }, info) => {
 });
 
 test(`ask for a session`, async ({ moodle }, info) => {
+  test.slow();
+  test.slow();
   moodle.state.longName =
     'Introduction to Advanced Illustrative Methods in Organisational Decision Making 2027';
   const yedion = await startYedion();
   const extension = await start(info.outputPath('profile'), yedion.port);
-  const { context } = extension;
+  const { context, worker } = extension;
   await login(context, moodle.url);
   await configure(extension, moodle.url);
   const url = `chrome-extension://${extension.id}/dashboard.html#posts/help`;
@@ -880,9 +882,14 @@ test(`ask for a session`, async ({ moodle }, info) => {
   await shootWidths(unconnected, info, 'posts-ask-connect');
   await unconnected.close();
 
-  const dashboard = await context.newPage();
-  await dashboard.setViewportSize({ width: 1100, height: 700 });
-  await dashboard.goto(url);
+  const openDashboard = async () => {
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 1100, height: 700 });
+    await page.goto(url);
+    return page;
+  };
+  const other = await openDashboard();
+  const dashboard = await openDashboard();
   await dashboard.bringToFront();
   const ask = dashboard.locator('.ask-button').first();
   await expect(ask).toBeVisible();
@@ -891,53 +898,212 @@ test(`ask for a session`, async ({ moodle }, info) => {
   const name = (await dashboard.locator('#panel-posts .group h2').first().innerText())
     .trim()
     .replace(/^2027 א /, '');
+  const pictures = (picture: string) =>
+    shootWidths(dashboard, info, `send-${picture}`, [1440, 400]);
+  await pictures('buttons');
 
-  /** Presses the button and returns the college's page that opens. */
-  const open = async () => {
+  const panel = dashboard.locator('.ask');
+  const send = panel.getByRole('button', { name: 'שליחה' });
+  const cancel = panel.getByRole('button', { name: 'ביטול' });
+  const box = panel.getByRole('textbox');
+  const active = () =>
+    worker.evaluate(async () => (await chrome.tabs.query({ active: true }))[0]?.url);
+  const stored = () =>
+    worker.evaluate(async () =>
+      JSON.stringify([await chrome.storage.local.get(), await chrome.storage.session.get()]),
+    );
+
+  /** Presses a button and returns the college's page that opens. */
+  const open = async (which = ask) => {
     await dashboard.bringToFront();
     const opened = context.waitForEvent('page');
-    await ask.click();
+    await which.click();
     const page = await opened;
     await expect(page.getByRole('heading', { name: 'פניה למרצה' })).toBeVisible();
     return page;
   };
   const message = (page: Page) => page.locator('#editor').innerText();
 
+  yedion.form.delay = 6000;
   const first = await open();
+  await expect(panel).toContainText('מכינים את הטופס');
+  // The dashboard is in front again.
+  await expect.poll(active).toContain('dashboard.html');
+  await pictures('preparing');
+  yedion.form.delay = 500;
+  await expect(send).toBeVisible({ timeout: 15_000 });
+  await expect(panel.getByRole('heading')).toBeFocused();
+  await expect(panel).toContainText('ד"ר פלונית לדוגמה');
+  await expect(panel).toContainText('student@example.com');
+  await expect(panel).toContainText('050-0000000');
+  await expect(box).toHaveValue(new RegExp(`בקורס "${name}"`));
+  await pictures('ready');
   await expect(first.getByRole('status')).toContainText('עוזר Moodle');
   await expect(first.getByRole('status')).toContainText(name);
-  await expect(first.getByRole('status')).not.toContainText('כבר נפתח');
   expect((await message(first)).split('\n')).toHaveLength(4);
-  expect(await message(first)).toContain(`בקורס "${name}"`);
-  expect(await first.locator('#R1C4').inputValue()).toContain('<br>');
-  await expect(dashboard.locator('.ask')).toBeVisible();
-  await expect(dashboard.locator('.ask-date')).toHaveCount(1);
+  await shootWidths(first, info, 'ask-note-filled');
+  // Only the dashboard that asked shows the form.
+  await expect(other.locator('.ask')).toHaveCount(0);
+  await other.close();
+  expect(yedion.sent).toEqual([]);
+  expect(await stored()).not.toContain('example.com');
+
+  // "ביטול" closes the form's tab.
+  await cancel.click();
+  await expect.poll(() => first.isClosed()).toBe(true);
+  await expect(panel).toHaveCount(0);
   await expect(ask).toBeFocused();
-  await shootWidths(dashboard, info, 'posts-ask-opened');
-  expect(yedion.contacts).toEqual([
-    { WhatToDo: 'SendMailToTeacher', CourseCode: expect.stringMatching(`^${COURSE_CODE}-`) },
-  ]);
 
-  // The text was used up: the same form again gets nothing, and no note.
-  await first.reload();
-  await first.waitForTimeout(1000);
-  await expect(first.getByRole('status')).toHaveCount(0);
-  expect(await message(first)).toBe('');
-  await first.close();
-
+  // "שליחה", twice at once: one request, with the edited text.
   const second = await open();
-  await expect(second.getByRole('status')).toContainText('כבר נפתח');
-  await expect(second.getByRole('status')).toContainText('עוזר Moodle');
-  await shootWidths(second, info, 'ask-note-filled');
+  await expect(send).toBeVisible();
+  const edited = `שלום רב,\n\n${'טקסט ערוך וארוך מאוד. '.repeat(30)}\n<b>לא תגית</b> & "מרכאות"\nתודה`;
+  await box.fill(edited);
+  await pictures('edited');
+  expect(yedion.sent).toEqual([]);
+  await send.dblclick();
+  await expect(panel).toContainText('לחצנו על "ביצוע"');
+  await expect(send).toHaveCount(0);
+  await expect.poll(() => yedion.sent.length).toBe(1);
+  await expect.poll(active).toContain('/yedion/');
+  await expect(second.locator('p')).toHaveText('תשובת האתר');
+  expect(yedion.sent[0]!.R1C4).toContain('טקסט ערוך וארוך מאוד.');
+  expect(yedion.sent[0]!.R1C4).toContain('&lt;b&gt;לא תגית&lt;/b&gt;');
+  expect(await dashboard.evaluate(() => getSelection()!.toString())).toBe('');
+  await expect(dashboard.locator('.ask-date')).toHaveCount(0);
+  await pictures('pressed');
+  // "מעבר לטופס" only switches to the tab.
+  await dashboard.bringToFront();
+  await panel.getByRole('button', { name: 'מעבר לטופס' }).click();
+  await expect.poll(active).toContain('/yedion/');
+  await second.waitForTimeout(1500);
+  expect(yedion.sent).toHaveLength(1);
+  const kept = await stored();
+  expect(kept).toContain('askSent');
+  for (const secret of [COURSE_CODE, 'פלונית', 'example.com', '050-0000000', 'טקסט ערוך']) {
+    expect(kept).not.toContain(secret);
+  }
+  expect(await dashboard.content()).not.toContain(COURSE_CODE);
   await second.close();
+  await expect(panel.getByRole('button', { name: 'מעבר לטופס' })).toHaveCount(0);
 
-  yedion.form.text = 'טיוטה שלי';
-  const third = await open();
-  await expect(third.getByRole('status')).toContainText('כבר יש טקסט');
-  expect(await message(third)).toBe('טיוטה שלי');
-  await shootWidths(third, info, 'ask-note-not-filled');
+  // Anything that differs from what the panel showed: nothing is sent.
+  const changes: [string, (page: Page) => Promise<unknown>][] = [
+    ['lecturer', (p) => p.locator('#R1C6 option').evaluate((o) => (o.textContent = 'מרצה אחר'))],
+    ['email', (p) => p.locator('#R1C3').fill('other@example.com')],
+    ['phone', (p) => p.locator('#R1C1').fill('03-0000000')],
+    ['text', (p) => p.locator('#editor').evaluate((e) => (e.innerHTML += '<br>עוד שורה'))],
+    ['reload', (p) => p.reload().then(() => p.waitForTimeout(1000))],
+    ['moved', (p) => p.goto(yedion.url.replace(/FireflyWeb.*/, 'home'))],
+    ['closed', (p) => p.close()],
+  ];
+  for (const [change, apply] of changes) {
+    const page = await open();
+    await expect(send, change).toBeVisible();
+    await apply(page);
+    await dashboard.bringToFront();
+    await send.click();
+    await expect(panel, change).toContainText('לא נשלח מכאן כלום');
+    await expect(dashboard.locator('.ask-date'), change).toContainText('לחצת על "שליחה"');
+    await expect(panel.getByRole('button', { name: 'מעבר לטופס' }), change).toHaveCount(
+      change === 'closed' ? 0 : 1,
+    );
+    if (change === 'lecturer') await pictures('changed');
+    if (!page.isClosed()) await page.close();
+  }
+  expect(yedion.sent).toHaveLength(1);
 
-  await third.close();
+  // The user sends on the form, and then presses "שליחה" here: nothing more is sent.
+  const own = await open();
+  await expect(send).toBeVisible();
+  await expect(own.getByRole('status')).toContainText('הבקשה הקודמת');
+  await own.getByRole('button', { name: 'ביצוע' }).click();
+  await expect.poll(() => yedion.sent.length).toBe(2);
+  await dashboard.bringToFront();
+  await send.click();
+  await expect(panel).toContainText('לא נשלח מכאן כלום');
+  expect(yedion.sent).toHaveLength(2);
+  await own.close();
+
+  // An empty message.
+  const blank = await open();
+  await box.fill(' ');
+  await send.click();
+  await expect(panel).toContainText('צריך לכתוב הודעה');
+  await pictures('empty');
+  await cancel.click();
+  await expect.poll(() => blank.isClosed()).toBe(true);
+
+  // Held at the press, to see "sending", and then a tab that gives no answer.
+  const silent = await open();
+  await expect(send).toBeVisible();
+  await dashboard.evaluate(() => {
+    const real = chrome.tabs.sendMessage.bind(chrome.tabs);
+    chrome.tabs.sendMessage = ((id: number, message: { askSend?: object }) =>
+      message.askSend
+        ? new Promise((_, reject) => Object.assign(window, { fail: reject }))
+        : real(id, message)) as typeof chrome.tabs.sendMessage;
+  });
+  await send.click();
+  await expect(panel).toContainText('לוחצים על "ביצוע"');
+  await pictures('sending');
+  await dashboard.evaluate(() => (window as unknown as { fail: () => void }).fail());
+  await expect(panel).toContainText('לא ברור אם הבקשה נשלחה');
+  await expect(dashboard.locator('.ask-date')).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: 'מעבר לטופס' })).toBeVisible();
+  await pictures('unclear');
+  expect(yedion.sent).toHaveLength(2);
+  await silent.close();
+  await dashboard.reload();
+
+  // A form that cannot be sent from here.
+  for (const [picture, field, says] of [
+    ['no-email', { email: '' }, 'אין כתובת אימייל'],
+    ['no-lecturer', { lecturer: '' }, 'לא מופיע שם מרצה'],
+  ] as const) {
+    Object.assign(yedion.form, newContact(), field);
+    const page = await open();
+    await expect(panel).toContainText(says);
+    await expect(send).toHaveCount(0);
+    await pictures(picture);
+    await panel.getByRole('button', { name: 'סגירה' }).click();
+    await expect(panel).toHaveCount(0);
+    await page.waitForTimeout(500);
+    expect(page.isClosed()).toBe(false);
+    await page.close();
+  }
+
+  // A box that already has text is left alone.
+  Object.assign(yedion.form, newContact(), { text: 'טיוטה שלי' });
+  const draft = await open();
+  await expect(panel).toContainText('כבר יש טקסט');
+  await expect(send).toHaveCount(0);
+  expect(await message(draft)).toBe('טיוטה שלי');
+  await panel.getByRole('button', { name: 'סגירה' }).click();
+  await draft.close();
+  Object.assign(yedion.form, newContact());
+
+  // Not logged in: the tab comes to the front, and the message stays pending.
+  yedion.state.loggedOut = true;
+  await dashboard.bringToFront();
+  const opened = context.waitForEvent('page');
+  await ask.click();
+  const site = await opened;
+  await expect(panel).toContainText('צריך להתחבר בלשונית שנפתחה', { timeout: 20_000 });
+  await expect.poll(active).toContain('/yedion/');
+  await pictures('login');
+  expect(await stored()).toContain('askPending');
+  await site.close();
+  yedion.state.loggedOut = false;
+
+  // "פניה למרצה": an empty form, also with that older message pending.
+  const contact = await open(dashboard.locator('.contact-button').first());
+  await contact.waitForTimeout(1500);
+  expect(await message(contact)).toBe('');
+  await expect(contact.getByRole('status')).toHaveCount(0);
+  await expect(panel).toHaveCount(0);
+  expect(await stored()).not.toContain('askPending');
+  await contact.close();
 
   // No button on the course page: nothing opens, and the text waits for the student's own press.
   moodle.state.noContact = true;
@@ -945,14 +1111,16 @@ test(`ask for a session`, async ({ moodle }, info) => {
   await ask.click();
   await expect(dashboard.locator('.ask.notice a')).toHaveAttribute('href', /course\/view\.php/);
   await shootWidths(dashboard, info, 'posts-ask-manual');
+  await dashboard.locator('.contact-button').first().click();
+  await expect(panel).toContainText('לא ניתן היה לפתוח את הטופס');
+  await pictures('contact-failed');
 
-  expect(yedion.sent).toEqual([]);
-  const stored = await extension.worker.evaluate(async () =>
-    JSON.stringify([await chrome.storage.local.get(), await chrome.storage.session.get()]),
-  );
-  expect(stored).toContain('asked');
-  expect(stored).not.toContain(COURSE_CODE);
-  expect(await dashboard.content()).not.toContain(COURSE_CODE);
+  expect(yedion.sent).toHaveLength(2);
+  expect(yedion.contacts[0]).toEqual({
+    WhatToDo: 'SendMailToTeacher',
+    CourseCode: expect.stringMatching(`^${COURSE_CODE}-`),
+  });
+  expect(await stored()).not.toContain(COURSE_CODE);
   yedion.close();
 });
 

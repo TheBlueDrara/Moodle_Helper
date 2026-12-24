@@ -37,7 +37,7 @@ Last run: 2026-12-24 (0.17.0, and the file buttons in 0.17.1), by Claude in the 
 | Exam reminder | Done | Real exam plan with a moved clock: sent 3 days before. By the real clock: 2 January 2027 |
 | Exam calculator | Done | Real window |
 | Big tabs, all nine courses in one list | Done | Real: four tabs, nine rows with short names, Back works. Found and fixed here: a finished quiz was counted as open. Warnings on every tab: test only |
-| Ask for a שעת קבלה (D7) | **Open** | Real up to the filled-in form: right lecturer, text in place, course code not saved. Never sent: the exit needs one real request by the user |
+| Ask for a שעת קבלה (D7) | **Open** | 0.20.0. Mock: one press on "שליחה" sends once, and nothing after any change. Real: filled in and cancelled from the dashboard, course code not saved. Never sent for real: the exit needs one request by the user |
 | Search by name (D5) | Done | Real, 2026-12-24: seven searches over the real courses gave the expected items, מידע-נט screens are found, and logged out it says so |
 | New grade alert (D5) | **Open** | Test only. A grade was published on 2026-12-24 and the dashboard marked it; whether the user's Chrome showed the notification is not known yet |
 | Calendar file (D6) | **Open** | Real: a file with 13 exams and 2 deadlines equals the saved exam plan and homework list, and passes an independent format check. Not yet imported into a calendar |
@@ -56,7 +56,7 @@ Last run: 2026-12-24 (0.17.0, and the file buttons in 0.17.1), by Claude in the 
 | Search by course, filters for grades and exams (0.16.0) | Done | Real: results by course, the list comes back as it was, Enter opens nothing, right rows in each filter |
 | Recently added files (0.17.0) | Done | Real: the update alone marks nothing; two files taken out of the saved list came back as found today, and one really new file was found too. The 14 days: test only |
 | Next lesson and exam in the popup and side panel (0.17.0) | Done | Real: homework first, a lesson with its Zoom in one row, room and hour whole at 360 and 320. Lesson start, end and midnight: test only |
-| Clean install from the zip | Done | 0.19.0 in an empty browser: settings open, no site access, no web requests, no errors |
+| Clean install from the zip | Done | 0.20.0 in an empty browser: settings open, no site access, no web requests, no errors |
 | Load the exam dates with one press (0.18.0) | Done | Real: the same 14 exams came back in 4 seconds, dashboard in front. The login case: test only |
 | Filter messages by date (0.19.0) | Done | Real: counts for every choice, kept between tabs, one press back to all, nothing marked as seen |
 | Final grades | Waiting | No number exists in מידע-נט yet |

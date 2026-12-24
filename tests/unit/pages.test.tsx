@@ -983,7 +983,7 @@ test('ask: posts the form once, keeps focus, and leaves no code behind', async (
   // While busy, more presses on any course are ignored.
   head().click();
   head(1).click();
-  await vi.waitFor(() => expect(panel()).toContain(he.askOpened.message));
+  await vi.waitFor(() => expect(panel()).toContain(he.askPreparing.message));
   expect(posted).toEqual([
     {
       action: contactForm.action,
@@ -995,7 +995,7 @@ test('ask: posts the form once, keeps focus, and leaves no code behind', async (
   // The second click of a double click.
   head().dispatchEvent(new MouseEvent('click', { detail: 2, bubbles: true }));
   expect(sendMessage.mock.calls.filter(([m]) => typeof m !== 'string')).toEqual([
-    [{ ask: { courseId: 1, courseName: 'קורס 1' } }],
+    [{ ask: { courseId: 1, courseName: 'קורס 1', id: expect.any(String) } }],
   ]);
   expect(document.activeElement).toBe(head());
   expect(head().getAttribute('aria-label')).toBe(`${he.askButton.message}: קורס 1`);
@@ -1004,27 +1004,195 @@ test('ask: posts the form once, keeps focus, and leaves no code behind', async (
   vi.mocked(window.open).mockRestore();
 });
 
-test('ask: loading while busy, then copy and a refused copy', async () => {
-  let answer!: (reply: unknown) => void;
-  await askPage(new Promise((resolve) => (answer = resolve)));
-  stubTab();
-  head().click();
-  await vi.waitFor(() => expect(head().getAttribute('aria-disabled')).toBe('true'));
-  expect(head().disabled).toBe(false);
-  expect(head().getAttribute('aria-label')).toBe(`${he.loading.message}: קורס 1`);
-  answer({ form: contactForm });
-  await vi.waitFor(() => expect(panel()).toContain(he.askOpened.message));
+const FORM_URL = 'https://wwwi.colman.ac.il/yedion/login.aspx';
+const executeScript = vi.fn();
+const tabMessage = vi.fn();
+const sendButton = () => root.querySelector<HTMLButtonElement>('.ask .primary');
+const askMessages = () =>
+  sendMessage.mock.calls.filter(([m]) => typeof m !== 'string') as unknown as [
+    { ask: { id?: string } },
+  ][];
 
-  const writeText = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValue(new Error('no'));
-  Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
-  const copy = root.querySelector<HTMLButtonElement>('.ask button')!;
-  copy.click();
-  await vi.waitFor(() => expect(copy.textContent).toBe(he.askCopied.message));
-  expect(writeText).toHaveBeenCalledWith(askText('קורס 1'));
-  copy.click();
-  await vi.waitFor(() =>
-    expect(root.querySelector('.ask-text')!.textContent).toBe(askText('קורס 1')),
-  );
+/** The form's page reports for the last press. */
+async function report(fields: object = {}, sender: object = { url: FORM_URL, tab: { id: 7 } }) {
+  const askReady = {
+    id: askMessages().at(-1)![0].ask.id,
+    result: 'filled',
+    text: askText('קורס 1'),
+    lecturer: 'מרצה לדוגמה',
+    email: 'a@example.com',
+    phones: ['', '050-0000000'],
+    ...fields,
+  };
+  await fakeBrowser.runtime.onMessage.trigger({ askReady }, sender as never, () => {});
+}
+
+/** A press on "בקשת שעת קבלה", up to the wait for the form's report. */
+async function preparing() {
+  executeScript.mockReset().mockResolvedValue([{ result: 'filled' }]);
+  tabMessage.mockReset().mockResolvedValue(true);
+  Object.assign(browser.scripting, { executeScript });
+  Object.assign(browser.tabs, {
+    sendMessage: tabMessage,
+    get: vi.fn().mockResolvedValue({ id: 7, windowId: 1 }),
+    update: vi.fn(),
+    query: vi.fn().mockResolvedValue([{ id: 7 }]),
+    getCurrent: vi.fn().mockResolvedValue({ id: 1 }),
+    remove: vi.fn().mockResolvedValue(undefined),
+  });
+  Object.assign(browser.windows, { update: vi.fn() });
+  await browser.storage.local.clear();
+  await askPage();
+  stubTab();
+  head().focus();
+  head().click();
+  await vi.waitFor(() => expect(panel()).toContain(he.askPreparing.message));
+}
+
+test('ask: one "שליחה" writes and presses once, however often it is clicked', async () => {
+  await preparing();
+  await report();
+  await vi.waitFor(() => expect(document.activeElement!.textContent).toBe(he.askSendTitle.message));
+  expect(executeScript).not.toHaveBeenCalled();
+  expect(tabMessage).not.toHaveBeenCalled();
+
+  const box = root.querySelector('textarea')!;
+  box.value = 'טקסט ערוך';
+  box.dispatchEvent(new Event('input', { bubbles: true }));
+  const button = sendButton()!;
+  // Before the panel is drawn again: only the lock stands between the two.
+  button.click();
+  button.click();
+  await vi.waitFor(() => expect(panel()).toContain(he.askPressed.message));
+  expect(sendButton()).toBeNull();
+  expect(executeScript).toHaveBeenCalledOnce();
+  expect(executeScript.mock.calls[0]![0]).toMatchObject({
+    target: { tabId: 7 },
+    world: 'MAIN',
+    args: ['טקסט ערוך', true],
+  });
+  expect(tabMessage.mock.calls).toEqual([
+    [
+      7,
+      {
+        askSend: {
+          id: askMessages()[0]![0].ask.id,
+          lecturer: 'מרצה לדוגמה',
+          email: 'a@example.com',
+          phones: ['', '050-0000000'],
+        },
+      },
+    ],
+  ]);
+  await vi.waitFor(() => expect(browser.tabs.update).toHaveBeenCalledWith(7, { active: true }));
+  const stored = JSON.stringify([
+    await browser.storage.local.get(),
+    await browser.storage.session.get(),
+  ]);
+  expect(stored).toContain('askSent');
+  for (const secret of ['מרצה לדוגמה', 'a@example.com', '050-0000000', 'טקסט ערוך']) {
+    expect(stored).not.toContain(secret);
+  }
+  // The line about "the previous request" waits until the one just pressed is out of sight.
+  expect(root.querySelector('.ask-date')).toBeNull();
+});
+
+test.each([
+  ['the editor differs', () => executeScript.mockResolvedValue([{ result: 'failed' }]), 'askGone'],
+  ['the tab is closed', () => executeScript.mockRejectedValue(new Error('gone')), 'askGone'],
+  ['the form differs', () => tabMessage.mockResolvedValue(false), 'askGone'],
+  ['the tab gives no answer', () => tabMessage.mockRejectedValue(new Error('x')), 'askUnclear'],
+] as const)('ask: when %s', async (_, change, key) => {
+  await preparing();
+  change();
+  await report();
+  await vi.waitFor(() => expect(sendButton()).not.toBeNull());
+  sendButton()!.click();
+  await vi.waitFor(() => expect(panel()).toContain(he[key].message));
+  expect(sendButton()).toBeNull();
+  expect(tabMessage.mock.calls.length).toBeLessThanOrEqual(1);
+  const sent = await browser.storage.local.get('askSent');
+  expect(!!sent.askSent).toBe(key === 'askUnclear');
+});
+
+test.each([
+  ['askNoEmail', { email: '' }],
+  ['askNoLecturer', { lecturer: '' }],
+  ['askNotEmpty', { result: 'notEmpty' }],
+] as const)('ask: %s has no "שליחה"', async (key, fields) => {
+  await preparing();
+  await report(fields);
+  await vi.waitFor(() => expect(panel()).toContain(he[key].message));
+  expect(sendButton()).toBeNull();
+  expect(root.querySelector('.ask textarea')).toBeNull();
+  expect(panel()).toContain(he.askToForm.message);
+  expect(root.querySelector('.ask-title')!.textContent).toBe(he.askBlockedTitle.message);
+
+  // "סגירה" closes the panel only: the user may be typing in the form's tab.
+  [...root.querySelectorAll<HTMLButtonElement>('.ask button')]
+    .find((b) => b.textContent === he.askClose.message)!
+    .click();
+  await vi.waitFor(() => expect(root.querySelector('.ask')).toBeNull());
+  await new Promise((resolve) => setTimeout(resolve));
+  expect(tabMessage).not.toHaveBeenCalled();
+  expect(browser.tabs.remove).not.toHaveBeenCalled();
+});
+
+test('ask: a report after the wait for it still opens the panel', async () => {
+  const real = globalThis.setTimeout;
+  let waited!: () => Promise<void>;
+  vi.spyOn(globalThis, 'setTimeout').mockImplementation(((run: () => Promise<void>, ms?: number) =>
+    ms === 12_000 ? (waited = run) : real(run, ms)) as unknown as typeof setTimeout);
+  await preparing();
+  await vi.waitFor(() => expect(waited).toBeDefined());
+  await waited();
+  await vi.waitFor(() => expect(panel()).toContain(he.askLoginTab.message));
+  expect(browser.tabs.update).toHaveBeenLastCalledWith(7, { active: true });
+
+  await report({ id: 'another' });
+  await report();
+  await vi.waitFor(() => expect(sendButton()).not.toBeNull());
+  expect(executeScript).not.toHaveBeenCalled();
+});
+
+test('ask: only its own form is heard, one panel at a time, and an empty message', async () => {
+  await preparing();
+  await report({ id: 'another' });
+  await report({}, { url: 'https://evil.example/', tab: { id: 7 } });
+  await report({}, { url: FORM_URL });
+  await new Promise((resolve) => setTimeout(resolve));
+  expect(sendButton()).toBeNull();
+  await report();
+  await vi.waitFor(() => expect(sendButton()).not.toBeNull());
+
+  // Another course's button moves to the open panel.
+  head(1).click();
+  expect(document.activeElement!.textContent).toBe(he.askSendTitle.message);
+  expect(askMessages()).toHaveLength(1);
+
+  const box = root.querySelector('textarea')!;
+  box.value = '  ';
+  box.dispatchEvent(new Event('input', { bubbles: true }));
+  sendButton()!.click();
+  await vi.waitFor(() => expect(panel()).toContain(he.askEmpty.message));
+  expect(executeScript).not.toHaveBeenCalled();
+
+  [...root.querySelectorAll<HTMLButtonElement>('.ask button')]
+    .find((b) => b.textContent === he.askCancel.message)!
+    .click();
+  await vi.waitFor(() => expect(root.querySelector('.ask')).toBeNull());
+  expect(document.activeElement).toBe(head());
+  expect(tabMessage.mock.calls).toEqual([[7, { askThere: askMessages()[0]![0].ask.id }]]);
+  expect(browser.tabs.remove).toHaveBeenCalledWith(7);
+});
+
+test('ask: "פניה למרצה" opens the form with no text and no panel', async () => {
+  await askPage();
+  stubTab();
+  root.querySelector<HTMLButtonElement>('.contact-button')!.click();
+  await vi.waitFor(() => expect(posted).toHaveLength(1));
+  expect(askMessages()).toEqual([[{ ask: { courseId: 1, courseName: 'קורס 1' } }]]);
+  await vi.waitFor(() => expect(root.querySelector('.ask')).toBeNull());
   vi.mocked(window.open).mockRestore();
 });
 
@@ -1077,10 +1245,13 @@ test.each([
   vi.mocked(window.open).mockRestore();
 });
 
-test('ask: the date the form was last opened', async () => {
-  await browser.storage.local.set({ asked: { 2: Date.parse('2027-01-10T08:00:00Z') } });
+test('ask: the date of the last "שליחה", not of an old opening', async () => {
+  await browser.storage.local.set({
+    asked: { 1: 1 },
+    askSent: { 2: Date.parse('2027-01-10T08:00:00Z') },
+  });
   await askPage();
-  await shows(he.askLast.message);
+  await shows(he.askBefore.message);
   expect(root.querySelectorAll('.ask-date')).toHaveLength(1);
   expect(root.querySelector('.name .ask-date bdi')!.textContent).toContain('2027');
 });

@@ -1,4 +1,7 @@
-/** Asking a lecturer for office hours: the college's own form, filled in. Nothing here sends it. */
+/**
+ * Asking a lecturer for office hours: the college's own form, filled in. Nothing here sends it: that
+ * takes a press on "שליחה" in the dashboard (Ask.tsx, askNote.ts).
+ */
 import { knownCourses, shortCourseName } from '../courseName';
 import { MoodleError, getContactForm, type ContactForm } from '../moodle/moodleClient';
 import { getBaseUrl } from '../settings';
@@ -15,18 +18,27 @@ export const askText = (course: string) =>
 תודה רבה`;
 
 interface Pending {
+  /** Of the press on "בקשת שעת קבלה": only that dashboard panel hears that the form is ready. */
+  id: string;
   courseId: number;
   courseName: string;
   at: number;
 }
 
-/** When the form was last found for each course (ms), by course ID. */
+/** When "שליחה" was last pressed for each course (ms), by course ID. */
 export type Asked = Record<string, number>;
 
 export type AskReply = { form: ContactForm } | { state: 'askLogin' | 'networkError' | 'askManual' };
 
-/** The worker's side of a press. The form's fields are passed through, never kept. */
-export async function prepareAsk(courseId: number, courseName: string): Promise<AskReply> {
+/**
+ * The worker's side of a press. The form's fields are passed through, never kept. Without `id` the
+ * form opens empty, for "פניה למרצה".
+ */
+export async function prepareAsk(
+  courseId: number,
+  courseName: string,
+  id?: string,
+): Promise<AskReply> {
   // A newer press replaces the older text, also when it fails.
   await browser.storage.session.remove(KEY);
   let form: ContactForm | undefined;
@@ -39,8 +51,10 @@ export async function prepareAsk(courseId: number, courseName: string): Promise<
     // The course page may still open for the user, so keep the text ready like without a button.
     console.warn('Could not read the contact form', error);
   }
-  const pending: Pending = { courseId, courseName, at: Date.now() };
-  await browser.storage.session.set({ [KEY]: pending });
+  if (id) {
+    const pending: Pending = { id, courseId, courseName, at: Date.now() };
+    await browser.storage.session.set({ [KEY]: pending });
+  }
   return form ? { form } : { state: 'askManual' };
 }
 
@@ -49,11 +63,16 @@ async function take() {
   if (!pending) return null;
   await browser.storage.session.remove(KEY);
   if (Date.now() - pending.at > ASK_TTL) return null;
-  const asked = ((await browser.storage.local.get('asked')).asked ?? {}) as Asked;
-  await browser.storage.local.set({ asked: { ...asked, [pending.courseId]: Date.now() } });
-  const { courseName } = pending;
+  const { id, courseId, courseName } = pending;
   const text = askText(shortCourseName(courseName, await knownCourses()));
-  return { courseName, text, earlier: asked[pending.courseId] };
+  return { id, courseName, text, earlier: (await sentDates())[courseId] };
+}
+
+const sentDates = async () => ((await browser.storage.local.get('askSent')).askSent ?? {}) as Asked;
+
+/** Only the date: nothing about the lecturer or the message is ever saved. */
+export async function markSent(courseId: number) {
+  await browser.storage.local.set({ askSent: { ...(await sentDates()), [courseId]: Date.now() } });
 }
 
 let queue: Promise<unknown> = Promise.resolve();
@@ -69,38 +88,72 @@ export type FillResult = 'filled' | 'notEmpty' | 'failed';
 
 /**
  * Runs in the page's own world, where TinyMCE lives, so it must not use anything outside itself.
- * Only ever writes to the message box.
+ * Only ever writes to the message box. With `replace` it writes the text edited in the dashboard,
+ * and only over exactly what it put there itself on this page load.
  */
-export async function fillEditor(text: string): Promise<FillResult> {
+export async function fillEditor(text: string, replace = false): Promise<FillResult> {
   interface Editor {
     initialized?: boolean;
     getContent(options?: { format: 'text' }): string;
     setContent(html: string): void;
     save(): void;
   }
-  const { tinymce } = window as { tinymce?: { get(id: string): Editor | null | undefined } };
-  let editor = tinymce?.get('R1C4');
-  // The editor can be ready a few seconds after the page.
-  for (let waited = 0; !editor?.initialized && waited < 10_000; waited += 200) {
+  interface Page {
+    tinymce?: { get(id: string): Editor | null | undefined };
+    moodleHelperFilled?: string;
+  }
+  const page = window as Page;
+  let editor = page.tinymce?.get('R1C4');
+  // The editor can be ready a few seconds after the page. With `replace` it was there already, so
+  // another page is given up on at once.
+  for (let waited = 0; !replace && !editor?.initialized && waited < 10_000; waited += 200) {
     await new Promise((resolve) => setTimeout(resolve, 200));
-    editor = (window as { tinymce?: typeof tinymce }).tinymce?.get('R1C4');
+    editor = page.tinymce?.get('R1C4');
   }
   if (!editor?.initialized) return 'failed';
   const box = document.querySelector<HTMLTextAreaElement>('textarea#R1C4');
-  if (
-    editor.getContent({ format: 'text' }).trim() ||
-    /<(img|table|video|iframe)\b/i.test(editor.getContent())
-  )
-    return 'notEmpty';
-  // Text in the box that the editor hasn't picked up is still the student's.
-  if (box?.value.replace(/<[^>]*>|&nbsp;/g, '').trim()) return 'notEmpty';
+  if (replace) {
+    if (!box || editor.getContent() !== page.moodleHelperFilled) return 'failed';
+  } else {
+    if (
+      editor.getContent({ format: 'text' }).trim() ||
+      /<(img|table|video|iframe)\b/i.test(editor.getContent())
+    )
+      return 'notEmpty';
+    // Text in the box that the editor hasn't picked up is still the student's.
+    if (box?.value.replace(/<[^>]*>|&nbsp;/g, '').trim()) return 'notEmpty';
+  }
   const escaped = text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
   editor.setContent(`<p>${escaped.replaceAll('\n', '<br>')}</p>`);
   editor.save();
-  return 'filled';
+  page.moodleHelperFilled = editor.getContent();
+  if (!replace) return 'filled';
+  // Read back. HTML may fold spaces, but the words and the lines must be the same.
+  const lines = (value: string) =>
+    value
+      .split('\n')
+      .map((line) => line.replace(/\s+/g, ' ').trim())
+      .join('\n')
+      .trim();
+  return lines(editor.getContent({ format: 'text' })) === lines(text) &&
+    box!.value === page.moodleHelperFilled
+    ? 'filled'
+    : 'failed';
 }
 
+/** What the panel showed of the form. It goes back with "שליחה", to be compared with the form. */
+export interface AskShown {
+  id: string;
+  lecturer: string;
+  email: string;
+  phones: string[];
+}
+
+/** From the form's page to the dashboard. Kept in memory only. */
+export type AskReady = AskShown & { result: FillResult; text: string };
+
 export interface AskAnswer {
+  id: string;
   result: FillResult;
   courseName: string;
   text: string;

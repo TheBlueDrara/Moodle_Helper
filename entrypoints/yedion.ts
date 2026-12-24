@@ -1,5 +1,9 @@
-/** Runs inside מידע-נט pages, once the user has connected it. Makes no requests of its own. */
-import { fillAsked } from '../lib/yedion/askNote';
+/**
+ * Runs inside מידע-נט pages, once the user has connected it. Makes no requests of its own: it only
+ * presses the site's buttons, when the user asks for that in the dashboard.
+ */
+import type { AskShown } from '../lib/yedion/ask';
+import { fillAsked, isAsked, pressAsk } from '../lib/yedion/askNote';
 import { readExams, readLessons } from '../lib/yedion/schedule';
 import { findButton, findStep, readTests, type FileKind, type Step } from '../lib/yedion/yedion';
 
@@ -53,13 +57,24 @@ export default defineUnlistedScript(() => {
     const request = message as
       | 'yedionPing'
       | 'yedionPressed'
-      | { load?: 'exams'; press?: FileKind; key: string; steps?: Step[] };
+      | {
+          load?: 'exams';
+          press?: FileKind;
+          key: string;
+          steps?: Step[];
+          askThere?: string;
+          askSend?: AskShown;
+        };
     if (request === 'yedionPing') {
       // Also reads the page again, for a reconnect after the saved tests were deleted.
       void save();
       sendResponse(true);
     } else if (request === 'yedionPressed') {
       sendResponse(pressed);
+    } else if (request?.askSend) {
+      sendResponse(pressAsk(request.askSend));
+    } else if (request?.askThere) {
+      sendResponse(isAsked(request.askThere));
     } else if (request?.load) {
       const exams = readExams(document);
       if (!exams) return sendResponse(stepOn(findStep(document, 'exams'), request.steps));

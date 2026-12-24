@@ -81,17 +81,39 @@ const runPage = () => `<meta charset="utf-8"><body dir="rtl"><h2>${HEADING}</h2>
 /** Another site's in real life: here it is only a page with nothing to press. */
 const loginPage = `<meta charset="utf-8"><body dir="rtl"><h2>כניסה</h2><a href="/yedion/login.aspx">כניסה</a>`;
 
-/** The college's form, with a stand-in for TinyMCE over the hidden textarea. */
-const contactPage = (boxText: string) => `<meta charset="utf-8"><body dir="rtl"><h2>פניה למרצה</h2>
-<form method="post" action="/yedion/send">
-<div><textarea id="R1C4" name="R1C4" style="display:none"></textarea>
-<div id="editor" style="border:1px solid #888;min-height:8em;padding:8px"></div></div>
-<button name="send">ביצוע</button></form>
+/** What the college's form already holds, all invented. */
+export const newContact = () => ({
+  /** Already in the message box. */
+  text: '',
+  lecturer: 'ד"ר פלונית לדוגמה',
+  email: 'student@example.com',
+  phones: ['', '050-0000000'],
+  /** How long the editor takes to be ready, in ms. */
+  delay: 500,
+});
+
+/**
+ * The college's form: its fields, a stand-in for TinyMCE in the page's own world, and a "ביצוע" that
+ * is a plain button, sent by the site's own script.
+ */
+const contactPage = (
+  form: ReturnType<typeof newContact>,
+) => `<meta charset="utf-8"><body dir="rtl"><h2>פניה למרצה</h2>
+<form id="contact" method="post" action="/yedion/send">
+<input type="hidden" name="CourseCode" value="hidden-on-form">
+<select id="R1C6" name="R1C6">${form.lecturer ? `<option value="1" selected>${form.lecturer}</option>` : ''}</select>
+<input id="R1C1" name="R1C1" value="${form.phones[0]}">
+<input id="R1C2" name="R1C2" value="${form.phones[1]}">
+<input id="R1C3" name="R1C3" value="${form.email}">
+<div><textarea id="R1C4" class="_must" name="R1C4" style="display:none"></textarea>
+<div id="editor" contenteditable="true" style="border:1px solid #888;min-height:8em;padding:8px"></div></div>
+<button type="button">ביצוע</button></form>
 ${MENU}
 <script>
 const box = document.getElementById('R1C4');
 const editor = document.getElementById('editor');
-editor.textContent = ${JSON.stringify(boxText)};
+editor.textContent = ${JSON.stringify(form.text)};
+document.querySelector('#contact button').addEventListener('click', () => document.getElementById('contact').submit());
 setTimeout(() => {
   window.tinymce = { get: (id) => id === 'R1C4' ? {
     initialized: true,
@@ -99,16 +121,16 @@ setTimeout(() => {
     setContent: (html) => (editor.innerHTML = html),
     save: () => (box.value = editor.innerHTML),
   } : null };
-}, 500);
+}, ${form.delay});
 </script>`;
 
 export async function startYedion() {
   /** The fields of every press on "פניה למרצה". */
   const contacts: Record<string, string>[] = [];
-  /** Submissions of the college's form: the extension must never cause one. */
-  const sent: string[] = [];
-  /** What the next contact form already has in its box. */
-  const form = { text: '' };
+  /** The fields of every submission of the college's form: only "שליחה" may cause one. */
+  const sent: Record<string, string>[] = [];
+  /** What the next contact form holds. */
+  const form = newContact();
   /** `plan`: every choice the exam plan was run with. */
   const state = { loggedOut: false, room: 'טרם נקבע', brokenExams: false, plan: [] as string[] };
   /** The button argument of every POST. */
@@ -128,8 +150,8 @@ export async function startYedion() {
           return res.writeHead(303, { Location: '/yedion/fireflyweb.aspx?form' }).end();
         }
         if (req.url === '/yedion/send') {
-          sent.push(body);
-          return res.end('sent');
+          sent.push(Object.fromEntries(new URLSearchParams(body)));
+          return res.end('<meta charset="utf-8"><p>תשובת האתר</p>');
         }
         const fields = new URLSearchParams(body);
         const go = fields.get('go');
@@ -150,7 +172,7 @@ export async function startYedion() {
     } else if (req.url!.endsWith('?probe')) {
       res.end(`<script>document.title = window.open('about:blank') ? 'open' : 'blocked'</script>`);
     } else if (req.url === '/yedion/fireflyweb.aspx?form') {
-      res.end(contactPage(form.text));
+      res.end(state.loggedOut ? loginPage : contactPage(form));
     } else if (req.url === '/yedion/login.aspx') {
       res.end(state.loggedOut ? loginPage : startPage());
     } else if (req.url === '/yedion/home') {

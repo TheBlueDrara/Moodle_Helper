@@ -4,18 +4,17 @@ The one list of what is being done and what comes next, kept by the `project-man
 
 ## Now
 
-- **0.20.0** One-press sending and "פניה למרצה": [D7-SEND.md](D7-SEND.md)
+- **0.21.0** Changes you can't miss: features 1, 2 and 4 below. Plan: [CHANGES.md](CHANGES.md)
 
 ## Next (approved by the user, in this order)
 
-1. **0.21.0** Changes you can't miss: features 1, 2 and 4 below. Plan: [CHANGES.md](CHANGES.md)
-2. **0.22.0** The look, part 1: ideas 1 to 10, with 9 (a). Plan: [LOOK-1.md](LOOK-1.md)
-3. **0.23.0** The look, part 2: ideas 11 (arrow and soft opening), 12, 13, 14, 16, 17. Plan: [LOOK-2.md](LOOK-2.md)
-4. **0.24.0** Files as cards: idea 15, and the closing line of idea 11. Alone, so that it can be undone alone. Plan: [LOOK-2.md](LOOK-2.md)
-5. **0.25.0** Own tasks: feature 3. Plan: [OWN-TASKS.md](OWN-TASKS.md)
-6. **0.26.0** One course at a time: feature 5. Plan: [ONE-COURSE.md](ONE-COURSE.md)
-7. **0.27.0** One scale of text sizes and spacings: idea 18, last because every screen must be looked at again
-8. **1.0.0** After a restart of the user's Chrome, one calendar import and one real request, and `ponytail:ponytail-audit`
+1. **0.22.0** The look, part 1: ideas 1 to 10, with 9 (a). Plan: [LOOK-1.md](LOOK-1.md)
+2. **0.23.0** The look, part 2: ideas 11 (arrow and soft opening), 12, 13, 14, 16, 17. Plan: [LOOK-2.md](LOOK-2.md)
+3. **0.24.0** Files as cards: idea 15, and the closing line of idea 11. Alone, so that it can be undone alone. Plan: [LOOK-2.md](LOOK-2.md)
+4. **0.25.0** Own tasks: feature 3. Plan: [OWN-TASKS.md](OWN-TASKS.md)
+5. **0.26.0** One course at a time: feature 5. Plan: [ONE-COURSE.md](ONE-COURSE.md)
+6. **0.27.0** One scale of text sizes and spacings: idea 18, last because every screen must be looked at again
+7. **1.0.0** After a restart of the user's Chrome, one calendar import and one real request, and `ponytail:ponytail-audit`
 
 The last two plans were written from the code of 0.19.0: read them again against the code, and let `ux-expert` decide their open points, before the coding. Exact values for the look: [LOOK-VALUES.md](LOOK-VALUES.md).
 
@@ -23,7 +22,7 @@ All 18 ideas were approved on 2026-12-24 ("yes, build all the ideas"). For idea 
 Idea 14 replaces the thin top line.
 
 ## Waiting for the user
-- The first real שעת קבלה request. Best with 0.20.0, so that one request also tests "שליחה"; sooner if the user needs it
+- The first real שעת קבלה request. With 0.20.0, which is ready, so that it also tests "שליחה"
 - A restart of their own Chrome: does everything still work?
 - "טעינת מועדי המבחנים" in their own Chrome (0.18.0), also when not logged in to מידע-נט
 - One real import of the calendar file
@@ -46,4 +45,4 @@ Idea 14 replaces the thin top line.
 
 ## Ideas (not approved, the user picks)
 
-- None yet. The next ones come after 0.20.0.
+- None yet. The project manager brings up to three after 0.21.0.

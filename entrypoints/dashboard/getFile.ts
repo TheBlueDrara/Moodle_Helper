@@ -10,14 +10,14 @@ export type FileState = 'working' | 'login' | 'done' | 'failed' | 'missing';
 type End = { focus: boolean } | 'missing' | 'loaded' | 'unreadable';
 /** The content script's answer; false or nothing when it can do nothing. */
 type Answer = End | { did: Step } | false | undefined;
-type Tab = { id?: number; windowId: number };
+export type Tab = { id?: number; windowId: number };
 
 const TICK = 500;
 const SILENT = 12_000;
 const LIMIT = 120_000;
 const WATCH = 10;
 
-async function show(tab: Tab) {
+export async function show(tab: Tab) {
   await browser.tabs.update(tab.id!, { active: true });
   await browser.windows.update(tab.windowId, { focused: true });
 }

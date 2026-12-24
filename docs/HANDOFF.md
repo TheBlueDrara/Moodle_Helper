@@ -73,7 +73,9 @@ The user reported that things like סילבוס and מקורות קריאה are 
   - Right after hiding, the row stays as "הוסתר: ..." with "ביטול הסתרה", so nothing slides under the mouse. It is gone after leaving the tab.
   - Starred files can't be hidden; starring a hidden file brings it back. Search still finds hidden files. Counts leave them out. A course never disappears.
   - Saved as `hidden` in `storage.local`, by Moodle address. The tick is off again after a reload.
-  - Folders checked too (14:20): all 15 have files, 2 to 22 each. Pages were not checked. So the only broken items found are the two reading lists.
+  - Folders checked too (14:20): all 15 have files, 2 to 22 each. The only broken items found are the two reading lists.
+  - **Don't open the 24 text pages (`page`) of course 1040 in a check:** Moodle tracks completion for all of them (`istrackeduser` in `core_courseformat_get_state`), so opening
+    one may mark it as done for the user. Whether they are empty stays unchecked on purpose. Look at that field before opening items in any course.
   - **State: done, 0.11.0 (2026-12-24).** All checks pass: 410 unit and 18 browser tests. In the real window, on the final build: "מקורות קריאה" was hidden, its row did not
     move, it stayed hidden after a reload, the tick showed it, and undo brought it back. The saved list is as before.
   - `ux-expert` found no "must". Done: lighter button, clearer undo and tick box, the failed-save notice on narrow windows. Not done: hiding the type of a just hidden
@@ -143,13 +145,13 @@ Rules for every recon script: the user runs it, it asks before opening pages, ne
 The user asked (2026-12-23) that Claude gets site data itself, in its own browser window (above). The user only types the login.
 
 ## Waiting for the user
-1. Say whether the tabs are easier to read now. For exam dates in their Chrome: בחינות ← תוכנית בחינות והגשות, then "ביצוע".
+1. Reload to 0.11.0. Try "הסתרה" in חומרי לימוד, and say whether the tabs and the file list are comfortable now. For exam dates in their Chrome: בחינות ← תוכנית בחינות והגשות, then "ביצוע".
 2. Import the calendar file once into a new, separate calendar. Look at events without an end time, mixed Hebrew and English titles, and a second import.
 3. Send one real שעת קבלה request.
 4. Tell what happens with: the first homework reminder (late on 25 December), the number on the icon (from 26 December), the exam reminder (2 January 2027,
    does Chrome cut its text?), an overdue item, a new grade, and a Chrome restart.
 
-Nothing else in the plan can be done without the user (checked 2026-12-24, 13:55): what is left are these checks, final grades (no number exists yet) and CI
+Nothing else in the plan can be done without the user (checked again after 0.11.0, 2026-12-24): what is left are these checks, final grades (no number exists yet) and CI
 (needs GitHub). Optional ideas nobody asked for yet: MILESTONES.md, the lines marked "Optional".
 
 **Checked in the real מידע-נט on 2026-12-24, 13:55:**

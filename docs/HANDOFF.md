@@ -99,11 +99,13 @@ The user wants all plans finished, then goes over the result and asks for fixes.
 - **Checked:** 444 unit and 19 browser tests, `ux-expert`, code review, the real window and a clean install of the zip.
 - Still to do: a restart of the test browser. It may log my window out, so it comes after the pictures.
 
-## Ideas for a better UI: waiting for the user's choice (2026-12-24)
-- Two reviews of 30 pictures with the real data (personal, so they stay outside the repo). The ordered list is in [UI-IDEAS.md](UI-IDEAS.md): 12 ideas.
+## In progress: 12 ideas for a better UI (user's choice, 2026-12-24)
+- Two reviews of 30 pictures with the real data (personal, so they stay outside the repo). The user chose all 12: [UI-IDEAS.md](UI-IDEAS.md), in three steps: 0.15.0
+  (small ones), 0.16.0 (messages order, search, grades buttons), 0.17.0 (recently added files, next lesson and exam in the popup).
+- Each step: `ux-expert` guidance, `coder`, review, all checks, the real window, pictures to `ux-expert`, commit.
+- State: `ux-expert` is writing the exact guidance for all three. No code yet.
 - **Bug found by both and fixed (0.14.1):** in a narrow window, a second lesson on the same day showed its time beside the first lesson's room. Each lesson is now its own
   block (`.lesson` in `Week.tsx`). A browser test fails without the fix. Checked with the real timetable at 400 and 1440.
-- Next: build only what the user picks.
 
 ## The side panel: done, 0.13.0 (user's request, 2026-12-24)
 The homework list stays open next to any page. New `entrypoints/sidepanel/`, which reuses the popup's list. The toolbar icon still opens the popup.

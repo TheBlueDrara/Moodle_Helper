@@ -116,7 +116,8 @@ The user wants all plans finished, then goes over the result and asks for fixes.
 - New messages, marathons ahead and messages without a date always stay in the 3, 7 and 14 days. In the other two choices a notice says when such a message is hidden. Not saved: a reload shows everything.
 - **Also fixed (found by the design review):** "ניתוק ומחיקה" asks first; leaving the page warns about a note that was not saved; "רענון" keeps the focus and its end is announced; the oldest Chrome is now 123.
 - **Real messages, 21:33:** 50 in all; 4, 12 and 17 in 3, 7 and 14 days, 17 older than a month. Kept when changing tabs, no sideways scroll at 400 px, "seen" marks untouched, "טוען…" ends after about 10 seconds.
-- **Checks:** types, lint, format, 549 unit and 27 browser tests. `ux-expert`: no must, three shoulds, all fixed. Not checked: a screen reader, Chrome 123 itself, the unsaved note warning in the real window.
+- **Checks:** types, lint, format, 549 unit and 27 browser tests. `ux-expert`: no must, three shoulds, all fixed. The zip was installed in an empty browser: no errors, no web requests, no site
+  access before asking. The unsaved note warning was tried in a real Chromium with invented courses: it asks only while the note differs from the saved one. Not checked: a screen reader, Chrome 123 itself.
 
 ## New design review: all 18 ideas approved (user, 2026-12-24)
 
@@ -128,7 +129,8 @@ Shown to the user on 2026-12-24, with before and after pictures (invented data, 
 **Project manager (user's request, 2026-12-24):** `.claude/agents/project-manager.md` keeps the task list, runs the approved work and proposes ideas. To talk to it directly: `claude --agent project-manager`.
 New ideas are built only after the user picks them.
 Its first check changed the order of the look work and found clashes, now in LOOK-1, [LOOK-2.md](LOOK-2.md) and D7-SEND. The user approved all five of its feature ideas on 2026-12-24 ("yes, build all five ideas"); the order is in the task list.
-The plan for the first three (a message mark on a lesson, changes in the exam dates, a reminder before the last day to appeal) is in [CHANGES.md](CHANGES.md); with the texts and places from `ux-expert`. Not started.
+The plan for the first three (a message mark on a lesson, changes in the exam dates, a reminder before the last day to appeal) is in [CHANGES.md](CHANGES.md); with the texts and places from `ux-expert`, and checked against the real saved titles and exams. Not started: after 0.20.0.
+Being prepared since 21:37, plans only: exact values for LOOK-1 and LOOK-2 (`ux-expert`), and OWN-TASKS.md and ONE-COURSE.md for features 3 and 5 (`project-manager`).
 
 ## After that: one-press sending and "פניה למרצה" (user's decision, 2026-12-24)
 
@@ -138,7 +140,8 @@ The user chose both. This changes the older rule that the extension never sends:
   Never in the background, never to several lecturers, never again by itself after an unclear answer.
 - **"פניה למרצה":** a button per course that opens the college's form with an empty message. The user writes and sends there.
 - The first real sending is done by the user, never by Claude. The mock proves the rest.
-- Built after 0.18.0, because it touches the same files. The full plan with texts is in [D7-SEND.md](D7-SEND.md). In progress since 21:35, 0.20.0.
+- Built after 0.18.0, because it touches the same files. The full plan with texts is in [D7-SEND.md](D7-SEND.md). In progress since 21:35, 0.20.0: a `coder` agent works on it, no code yet at 21:38. When it is done: read the diff
+  for "nothing without a press on שליחה", `ux-expert` on `shots/send/`, all checks, the zip. In the real window look only, without pressing שליחה or ביצוע.
 - **Real form, looked at 2026-12-24 (nothing typed or sent):** lecturer `R1C6` chosen (one option), email `R1C3` and the second phone `R1C2` filled in by the site,
   message `R1C4` empty and marked `_must`. One "ביצוע", a plain button without a confirm mark. No captcha seen. What the site answers after sending is unknown,
   so the extension must not claim "sent" until a real answer was seen.

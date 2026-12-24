@@ -8,9 +8,9 @@ Built after 0.20.0, before the first exams in early January.
 A post whose title is about a schedule change marks the lesson it is about, with a link to the post. In מערכת שעות, on the lesson in the top line, and in the popup and side panel.
 
 - **Never says "cancelled" or "moved":** only the title is read, never the post. The text says that there is a message, and the link leads to it.
-- **Which posts:** topic `dates` (`topicOf`), same course, and a title that is not about work or an exam (הגשה, מטלה, תרגיל, עבודה, מבחן, בחינה, בוחן, מרתון): those would mark a lesson by mistake.
+- **Which posts:** topic `dates` (`topicOf`), same course, and a title that is not about work or an exam (הגשה, מטלה, תרגיל, עבודה, מבחן, בחינה, בוחן, מרתון): those would mark a lesson by mistake. Nor about קבלה: a real title says "שינוי שעת הקבלה ליום חמישי 3.12", which would mark that Thursday's lesson.
 - **Which day:** the title must name it. A date (reuse the reading in `lib/moodle/marathons.ts`), "היום" or "מחר" counted from the day of posting, or a weekday ("יום שלישי", "יום ג'"):
-  the first such day from the day of posting on, within a week. A title with two days marks both. No day, or a post without a posting time where one is needed: no mark, the message stays in הודעות as today.
+  the first such day from the day of posting on, within a week. A title with two days marks both; a weekday beside a date ("ליום חמישי 3.12") is that date, not a second day. No day, or a post without a posting time where one is needed: no mark, the message stays in הודעות as today.
 - **Which lessons:** every lesson of that course on that day that is not over. A lesson without a matched course is never marked.
 - A pure function in `lib/`, used by `buildTabs`, so that all screens agree. The popup reads the posts from the saved `tracker` and does not load anything new.
 - The titles are as old as the last opening of the dashboard. The absence of a mark must never read as "no change".
@@ -55,6 +55,12 @@ After an exam page is read, each exam that differs from the older list says what
 
 - Title `היום האחרון לערעור: מחר · יום ה׳, 7 בינו׳`. Message: course · test · sitting, then `לפי מידע-נט מ: ‹date›. ייתכן שהתאריך השתנה.` Never the grade: others may see a notification.
 - Settings: `תזכורת לפני מועד הגשה, מבחן או סוף הזמן לערעור`, and the hint `התאריך האחרון לערעור מתעדכן רק כשפותחים את דף המבחנים במידע-נט.`
+
+## The real saved data (looked at 2026-12-24, 21:36)
+
+- Of 50 posts, 3 have the topic `dates`. By the rules above exactly one would have marked a lesson, rightly: "תזכורת - היום לא מתקיים שיעור בזום אלא שיעור מוקלט". The other two are about a test and about office hours.
+- The 14 exams are unique by course, type and sitting, so they can be compared.
+- None of the 8 tests has a last day to appeal yet. Feature 4 can be proven only on the mock until one appears; the user must be told.
 
 ## Checks
 

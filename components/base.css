@@ -17,6 +17,18 @@
   --ok: light-dark(#14582f, #a4e5b9);
   --ok-bg: light-dark(#dcf2e3, #17412a);
   --mix: light-dark(#ffffff, #1b1c20);
+  --hover: light-dark(#ffffff80, #00000030);
+  /* The scale: new rules use only these. */
+  --fs-s: 0.8125rem;
+  --fs-m: 0.9375rem;
+  --fs-l: 1.125rem;
+  --s1: 2px;
+  --s2: 4px;
+  --s3: 8px;
+  --s4: 12px;
+  --s5: 16px;
+  --s6: 24px;
+  --s7: 32px;
 }
 
 /* Course colours. One value per course; the tint is mixed from --c. */
@@ -26,6 +38,7 @@
 
 .c2 {
   --c: #1238bd;
+  --edge: light-dark(var(--c), #4d71c1);
 }
 
 .c3 {
@@ -34,6 +47,7 @@
 
 .c4 {
   --c: #751888;
+  --edge: light-dark(var(--c), #9d56ad);
 }
 
 .c5 {
@@ -46,10 +60,12 @@
 
 .c7 {
   --c: #734bdd;
+  --edge: light-dark(var(--c), #865dfb);
 }
 
 .c8 {
   --c: #5d587d;
+  --edge: light-dark(var(--c), #897c99);
 }
 
 .c9 {
@@ -133,6 +149,47 @@ button:disabled,
 button[aria-disabled='true'] {
   opacity: 0.6;
   cursor: default;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button:not(:disabled, [aria-disabled='true']):active,
+  .button:active,
+  .chip:active {
+    transform: translateY(1px);
+  }
+}
+
+/* The ring stands where the label is, so the width stays. */
+.refresh {
+  position: relative;
+}
+
+.refresh[aria-disabled='true'] > span {
+  visibility: hidden;
+}
+
+.refresh[aria-disabled='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  inline-size: 14px;
+  block-size: 14px;
+  border: 2px solid var(--text);
+  border-inline-start-color: transparent;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .refresh[aria-disabled='true']::after {
+    animation: spin 0.8s linear infinite;
+  }
+}
+
+@keyframes spin {
+  to {
+    rotate: 1turn;
+  }
 }
 
 .danger {
@@ -242,6 +299,14 @@ input[type='checkbox'] {
   white-space: nowrap;
 }
 
+/* An outline in the text's colour, or a mark melts into its block. The height stays. */
+.pill.warn,
+.pill.ok,
+.pill.bad {
+  border: 1px solid currentcolor;
+  padding-block: 0;
+}
+
 /* The mark of a post about a lesson: a link, and it may need two lines in a day's column. */
 .changed.pill,
 .changed .pill {
@@ -282,7 +347,7 @@ input[type='checkbox'] {
 .item {
   --soft: 17%;
 
-  border-inline-start: 7px solid var(--c, var(--control));
+  border-inline-start: 7px solid var(--edge, var(--c, var(--control)));
   border-radius: 6px;
   background: color-mix(in oklab, var(--c, var(--surface)) var(--soft), var(--mix));
 }

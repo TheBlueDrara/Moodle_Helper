@@ -7,6 +7,7 @@ import { t } from '../../lib/page';
 import {
   comparePosts,
   dateEnds,
+  eventToday,
   filterByDate,
   splitPosts,
   type Block,
@@ -77,7 +78,8 @@ function MarathonDay({ at, now }: { at: number; now: number }) {
   );
 }
 
-function PostRow({ post, withTopic, now }: { post: Post; withTopic: boolean; now: number }) {
+function PostRow(props: { post: Post; withTopic: boolean; bold: boolean; now: number }) {
+  const { post, withTopic, bold, now } = props;
   const { marathon } = post;
   return (
     <Row
@@ -86,6 +88,7 @@ function PostRow({ post, withTopic, now }: { post: Post; withTopic: boolean; now
           title={post.title ?? t('newPostLink')}
           url={post.url}
           isNew={post.isNew}
+          plain={!bold}
           sub={
             marathon &&
             (marathon.date === undefined ? (
@@ -276,7 +279,13 @@ export function Posts({ look, tab, filter, now, courses, asking }: Props) {
         const rows = (list: Post[]) => (
           <ul>
             {list.map((post) => (
-              <PostRow key={post.key} post={post} withTopic={filter === 'all'} now={now} />
+              <PostRow
+                key={post.key}
+                post={post}
+                withTopic={filter === 'all'}
+                bold={wasNew(post) || eventToday(post, now)}
+                now={now}
+              />
             ))}
           </ul>
         );

@@ -1,6 +1,7 @@
 import { render } from 'preact';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
+import { Header } from '../../components/Page';
 import { App as Dashboard } from '../../entrypoints/dashboard/App';
 import { Options } from '../../entrypoints/options/Options';
 import { App } from '../../entrypoints/popup/App';
@@ -494,6 +495,37 @@ test.each([
   vi.mocked(Date.now).mockRestore();
 });
 
+test.each([
+  ['0', '100', '0%'],
+  ['100', '100', '100%'],
+  ['45', '60', '75%'],
+  // A bonus, a text, no maximum: no bar.
+  ['105', '100', null],
+  ['עבר', '100', null],
+  ['90', null, null],
+  ['0', '0', null],
+])('tests: a graded %s of %s gets a bar of %s', async (grade, max, width) => {
+  const work = { id: 1, kind: 'assign', title: 'עבודה', url: 'https://x/a', grade, max };
+  await withCourses([course(1, { activities: [work] })]);
+  await inTab('tests', 'עבודה');
+  const row = panelOf('tests').querySelector('.tasks-part .row')!;
+  expect(row.querySelector('.title')!.className).toBe('title plain');
+  const meter = row.querySelector<HTMLElement>('.meter');
+  expect(meter?.getAttribute('aria-hidden') ?? null).toBe(width && 'true');
+  expect((meter?.firstElementChild as HTMLElement | undefined)?.style.inlineSize ?? null).toBe(
+    width,
+  );
+});
+
+test('tests: an exam has one line for its date and the time left', async () => {
+  await next({ exams: saved([examAt(TODAY + 240 * hour)]) });
+  await says('tests', 'partTests');
+  const line = panelOf('tests').querySelector('.exam-date')!.parentElement!;
+  expect(line.textContent).toMatch(/^.*\d.*\u00a0· בעוד 10 ימים$/);
+  expect(line.querySelector('.left')!.textContent).toBe('בעוד 10 ימים');
+  vi.mocked(Date.now).mockRestore();
+});
+
 const unit = { lecturer: '', sitting: '', appealBy: '', notebook: false, solution: true };
 const graded = (grade: string, extra: object = {}) => ({
   readAt: 1,
@@ -667,7 +699,7 @@ test('new: every mark is counted, the files are five in sight, then Seen and Und
   toggle.dispatchEvent(new MouseEvent('click', { detail: 1 }));
   await vi.waitFor(() => expect(toggle.textContent).toBe(he.newUndo.message));
   expect(marks()).toHaveLength(0);
-  expect(root.querySelector('.seen-status')!.textContent).toBe(he.newSeenDone.message);
+  expect(root.querySelector('header .said')!.textContent).toBe(`✓ ${he.newSeenDone.message}`);
   toggle.click();
   await vi.waitFor(() => expect(badge('tests')).toBe(`12 ${he.newCount.message}`));
   expect(button()).toBe(toggle);
@@ -2070,10 +2102,18 @@ test('posts: nothing moves after Seen, and the mark of today stays', async () =>
   expect(older.join()).not.toContain('שנוספה');
   expect(todayMark()!.textContent).toBe(`◷ ${he.group_today.message}`);
   expect(todayMark()!.querySelector('[aria-hidden]')!.textContent).toBe('◷');
+  // Bold: today's marathon and what is new, and it stays so after Seen.
+  const bold = () =>
+    [...panelOf('posts').querySelectorAll('.row .title:not(.plain)')].map((e) => e.textContent);
+  const boldBefore = bold();
+  expect(boldBefore.sort()).toEqual(
+    ['מרתון היום', ...[9, 10, 11, 12].map((id) => `שנוספה ${id}`)].sort(),
+  );
   button()!.click();
   await vi.waitFor(() => expect(marks()).toHaveLength(0));
   expect(postNames()).toEqual(before);
   expect(folded()).toEqual(older);
+  expect(bold().sort()).toEqual(boldBefore);
   expect(todayMark()).not.toBeNull();
   vi.mocked(Date.now).mockRestore();
 });
@@ -2778,9 +2818,11 @@ test.each([
   expect(button.disabled).toBe(false);
   button.click();
   expect(sendMessage).toHaveBeenCalledTimes(2);
-  const status = button.nextElementSibling!;
-  expect(status.getAttribute('role')).toBe('status');
+  const status = root.querySelector('header [role=status]')!;
   expect(status.textContent).toBe('');
+  // The label stays in the button, so its width does; a screen reader hears that it loads.
+  expect(button.textContent).toBe(he.refresh.message);
+  expect(button.getAttribute('aria-label')).toBe(he.loading.message);
   const empty = { baseUrl: 'https://moodle.example.ac.il', fetchedAt: 2, courses: [], items: [] };
   finish[0]!({ ok: true, tracker: empty, cache: empty });
   finish[1]!(
@@ -2788,9 +2830,28 @@ test.each([
   );
   await vi.waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('false'));
   await new Promise((resolve) => setTimeout(resolve, 20));
-  expect(status.textContent).toBe(says ? he.updateDone.message : '');
+  // One text, shown where the time stands and announced.
+  expect(status.textContent).toBe(says ? `✓ ${he.updatedNow.message}` : '');
+  if (says) {
+    expect(root.querySelector('header .update')!.textContent).toBe(status.textContent);
+    await vi.waitFor(() => expect(status.textContent).toBe(''), { timeout: 3500 });
+  }
+  expect(button.getAttribute('aria-label')).toBeNull();
   if (!ok) expect(panelOf('tasks').ownerDocument.querySelector('[role=alert]')).not.toBeNull();
   expect(document.activeElement).toBe(button);
+});
+
+test('header: taking the seen mark back does not wipe what a refresh just said', async () => {
+  const head = (marked: boolean) =>
+    render(<Header marked={marked} onRefresh={async () => true} />, root);
+  const said = () => root.querySelector('.said')!.textContent;
+  head(true);
+  await vi.waitFor(() => expect(said()).toBe(`✓ ${he.newSeenDone.message}`));
+  root.querySelector<HTMLButtonElement>('button.refresh')!.click();
+  await vi.waitFor(() => expect(said()).toBe(`✓ ${he.updatedNow.message}`));
+  head(false);
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(said()).toBe(`✓ ${he.updatedNow.message}`);
 });
 
 test('the file list button keeps the focus while it loads', async () => {

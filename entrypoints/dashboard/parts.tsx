@@ -133,11 +133,13 @@ export function Title(props: {
   url?: string;
   isNew?: boolean;
   sub?: ComponentChildren;
+  /** Not bold. */
+  plain?: boolean;
 }) {
-  const { title, url, isNew, sub } = props;
+  const { title, url, isNew, sub, plain } = props;
   return (
     <>
-      <span class="title">
+      <span class={plain ? 'title plain' : 'title'}>
         {url ? (
           <a href={url} target="_blank" rel="noreferrer" dir="auto">
             <bdi>{title}</bdi>

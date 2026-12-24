@@ -59,16 +59,17 @@ function address(): { tab: TabId; topic: Filter; view: TestsView } {
 
 /** The tab and the topic are in the address, so Back, reload and links work. */
 function useAddress() {
-  const [nav, setNav] = useState({ ...address(), focus: false });
+  // `moved`: the tab was changed here, so the next one opens softly.
+  const [nav, setNav] = useState({ ...address(), focus: false, moved: false });
   useEffect(() => {
     let tab = address().tab;
     const changed = () => {
       const next = address();
       // Another topic of the same tab: the focus and the scroll stay where they are.
-      if (next.tab === tab) return setNav({ ...next, focus: false });
+      if (next.tab === tab) return setNav(({ moved }) => ({ ...next, focus: false, moved }));
       tab = next.tab;
       // A link inside a panel is about to be hidden with it: focus moves to the new panel.
-      setNav({ ...next, focus: !document.activeElement?.closest('.tabs') });
+      setNav({ ...next, focus: !document.activeElement?.closest('.tabs'), moved: true });
       scrollTo(0, 0);
     };
     addEventListener('hashchange', changed);
@@ -244,7 +245,7 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
   const saved = useYedion(useCallback(() => readSaved(baseUrl), [baseUrl]));
   const asking = useAsk(saved);
   const files = useSearchList(baseUrl);
-  const { tab, topic, view } = useAddress();
+  const { tab, topic, view, moved } = useAddress();
   // A tab left open overnight must not still say "tomorrow".
   const [, setShown] = useState(0);
   useEffect(() => {
@@ -343,6 +344,7 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
         loading={loading || tasks.loading}
         onRefresh={refreshAll}
         end={<OpenSettings quiet />}
+        marked={news.done}
       >
         {news.button && (
           <button type="button" class="seen" onClick={(e) => void news.toggle(e)}>
@@ -350,9 +352,6 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
           </button>
         )}
       </Header>
-      <p class="sr seen-status" role="status">
-        {news.done && t('newSeenDone')}
-      </p>
       <Line
         look={look}
         line={tabs.line}
@@ -393,114 +392,117 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
           );
         })}
       </nav>
-      {error && <ErrorNotice error={error} baseUrl={baseUrl} saved={!!tracker} />}
-      {tasks.error && tasks.error !== error && (
-        <div role="alert" class="notice tasks-failed">
-          <p>{t('nextTaskFailed')}</p>
-          {tasks.data && (
+      {/* The open tab's sheet: the notices are on it, or they would cut the tab from it. */}
+      <div class={`sheet ${tab}${moved ? ' moved' : ''}`}>
+        {error && <ErrorNotice error={error} baseUrl={baseUrl} saved={!!tracker} />}
+        {tasks.error && tasks.error !== error && (
+          <div role="alert" class="notice tasks-failed">
+            <p>{t('nextTaskFailed')}</p>
+            {tasks.data && (
+              <p>
+                {t('savedData')} {t('updated')} <bdi>{fullDate(tasks.data.fetchedAt)}</bdi>
+              </p>
+            )}
+          </div>
+        )}
+        {unchecked.length > 0 && (
+          <div class="notice unchecked">
             <p>
-              {t('savedData')} {t('updated')} <bdi>{fullDate(tasks.data.fetchedAt)}</bdi>
+              {t('alertPartial')}
+              {unchecked.length < courses!.length &&
+                unchecked.map((course, i) => (
+                  <span key={course.id}>
+                    {i > 0 ? ', ' : ' '}
+                    <CourseLink look={look} course={course} />
+                  </span>
+                ))}
             </p>
-          )}
-        </div>
-      )}
-      {unchecked.length > 0 && (
-        <div class="notice unchecked">
-          <p>
-            {t('alertPartial')}
-            {unchecked.length < courses!.length &&
-              unchecked.map((course, i) => (
-                <span key={course.id}>
-                  {i > 0 ? ', ' : ' '}
-                  <CourseLink look={look} course={course} />
-                </span>
-              ))}
-          </p>
-        </div>
-      )}
-      {alerts.length > 0 && (
-        <div class="notice alerts">
-          {alerts.map(([text, to]) => (
-            <p key={text}>
-              {t(text)}{' '}
-              <a href={`#${to}`} aria-label={`${t('alertDetails')}: ${tabName(to)}`}>
-                {t('alertDetails')}
-              </a>
-            </p>
-          ))}
-        </div>
-      )}
-      {/* All stay mounted, so typed input, open folds and the ask panel survive a switch. */}
-      {content(
-        'tasks',
-        <Tasks
-          look={look}
-          tab={tabs.tasks}
-          now={now}
-          courses={courses?.length}
-          listed={!!tasks.data && !tasks.error}
-        />,
-      )}
-      {content(
-        'posts',
-        <Posts
-          look={look}
-          tab={tabs.posts}
-          filter={topic}
-          now={now}
-          courses={courses}
-          asking={asking}
-        />,
-      )}
-      {content(
-        'tests',
-        <Tests
-          look={look}
-          tab={tabs.tests}
-          view={view}
-          now={now}
-          loaded={!!tracker}
-          courses={courses?.filter((c) => !c.failed).length ?? 0}
-          access={saved?.access}
-          tests={yedion?.tests}
-          exams={yedion?.exams}
-        />,
-      )}
-      {content(
-        'files',
-        // Not before the hidden files are known, or they show for a moment.
-        saved && (
-          <Files
-            open={tab === 'files'}
+          </div>
+        )}
+        {alerts.length > 0 && (
+          <div class="notice alerts">
+            {alerts.map(([text, to]) => (
+              <p key={text}>
+                {t(text)}{' '}
+                <a href={`#${to}`} aria-label={`${t('alertDetails')}: ${tabName(to)}`}>
+                  {t('alertDetails')}
+                </a>
+              </p>
+            ))}
+          </div>
+        )}
+        {/* All stay mounted, so typed input, open folds and the ask panel survive a switch. */}
+        {content(
+          'tasks',
+          <Tasks
             look={look}
-            tab={tabs.files}
-            files={files}
-            courses={fileCourses}
-            loaded={!!tracker}
-            total={courses?.length ?? 0}
-          />
-        ),
-      )}
-      {content(
-        'week',
-        <>
-          <Week
-            look={look}
-            tab={tabs.week}
+            tab={tabs.tasks}
             now={now}
-            access={saved?.access}
-            lessons={yedion?.lessons}
-          />
-          <Calendar
-            yedion={saved}
-            items={tasks.data?.items}
+            courses={courses?.length}
+            listed={!!tasks.data && !tasks.error}
+          />,
+        )}
+        {content(
+          'posts',
+          <Posts
+            look={look}
+            tab={tabs.posts}
+            filter={topic}
+            now={now}
             courses={courses}
-            tasksFetchedAt={tasks.data?.fetchedAt}
-            tasksLoading={tasks.loading}
-            tasksError={tasks.error}
-          />
-        </>,
-      )}
+            asking={asking}
+          />,
+        )}
+        {content(
+          'tests',
+          <Tests
+            look={look}
+            tab={tabs.tests}
+            view={view}
+            now={now}
+            loaded={!!tracker}
+            courses={courses?.filter((c) => !c.failed).length ?? 0}
+            access={saved?.access}
+            tests={yedion?.tests}
+            exams={yedion?.exams}
+          />,
+        )}
+        {content(
+          'files',
+          // Not before the hidden files are known, or they show for a moment.
+          saved && (
+            <Files
+              open={tab === 'files'}
+              look={look}
+              tab={tabs.files}
+              files={files}
+              courses={fileCourses}
+              loaded={!!tracker}
+              total={courses?.length ?? 0}
+            />
+          ),
+        )}
+        {content(
+          'week',
+          <>
+            <Week
+              look={look}
+              tab={tabs.week}
+              now={now}
+              access={saved?.access}
+              lessons={yedion?.lessons}
+            />
+            <Calendar
+              yedion={saved}
+              items={tasks.data?.items}
+              courses={courses}
+              tasksFetchedAt={tasks.data?.fetchedAt}
+              tasksLoading={tasks.loading}
+              tasksError={tasks.error}
+            />
+          </>,
+        )}
+      </div>
     </>
   );
 }

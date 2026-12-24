@@ -164,24 +164,46 @@ export function Header(props: {
   loading?: boolean;
   /** Resolves to whether everything was loaded. */
   onRefresh?: () => Promise<boolean>;
+  /** Everything was just marked as seen. */
+  marked?: boolean;
   children?: ComponentChildren;
   /** After the refresh button. */
   end?: ComponentChildren;
 }) {
-  const { fetchedAt, loading, onRefresh, children, end } = props;
+  const { fetchedAt, loading, onRefresh, marked, children, end } = props;
   const now = Date.now();
-  // Said only after a press that worked: a failure has its notice.
-  const [updated, setUpdated] = useState(false);
+  // Said where the time stands, for 3 seconds. A refresh that failed has its notice instead.
+  const [said, setSaid] = useState<string>();
+  useEffect(() => {
+    if (!said) return;
+    const timer = setTimeout(() => setSaid(undefined), 3000);
+    return () => clearTimeout(timer);
+  }, [said]);
+  // It takes back only its own words: news from a refresh ends `marked` as that refresh is announced.
+  useEffect(
+    () => setSaid((s) => (marked ? 'newSeenDone' : s === 'newSeenDone' ? undefined : s)),
+    [marked],
+  );
   return (
     <header>
       <h1>{t('extName')}</h1>
       {onRefresh && (
         <>
           <span class="muted update">
-            {fetchedAt !== undefined &&
+            {!said &&
+              fetchedAt !== undefined &&
               (now - fetchedAt < 60_000
                 ? t('updatedNow')
                 : `${t('updated')} ${relativeTime(fetchedAt, now, t('locale'))}`)}
+            {/* Always there, or a screen reader misses the first words put in it. */}
+            <span role="status" class="said">
+              {said && (
+                <>
+                  <span aria-hidden="true">✓ </span>
+                  {t(said)}
+                </>
+              )}
+            </span>
           </span>
           {children}
           <button
@@ -189,17 +211,15 @@ export function Header(props: {
             class="refresh"
             // Not `disabled`, which would lose the focus.
             aria-disabled={loading}
+            aria-label={loading ? t('loading') : undefined}
             onClick={() => {
               if (loading) return;
-              setUpdated(false);
-              void onRefresh().then(setUpdated);
+              setSaid(undefined);
+              void onRefresh().then((worked) => worked && setSaid('updatedNow'));
             }}
           >
-            {t(loading ? 'loading' : 'refresh')}
+            <span>{t('refresh')}</span>
           </button>
-          <span class="sr" role="status">
-            {updated && t('updateDone')}
-          </span>
           {end}
         </>
       )}

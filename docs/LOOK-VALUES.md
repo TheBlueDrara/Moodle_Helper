@@ -21,6 +21,8 @@ Sizes, borders, radii and sticky offsets are not spacings and stay. In 0.27.0 ch
 - Edges in dark mode: slot 2 `#4d71c1`, 4 `#9d56ad`, 7 `#865dfb`, 8 `#897c99`. At least 3.06 on the block and 3.15 on the sheet; the closest two of all nine are 0.111 apart (2 and 6).
 - No muted text in a tile: `.slot .lesson .muted { color: var(--text); }`. In dark mode it fails on slots 3, 9 and 6. Everything else passes, closed tabs included.
 - In light mode the edges of slots 1, 3, 6 and 9 are below 3, as today; the course name says it in words. The "edges 3" check is for dark mode.
+- **Light tabs, after the review (2026-12-24):** open `--t` tasks `#c2b8a8`, posts `#d6bd8c`, the others as in dark. Closed: tasks `#f3efe9`, posts `#f4ecdc`, tests `#f3e8db`, files `#f5e4da`, week `#ede3d4`, each with a 1 px outline in `--line`.
+  Open against the nearest closed tab: at least 1.44 (1.00 before). Dark values stay.
 - Tab hover: `color-mix(in oklab, var(--t) 20%, <closed tone>)`.
 
 ## 0.23.0

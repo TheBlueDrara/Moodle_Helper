@@ -23,7 +23,7 @@ Working today:
 | D7: ask a lecturer for a שעת קבלה | Done with sending (0.20.0). One real request by the user is open |
 | D8: five tabs, one colour per course | Done. Waits for the user's opinion |
 | M7: manual checks | A few left, see "Waiting for the user" |
-| M8: README, zip, CI | README and zip done (0.21.0). The CI file is written and waits until the repo is on GitHub |
+| M8: README, zip, CI | README and zip done (0.22.0). The CI file is written and waits until the repo is on GitHub |
 
 The DoD checklist with proof is in [DOD.md](DOD.md).
 
@@ -129,6 +129,13 @@ Shown to the user on 2026-12-24, with before and after pictures (invented data, 
 **Project manager (user's request, 2026-12-24):** `.claude/agents/project-manager.md` keeps the task list, runs the approved work and proposes ideas. To talk to it directly: `claude --agent project-manager`.
 New ideas are built only after the user picks them.
 Its first check changed the order of the look work and found clashes, now in LOOK-1, [LOOK-2.md](LOOK-2.md) and D7-SEND. The user approved all five of its feature ideas on 2026-12-24 ("yes, build all five ideas"); the order is in the task list.
+**0.22.0, the look part 1, is built, 2026-12-24:** ideas 1 to 10. Plan [LOOK-1.md](LOOK-1.md), values [LOOK-VALUES.md](LOOK-VALUES.md).
+
+- Checks: 632 unit and 29 browser tests (sizes and positions are measured there), text contrast at least 5.01, zip, clean install in an empty browser.
+- `ux-expert`: two musts and eight small fixes, all in. The missing course name at 800 px was only the full-page picture.
+- Real courses, look only: five tabs in light, dark and at 400 px, no errors, no sideways scroll, saved data as before, the popup's button in sight.
+- Waits for the user's opinion. Not checked: forced colours, a screen reader, Chrome 123 itself.
+
 **0.21.0 is built, 2026-12-24:** the message mark on a lesson, changes in the exam dates, the reminder before the last day to appeal. Plan and texts: [CHANGES.md](CHANGES.md).
 
 - Checks: 623 unit and 28 browser tests, zip, clean install in an empty browser. `ux-expert`: no musts; five of six small fixes are in. Left out: at 400 px "התאריך שונה" beside the exam in the top line, which 0.23.0 replaces with cards.

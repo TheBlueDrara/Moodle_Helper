@@ -106,6 +106,10 @@ const TABS = ['tasks', 'posts', 'tests', 'files', 'week'] as const;
 async function openTab(page: Page, tab: (typeof TABS)[number]) {
   await page.locator(`.tabs a[href="#${tab}"]`).click();
   await expect(page.locator(`#panel-${tab}`)).toBeVisible();
+  // It opens softly: nothing is measured or pictured half way.
+  await page
+    .locator(`#panel-${tab}`)
+    .evaluate((panel) => Promise.all(panel.getAnimations().map((a) => a.finished)));
 }
 
 const openFolds = (page: Page) =>
@@ -624,7 +628,7 @@ test(`what's new`, async ({ moodle }, info) => {
   await expect(marks).toHaveCount(0);
   expect(await places()).toEqual(before);
   await expect(counts).toHaveCount(0);
-  await expect(dashboard.locator('.seen-status')).not.toBeEmpty();
+  await expect(dashboard.locator('header .said')).toContainText('✓ סומן כנצפה');
   await expect(button).toBeFocused();
   await shootWidths(dashboard, info, 'posts-seen');
   await button.click();
@@ -1562,6 +1566,171 @@ test(`dashboard tabs`, async ({ moodle }, info) => {
   await openTab(page, 'posts');
   await expect(page.locator('#panel-posts')).toContainText('לא נמצאו הודעות בקורסים שנבדקו');
   await shootWidths(page, info, 'posts-empty-partial', [1100]);
+});
+
+test(`the look: titles over tiles, no sideways scroll, a steady refresh button`, async ({
+  moodle,
+}, info) => {
+  const extension = await start(info.outputPath('profile'));
+  const { context, worker } = extension;
+  await login(context, moodle.url);
+  await configure(extension, moodle.url);
+  await worker.evaluate((data) => chrome.storage.local.set(data), tabsData(moodle.url));
+  const page = await context.newPage();
+  // Every refresh waits until the test lets it go.
+  await page.addInitScript(() => {
+    const real = chrome.runtime.sendMessage.bind(chrome.runtime);
+    chrome.runtime.sendMessage = (async (message: unknown) => {
+      if (message !== 'tracker' && message !== 'refresh') return real(message);
+      while ((window as { hold?: boolean }).hold) await new Promise((r) => setTimeout(r, 50));
+      const saved = await chrome.storage.local.get(['tracker', 'cache']);
+      return message === 'tracker'
+        ? { ok: true, tracker: saved.tracker }
+        : { ok: true, cache: saved.cache };
+    }) as typeof chrome.runtime.sendMessage;
+  });
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await page.goto(`chrome-extension://${extension.id}/dashboard.html#week`);
+  const week = page.locator('#panel-week');
+  await expect(week.locator('.slot .lesson').first()).toBeVisible();
+
+  // Each day's title stands right over its lessons, and today has its band.
+  const lined = () =>
+    week.evaluate((panel) => {
+      const titles = [...panel.querySelectorAll('.colhead .days span')].map((e) =>
+        e.getBoundingClientRect(),
+      );
+      return [...panel.querySelectorAll<HTMLElement>('.slot')].map((slot) => {
+        const title = titles[Number(slot.style.getPropertyValue('--d')) - 1]!;
+        const box = slot.getBoundingClientRect();
+        return Math.round(Math.abs(box.left - title.left) + Math.abs(box.width - title.width));
+      });
+    });
+  for (const width of [1920, 1440, 1000]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(new Set(await lined()), `at ${width}`).toEqual(new Set([0]));
+  }
+  // An exam's date and time left are on one line when there is room.
+  await openTab(page, 'tests');
+  await page.setViewportSize({ width: 1440, height: 800 });
+  const oneLine = await page
+    .locator('#panel-tests .exam-date')
+    .evaluateAll((dates) =>
+      dates.map(
+        (date) =>
+          date.getBoundingClientRect().top <
+            date.parentElement!.querySelector('.left')!.getBoundingClientRect().bottom - 4 &&
+          date.parentElement!.getBoundingClientRect().height < 30,
+      ),
+    );
+  expect(oneLine.length).toBeGreaterThan(0);
+  expect(oneLine).not.toContain(false);
+  await openTab(page, 'week');
+  await expect(week.locator('.slot.today')).toHaveCount(1);
+  await expect(week.locator('ul.days.has-today').first()).toBeAttached();
+
+  for (const tab of TABS) {
+    await openTab(page, tab);
+    await openFolds(page);
+    for (const width of [1440, 1000, 700, 400]) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await fitsWidth(page), `${tab} at ${width}`).toBe(true);
+    }
+  }
+
+  await page.setViewportSize({ width: 1920, height: 800 });
+  expect((await page.locator('main').boundingBox())!.width).toBe(96 * 16);
+  // The sheet starts right under the line of the tabs, also with a notice on it.
+  const [tabs, sheet] = await Promise.all([
+    page.locator('.tabs').boundingBox(),
+    page.locator('.sheet').boundingBox(),
+  ]);
+  expect(Math.round(sheet!.y - tabs!.y - tabs!.height)).toBe(0);
+  expect(sheet!.height).toBeGreaterThanOrEqual(0.6 * 800);
+
+  // Narrow, the course column is narrower, and its buttons still fit on a line.
+  await page.setViewportSize({ width: 800, height: 800 });
+  await openTab(page, 'posts');
+  await page.locator('.chip[href="#posts/help"]').click();
+  const ask = (await page.locator('.ask-button').first().boundingBox())!;
+  expect(ask.height, 'בקשת שעת קבלה on one line').toBeLessThan(36);
+  // The course's name is in its block also far down the list.
+  await openTab(page, 'tests');
+  for (const name of await page.locator('#panel-tests .group h2').all()) {
+    await name.scrollIntoViewIfNeeded();
+    await expect(name).toBeInViewport({ ratio: 1 });
+  }
+
+  const button = page.locator('button.refresh');
+  const headerHeight = async () => (await page.locator('header').boundingBox())!.height;
+  for (const width of [1440, 400]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(button).toHaveAttribute('aria-disabled', 'false');
+    const before = (await button.boundingBox())!;
+    const height = await headerHeight();
+    await page.evaluate(() => Object.assign(window, { hold: true }));
+    await button.click();
+    await expect(button).toHaveAttribute('aria-disabled', 'true');
+    const loading = (await button.boundingBox())!;
+    expect(loading.width).toBe(before.width);
+    expect(await headerHeight(), `header while loading at ${width}`).toBe(height);
+    await shoot(page, info, `refresh-ring-${width}`);
+    await page.evaluate(() => Object.assign(window, { hold: false }));
+    await expect(page.locator('header .said')).toHaveText('✓ עודכן עכשיו');
+    const after = (await button.boundingBox())!;
+    expect([after.x, after.width]).toEqual([before.x, before.width]);
+    expect(await headerHeight(), `header after at ${width}`).toBe(height);
+    await shoot(page, info, `refresh-done-${width}`);
+  }
+
+  // The popup shows 600 px: the button to the dashboard is in sight, over a long list.
+  await worker.evaluate(
+    ({ url }) => {
+      const at = Date.now() + 3 * 86_400_000;
+      return chrome.storage.local.set({
+        cache: {
+          baseUrl: url,
+          fetchedAt: Date.now(),
+          items: Array.from({ length: 30 }, (_, i) => ({
+            id: i + 1,
+            kind: 'homework',
+            title: `מטלה ${i + 1}`,
+            course: { id: (i % 8) + 1, name: 'קורס לדוגמה' },
+            at: at + i * 3_600_000,
+            durationMs: 0,
+            actionable: true,
+            url: `${url}/mod/assign/view.php?id=${i + 1}`,
+          })),
+        },
+      });
+    },
+    { url: moodle.url },
+  );
+  for (const name of ['popup', 'sidepanel'] as const) {
+    const small = await context.newPage();
+    await small.addInitScript(() => {
+      const real = chrome.runtime.sendMessage.bind(chrome.runtime);
+      chrome.runtime.sendMessage = (async (message: unknown) => {
+        if (message !== 'refresh') return real(message);
+        return { ok: true, cache: (await chrome.storage.local.get('cache')).cache };
+      }) as typeof chrome.runtime.sendMessage;
+    });
+    await small.setViewportSize({ width: 360, height: 600 });
+    await small.goto(`chrome-extension://${extension.id}/${name}.html`);
+    await expect(small.locator('section a.item').nth(29)).toBeAttached();
+    const link = small.locator('.dashboard-link');
+    const box = (await link.boundingBox())!;
+    expect(box.y + box.height, name).toBeLessThanOrEqual(600);
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await small.emulateMedia({ colorScheme });
+      await small.screenshot({ path: info.outputPath(`${name}-long-${colorScheme}.png`) });
+    }
+    // Keyboard focus on a row low in the list stays above the button.
+    const row = small.locator('section a.item').nth(20);
+    await row.focus();
+    const [focusedRow, over] = await Promise.all([row.boundingBox(), link.boundingBox()]);
+    expect(focusedRow!.y + focusedRow!.height, name).toBeLessThanOrEqual(over!.y);
+  }
 });
 
 test(`study pack`, async ({ moodle }, info) => {

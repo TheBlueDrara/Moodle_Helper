@@ -70,6 +70,7 @@ export function Week({ look, tab, now, access, lessons }: Props) {
   const startOn = (day: number) => all.find((s) => s.day === day)!.start;
   const today = israelDay(now);
   const columns = { '--n': String(tab.days.length) };
+  const column = tab.days.indexOf(today) + 1;
   const state = savedState(
     lessons,
     (lessons?.items ?? []).filter((l) => l.end > now),
@@ -138,9 +139,16 @@ export function Week({ look, tab, now, access, lessons }: Props) {
             name={block.name}
             aside={<p class="muted">{dayWords(first.start, now, t('locale')).day}</p>}
           >
-            <ul class="days" style={columns}>
+            <ul
+              class={column ? 'days has-today' : 'days'}
+              style={{ ...columns, '--today': String(column) }}
+            >
               {days.map((day) => (
-                <li class="slot num" key={day} style={{ '--d': String(tab.days.indexOf(day) + 1) }}>
+                <li
+                  class={day === today ? 'slot num today' : 'slot num'}
+                  key={day}
+                  style={{ '--d': String(tab.days.indexOf(day) + 1) }}
+                >
                   <span class="day">
                     <bdi>{shortDay(startOn(day))}</bdi>
                   </span>

@@ -94,12 +94,20 @@ function Grade({ grade, max }: { grade: string; max?: string | null }) {
       </span>
     );
   }
+  // How far up it is, only where that is certain: no text, no bonus, no grade without a maximum.
+  const share = Number(grade) / Number(max);
+  const scaled = Number(max) > 0 && share >= 0 && share <= 1;
   return (
-    <span class="grade">
+    <span class={scaled ? 'grade scaled' : 'grade'}>
       <Cap k="columnGrade" />
       <b>
         <bdi dir="ltr">{max ? `${grade} / ${max}` : grade}</bdi>
       </b>
+      {scaled && (
+        <span class="meter" aria-hidden="true">
+          <span style={{ inlineSize: `${share * 100}%` }} />
+        </span>
+      )}
     </span>
   );
 }
@@ -360,10 +368,14 @@ function ExamRow(props: {
       middle={
         <>
           <Cap k="colDate" />
-          <b class="exam-date">
-            <bdi>{exam.timed ? dayAndTime(exam.start) : shortDay(exam.start)}</bdi>
-          </b>
-          <div>{days}</div>
+          <div>
+            <b class="exam-date">
+              <bdi>{exam.timed ? dayAndTime(exam.start) : shortDay(exam.start)}</bdi>
+            </b>
+            {/* The dot stays with the date when the line wraps. */}
+            {'\u00a0· '}
+            <span class="left">{days}</span>
+          </div>
           {change.date && (
             <Changed
               label={change.date}
@@ -388,7 +400,7 @@ function ExamRow(props: {
 function WorkRow({ work }: { work: Graded }) {
   return (
     <Row
-      title={<Title title={work.title} url={work.url} isNew={work.isNew} />}
+      title={<Title title={work.title} url={work.url} isNew={work.isNew} plain />}
       middle={
         work.due !== undefined && (
           <>

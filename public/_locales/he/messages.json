@@ -315,7 +315,7 @@
     "message": "ביטול הסימון"
   },
   "newSeenDone": {
-    "message": "סומן כנצפה."
+    "message": "סומן כנצפה"
   },
   "nextSitting": {
     "message": "מועד"
@@ -1108,9 +1108,6 @@
   },
   "yedionAsk": {
     "message": "לנתק ולמחוק?"
-  },
-  "updateDone": {
-    "message": "המידע עודכן."
   },
   "appealReminderHint": {
     "message": "התאריך האחרון לערעור מתעדכן רק כשפותחים את דף המבחנים במידע-נט."

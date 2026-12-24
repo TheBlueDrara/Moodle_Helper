@@ -56,8 +56,9 @@ Last run: 2026-12-24 (0.17.0, and the file buttons in 0.17.1), by Claude in the 
 | Search by course, filters for grades and exams (0.16.0) | Done | Real: results by course, the list comes back as it was, Enter opens nothing, right rows in each filter |
 | Recently added files (0.17.0) | Done | Real: the update alone marks nothing; two files taken out of the saved list came back as found today, and one really new file was found too. The 14 days: test only |
 | Next lesson and exam in the popup and side panel (0.17.0) | Done | Real: homework first, a lesson with its Zoom in one row, room and hour whole at 360 and 320. Lesson start, end and midnight: test only |
-| Clean install from the zip | Done | 0.21.0 in an empty browser: settings open, no site access, no web requests, no errors |
+| Clean install from the zip | Done | 0.22.0 in an empty browser: settings open, no site access, no web requests, no errors |
 | Load the exam dates with one press (0.18.0) | Done | Real: the same 14 exams came back in 4 seconds, dashboard in front. The login case: test only |
+| The look, part 1 (0.22.0) | Done | Real courses in light, dark and at 400 px; contrast calculated; waits for the user's opinion |
 | Changes you can't miss (0.21.0) | **Open** | Mock: lesson mark, exam change and appeal reminder. Real: no wrong mark on 49 messages; the first right one waits for a real change |
 | Filter messages by date (0.19.0) | Done | Real: counts for every choice, kept between tabs, one press back to all, nothing marked as seen |
 | Final grades | Waiting | No number exists in מידע-נט yet |

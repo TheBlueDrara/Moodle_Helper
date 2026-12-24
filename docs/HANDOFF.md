@@ -93,7 +93,8 @@ The user wants all plans finished, then goes over the result and asks for fixes.
   and no repeat, the icon empty at 49 hours and 1 at 47, "באיחור" with the red mark an hour after the deadline, the exam reminder 3 days before.
 - **GitHub checks:** `.github/workflows/checks.yml` is written. Install, types, lint, format, unit tests and build pass on a fresh copy
   of 0.13.0. The browser tests step and GitHub itself are untested.
-- **Full review of the code added since 0.9.0** (0.13.0, 2026-12-24): nothing to fix. Not read again: `Tests.tsx`, `Calendar.tsx`, `App.tsx`, `tracker.ts`, `moodleClient.ts`.
+- **Full review of the code added since 0.9.0** (0.13.0, 2026-12-24): nothing to fix. The five files left out then (`Tests.tsx`, `Calendar.tsx`, `App.tsx`,
+  `tracker.ts`, `moodleClient.ts`) were read after 0.17.1: nothing to fix, and `npm audit` finds nothing. The review before 1.0.0 is done, unless code changes again.
 - **Left out on purpose:** reading homework through Moodle's calendar link while logged out. The link holds a secret key that would have to be saved, it can't tell what was
   submitted, and the saved list already shows then. Also the open-tab fallback and a local Moodle: not needed, direct fetching works.
 - **Checked:** 444 unit and 19 browser tests, `ux-expert`, code review, the real window and a clean install of the zip.
@@ -115,6 +116,7 @@ tab, and the message saying so was at the top of the tab, out of sight when scro
 - **Checks:** types, lint, format, 518 unit and 25 browser tests pass. `ux-expert`: nothing left to fix.
 - **Real site, 2026-12-24, 20:28:** with no מידע-נט tab open the first file came after 4.6 seconds, the second at once from the same tab. The dashboard stayed in front.
   Not tried there: the login case.
+- **User, 2026-12-24:** "the buttons work now", in their own Chrome.
 - The window of `tools/browser.mjs` has the popup blocker off, so it can't prove that a new tab opens in the user's Chrome.
 
 ## 12 ideas for a better UI: done, 0.15.0 to 0.17.0 (user's choice, 2026-12-24)
@@ -249,7 +251,6 @@ The user asked (2026-12-23) that Claude gets site data itself, in its own browse
 
 ## Waiting for the user
 1. Reload to 0.17.1 and look at:
-   - מבחנים וציונים: מחברת בחינה and שאלון ופתרון, with no מידע-נט tab open
    - the popup: the next lesson and exam under the homework
    - the top line, the order of the messages, search, and the buttons הכול / ציונים / מבחנים קרובים
    - the side panel, opened from the popup: is the name עוזר Moodle above it?
@@ -267,7 +268,7 @@ seen. That window loads the extension anew at each start (the alarm was made aga
 
 **Looked for leftovers after 0.17.0:** no unused texts, exports or styles, and `npm audit` finds nothing.
 
-Nothing else in the plan can be done without the user (checked again after 0.17.0, 2026-12-24): what is left are these checks, final grades (no number exists yet) and CI
+Nothing else in the plan can be done without the user (checked again after 0.17.1, 2026-12-24): what is left are these checks, final grades (no number exists yet) and CI
 (needs GitHub). Optional ideas nobody asked for yet: MILESTONES.md, the lines marked "Optional".
 
 **Checked in the real מידע-נט on 2026-12-24, 13:55:**

@@ -127,8 +127,13 @@ The user asked (2026-12-23) that Claude gets site data itself, in its own browse
 4. Tell what happens with: the first homework reminder (late on 25 December), the number on the icon (from 26 December), the exam reminder (2 January 2027,
    does Chrome cut its text?), an overdue item, a new grade, and a Chrome restart.
 
-Nothing else in the plan can be done without the user (checked 2026-12-24, 13:40): what is left are these checks, final grades (no number exists yet) and CI
+Nothing else in the plan can be done without the user (checked 2026-12-24, 13:55): what is left are these checks, final grades (no number exists yet) and CI
 (needs GitHub). Optional ideas nobody asked for yet: MILESTONES.md, the lines marked "Optional".
+
+**Checked in the real מידע-נט on 2026-12-24, 13:55:**
+- The grades list (ציונים ← רשימת ציונים, then "ביצוע") has 13 entries and still no number, so final grades (D4) keep waiting. Look again after the exams in January.
+- The exam plan was read again: the same 14 rows as on 23 December, nothing added or moved.
+- The timetable button leads from the login to the page with the lessons, and all 10 were read.
 
 **Before the repo is ever shared or pushed:** commit `c48db9d` has a real lecturer's name in a browser test. It was replaced later,
 but the history still has it.

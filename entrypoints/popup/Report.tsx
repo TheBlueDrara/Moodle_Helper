@@ -11,6 +11,7 @@ import {
   type Item,
 } from '../../lib/moodle/items';
 import { t } from '../../lib/page';
+import { useCourseFilter } from './CourseFilter';
 import { Courses, DashboardLink, QuickLinks } from './Links';
 import { readCache, type RefreshResult } from '../../lib/moodle/refresh';
 
@@ -122,7 +123,19 @@ export function Report({ baseUrl, panel }: { baseUrl: string; panel?: boolean })
       ))}
     </ul>
   );
-  const groups = cache && groupHomework(cache.items, now);
+  const all = cache && groupHomework(cache.items, now);
+  const filter = useCourseFilter(
+    all ? [...all.overdue, ...all.today, ...all.week, ...all.later] : [],
+    names,
+    now,
+  );
+  const groups = all && {
+    overdue: all.overdue.filter(filter.shown),
+    today: all.today.filter(filter.shown),
+    week: all.week.filter(filter.shown),
+    later: all.later.filter(filter.shown),
+    closed: all.closed.filter(filter.shown),
+  };
   const meeting = cache && nextMeeting(cache.items, now);
   const open =
     groups && (['overdue', 'today', 'week', 'later'] as const).filter((g) => groups[g].length);
@@ -132,6 +145,7 @@ export function Report({ baseUrl, panel }: { baseUrl: string; panel?: boolean })
       <Header fetchedAt={cache?.fetchedAt} loading={loading} onRefresh={refresh} />
       {error && <ErrorNotice error={error} baseUrl={baseUrl} saved={!!cache} />}
       {!cache && loading && <p>{t('loading')}</p>}
+      {filter.line}
       {open?.length === 0 && <p>{t('noHomework')}</p>}
       {groups &&
         open?.map((group) => (

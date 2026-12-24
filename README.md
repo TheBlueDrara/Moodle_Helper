@@ -6,7 +6,7 @@ A Chrome extension for students of the College of Management (המסלול הא�
 It is a personal project and is not connected to the college. The screens are in Hebrew.
 
 ## What it does
-- **Popup:** open homework sorted by deadline, the next Zoom meeting, quick links and your courses.
+- **Popup:** open homework sorted by deadline, the next Zoom meeting, quick links and your courses. A long list can be filtered by course.
 - **Side panel:** a button in the popup keeps the homework list open next to any page. It updates by itself.
 - **Dashboard with five tabs:** homework, messages by topic, tests and grades, course files with search, and the timetable. Every course has its own colour.
 - **Reminders:** before a homework deadline or an exam (you choose 1, 2, 3, 5 or 7 days; 3 at first), and when a new grade is published in Moodle. Both can be turned off.
@@ -35,7 +35,7 @@ You need Google Chrome 116 or newer on a computer.
 | Access to your Moodle address | Reads your courses, homework, grades and message titles with your normal login. Asked for on the settings page |
 | Access to `wwwi.colman.ac.il` (optional) | Reads tests, exams and lessons on the מידע-נט pages you open. Asked for only when you connect it |
 | `storage` | Keeps your settings and the last loaded data on this computer |
-| `alarms` | Checks Moodle every 30 minutes |
+| `alarms` | Checks Moodle every 30 minutes, or as often as you choose |
 | `notifications` | Shows the reminders |
 | `sidePanel` | Shows the homework list in Chrome's side panel |
 | `scripting` | Reads the מידע-נט pages and fills in the message to a lecturer |

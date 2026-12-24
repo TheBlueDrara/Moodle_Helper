@@ -3,6 +3,7 @@ import { fakeBrowser } from 'wxt/testing/fake-browser';
 import background from '../../entrypoints/background';
 import { badgeFor, openReminder, updateAlerts } from '../../lib/alerts';
 import type { Item } from '../../lib/moodle/items';
+import { checkMinutes } from '../../lib/settings';
 import he from '../../public/_locales/he/messages.json';
 
 const BASE = 'https://moodle.example.ac.il';
@@ -71,8 +72,8 @@ test('reminds once, 3 days before, for homework only', async () => {
   await updateAlerts();
   expect(notify).toHaveBeenCalledOnce();
   expect(notify.mock.calls[0]![1]).toMatchObject({
-    title: 'מועד הגשה בעוד יומיים',
-    message: 'Task 1\nCourse',
+    title: 'מועד הגשה בעוד 3 ימים · יום ו׳, 22 בינו׳',
+    message: 'Task 1\nCourse\nשעה: 11:00',
   });
   vi.setSystemTime(NOW + 2 * HOUR);
   await updateAlerts();
@@ -324,4 +325,41 @@ test('the background checks again when the number of days changes', async () => 
   background.main();
   await choose(7);
   await vi.waitFor(() => expect(sentKeys()).toEqual(['1']));
+});
+
+test.each([
+  [23, 'מחר'],
+  [5, 'היום'],
+])('a deadline %i hours ahead is %s, by the calendar in Israel', async (hours, word) => {
+  await save(item(1, hours));
+  await updateAlerts();
+  expect((notify.mock.calls[0]![1] as { title: string }).title).toContain(`מועד הגשה ${word} · `);
+});
+
+test('the number of minutes: an allowed one, or 30', async () => {
+  for (const [saved, minutes] of [
+    [15, 15],
+    [180, 180],
+    [undefined, 30],
+    [45, 30],
+    ['60', 30],
+  ]) {
+    await browser.storage.local.set({ checkMinutes: saved ?? null });
+    expect(await checkMinutes()).toBe(minutes);
+  }
+});
+
+test('the alarm follows the setting, and a matching one is left alone', async () => {
+  const create = vi.spyOn(browser.alarms, 'create');
+  const periods = async () => (await browser.alarms.getAll()).map((a) => a.periodInMinutes);
+  await browser.storage.local.set({ checkMinutes: 60 });
+  background.main();
+  await vi.waitFor(async () => expect(await periods()).toEqual([60]));
+  create.mockClear();
+  // The worker starts again.
+  background.main();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(create).not.toHaveBeenCalled();
+  await browser.storage.local.set({ checkMinutes: 15 });
+  await vi.waitFor(async () => expect(await periods()).toEqual([15]));
 });

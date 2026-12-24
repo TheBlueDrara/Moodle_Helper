@@ -883,5 +883,38 @@
   },
   "openPanelFailed": {
     "message": "הפתיחה בצד נכשלה. כדאי לנסות שוב."
+  },
+  "checkEvery": {
+    "message": "בדיקה אוטומטית של Moodle"
+  },
+  "checkMinutes_15": {
+    "message": "כל 15 דקות"
+  },
+  "checkMinutes_30": {
+    "message": "כל 30 דקות"
+  },
+  "checkMinutes_60": {
+    "message": "כל שעה"
+  },
+  "checkMinutes_180": {
+    "message": "כל 3 שעות"
+  },
+  "checkEveryHint": {
+    "message": "כך מתעדכנים הרשימה, המספר על הסמל והתזכורות, כל עוד Chrome פתוח. הרשימה מתעדכנת גם בכל פתיחה של התוסף."
+  },
+  "filterCourse": {
+    "message": "קורס"
+  },
+  "filterAll": {
+    "message": "כל הקורסים"
+  },
+  "filterHidden": {
+    "message": "מטלות פתוחות בקורסים אחרים:"
+  },
+  "filterUrgent": {
+    "message": "כולל מועד קרוב או איחור."
+  },
+  "filterClear": {
+    "message": "הצגת כל הקורסים"
   }
 }

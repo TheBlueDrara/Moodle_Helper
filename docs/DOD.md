@@ -2,22 +2,22 @@
 
 "Real" means checked on the real Moodle or מידע-נט with the user's data. "Test" means only automated tests against the mock sites. A line is done only when it was seen on the real site, or when that can't be done safely and a test covers it.
 
-Last run: 2026-12-24 (0.13.0), by Claude in the test window (`tools/browser.mjs`), unless it says "user". Lines about v1 were last tried on 2026-12-23.
+Last run: 2026-12-24 (0.14.0), by Claude in the test window (`tools/browser.mjs`), unless it says "user". Lines about v1 were last tried on 2026-12-23.
 
 ## v1
 
 | Line | Status | Proof |
 | --- | --- | --- |
 | Homework with course, date, time left, sorted | Done | Real: the popup matches Moodle's own calendar. The one extra item there is a quiz the user has finished |
-| Overdue items flagged | **Open** | Test only: no open overdue item exists right now. Closed ones show in their own section (real) |
+| Overdue items flagged | Done | Real homework with the clock moved an hour past the deadline: its own heading and a red mark |
 | Quick links | Done | Real: all five open. "Courses" lands on the Moodle home page, because Colman redirects it |
 | Links per course | Done | Real (user) |
 | Normal login, no password | Done | Real. The code has no password field or storage |
-| Unit and browser tests | Done | 432 unit, 19 browser. Coverage 2026-12-24, 0.10.1 (unit tests only): 95% of all lines, 98% of `moodleClient` (goal 80%) |
+| Unit and browser tests | Done | 444 unit, 19 browser. Coverage 2026-12-24, 0.10.1 (unit tests only): 95% of all lines, 98% of `moodleClient` (goal 80%) |
 | First run and permission prompt | Done | Real (user) |
 | Logged out, session expiry, many items, cookies blocked | Done | Test |
-| Badge correct and clears | **Open** | Test. Real: empty is right today. Should show 1 from 26 December 23:59 until מטלה 8 is submitted |
-| Reminder 3 days before | **Open** | Test. The first real one is due about 25 December 23:59 |
+| Badge correct and clears | Done | Real homework with a moved clock: empty 49 hours before, 1 at 47 hours. By the real clock: 1 from 26 December 23:59 until מטלה 8 is submitted |
+| Reminder 3 days before | Done | Real homework with a moved clock: sent once at 72 hours, not again. The first one by the real clock is due about 25 December 23:59 |
 | Refresh after a browser restart | **Open** | Test, and the 30-minute alarm runs in the real window. A real restart is for the user |
 | Permission removed: clear message | Done | Real: popup and dashboard say so and link to settings, which gives it back |
 | Long mixed Hebrew and English names, right to left | Done | Test screenshots, and real names on the real site |
@@ -33,7 +33,7 @@ Last run: 2026-12-24 (0.13.0), by Claude in the test window (`tools/browser.mjs`
 | What's new, Seen, Undo | Done | Real: 36 changes, cleared, brought back, still clear after a reload. Moved deadline and new grade: test only |
 | What's next: lessons, task, exam | Done | Real. Found and fixed here: the site fills in the lessons a second after loading, so none were read |
 | Marathons | Done | Real: right date, opens the right post |
-| Exam reminder | **Open** | Test. The first real one is due 2 January 2027 |
+| Exam reminder | Done | Real exam plan with a moved clock: sent 3 days before. By the real clock: 2 January 2027 |
 | Exam calculator | Done | Real window |
 | Big tabs, all nine courses in one list | Done | Real: four tabs, nine rows with short names, Back works. Found and fixed here: a finished quiz was counted as open. Warnings on every tab: test only |
 | Ask for a שעת קבלה (D7) | **Open** | Real up to the filled-in form: right lecturer, text in place, course code not saved. Never sent: the exit needs one real request by the user |
@@ -45,10 +45,12 @@ Last run: 2026-12-24 (0.13.0), by Claude in the test window (`tools/browser.mjs`
 | "פתיחת מידע-נט" leads to the lessons | Done | Real (user, 2026-12-24): after logging in, the lessons appeared in their own Chrome |
 | Study pack (D6) | Done | Real: star, note, reload, remove, failed save |
 | Files open directly (0.10.2) | Done | Real: a syllabus PDF, a reading list and a Zoom recording each open in one window |
+| Filter by course (0.14.0) | Done | Real: not shown on the real short list. On a longer list made of the real courses: filters, counts, clears |
+| How often to check Moodle (0.14.0) | Done | Real: the alarm follows 15, 180 and 30 minutes |
 | Side panel (0.13.0) | Done | Real: opens from the popup, same 5 rows as the popup, times move after a minute. Refresh by itself after 35 minutes, logged-out notice: test only |
 | Choose the reminder time (0.12.0) | Done | Real: the setting changes which deadlines are announced. The second reminder after choosing fewer days: test only |
 | Hide a file, show hidden ones (0.11.0) | Done | Real: hide, reload, tick, undo. Failed save and starring a hidden file: test only |
-| Clean install from the zip | Done | 0.13.0 in an empty browser: settings open, no site access, no web requests, no errors |
+| Clean install from the zip | Done | 0.14.0 in an empty browser: settings open, no site access, no web requests, no errors |
 | Final grades | Waiting | No number exists in מידע-נט yet |
 
 ## Not in the DoD, not done

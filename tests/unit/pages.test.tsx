@@ -1478,7 +1478,7 @@ async function openPanelPage(panel = true) {
   await browser.storage.local.set({ baseUrl: PANEL_BASE, cache: panelCache([1]) });
   render(<App panel={panel} />, root);
   await shows(he.notLoggedIn.message);
-  await vi.waitFor(() => expect(popupRow(1)).not.toBeNull());
+  await vi.waitFor(() => expect(popupRow(1)).toBeDefined());
   await vi.waitFor(() => expect(refreshButton().disabled).toBe(false));
   // The listener and the timer are set up in an effect.
   await new Promise((resolve) => setTimeout(resolve, 50));
@@ -1508,7 +1508,7 @@ test('the panel follows a new saved list and drops the old error', async () => {
   await openPanelPage();
   popupRow(1).closest<HTMLElement>('a')!.focus();
   await browser.storage.local.set({ cache: panelCache([1, 2]) });
-  await vi.waitFor(() => expect(popupRow(2)).not.toBeNull());
+  await vi.waitFor(() => expect(popupRow(2)).toBeDefined());
   await vi.waitFor(() => expect(root.textContent).not.toContain(he.notLoggedIn.message));
   expect(document.activeElement).toBe(popupRow(1));
 });
@@ -1571,4 +1571,127 @@ test.each([
   expect(close).toHaveBeenCalledTimes(works ? 1 : 0);
   expect(root.textContent!.includes(he.openPanelFailed.message)).toBe(!works);
   close.mockRestore();
+});
+
+test('the panel waits the chosen time plus 5 minutes, and follows a change', async () => {
+  await browser.storage.local.set({ checkMinutes: 60 });
+  await openPanelPage();
+  await minutes(35);
+  expect(refreshes()).toBe(1);
+  await minutes(31);
+  expect(refreshes()).toBe(2);
+  await browser.storage.local.set({ checkMinutes: 15 });
+  await minutes(21);
+  expect(refreshes()).toBe(3);
+});
+
+test.each([
+  [{}, '30'],
+  [{ checkMinutes: 180 }, '180'],
+])('settings page: how often, with %j saved', async (saved, value) => {
+  await browser.storage.local.set({ baseUrl: PANEL_BASE, ...saved });
+  render(<Options />, root);
+  const select = () => root.querySelector<HTMLSelectElement>('select[aria-describedby]')!;
+  await vi.waitFor(() => expect(select()?.disabled).toBe(false));
+  expect(select().value).toBe(value);
+  select().value = '15';
+  select().dispatchEvent(new Event('change', { bubbles: true }));
+  await vi.waitFor(async () =>
+    expect(await browser.storage.local.get('checkMinutes')).toEqual({ checkMinutes: 15 }),
+  );
+});
+
+test('settings page: no "how often" before setup', async () => {
+  render(<Options />, root);
+  await shows(he.reminderLead.message);
+  expect(root.textContent).not.toContain(he.checkEvery.message);
+});
+
+/** `n` tasks, `other` of them of a second course, the first of those due in `hours`. */
+const tasks = (n: number, other: number, hours = 100) =>
+  Array.from({ length: n }, (_, i) => {
+    const second = i < other;
+    const at = TODAY + (second && i === 0 ? hours : 100 + i) * 3_600_000;
+    return popupItem(i + 1, at, second ? { course: { id: 2, name: 'אחר' } } : {});
+  });
+const extras = [
+  popupItem(50, TODAY - 3_600_000, { actionable: false }),
+  popupItem(51, TODAY + 3_600_000, { kind: 'meeting', durationMs: 1 }),
+];
+async function popupWith(items: object[]) {
+  vi.spyOn(Date, 'now').mockReturnValue(TODAY);
+  const cache = { baseUrl: PANEL_BASE, fetchedAt: TODAY, items };
+  await browser.storage.local.set({ baseUrl: PANEL_BASE, cache });
+  sendMessage.mockResolvedValue({ ok: true, cache });
+  render(<App />, root);
+  await vi.waitFor(() => expect(popupRow(1)).toBeDefined());
+}
+const filterSelect = () => root.querySelector<HTMLSelectElement>('.filter select');
+const choose = async (value: string) => {
+  filterSelect()!.value = value;
+  filterSelect()!.dispatchEvent(new Event('change', { bubbles: true }));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+};
+const rowCount = () => root.querySelectorAll('a.item').length;
+
+test.each([
+  ['7 tasks', tasks(7, 2)],
+  ['8 tasks of one course', tasks(8, 0)],
+])('no course filter with %s', async (_, items) => {
+  await popupWith([...items, ...extras]);
+  expect(filterSelect()).toBeNull();
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('the filter keeps one course, tells what it left out, and clears', async () => {
+  await popupWith([...tasks(9, 2, 5), ...extras]);
+  expect([...filterSelect()!.options].map((o) => o.textContent)).toEqual([
+    he.filterAll.message,
+    '2027 א קורס לדוגמה כהן דנה (7)',
+    'אחר (2)',
+  ]);
+  const status = () => root.querySelector('.filter + [role=status]')!;
+  expect([status().textContent, status().className]).toEqual(['', '']);
+  await choose('2');
+  // The two tasks and the Zoom meeting of the other course; its closed task is gone.
+  expect(rowCount()).toBe(3);
+  expect(root.querySelector('details')).toBeNull();
+  expect(status().textContent).toContain(`${he.filterHidden.message} 7`);
+  expect(status().textContent).not.toContain(he.filterUrgent.message);
+  await choose('1');
+  expect(status().textContent).toContain(he.filterUrgent.message);
+  expect(root.querySelector('details')).not.toBeNull();
+  status().querySelector('button')!.click();
+  await vi.waitFor(() => expect(rowCount()).toBe(11));
+  expect(document.activeElement).toBe(filterSelect());
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('the filter stays below 8 while chosen, and lets go when its course is done', async () => {
+  await popupWith(tasks(8, 2));
+  await choose('2');
+  const answer = async (items: object[]) => {
+    const cache = { baseUrl: PANEL_BASE, fetchedAt: TODAY, items };
+    sendMessage.mockResolvedValue({ ok: true, cache });
+    refreshButton().click();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  };
+  await answer(tasks(5, 2));
+  expect(filterSelect()!.value).toBe('2');
+  root.querySelector<HTMLButtonElement>('.filter + [role=status] button')!.click();
+  await vi.waitFor(() => expect(filterSelect()).toBeNull());
+  expect(document.activeElement).toBe(refreshButton());
+  await answer(tasks(8, 2));
+  await choose('2');
+  await answer(tasks(8, 0));
+  expect(filterSelect()).toBeNull();
+  expect(rowCount()).toBe(8);
+  expect(root.textContent).not.toContain(he.noHomework.message);
+  // Only the chosen course is left, so nothing is hidden any more.
+  await answer(tasks(8, 2));
+  await choose('2');
+  await answer(tasks(2, 2));
+  expect(filterSelect()).toBeNull();
+  expect(root.textContent).not.toContain(he.filterHidden.message);
+  vi.mocked(Date.now).mockRestore();
 });

@@ -14,11 +14,19 @@ export async function remindersEnabled(): Promise<boolean> {
 
 export const REMINDER_DAYS = [1, 2, 3, 5, 7];
 
-/** How long before a deadline the reminder comes. */
-export async function reminderDays(): Promise<number> {
-  const { reminderDays } = await browser.storage.local.get('reminderDays');
-  return REMINDER_DAYS.find((days) => days === reminderDays) ?? 3;
+/** The saved value when it is one of the allowed ones. */
+async function choice(key: string, allowed: number[], fallback: number): Promise<number> {
+  const { [key]: saved } = await browser.storage.local.get(key);
+  return allowed.find((value) => value === saved) ?? fallback;
 }
+
+/** How long before a deadline the reminder comes. */
+export const reminderDays = () => choice('reminderDays', REMINDER_DAYS, 3);
+
+export const CHECK_MINUTES = [15, 30, 60, 180];
+
+/** How often Moodle is checked while nothing is pressed. */
+export const checkMinutes = () => choice('checkMinutes', CHECK_MINUTES, 30);
 
 export async function gradeAlertsEnabled(): Promise<boolean> {
   const { gradeAlerts } = await browser.storage.local.get('gradeAlerts');

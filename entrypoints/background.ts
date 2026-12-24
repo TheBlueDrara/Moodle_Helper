@@ -3,6 +3,7 @@ import { checkGrades } from '../lib/gradeAlerts';
 import { refresh, type RefreshResult } from '../lib/moodle/refresh';
 import { loadSearchList, type SearchResult } from '../lib/moodle/search';
 import { loadTracker, type TrackerResult } from '../lib/moodle/tracker';
+import { checkMinutes } from '../lib/settings';
 import { handOut, prepareAsk } from '../lib/yedion/ask';
 import { connectYedion } from '../lib/yedion/yedionAccess';
 
@@ -71,6 +72,14 @@ function index(): Promise<SearchResult> {
   return indexing;
 }
 
+/** Only a missing or different alarm is made: making it anew restarts the countdown. */
+async function schedule() {
+  const [periodInMinutes, alarm] = await Promise.all([checkMinutes(), browser.alarms.get(ALARM)]);
+  if (alarm?.periodInMinutes !== periodInMinutes) {
+    await browser.alarms.create(ALARM, { periodInMinutes });
+  }
+}
+
 async function onAlarm() {
   if (!(await update()).ok) return;
   await inTurn(checkGrades).catch((error) => console.error('Checking grades failed', error));
@@ -121,8 +130,9 @@ export default defineBackground(() => {
     return true; // the response is sent later
   });
 
-  // Chrome can drop alarms on restart, so check each time the worker starts.
-  void browser.alarms.get(ALARM).then((alarm) => {
-    if (!alarm) return browser.alarms.create(ALARM, { periodInMinutes: 30 });
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes.checkMinutes) void schedule();
   });
+  // Chrome can drop alarms on restart, so check each time the worker starts.
+  void schedule();
 });

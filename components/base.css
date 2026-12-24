@@ -160,6 +160,20 @@ h1 {
   white-space: nowrap;
 }
 
+select {
+  min-block-size: 32px;
+  padding: 3px 8px;
+  border: 1px solid var(--control);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+select:disabled {
+  opacity: 0.6;
+}
+
 input[type='checkbox'] {
   flex: none;
   inline-size: 20px;

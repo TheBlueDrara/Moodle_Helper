@@ -120,7 +120,7 @@ popup (+ optional side panel) ── reads cache instantly, asks SW to refresh
 - [x] `getOpenItems()`: paged timesort (`aftereventid=lastid`) from now−60d to now+60d. Return `zoom` events separately from homework.
 - [x] `normalize()`: produce `{id, title, course:{id,name,url}, dueAt, overdue, actionable, type, url}`. Title comes from `activityname`, with HTML entities decoded. Strip HTML (no `innerHTML`) and only allow URLs under the base.
 - [x] zod schemas, plus typed errors: `NOT_LOGGED_IN | NO_PERMISSION | NETWORK | UNEXPECTED_SHAPE`.
-- [ ] *(Dropped unless needed: direct fetch works in the user's Chrome)* Fallback when the SW fetch fails because of cookie blocking: `executeScript({world:'MAIN'})` in a Moodle tab.
+- *(Dropped: direct fetch works in the user's Chrome)* Fallback when the SW fetch fails because of cookie blocking: `executeScript({world:'MAIN'})` in a Moodle tab.
 - **Tests (Vitest):** sesskey regex on HTML fixtures, normalization from JSON fixtures, retry-on-invalidsesskey, login detection, paging, malicious HTML in `name`.
 - [x] (user) Checked on the real site, 2026-12-22.
 - **Exit:** from the SW console, `refresh()` returns my real homework list.
@@ -130,7 +130,7 @@ popup (+ optional side panel) ── reads cache instantly, asks SW to refresh
 - [x] Overdue items that still accept submissions (`actionable: true`) go at the top. Closed ones (`overdue: true, actionable: false`) go in a collapsed section at the bottom.
 - [x] Separate "next Zoom meeting" section with a join link, apart from homework.
 - [x] Clicking an item opens it in Moodle.
-- [ ] *(Optional)* Filter by course.
+- [x] Filter by course, only with 8 or more open tasks from 2 courses (0.14.0, 2026-12-24).
 - [x] States: loading, empty ("No open tasks 🎉"), not logged in (button "Open Moodle to log in"), error, "last updated X min ago" with a refresh button.
 - [x] Cache shows instantly, then a background refresh runs.
 - [x] Hebrew RTL by default (`dir="rtl"`), `dir="auto"` on Moodle titles, dark mode via `prefers-color-scheme`.
@@ -151,8 +151,8 @@ popup (+ optional side panel) ── reads cache instantly, asks SW to refresh
 - [x] Badge: count of open homework that is overdue or due within 48 h (red if any is overdue). Closed work never counts. Clear it on zero.
 - [x] Notifications 3 days before a deadline (user's choice; no 24 h or 3 h reminders by default). Store the IDs already sent to avoid duplicates.
 - [x] Settings: reminders on/off, and how many days before (1, 2, 3, 5 or 7; 0.12.0, 2026-12-24).
-- [ ] *(Optional)* Settings: refresh interval.
-- [ ] *(Optional)* iCal export fallback for when logged out.
+- [x] Settings: how often to check Moodle: 15, 30, 60 or 180 minutes (0.14.0, 2026-12-24).
+- *(Dropped, 2026-12-24)* iCal export fallback for when logged out: the link holds a secret key that would have to be saved, and it can't tell what was submitted.
 - [x] Side panel reusing the popup's list, opened from a button in the popup (0.13.0, 2026-12-24).
 - [x] (user) Checked the alarm and a notification in Chrome, 2026-12-22.
 - **Tests:** unit tests for badge logic and notification dedupe with fake timers.
@@ -167,8 +167,8 @@ popup (+ optional side panel) ── reads cache instantly, asks SW to refresh
    - [x] Logged out, then the login prompt; log in, then data appears (E2E)
    - [x] Session expires while the popup is open (E2E)
    - [x] 0 items / many items (50+, paging) (E2E)
-   - [ ] Overdue items flagged
-   - [ ] Badge count correct and clears
+   - [x] Overdue items flagged (real homework, clock moved forward, 2026-12-24)
+   - [x] Badge count correct and clears (the same way, 2026-12-24)
    - [x] No duplicate notifications (unit + E2E)
    - [ ] Browser restart: alarm still fires
    - [x] Permission revoked: clear message (real site, 2026-12-23)
@@ -181,7 +181,7 @@ popup (+ optional side panel) ── reads cache instantly, asks SW to refresh
 ### M8: Packaging (½ day)
 - [x] README (setup, permissions explained, privacy). 2026-12-24.
 - [x] `npm run zip`, version 0.9.0, tried as a fresh install. 1.0.0 comes after the last manual checks (M7). Personal use: load unpacked. Optional: Chrome Web Store unlisted ($5 fee, privacy policy).
-- [ ] CI with GitHub Actions: lint, unit and browser tests (mock Moodle). Only once the repo is on GitHub.
+- [ ] CI with GitHub Actions: `.github/workflows/checks.yml` is written (2026-12-24). It can only be tried once the repo is on GitHub.
 
 ### Recon: what does the site offer? (before choosing new features)
 **Goal:** know what Moodle can give a student at Colman, so new features rest on data that really exists.

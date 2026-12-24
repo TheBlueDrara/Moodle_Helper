@@ -65,6 +65,19 @@ input[type='url'] {
   margin-block-start: 4px;
 }
 
+.every {
+  flex-wrap: wrap;
+  margin-block-start: 16px;
+}
+
+.every select {
+  font-weight: 400;
+}
+
+.every + .muted {
+  margin-block-start: 8px;
+}
+
 .muted + .toggle {
   margin-block-start: 24px;
 }
@@ -77,18 +90,4 @@ input[type='url'] {
 
 .lead + .muted {
   margin-block-start: 8px;
-}
-
-select {
-  min-block-size: 32px;
-  padding: 3px 8px;
-  border: 1px solid var(--control);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-}
-
-select:disabled {
-  opacity: 0.6;
 }

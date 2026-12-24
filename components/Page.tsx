@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { relativeTime } from '../lib/moodle/items';
 import type { MoodleErrorCode } from '../lib/moodle/moodleClient';
 import { t } from '../lib/page';
+import { checkMinutes } from '../lib/settings';
 import { useSetup } from '../lib/useSetup';
 
 const ERROR_KEYS: Record<MoodleErrorCode, string> = {
@@ -40,9 +41,6 @@ export function Page({ children }: { children: (baseUrl: string) => ComponentChi
     </main>
   );
 }
-
-/** Longer than the worker's own 30 minutes, so that it goes first. */
-const AUTO_REFRESH = 35 * 60_000;
 
 /**
  * Saved data at once, then fresh data from the worker.
@@ -87,11 +85,18 @@ export function useMoodleData<R extends { ok: true }, T>(
     void refresh();
   }, [baseUrl, read, refresh]);
 
+  // Longer than the worker's own period, so that it goes first.
+  const wait = useRef(35 * 60_000);
   const [, setMinute] = useState(0);
   useEffect(() => {
     if (!live) return;
+    const readWait = () =>
+      void checkMinutes().then((minutes) => (wait.current = (minutes + 5) * 60_000));
+    readWait();
     const changed = (changes: Record<string, unknown>, area: string) => {
-      if (area !== 'local' || !changes.cache) return;
+      if (area !== 'local') return;
+      if (changes.checkMinutes) readWait();
+      if (!changes.cache) return;
       attempted.current = Date.now();
       void read(baseUrl).then((saved) => {
         if (!saved) return;
@@ -102,7 +107,7 @@ export function useMoodleData<R extends { ok: true }, T>(
     browser.storage.onChanged.addListener(changed);
     const timer = setInterval(() => {
       setMinute((n) => n + 1);
-      if (Date.now() - attempted.current >= AUTO_REFRESH) void refresh(true);
+      if (Date.now() - attempted.current >= wait.current) void refresh(true);
     }, 60_000);
     return () => {
       clearInterval(timer);

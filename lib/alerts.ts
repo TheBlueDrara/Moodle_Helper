@@ -1,5 +1,5 @@
 import { dayWords, israelDate } from './israelTime';
-import { groupHomework, relativeTime, type Item } from './moodle/items';
+import { groupHomework, type Item } from './moodle/items';
 import { t } from './page';
 import { readCache } from './moodle/refresh';
 import { getBaseUrl, hasAccess, reminderDays, remindersEnabled } from './settings';
@@ -34,12 +34,17 @@ async function homework(now: number, until: number): Promise<Reminder[]> {
   await browser.action.setBadgeText({ text });
   return items
     .filter((i) => i.kind === 'homework' && i.at > now && i.at <= until)
-    .map((item) => ({
-      key: `${item.id}:${item.at}`,
-      title: `${t('reminderTitle')} ${relativeTime(item.at, now, t('locale'))}`,
-      message: `${item.title}\n${item.course.name}`,
-    }));
+    .map((item) => {
+      const { day, date } = dayWords(item.at, now, t('locale'));
+      return {
+        key: `${item.id}:${item.at}`,
+        title: `${t('reminderTitle')} ${day} · ${date}`,
+        message: `${item.title}\n${item.course.name}\n${t('examTime')} ${clock(item.at)}`,
+      };
+    });
 }
+
+const clock = (at: number) => israelDate(at, t('locale'), { hour: '2-digit', minute: '2-digit' });
 
 /** Text from the site must not reorder the words around it. */
 export const isolate = (text: string) => `\u2068${text}\u2069`;
@@ -48,9 +53,7 @@ function examReminder(exam: Exam, readAt: number, now: number): Reminder {
   const locale = t('locale');
   const { day, date } = dayWords(exam.start, now, locale);
   const { course, type, sitting, room } = exam;
-  const time = exam.timed
-    ? israelDate(exam.start, locale, { hour: '2-digit', minute: '2-digit' })
-    : t('examNotSet');
+  const time = exam.timed ? clock(exam.start) : t('examNotSet');
   const where = knownRoom(room) ? `${t('nextWhere')} ${isolate(room)}` : t('examNoRoom');
   const name = [
     course && isolate(course),

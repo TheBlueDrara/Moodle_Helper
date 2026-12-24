@@ -240,8 +240,15 @@ test('empty and very long lists', async ({ moodle }, info) => {
   const popup = await openPage(extension, 'popup');
   await expect(popup.getByText('אין מטלות פתוחות')).toBeVisible();
 
-  moodle.state.events = Array.from({ length: 120 }, (_, i) => assignment(i + 1, 300 + i));
+  moodle.state.events = Array.from({ length: 120 }, (_, i) => {
+    const event = assignment(i + 1, 300 + i);
+    return i < 20 ? { ...event, course: { ...(event.course as object), id: 999 } } : event;
+  });
   await popup.getByRole('button', { name: 'רענון' }).click();
+  await expect(popup.locator('section.later li')).toHaveCount(120);
+  await popup.getByRole('combobox').selectOption('999');
+  await expect(popup.locator('section.later li')).toHaveCount(20);
+  await popup.getByRole('button', { name: 'הצגת כל הקורסים' }).click();
   await expect(popup.locator('section.later li')).toHaveCount(120);
 });
 
@@ -784,6 +791,14 @@ test(`grade calculator and exam reminder hint`, async ({ moodle }, info) => {
   await options.getByLabel('כמה זמן לפני המועד').selectOption({ label: 'שבוע' });
   await options.reload();
   await expect(options.getByLabel('כמה זמן לפני המועד')).toHaveValue('7');
+  await options.getByLabel('בדיקה אוטומטית של Moodle').selectOption({ label: 'כל שעה' });
+  await expect
+    .poll(() =>
+      extension.worker.evaluate(async () =>
+        (await chrome.alarms.getAll()).map((a) => a.periodInMinutes),
+      ),
+    )
+    .toEqual([60]);
 });
 
 test(`ask for a session`, async ({ moodle }, info) => {

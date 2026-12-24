@@ -3,6 +3,8 @@ import { DEFAULT_MOODLE_URL } from '../../lib/moodle/moodleUrl';
 import { t } from '../../lib/page';
 import { readKnownGrades } from '../../lib/moodle/knownGrades';
 import {
+  CHECK_MINUTES,
+  checkMinutes,
   gradeAlertsEnabled,
   getBaseUrl,
   REMINDER_DAYS,
@@ -66,6 +68,37 @@ function Reminders() {
       </label>
       <p id="exam-hint" class="muted">
         {t('examReminderHint')}
+      </p>
+    </>
+  );
+}
+
+function CheckEvery() {
+  const [minutes, setMinutes] = useState<number>();
+  useEffect(() => void checkMinutes().then(setMinutes), []);
+  return (
+    <>
+      <label class="toggle every">
+        {t('checkEvery')}
+        <select
+          aria-describedby="every-hint"
+          value={String(minutes ?? 30)}
+          disabled={minutes === undefined}
+          onChange={(e) => {
+            const checkMinutes = Number(e.currentTarget.value);
+            setMinutes(checkMinutes);
+            void browser.storage.local.set({ checkMinutes });
+          }}
+        >
+          {CHECK_MINUTES.map((value) => (
+            <option key={value} value={value}>
+              {t(`checkMinutes_${value}`)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p id="every-hint" class="muted">
+        {t('checkEveryHint')}
       </p>
     </>
   );
@@ -232,6 +265,7 @@ export function Options() {
             ))}
           {!error && setup.state === 'noAccess' && t('accessMissing')}
         </p>
+        {setup.state === 'ready' && <CheckEvery />}
       </section>
       <Yedion />
       <section class="card">

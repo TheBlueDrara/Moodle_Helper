@@ -1,3 +1,4 @@
+import { israelDay } from '../../lib/israelTime';
 import {
   test as base,
   chromium,
@@ -160,14 +161,15 @@ test('first run: settings, login, then the homework report', async ({ moodle }, 
   await expect(options.getByLabel('כתובת ה-Moodle')).toHaveValue('https://moodle.colman.ac.il');
   await options.getByLabel('כתובת ה-Moodle').fill('http://mock.colman.ac.il');
   await options.getByRole('button', { name: 'שמירה ואישור גישה' }).click();
-  await expect(options.getByRole('status')).toContainText('צריכה להתחיל ב-https://');
+  await expect(options.locator('#status')).toContainText('צריכה להתחיל ב-https://');
   await options.getByLabel('כתובת ה-Moodle').fill('https://moodle.example.com');
   await options.getByRole('button', { name: 'שמירה ואישור גישה' }).click();
-  await expect(options.getByRole('status')).toContainText('רק עם אתרי המכללה');
+  await expect(options.locator('#status')).toContainText('רק עם אתרי המכללה');
   await options.screenshot({ path: info.outputPath('options-not-college.png') });
   await options.getByLabel('כתובת ה-Moodle').fill(`${moodle.url}/my/`);
   await options.getByRole('button', { name: 'שמירה ואישור גישה' }).click();
-  await expect(options.getByRole('status')).toContainText(`הגישה אושרה: ${moodle.url}`);
+  await expect(options.locator('.connected')).toContainText(`מחובר ל-${moodle.url}`);
+  await expect(options.locator('.connected')).toContainText('✓ נשמר');
 
   const popup = await openPage(extension, 'popup');
   await expect(popup.getByRole('alert')).toContainText('להתחבר ל-Moodle');
@@ -189,7 +191,7 @@ test('first run: settings, login, then the homework report', async ({ moodle }, 
   await shoot(popup, info, 'popup');
   await shootUrgent(popup, info, moodle.state);
   await options.reload();
-  await expect(options.getByRole('status')).toContainText('הגישה אושרה');
+  await expect(options.locator('.connected')).toContainText(`מחובר ל-${moodle.url}`);
   await shoot(options, info, 'options');
 });
 
@@ -208,7 +210,7 @@ test('an English Chrome still gets a Hebrew, right to left interface', async ({ 
   await shoot(popup, info, 'popup');
   await shootUrgent(popup, info, moodle.state);
   const options = await openPage(extension, 'options');
-  await expect(options.getByRole('status')).toContainText(moodle.url);
+  await expect(options.locator('.connected')).toContainText(moodle.url);
   await shoot(options, info, 'options');
   const dashboard = await extension.context.newPage();
   await dashboard.goto(`chrome-extension://${extension.id}/dashboard.html`);
@@ -754,8 +756,9 @@ test(`what's next`, async ({ moodle }, info) => {
     const cut = await line.locator('b').evaluateAll(
       (times) =>
         times.filter((time) => {
-          const text = time.closest('.txt')!.getBoundingClientRect();
-          return time.getBoundingClientRect().left < text.left - 1;
+          const card = time.closest('.tile')!.getBoundingClientRect();
+          const box = time.getBoundingClientRect();
+          return box.left < card.left - 1 || box.right > card.right + 1;
         }).length,
     );
     expect(cut, `times cut at ${width}`).toBe(0);
@@ -1239,7 +1242,9 @@ function tabsData(baseUrl: string) {
     ...extra,
   });
   // A lesson now, and a Zoom meeting of its course at the same time.
-  const running = { start: now - 1_800_000, end: now + 3_600_000 };
+  // Just after midnight, half an hour ago is yesterday's column.
+  const before = israelDay(now - 1_800_000) === israelDay(now) ? 1_800_000 : 1000;
+  const running = { start: now - before, end: now + 3_600_000 };
   const lesson = (i: number, ahead: number) => ({
     title: known[i]!,
     room: `${100 + i}`,
@@ -2749,4 +2754,254 @@ test('a lesson with a message about it, and an exam that moved', async ({ moodle
   await expect(options.getByText('התאריך האחרון לערעור מתעדכן')).toBeVisible();
   await shootWidths(options, info, 'settings', [1440, 400]);
   yedion.close();
+});
+
+test('the three cards, and the chosen topic in a narrow window', async ({ moodle }) => {
+  test.slow();
+  const extension = await start(test.info().outputPath('profile'));
+  const { context, worker } = extension;
+  // Not logged in: the worker must not replace the saved data with the mock's.
+  await configure(extension, moodle.url);
+  const data = tabsData(moodle.url);
+  // A late one, and a next one whose long name makes its card the tall one.
+  const long = 'עבודת הגשה מסכמת עם שם ארוך מאוד '.repeat(5);
+  const extra = (id: number, title: string, days: number) => ({
+    ...data.cache.items[0]!,
+    id,
+    title,
+    at: Date.now() + days * 86_400_000,
+    url: `${moodle.url}/mod/assign/view.php?id=${id}`,
+  });
+  data.cache.items.push(extra(98, long, 1), extra(99, 'באיחור', -3));
+  const start1 = Date.now() + 2 * 86_400_000;
+  await worker.evaluate((data) => chrome.storage.local.set(data), {
+    ...data,
+    lessons: {
+      readAt: Date.now(),
+      items: [
+        { title: 'שיעור לדוגמה', room: '101 בניין לדוגמה', start: start1, end: start1 + 3_600_000 },
+      ],
+    },
+    exams: { items: [], readAt: Date.now() },
+  });
+  const page = await context.newPage();
+  // The saved data is the whole story.
+  await page.addInitScript(() => {
+    const real = chrome.runtime.sendMessage.bind(chrome.runtime);
+    chrome.runtime.sendMessage = (async (message: unknown) => {
+      if (message !== 'tracker' && message !== 'refresh') return real(message);
+      const saved = await chrome.storage.local.get(['tracker', 'cache']);
+      return message === 'tracker'
+        ? { ok: true, tracker: saved.tracker }
+        : { ok: true, cache: saved.cache };
+    }) as typeof chrome.runtime.sendMessage;
+  });
+  await page.setViewportSize({ width: 1440, height: 700 });
+  await page.goto(`chrome-extension://${extension.id}/dashboard.html`);
+  await expect(page.locator('.now .tile .main')).toHaveCount(3);
+  const heights = await page
+    .locator('.now .tile')
+    .evaluateAll((tiles) => tiles.map((tile) => tile.getBoundingClientRect().height));
+  expect(new Set(heights).size, `heights ${heights.join()}`).toBe(1);
+
+  // The whole card is the main link, but the late mark is its own.
+  const hit = (selector: string, corner: boolean) =>
+    page.locator(selector).evaluate((element, corner) => {
+      const box = element.getBoundingClientRect();
+      const x = corner ? box.left + 4 : box.left + box.width / 2;
+      const y = corner ? box.bottom - 4 : box.top + box.height / 2;
+      return document.elementFromPoint(x, y)!.closest('a')?.className;
+    }, corner);
+  expect(await hit('.now .tile.task', true)).toContain('main');
+  expect(await hit('.now .tile.task .late', false)).toBe('late');
+
+  for (const width of [1440, 1000, 700, 400]) {
+    await page.setViewportSize({ width, height: 700 });
+    expect(await fitsWidth(page), `at ${width}`).toBe(true);
+  }
+
+  // Opened by address, and chosen on the page.
+  const inView = (topic: string) =>
+    page.locator(`.topics [href="#posts/${topic}"]`).evaluate((chip) => {
+      const line = chip.parentElement!.getBoundingClientRect();
+      const box = chip.getBoundingClientRect();
+      return box.left >= line.left - 1 && box.right <= line.right + 1;
+    });
+  await page.goto(`chrome-extension://${extension.id}/dashboard.html#posts/help`);
+  await page.reload();
+  await expect(page.locator('#panel-posts')).toBeVisible();
+  await expect.poll(() => inView('help')).toBe(true);
+  expect(await page.evaluate(() => [scrollX, scrollY])).toEqual([0, 0]);
+  await page.locator('.topics [href="#posts/dates"]').click();
+  await expect.poll(() => inView('dates')).toBe(true);
+  await page.locator('.tabs [href="#tasks"]').click();
+  await page.goBack();
+  await expect.poll(() => inView('dates')).toBe(true);
+});
+
+test('narrower windows: cards, header, settings and the popup keep their places', async ({
+  moodle,
+}) => {
+  test.slow();
+  moodle.state.events = Array.from({ length: 14 }, (_, i) => assignment(i + 1, i + 2));
+  const extension = await start(test.info().outputPath('profile'));
+  const { context, worker } = extension;
+  await login(context, moodle.url);
+  await configure(extension, moodle.url);
+
+  // The popup's button has a shadow that hides what scrolls under it, and nothing after it.
+  for (const [name, height] of [
+    ['popup', 600],
+    ['sidepanel', 500],
+  ] as const) {
+    const page = await context.newPage();
+    await page.setViewportSize({ width: name === 'popup' ? 376 : 320, height });
+    await page.goto(`chrome-extension://${extension.id}/${name}.html`);
+    await expect(page.locator('a.item').nth(13)).toBeVisible();
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    const covered = await page.locator('.dashboard-link').evaluate((link) => {
+      // "color x y blur spread", one group for each shadow.
+      const reach = getComputedStyle(link)
+        .boxShadow.split(/,(?![^(]*\))/)
+        .map((shadow) => {
+          const [, y = 0, , spread = 0] = shadow.replace(/\w+\([^)]*\)/, '').match(/-?[\d.]+/g)!;
+          return Number(y) + Number(spread);
+        });
+      // The first link or button under it, wherever it stands in the page.
+      const all = [...document.querySelectorAll('a, button')];
+      const under = all[all.indexOf(link) + 1];
+      // In the side panel the button is the last thing: it may not cover the list above it.
+      if (!under) {
+        const items = [...document.querySelectorAll('a.item')].filter((i) => i.checkVisibility());
+        const last = items.at(-1)!.getBoundingClientRect();
+        return { over: last.bottom - link.getBoundingClientRect().top, hit: true, under: '' };
+      }
+      const next = under.getBoundingClientRect();
+      const top = document.elementFromPoint(next.left + next.width / 2, next.top + 1);
+      return {
+        over: link.getBoundingClientRect().bottom + Math.max(...reach) - next.top,
+        hit: under.contains(top),
+        under: under.textContent,
+      };
+    });
+    expect(covered.over, name).toBeLessThanOrEqual(0.5);
+    expect(covered.hit, name).toBe(true);
+    if (name === 'popup') expect(covered.under).toBe('השארת הרשימה פתוחה בצד');
+    await page.close();
+  }
+
+  // Settings at 400 px: "saved" takes no line of its own, a failure does.
+  const options = await context.newPage();
+  await options.addInitScript(() => {
+    const real = chrome.storage.local.set.bind(chrome.storage.local);
+    chrome.storage.local.set = ((values: object) =>
+      sessionStorage.full
+        ? Promise.reject(new Error('full'))
+        : real(values as never)) as typeof chrome.storage.local.set;
+  });
+  await options.setViewportSize({ width: 400, height: 700 });
+  await options.goto(`chrome-extension://${extension.id}/options.html`);
+  const tall = () => options.evaluate(() => document.querySelector('main')!.offsetHeight);
+  await expect(options.locator('input[type=checkbox]').first()).toBeEnabled();
+  await expect(options.locator('select').last()).toBeEnabled();
+  await expect(options.getByText('עדיין לא נבדקו')).toBeVisible();
+  const before = await tall();
+  const saved = options.locator('.ok-mark', { hasText: 'נשמר' });
+  await options.locator('input[type=checkbox]').first().click();
+  await expect(saved).toHaveCount(1);
+  expect(await tall(), 'reminders').toBe(before);
+  await options.locator('input[type=checkbox]').first().click();
+  await options.locator('select').first().selectOption('7');
+  await expect(saved).toHaveCount(2);
+  expect(await tall(), 'how long before').toBe(before);
+  await options.locator('select').last().selectOption('60');
+  await expect(saved).toHaveCount(3);
+  expect(await tall(), 'how often').toBe(before);
+  const change = options.locator('button.change');
+  await expect(change).toHaveCSS('text-decoration-line', 'underline');
+  await expect(change).toHaveCSS('padding-left', '0px');
+  await change.click();
+  const cancel = options.getByRole('button', { name: 'ביטול' });
+  await expect(cancel).toHaveCSS('text-decoration-line', 'none');
+  await expect(cancel).not.toHaveCSS('padding-left', '0px');
+  await cancel.click();
+  await options.evaluate(() => (sessionStorage.full = '1'));
+  await options.locator('input[type=checkbox]').first().click();
+  await expect(options.locator('.set .error')).toBeVisible();
+  expect(await fitsWidth(options)).toBe(true);
+  // On a line of its own, under its control.
+  const [control, failure] = await Promise.all([
+    options.locator('.set .toggle').first().boundingBox(),
+    options.locator('.set .error').boundingBox(),
+  ]);
+  expect(failure!.y).toBeGreaterThanOrEqual(control!.y + control!.height - 1);
+
+  // The header at 400 px: the two buttons together, the time on one line, with and without "seen".
+  const data = tabsData(moodle.url);
+  // The nearest exam is far enough for its date to stand under the days.
+  data.exams.items = data.exams.items.filter((exam) => exam.start > Date.now() + 5 * 86_400_000);
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    const real = chrome.runtime.sendMessage.bind(chrome.runtime);
+    chrome.runtime.sendMessage = (async (message: unknown) => {
+      if (message !== 'tracker' && message !== 'refresh') return real(message);
+      const saved = await chrome.storage.local.get(['tracker', 'cache']);
+      return message === 'tracker'
+        ? { ok: true, tracker: saved.tracker }
+        : { ok: true, cache: saved.cache };
+    }) as typeof chrome.runtime.sendMessage;
+  });
+  await page.setViewportSize({ width: 400, height: 700 });
+  const header = () =>
+    page.locator('header').evaluate((header) => {
+      const middle = (selector: string) => {
+        const box = header.querySelector(selector)!.getBoundingClientRect();
+        return Math.round(box.top + box.height / 2);
+      };
+      const time = header.querySelector('.update')!;
+      return {
+        lines: Math.round(time.clientHeight / parseFloat(getComputedStyle(time).lineHeight)),
+        together: middle('.refresh') === middle('.quiet'),
+      };
+    });
+  for (const fresh of [0, 1]) {
+    const tracker = structuredClone(data.tracker);
+    if (!fresh) for (const course of tracker.courses) Object.assign(course, { changes: undefined });
+    await worker.evaluate((data) => chrome.storage.local.set(data), { ...data, tracker });
+    await page.goto(`chrome-extension://${extension.id}/dashboard.html`);
+    await page.reload();
+    await expect(page.locator('.now .tile.exam .main')).toBeVisible();
+    await expect(page.locator('header .seen')).toHaveCount(fresh);
+    expect(await header(), `seen: ${fresh}`).toEqual({ lines: 1, together: true });
+  }
+
+  // Three cards side by side down to 48rem, then one under another and smaller.
+  const columns = () =>
+    page
+      .locator('.now .tile')
+      .evaluateAll(
+        (tiles) => new Set(tiles.map((t) => Math.round(t.getBoundingClientRect().left))).size,
+      );
+  const time = page.locator('.now .tile.exam b');
+  for (const [width, count, size] of [
+    [1440, 3, '22px'],
+    [780, 3, '22px'],
+    [760, 1, '18px'],
+    [400, 1, '18px'],
+  ] as const) {
+    await page.setViewportSize({ width, height: 700 });
+    expect(await columns(), `at ${width}`).toBe(count);
+    await expect(time).toHaveCSS('font-size', size);
+    await expect(page.locator('.now .date').first()).toHaveCSS('white-space', 'nowrap');
+    expect(await fitsWidth(page), `at ${width}`).toBe(true);
+    const cut = await page.locator('.now b, .now .date').evaluateAll(
+      (parts) =>
+        parts.filter((part) => {
+          const card = part.closest('.tile')!.getBoundingClientRect();
+          const box = part.getBoundingClientRect();
+          return box.left < card.left - 1 || box.right > card.right + 1;
+        }).length,
+    );
+    expect(cut, `cut at ${width}`).toBe(0);
+  }
 });

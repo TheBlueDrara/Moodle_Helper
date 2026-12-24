@@ -25,7 +25,46 @@ const ERROR_KEYS = {
   failed: 'saveFailed',
 } as const;
 
+/** "✓ נשמר" beside the control that was changed, only once the save worked. */
+function useSaved() {
+  const [said, setSaid] = useState<{ ok: boolean }>();
+  useEffect(() => {
+    // A failure stays.
+    if (!said?.ok) return;
+    const timer = setTimeout(() => setSaid(undefined), 3000);
+    return () => clearTimeout(timer);
+  }, [said]);
+  return {
+    // Always there, or a screen reader misses the first words put in it.
+    mark: (
+      <span role="status" class={said && !said.ok ? 'error' : 'ok-mark'}>
+        {said && (said.ok ? `✓ ${t('savedMark')}` : t('saveFailed'))}
+      </span>
+    ),
+    said: () => setSaid({ ok: true }),
+    clear: () => setSaid(undefined),
+    save: (values: Record<string, unknown>) =>
+      void browser.storage.local.set(values).then(
+        () => setSaid({ ok: true }),
+        () => setSaid({ ok: false }),
+      ),
+  };
+}
+
+/** The button to focus once it is on screen: the one that was pressed is gone by then. */
+function useFocusNext() {
+  const next = useRef<string>(undefined);
+  const at = (id: string) => (element: HTMLElement | null) => {
+    if (!element || next.current !== id) return;
+    next.current = undefined;
+    element.focus();
+  };
+  return [at, (id: string) => (next.current = id)] as const;
+}
+
 function Reminders() {
+  const toggle = useSaved();
+  const lead = useSaved();
   const [saved, setSaved] = useState<{ enabled: boolean; days: number }>();
   useEffect(() => {
     void Promise.all([remindersEnabled(), reminderDays()]).then(([enabled, days]) =>
@@ -34,38 +73,44 @@ function Reminders() {
   }, []);
   return (
     <>
-      <label class="toggle">
-        <input
-          type="checkbox"
-          aria-describedby="exam-hint"
-          checked={saved?.enabled ?? true}
-          disabled={!saved}
-          onChange={(e) => {
-            const reminders = e.currentTarget.checked;
-            setSaved({ ...saved!, enabled: reminders });
-            void browser.storage.local.set({ reminders });
-          }}
-        />
-        {t('remindersLabel')}
-      </label>
-      <label class="toggle lead">
-        {t('reminderLead')}
-        <select
-          value={String(saved?.days ?? 3)}
-          disabled={!saved?.enabled}
-          onChange={(e) => {
-            const days = Number(e.currentTarget.value);
-            setSaved({ ...saved!, days });
-            void browser.storage.local.set({ reminderDays: days });
-          }}
-        >
-          {REMINDER_DAYS.map((days) => (
-            <option key={days} value={days}>
-              {t(`reminderDays_${days}`)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div class="set">
+        <label class="toggle">
+          <input
+            type="checkbox"
+            aria-describedby="exam-hint"
+            checked={saved?.enabled ?? true}
+            disabled={!saved}
+            onChange={(e) => {
+              const reminders = e.currentTarget.checked;
+              setSaved({ ...saved!, enabled: reminders });
+              toggle.save({ reminders });
+            }}
+          />
+          {t('remindersLabel')}
+        </label>
+        {toggle.mark}
+      </div>
+      <div class="set lead">
+        <label class="toggle">
+          {t('reminderLead')}
+          <select
+            value={String(saved?.days ?? 3)}
+            disabled={!saved?.enabled}
+            onChange={(e) => {
+              const days = Number(e.currentTarget.value);
+              setSaved({ ...saved!, days });
+              lead.save({ reminderDays: days });
+            }}
+          >
+            {REMINDER_DAYS.map((days) => (
+              <option key={days} value={days}>
+                {t(`reminderDays_${days}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {lead.mark}
+      </div>
       <p id="exam-hint" class="muted">
         {t('examReminderHint')} {t('appealReminderHint')}
       </p>
@@ -75,28 +120,32 @@ function Reminders() {
 
 function CheckEvery() {
   const [minutes, setMinutes] = useState<number>();
+  const every = useSaved();
   useEffect(() => void checkMinutes().then(setMinutes), []);
   return (
     <>
-      <label class="toggle every">
-        {t('checkEvery')}
-        <select
-          aria-describedby="every-hint"
-          value={String(minutes ?? 30)}
-          disabled={minutes === undefined}
-          onChange={(e) => {
-            const checkMinutes = Number(e.currentTarget.value);
-            setMinutes(checkMinutes);
-            void browser.storage.local.set({ checkMinutes });
-          }}
-        >
-          {CHECK_MINUTES.map((value) => (
-            <option key={value} value={value}>
-              {t(`checkMinutes_${value}`)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div class="set every">
+        <label class="toggle">
+          {t('checkEvery')}
+          <select
+            aria-describedby="every-hint"
+            value={String(minutes ?? 30)}
+            disabled={minutes === undefined}
+            onChange={(e) => {
+              const checkMinutes = Number(e.currentTarget.value);
+              setMinutes(checkMinutes);
+              every.save({ checkMinutes });
+            }}
+          >
+            {CHECK_MINUTES.map((value) => (
+              <option key={value} value={value}>
+                {t(`checkMinutes_${value}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {every.mark}
+      </div>
       <p id="every-hint" class="muted">
         {t('checkEveryHint')}
       </p>
@@ -112,6 +161,7 @@ async function lastGradeCheck() {
 function GradeAlerts() {
   const [enabled, setEnabled] = useState<boolean>();
   const [checkedAt, setCheckedAt] = useState<number>();
+  const grades = useSaved();
   useEffect(() => {
     void Promise.all([gradeAlertsEnabled(), lastGradeCheck()]).then(([on, at]) => {
       setEnabled(on);
@@ -120,22 +170,25 @@ function GradeAlerts() {
   }, []);
   return (
     <>
-      <label class="toggle">
-        <input
-          type="checkbox"
-          aria-describedby="grade-hint"
-          checked={enabled ?? true}
-          disabled={enabled === undefined}
-          onChange={(e) => {
-            const gradeAlerts = e.currentTarget.checked;
-            setEnabled(gradeAlerts);
-            // Switching on starts over, so the old date no longer holds.
-            if (gradeAlerts) setCheckedAt(undefined);
-            void browser.storage.local.set({ gradeAlerts });
-          }}
-        />
-        {t('gradeAlertsLabel')}
-      </label>
+      <div class="set">
+        <label class="toggle">
+          <input
+            type="checkbox"
+            aria-describedby="grade-hint"
+            checked={enabled ?? true}
+            disabled={enabled === undefined}
+            onChange={(e) => {
+              const gradeAlerts = e.currentTarget.checked;
+              setEnabled(gradeAlerts);
+              // Switching on starts over, so the old date no longer holds.
+              if (gradeAlerts) setCheckedAt(undefined);
+              grades.save({ gradeAlerts });
+            }}
+          />
+          {t('gradeAlertsLabel')}
+        </label>
+        {grades.mark}
+      </div>
       <p id="grade-hint" class="muted">
         {t('gradeAlertsHint')}
       </p>
@@ -166,15 +219,9 @@ const nothing = async () => ({});
 function Yedion() {
   const access = useYedion(nothing)?.access;
   const [asking, setAsking] = useState(false);
-  // The button to focus once it is on screen: the one that was pressed is gone by then.
-  const focusNext = useRef<string>(undefined);
-  const focus = (id: string) => (element: HTMLElement | null) => {
-    if (!element || focusNext.current !== id) return;
-    focusNext.current = undefined;
-    element.focus();
-  };
+  const [focus, focusNext] = useFocusNext();
   const cancel = () => {
-    focusNext.current = 'disconnect';
+    focusNext('disconnect');
     setAsking(false);
   };
   if (access === undefined) return null;
@@ -201,7 +248,7 @@ function Yedion() {
                 type="button"
                 class="danger"
                 onClick={() => {
-                  focusNext.current = 'connect';
+                  focusNext('connect');
                   setAsking(false);
                   void disconnectYedion();
                 }}
@@ -219,7 +266,7 @@ function Yedion() {
               ref={focus('disconnect')}
               aria-describedby="yedion-deletes"
               onClick={() => {
-                focusNext.current = 'cancel';
+                focusNext('cancel');
                 setAsking(true);
               }}
             >
@@ -243,14 +290,23 @@ export function Options() {
   const setup = useSetup();
   const [draft, setDraft] = useState<string>();
   const [result, setResult] = useState<SaveResult | 'failed'>();
+  // The connected address is one line until someone wants to change it.
+  const [editing, setEditing] = useState(false);
+  const address = useSaved();
+  const [focus, focusNext] = useFocusNext();
   const saved = 'baseUrl' in setup ? setup.baseUrl : undefined;
 
   const submit = (event: Event) => {
     event.preventDefault();
+    address.clear();
     saveMoodleUrl(draft ?? saved ?? DEFAULT_MOODLE_URL).then(
       (next) => {
         setResult(next);
-        if (next === 'saved') setDraft(undefined);
+        if (next !== 'saved') return;
+        setDraft(undefined);
+        setEditing(false);
+        focusNext('change');
+        address.said();
       },
       () => setResult('failed'),
     );
@@ -258,17 +314,43 @@ export function Options() {
 
   if (setup.state === 'loading') return null;
   const error = result && result !== 'saved' ? t(ERROR_KEYS[result]) : undefined;
-  return (
-    <main>
-      <h1>{t('settingsTitle')}</h1>
-      <section class="card">
-        <h2>{t('settingsConnection')}</h2>
+  const connected = setup.state === 'ready';
+  const closed = connected && !editing && !error;
+  const moodle = (
+    <section class="card" key="moodle">
+      <h2>{t('settingsConnection')}</h2>
+      <div class="set connected">
+        {closed && (
+          <p>
+            <span aria-hidden="true">✓ </span>
+            {t('connectedTo')}
+            <bdi>{setup.baseUrl}</bdi>
+          </p>
+        )}
+        {address.mark}
+        {closed && (
+          <button
+            type="button"
+            class="quiet change"
+            ref={focus('change')}
+            onClick={() => {
+              focusNext('url');
+              address.clear();
+              setEditing(true);
+            }}
+          >
+            {t('changeUrl')}
+          </button>
+        )}
+      </div>
+      {!closed && (
         <form onSubmit={submit} noValidate>
           <label for="url">{t('urlLabel')}</label>
           <input
             id="url"
             type="url"
             dir="ltr"
+            ref={focus('url')}
             value={draft ?? saved ?? DEFAULT_MOODLE_URL}
             onInput={(e) => {
               setDraft(e.currentTarget.value);
@@ -283,37 +365,47 @@ export function Options() {
           <button type="submit" class="primary">
             {t('saveButton')}
           </button>
+          {connected && (
+            <>
+              {' '}
+              <button
+                type="button"
+                onClick={() => {
+                  setDraft(undefined);
+                  setResult(undefined);
+                  setEditing(false);
+                  focusNext('change');
+                }}
+              >
+                {t('cancel')}
+              </button>
+            </>
+          )}
         </form>
-        <p
-          id="status"
-          role="status"
-          class={
-            error
-              ? 'error'
-              : setup.state === 'ready'
-                ? 'ok'
-                : setup.state === 'noAccess'
-                  ? 'notice'
-                  : undefined
-          }
-        >
-          {error ??
-            (setup.state === 'ready' && (
-              <>
-                <span aria-hidden="true">✓ </span>
-                {t('accessGranted')} <bdi>{setup.baseUrl}</bdi>
-              </>
-            ))}
-          {!error && setup.state === 'noAccess' && t('accessMissing')}
-        </p>
-        {setup.state === 'ready' && <CheckEvery />}
-      </section>
-      <Yedion />
-      <section class="card">
-        <h2>{t('settingsReminders')}</h2>
-        <Reminders />
-        <GradeAlerts />
-      </section>
+      )}
+      <p
+        id="status"
+        role="status"
+        class={error ? 'error' : setup.state === 'noAccess' ? 'notice' : undefined}
+      >
+        {error ?? (setup.state === 'noAccess' && t('accessMissing'))}
+      </p>
+      {connected && <CheckEvery />}
+    </section>
+  );
+  const reminders = (
+    <section class="card" key="reminders">
+      <h2>{t('settingsReminders')}</h2>
+      <Reminders />
+      <GradeAlerts />
+    </section>
+  );
+  return (
+    <main>
+      <h1>{t('settingsTitle')}</h1>
+      {/* What people come to change is first; a missing connection comes before it. */}
+      {connected ? [reminders, moodle] : [moodle, reminders]}
+      <Yedion key="yedion" />
     </main>
   );
 }

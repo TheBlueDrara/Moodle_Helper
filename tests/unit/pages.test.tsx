@@ -65,7 +65,66 @@ test('settings page saves the prefilled Colman address', async () => {
   await shows(he.settingsTitle.message);
   expect(root.querySelector('input')!.value).toBe('https://moodle.colman.ac.il');
   root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
-  await shows(he.accessGranted.message);
+  // Asked for in the submit itself, or Chrome would show no prompt.
+  expect(request).toHaveBeenCalledOnce();
+  await shows(`✓ ${he.savedMark.message}`);
+  // The form gives way to one line.
+  await shows(`${he.connectedTo.message}https://moodle.colman.ac.il`);
+  expect(root.querySelector('form')).toBeNull();
+});
+
+const headings = () => [...root.querySelectorAll('h2')].map((h) => h.textContent);
+
+test('settings page: what people change comes first, a missing connection before it', async () => {
+  const { settingsReminders: reminders, settingsConnection: moodle, settingsYedion } = he;
+  render(<Options />, root);
+  await shows(he.settingsTitle.message);
+  await vi.waitFor(() =>
+    expect(headings()).toEqual([moodle.message, reminders.message, settingsYedion.message]),
+  );
+  await browser.storage.local.set({ baseUrl: 'https://moodle.colman.ac.il' });
+  await vi.waitFor(() =>
+    expect(headings()).toEqual([reminders.message, moodle.message, settingsYedion.message]),
+  );
+  expect(root.querySelector('form')).toBeNull();
+  root.querySelector<HTMLButtonElement>('button.change')!.click();
+  await vi.waitFor(() => expect(document.activeElement).toBe(root.querySelector('#url')));
+  // A refused save: the form stays, says why, and nothing claims to be saved.
+  request.mockResolvedValue(false);
+  root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+  await shows(he.accessDenied.message);
+  expect(root.querySelector('form')).not.toBeNull();
+  expect(root.textContent).not.toContain(`✓ ${he.savedMark.message}`);
+});
+
+test('settings page: without access the address form is open', async () => {
+  contains.mockResolvedValue(false);
+  await browser.storage.local.set({ baseUrl: 'https://moodle.colman.ac.il' });
+  render(<Options />, root);
+  await shows(he.accessMissing.message);
+  expect(root.querySelector('form')).not.toBeNull();
+  expect(headings()[0]).toBe(he.settingsConnection.message);
+});
+
+test('settings page: saved is said only when it was, a failure stays', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  const set = vi.spyOn(browser.storage.local, 'set');
+  render(<Options />, root);
+  const box = () => root.querySelector<HTMLInputElement>('input[type=checkbox]')!;
+  const said = () => box().closest('.set')!.querySelector('[role=status]')!.textContent;
+  await vi.waitFor(() => expect(box()?.disabled).toBe(false));
+  expect(said()).toBe('');
+  box().click();
+  await vi.waitFor(() => expect(said()).toBe(`✓ ${he.savedMark.message}`));
+  await vi.advanceTimersByTimeAsync(3000);
+  await vi.waitFor(() => expect(said()).toBe(''));
+  set.mockRejectedValueOnce(new Error('full'));
+  box().click();
+  await vi.waitFor(() => expect(said()).toBe(he.saveFailed.message));
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(said()).toBe(he.saveFailed.message);
+  set.mockRestore();
+  vi.useRealTimers();
 });
 
 test('settings page explains a denied prompt', async () => {
@@ -293,7 +352,8 @@ test('dashboard shows saved data together with the error', async () => {
   expect(groupNames('tasks')).toEqual(['קורס שנכשל']);
   expect(textOf('tasks')).toContain(he.courseNotLoaded.message);
   expect(textOf('tasks')).toContain(he.courseFailed.message);
-  expect(textOf('tasks')).toContain(`${he.tasksNone.message} קורס לדוגמה, קורס ריק.`);
+  // Under a failed list no course is named as having nothing.
+  expect(textOf('tasks')).not.toContain(he.tasksNone.message);
   expect(panelOf('tasks').querySelector('h2 a')!.getAttribute('href')).toBe(
     `${baseUrl}/course/view.php?id=2`,
   );
@@ -428,7 +488,7 @@ test('posts: logged out with nothing saved', async () => {
   await inTab('posts', he.coursesNotLoaded.message);
   expect(textOf('posts')).not.toContain(he.postsEmpty.message);
   expect(textOf('tasks')).toContain(he.coursesNotLoaded.message);
-  expect(textOf('tasks')).not.toContain(he.noHomework.message);
+  expect(textOf('tasks')).not.toContain(he.noOpenHomework.message);
 });
 
 test('posts: the old ones fold away, and every course can be asked for a session', async () => {
@@ -791,7 +851,7 @@ test('connected and never read', async () => {
   await says('tests', 'examsMissing');
   await says('tests', 'examsLoad');
   await says('tests', 'testsOpenHint');
-  await says('tasks', 'noHomework');
+  await says('tasks', 'noOpenHomework');
   silent('tests', 'testsReadAt');
   silent('week', 'testsReadAt', 'weekConnectHint');
   vi.mocked(Date.now).mockRestore();
@@ -890,7 +950,7 @@ test('past exams, a failed refresh with saved tasks, unchecked boards', async ()
   await vi.waitFor(() => expect(failed()).toContain(he.updated.message));
   expect(failed()).toContain(he.savedData.message);
   expect(unchecked()).toBe(he.alertPartial.message);
-  silent('tasks', 'noHomework');
+  silent('tasks', 'noOpenHomework');
   vi.mocked(Date.now).mockRestore();
 });
 
@@ -1684,9 +1744,13 @@ test.each([
     fetchedAt: TODAY,
     courses: [course(1, { name: 'שיעור לדוגמה' }), course(2, { name: 'בלי שיעורים' })],
   };
-  await next({ lessons, tracker });
+  await next({
+    lessons,
+    tracker,
+    cache: { baseUrl: tracker.baseUrl, items: [], fetchedAt: TODAY },
+  });
   await inTab('week', title);
-  await inTab('tasks', 'בלי שיעורים');
+  await inTab('tasks', he.tasksPartial.message);
   if (named) await inTab('week', `${he.weekNone.message} בלי שיעורים.`);
   else silent('week', 'weekNone');
   vi.mocked(Date.now).mockRestore();
@@ -1943,9 +2007,10 @@ test('line: hours of the lesson and the exam, and a late mark with no next task'
     { cache, lessons: saved([lesson]), exams: saved([exam]) },
     { ok: true, cache, tracker },
   );
-  await vi.waitFor(() => expect(hrefs()).toEqual(['#tasks', '#week', '#tests/exams']));
+  // The late mark, and the card's own link, which has no task to lead to.
+  await vi.waitFor(() => expect(hrefs()).toEqual(['#tasks', '#tasks', '#week', '#tests/exams']));
   expect(line()).toContain(`מחר, ${hhmm(lesson.start)}`);
-  expect(line()).toContain(`, ${hhmm(exam.start)}`);
+  expect(root.querySelector('.now .exam .date')!.textContent).toContain(hhmm(exam.start));
   expect(root.querySelector('.now a .pill.bad')).not.toBeNull();
   vi.mocked(Date.now).mockRestore();
 });
@@ -2686,9 +2751,7 @@ test('calendar and top line lead to the button', async () => {
     ),
   );
   await vi.waitFor(() => expect(line()).toContain(he.lineMissing.message));
-  const missing = [...root.querySelectorAll('.now a')].find((a) =>
-    a.textContent!.startsWith(he.columnTest.message),
-  )!;
+  const missing = root.querySelector('.now .exam a')!;
   expect(missing.getAttribute('href')).toBe('#tests/exams');
   vi.mocked(Date.now).mockRestore();
 });
@@ -2870,4 +2933,265 @@ test('the file list button keeps the focus while it loads', async () => {
   update().click();
   await new Promise((resolve) => setTimeout(resolve, 20));
   expect(sendMessage).toHaveBeenCalledTimes(1);
+});
+
+/** A course whose work, files and messages were all checked. */
+const checked = (id: number, extra: object = {}) =>
+  course(id, { posts: [], changes: { at: TODAY, files: [], posts: [] }, ...extra });
+const card = (kind: 'task' | 'lesson' | 'exam') => root.querySelector(`.now .tile.${kind}`);
+const DAYS = 24 * hour;
+const openItem = (at: number, actionable = true) => ({
+  id: 1,
+  kind: 'homework',
+  title: 'מטלה',
+  url: 'https://moodle.example.ac.il/mod/assign/view.php?id=1',
+  course: { id: 1, name: 'קורס' },
+  at,
+  actionable,
+});
+
+test.each([
+  ['good and empty', [], 0, true, 'noOpenHomework', 'box done'],
+  ['failed and empty', [], 0, false, 'lineStale', 'box'],
+  ['old and empty', [], 2 * DAYS, true, 'noOpenHomework', 'box done'],
+  ['old, not refreshed', [], 2 * DAYS, false, 'lineStale', 'box'],
+  ['only late work', [openItem(TODAY - hour)], 0, true, 'lineNoMore', undefined],
+] as const)('cards: the list is %s', async (_, items, age, works, text, box) => {
+  const baseUrl = 'https://moodle.example.ac.il';
+  const cache = { baseUrl, items, fetchedAt: TODAY - age };
+  const tracker = { baseUrl, fetchedAt: TODAY, courses: [checked(1)] };
+  await browser.storage.local.set({ baseUrl, cache, tracker });
+  sendMessage.mockImplementation(async (message) =>
+    message === 'tracker'
+      ? { ok: true, tracker }
+      : works
+        ? { ok: true, cache: { ...cache, fetchedAt: TODAY } }
+        : { ok: false, error: 'NETWORK' },
+  );
+  await next({});
+  await vi.waitFor(() => expect(card('task')!.textContent).toContain(he[text].message));
+  const done = text === 'noOpenHomework';
+  await vi.waitFor(() => expect(panelOf('tasks').querySelector('.box')?.className).toBe(box));
+  expect(textOf('tasks').includes(he.noOpenHomework.message)).toBe(done);
+  expect(textOf('tasks').includes(he.tasksUnknown.message)).toBe(text === 'lineStale');
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('cards: a saved list from days ago never says there is nothing, even before the answer', async () => {
+  const baseUrl = 'https://moodle.example.ac.il';
+  const tracker = { baseUrl, fetchedAt: TODAY, courses: [checked(1)] };
+  await browser.storage.local.set({
+    baseUrl,
+    cache: { baseUrl, items: [], fetchedAt: TODAY - 2 * DAYS },
+    tracker,
+  });
+  sendMessage.mockImplementation((message) =>
+    message === 'tracker' ? Promise.resolve({ ok: true, tracker }) : new Promise(() => {}),
+  );
+  await next({});
+  await vi.waitFor(() =>
+    expect(card('task')!.textContent).toBe(`${he.type_assign.message}${he.loading.message}`),
+  );
+  expect(textOf('tasks')).not.toContain(he.noOpenHomework.message);
+  expect(card('task')!.textContent).not.toContain(he.noOpenHomework.message);
+  vi.mocked(Date.now).mockRestore();
+});
+
+const read = <T,>(items: T[], age = 0, more = {}) => ({ readAt: TODAY - age, items, ...more });
+
+test.each([
+  ['never read', undefined, 'lineMissing', 'lineMissing'],
+  ['read, nothing ahead', read([]), 'lineNoLesson', 'lineNoExam'],
+  ['read long ago, nothing', read([], 60 * DAYS), 'lineStale', 'lineStale'],
+  ['unreadable, nothing', read([], 0, { unreadable: true }), 'lineStale', 'lineStale'],
+  ['all over', 'past', 'lineLessonsPast', 'lineExamsPast'],
+] as const)('cards: lessons and exams %s', async (_, saved, lesson, exam) => {
+  await next(
+    saved === 'past'
+      ? {
+          lessons: read([lessonAt(TODAY - 3 * hour)]),
+          exams: read([examAt(TODAY - 3 * DAYS)]),
+        }
+      : saved
+        ? { lessons: saved, exams: saved }
+        : {},
+  );
+  await vi.waitFor(() =>
+    expect(card('lesson')!.querySelector('a')!.textContent).toBe(he[lesson].message),
+  );
+  expect(card('exam')!.querySelector('a')!.textContent).toBe(he[exam].message);
+  expect(card('exam')!.querySelector('a')!.getAttribute('href')).toBe('#tests/exams');
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('cards: without מידע-נט there is no lesson or exam card, and no invitation', async () => {
+  contains.mockImplementation(async ({ origins }) => !origins[0].includes('wwwi'));
+  await next({ lessons: read([lessonAt(TODAY + hour)]) });
+  await shows(he.notLoggedIn.message);
+  await says('week', 'weekConnectHint');
+  expect(card('task')).not.toBeNull();
+  expect(card('lesson')).toBeNull();
+  expect(card('exam')).toBeNull();
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('cards: one link each, the late mark beside it and never inside', async () => {
+  const baseUrl = 'https://moodle.example.ac.il';
+  const cache = {
+    baseUrl,
+    fetchedAt: TODAY,
+    items: [
+      openItem(TODAY - hour),
+      {
+        ...openItem(TODAY + hour),
+        id: 2,
+        url: 'https://moodle.example.ac.il/mod/assign/view.php?id=2',
+      },
+    ],
+  };
+  sendMessage.mockReturnValue(new Promise(() => {}));
+  await next({
+    cache,
+    tracker: { baseUrl, fetchedAt: TODAY, courses: [] },
+    lessons: read([lessonAt(TODAY - hour / 2)]),
+    exams: read([examAt(TODAY + DAYS)]),
+  });
+  await vi.waitFor(() => expect(card('exam')!.querySelector('.main.wide')).not.toBeNull());
+  for (const kind of ['task', 'lesson', 'exam'] as const) {
+    expect(card(kind)!.querySelectorAll('a.main'), kind).toHaveLength(1);
+  }
+  expect(card('task')!.querySelectorAll('a.late')).toHaveLength(1);
+  expect(root.querySelector('.now a a')).toBeNull();
+  expect(card('lesson')!.querySelector('b')!.textContent).toBe(he.meetingNow.message);
+  // The link's name has the label, the time and the rest.
+  const ids = card('task')!.querySelector('a.main')!.getAttribute('aria-labelledby')!.split(' ');
+  expect(ids.map((id) => document.getElementById(id)!.textContent)).toEqual([
+    he.lineNextTask.message,
+    expect.any(String),
+    'קורס · מטלה',
+  ]);
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('cards: a course that failed to load is never "all done"', async () => {
+  const baseUrl = 'https://moodle.example.ac.il';
+  const cache = { baseUrl, items: [], fetchedAt: TODAY };
+  const tracker = { baseUrl, fetchedAt: TODAY, courses: [course(1, { failed: true })] };
+  sendMessage.mockImplementation(async (message) =>
+    message === 'tracker' ? { ok: true, tracker } : { ok: true, cache },
+  );
+  await next({ cache, tracker });
+  await vi.waitFor(() => expect(card('task')!.textContent).toContain(he.linePartial.message));
+  expect(panelOf('tasks').querySelector('.box.done')).toBeNull();
+  vi.mocked(Date.now).mockRestore();
+});
+
+test.each([
+  ['a course was not checked', {}, [], 'linePartial', 'tasksPartial'],
+  ['only late work, one course not checked', {}, [openItem(TODAY - hour)], 'linePartial', ''],
+  ['everything was checked', undefined, [], 'noOpenHomework', 'noOpenHomework'],
+] as const)('cards: no tick under missing data, %s', async (_, unchecked, items, text, box) => {
+  const baseUrl = 'https://moodle.example.ac.il';
+  const cache = { baseUrl, items, fetchedAt: TODAY };
+  const courses = [checked(1), unchecked ? course(2, unchecked) : checked(2)];
+  const tracker = { baseUrl, fetchedAt: TODAY, courses };
+  sendMessage.mockImplementation(async (message) =>
+    message === 'tracker' ? { ok: true, tracker } : { ok: true, cache },
+  );
+  await next({ cache, tracker });
+  await vi.waitFor(() => expect(card('task')!.textContent).toContain(he[text].message));
+  const shown = panelOf('tasks').querySelector('.box')?.textContent ?? '';
+  if (box) await inTab('tasks', he[box].message);
+  else expect(shown).toBe('');
+  // Neither beside "not everything was checked" nor under the tick is a course named.
+  if (box) expect(panelOf('tasks').textContent).not.toContain(he.tasksNone.message);
+  expect(!!panelOf('tasks').querySelector('.box.done')).toBe(text === 'noOpenHomework');
+  vi.mocked(Date.now).mockRestore();
+});
+
+test.each([
+  ['tomorrow', 1, false],
+  ['in two days', 2, false],
+  ['in three days', 3, true],
+  ['in twelve days', 12, true],
+] as const)('cards: the date of a lesson and an exam %s', async (_, days, under) => {
+  const lesson = lessonAt(TODAY + days * DAYS);
+  const exam = examAt(TODAY + days * DAYS);
+  await next({ lessons: read([lesson]), exams: read([exam]) });
+  await vi.waitFor(() => expect(card('exam')!.querySelector('b')).not.toBeNull());
+  for (const [kind, at, label] of [
+    ['lesson', lesson.start, he.nextLesson.message],
+    ['exam', exam.start, he.nextExam.message],
+  ] as const) {
+    const large = card(kind)!.querySelector('b')!.textContent!;
+    const date = card(kind)!.querySelector('.date')?.textContent;
+    expect(card(kind)!.querySelector('.muted')!.textContent).toBe(label);
+    expect(large.includes(hhmm(at)), large).toBe(!under);
+    expect(date?.includes(hhmm(at)) ?? false).toBe(under);
+  }
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('cards: an exam with no hour gets its date alone', async () => {
+  const exam = { ...examAt(TODAY + 12 * DAYS), timed: false };
+  await next({ exams: read([exam]) });
+  await vi.waitFor(() => expect(card('exam')!.querySelector('.date')).not.toBeNull());
+  expect(card('exam')!.querySelector('.date')!.textContent).not.toContain(':');
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('cards: a list that failed with work still shown names no course as empty', async () => {
+  const baseUrl = 'https://moodle.example.ac.il';
+  const cache = { baseUrl, items: [openItem(TODAY + hour)], fetchedAt: TODAY };
+  const tracker = { baseUrl, fetchedAt: TODAY, courses: [checked(1), checked(2)] };
+  sendMessage.mockImplementation(async (message) =>
+    message === 'tracker' ? { ok: true, tracker } : { ok: false, error: 'NETWORK' },
+  );
+  await next({ cache, tracker });
+  await shows(he.nextTaskFailed.message);
+  expect(textOf('tasks')).not.toContain(he.tasksNone.message);
+  expect(textOf('tasks')).not.toContain(he.tasksUnknown.message);
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('cards: the label says "next" only beside a time that is ahead', async () => {
+  const lesson = lessonAt(TODAY - hour / 2);
+  await next({ lessons: read([lesson]), exams: read([]) });
+  await vi.waitFor(() => expect(card('exam')!.querySelector('a')).not.toBeNull());
+  expect(card('lesson')!.querySelector('.muted')!.textContent).toBe(he.lineLesson.message);
+  expect(card('exam')!.querySelector('.muted')!.textContent).toBe(he.columnTest.message);
+  expect(card('task')!.querySelector('.muted')!.textContent).toBe(he.type_assign.message);
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('settings page: cancel closes the address form and forgets what was typed', async () => {
+  await browser.storage.local.set({ baseUrl: 'https://moodle.colman.ac.il' });
+  render(<Options />, root);
+  const change = () => root.querySelector<HTMLButtonElement>('button.change');
+  const cancel = () =>
+    [...root.querySelectorAll('form button')].find((b) => b.textContent === he.cancel.message);
+  await vi.waitFor(() => expect(change()).not.toBeNull());
+  change()!.click();
+  await vi.waitFor(() => expect(cancel()).toBeDefined());
+  const input = root.querySelector<HTMLInputElement>('#url')!;
+  input.value = 'http://x';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  // Drawn again before the submit, or it takes the address from before the typing.
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+  await shows(he.urlNotHttps.message);
+  (cancel() as HTMLButtonElement).click();
+  await vi.waitFor(() => expect(document.activeElement).toBe(change()));
+  expect(root.querySelector('form')).toBeNull();
+  expect(root.textContent).not.toContain(he.urlNotHttps.message);
+  change()!.click();
+  await vi.waitFor(() =>
+    expect(root.querySelector<HTMLInputElement>('#url')!.value).toBe('https://moodle.colman.ac.il'),
+  );
+});
+
+test('settings page: no cancel while there is nothing to go back to', async () => {
+  render(<Options />, root);
+  await shows(he.saveButton.message);
+  expect([...root.querySelectorAll('form button')]).toHaveLength(1);
 });

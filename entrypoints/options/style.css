@@ -61,33 +61,93 @@ input[type='url'] {
   gap: 8px;
 }
 
-.toggle + .muted {
-  margin-block-start: 4px;
+/* A control and its "saved" mark. */
+.set {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s4);
+}
+
+/* The mark stays on the control's line, or it would move the page. A failure needs its own. */
+.set:has(input[type='checkbox']) {
+  flex-wrap: nowrap;
+}
+
+.set:has(input[type='checkbox']):has(.error) {
+  flex-wrap: wrap;
+}
+
+.set + .muted {
+  margin-block-start: var(--s2);
+}
+
+.change {
+  padding-inline: 0;
+  text-decoration: underline;
+}
+
+.ok-mark {
+  flex: none;
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.set .error {
+  padding: var(--s1) var(--s3);
+}
+
+.connected > p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+#status:empty {
+  margin: 0;
 }
 
 .every {
+  margin-block-start: var(--s5);
+}
+
+.every .toggle {
   flex-wrap: wrap;
-  margin-block-start: 16px;
 }
 
 .every select {
   font-weight: 400;
 }
 
-.every + .muted {
-  margin-block-start: 8px;
+/* Narrow: the list always under its words, so that the mark has room beside them. */
+@media (max-width: 30rem) {
+  .every .toggle {
+    flex-direction: column;
+    align-items: start;
+    gap: var(--s2);
+  }
+
+  .every .ok-mark {
+    align-self: flex-end;
+  }
 }
 
-.muted + .toggle {
-  margin-block-start: 24px;
+.every + .muted {
+  margin-block-start: var(--s3);
+}
+
+.muted + .set {
+  margin-block-start: var(--s6);
 }
 
 .lead {
-  margin-block-start: 8px;
+  margin-block-start: var(--s3);
   padding-inline-start: 28px; /* under the tick box text: 20 + 8 */
+}
+
+.lead .toggle {
   font-weight: 400;
 }
 
 .lead + .muted {
-  margin-block-start: 8px;
+  margin-block-start: var(--s3);
 }

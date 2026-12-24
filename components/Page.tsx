@@ -186,7 +186,10 @@ export function Header(props: {
   );
   return (
     <header>
-      <h1>{t('extName')}</h1>
+      <h1>
+        <img src="/icon/48.png" width="20" height="20" alt="" />
+        {t('extName')}
+      </h1>
       {onRefresh && (
         <>
           <span class="muted update">

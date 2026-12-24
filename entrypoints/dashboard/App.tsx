@@ -10,13 +10,13 @@ import {
 import { readCourseColors } from '../../lib/courseColor';
 import { readHidden, readPack } from '../../lib/pack';
 import { knownCourses, withShortNames } from '../../lib/courseName';
-import { dayWords } from '../../lib/israelTime';
+import { dayWords, israelDay } from '../../lib/israelTime';
 import { isChecked } from '../../lib/moodle/changes';
 import { relativeTime } from '../../lib/moodle/items';
 import { readCache, type RefreshResult } from '../../lib/moodle/refresh';
 import { markFinished, readTracker, type TrackerResult } from '../../lib/moodle/tracker';
 import { t } from '../../lib/page';
-import { buildTabs, eventToday, TESTS_VIEWS, type TestsView } from '../../lib/tabs';
+import { buildTabs, eventToday, savedState, TESTS_VIEWS, type TestsView } from '../../lib/tabs';
 import { useYedion } from '../../lib/useYedion';
 import type { Asked } from '../../lib/yedion/ask';
 import { examMark, type Exam, type Lesson, type Saved } from '../../lib/yedion/schedule';
@@ -25,7 +25,7 @@ import type { TestsData } from '../../lib/yedion/yedion';
 import { useAsk } from './Ask';
 import { Calendar } from './Calendar';
 import { Files } from './Files';
-import { clock, colorClass, CourseLink, fullDate, type Look } from './parts';
+import { clock, colorClass, CourseLink, dayAndTime, fullDate, shortDay, type Look } from './parts';
 import { Posts, TOPICS, type Filter } from './Posts';
 import { useSearchList } from './Search';
 import { Tasks } from './Tasks';
@@ -44,6 +44,8 @@ type TabId = (typeof TABS)[number][0];
 
 /** Addresses of the earlier tabs. */
 const OLD: Record<string, TabId> = { next: 'tasks', courses: 'tasks', new: 'posts' };
+
+const DAY = 86_400_000;
 
 const tabName = (tab: TabId) => t(TABS.find(([id]) => id === tab)![1]);
 
@@ -104,133 +106,197 @@ async function readSaved(baseUrl: string) {
   };
 }
 
-/** The one line above the tabs: what comes next. */
-function Line(props: {
+/** What one of the three cards says. */
+interface Card {
+  course?: { id: number; name: string };
+  href: string;
+  /** Opens in a new tab. */
+  out?: boolean;
+  /** When it is. */
+  time?: string;
+  /** Under the time: the course and what it is. */
+  what?: preact.ComponentChildren;
+  title?: string;
+  /** Instead of the time and the rest. */
+  state?: string;
+  /** Marks beside the time. A link among them is its own, never inside the card's. */
+  marks?: preact.ComponentChildren;
+}
+
+function Tile({
+  look,
+  kind,
+  label,
+  card,
+}: {
+  look: Look;
+  kind: string;
+  label: string;
+  card: Card;
+}) {
+  const { course, href, out, time, what, title, state, marks } = card;
+  const id = (part: string) => `now-${kind}-${part}`;
+  return (
+    <div class={`tile ${kind} ${colorClass(look, course)}`}>
+      <span class="muted" id={id('label')}>
+        {label}
+      </span>
+      {time && <b id={id('time')}>{time}</b>}
+      {marks}
+      <a
+        class={what ? 'main wide' : 'main'}
+        href={href}
+        title={title}
+        {...(out && { target: '_blank', rel: 'noreferrer' })}
+        // The label and the time are part of the link's name.
+        aria-labelledby={`${id('label')} ${time ? `${id('time')} ` : ''}${id('what')}`}
+      >
+        <span id={id('what')} class={state ? 'state' : kind === 'task' ? 'cut' : undefined}>
+          {state ? t(state) : what}
+        </span>
+      </a>
+    </div>
+  );
+}
+
+/** The three cards above the tabs: what comes next. */
+function Cards(props: {
   look: Look;
   line: ReturnType<typeof buildTabs>['line'];
   now: number;
   loading: boolean;
   /** Lessons are saved and may be shown. */
   lessons: boolean;
-  /** מידע-נט is connected, and this was never read from it. */
-  missing: { lesson: boolean; exam: boolean };
+  /** What a card says when it has nothing to show. No words for the lesson or the exam: no card. */
+  nothing: { task: string; lesson?: string; exam?: string };
 }) {
-  const { look, line, now, loading, lessons, missing } = props;
+  const { look, line, now, loading, lessons, nothing } = props;
   const { task, late, lesson, exam } = line;
-  const day = (at: number) => dayWords(at, now, t('locale')).day;
-  /** The colour and the words of what comes next. */
-  const found = (
-    it: { course?: { id: number; name: string }; name: string },
-    when: string,
-    what?: preact.ComponentChildren,
-  ) => (
-    <>
-      <span class={`dot ${colorClass(look, it.course)}`} />
-      <span class="txt">
-        <b>{when}</b> · <bdi>{it.course?.name ?? it.name}</bdi>
-        {what}
-      </span>
-    </>
+  // From three days ahead the large words are the days alone, and the date goes under them.
+  const far = (at: number) => israelDay(at) - israelDay(now) >= 3;
+  const when = (at: number, timed = true) =>
+    `${dayWords(at, now, t('locale')).day}${timed && !far(at) ? `, ${clock(at)}` : ''}`;
+  const date = (at: number, timed = true) =>
+    far(at) && then(timed ? dayAndTime(at) : shortDay(at), 'date');
+  const named = (it: { course?: { name: string }; name: string }) => (
+    <bdi>{it.course?.name ?? it.name}</bdi>
   );
-  const item = (
-    hash: TabId | 'tests/exams',
-    kind: string,
-    it: Parameters<typeof found>[0] | undefined,
-    when?: string,
-    what?: preact.ComponentChildren,
-    mark?: preact.ComponentChildren,
-  ) =>
-    it && (
-      <a href={`#${hash}`}>
-        <span class="muted">{kind}</span>
-        {found(it, when!, what)}
-        {mark}
-      </a>
-    );
-  const lessonItem = () => {
-    // Without a timetable, a meeting is all we know of.
-    const kind = t(lesson?.entry.zoom && !lessons ? 'lineZoom' : 'lineLesson');
-    const when =
-      lesson &&
-      (lesson.entry.running
-        ? t('meetingNow')
-        : `${day(lesson.entry.start)}, ${clock(lesson.entry.start)}`);
-    const where =
-      lesson && then(lesson.entry.room || (lesson.entry.zoom && lessons ? 'Zoom' : ''), 'room');
-    const change = lesson?.entry.change;
-    if (!change) return item('week', kind, lesson, when, where);
-    // Two links side by side, as with the late mark.
-    return (
-      <div>
-        <span class="muted">{kind}</span>
-        <ChangeLink change={change} short />
-        <a href="#week">{found(lesson!, when!, where)}</a>
-      </div>
-    );
-  };
-  const mark = exam && examMark(exam.entry.exam, now);
   const then = (text: string, kind?: string) =>
     text && (
       <>
-        , <bdi class={kind}>{text}</bdi>
+        {' · '}
+        <bdi class={kind}>{text}</bdi>
       </>
     );
-  const notLoaded = (hash: TabId | 'tests/exams', kind: string) => (
-    <a href={`#${hash}`}>
-      <span class="muted">{t(kind)}</span>
-      <span class="txt">
-        <b>{t('lineMissing')}</b>
-      </span>
-    </a>
-  );
+  const change = lesson?.entry.change;
+  const mark = exam && examMark(exam.entry.exam, now);
+  const cards: [kind: 'task' | 'lesson' | 'exam', label: string, card: Card | undefined][] = [
+    [
+      'task',
+      task ? 'lineNextTask' : 'type_assign',
+      {
+        ...(task
+          ? {
+              course: task.course,
+              href: task.entry.url,
+              out: true,
+              title: task.entry.title,
+              time: relativeTime(task.entry.due!, now, t('locale')),
+              what: (
+                <>
+                  {named(task)}
+                  {then(task.entry.title)}
+                </>
+              ),
+            }
+          : { href: '#tasks', state: nothing.task }),
+        marks: late > 0 && (
+          <a href="#tasks" class="late">
+            <span class="pill bad">
+              ! <bdi>{late}</bdi> {t('lineOverdue')}
+            </span>
+          </a>
+        ),
+      },
+    ],
+    [
+      // Without a timetable, a meeting is all we know of.
+      'lesson',
+      lesson?.entry.zoom && !lessons
+        ? lesson.entry.running
+          ? 'lineZoom'
+          : 'nextMeeting'
+        : lesson && !lesson.entry.running
+          ? 'nextLesson'
+          : 'lineLesson',
+      lesson
+        ? {
+            course: lesson.course,
+            href: '#week',
+            time: lesson.entry.running ? t('meetingNow') : when(lesson.entry.start),
+            what: (
+              <>
+                {named(lesson)}
+                {!lesson.entry.running && date(lesson.entry.start)}
+                {then(lesson.entry.room || (lesson.entry.zoom && lessons ? 'Zoom' : ''), 'room')}
+              </>
+            ),
+            marks: change && <ChangeLink change={change} short />,
+          }
+        : nothing.lesson
+          ? { href: '#week', state: nothing.lesson }
+          : undefined,
+    ],
+    [
+      'exam',
+      exam ? 'nextExam' : 'columnTest',
+      exam
+        ? {
+            course: exam.course,
+            href: '#tests/exams',
+            time: when(exam.entry.exam.start, exam.entry.exam.timed),
+            what: (
+              <>
+                {named(exam)}
+                {date(exam.entry.exam.start, exam.entry.exam.timed)}
+              </>
+            ),
+            marks: mark && <span class="pill warn">{t(mark)}</span>,
+          }
+        : nothing.exam
+          ? { href: '#tests/exams', state: nothing.exam }
+          : undefined,
+    ],
+  ];
   return (
     <nav class="now" aria-label={t('lineLabel')}>
-      {loading ? (
-        ['type_assign', 'lineLesson', 'columnTest'].map((key) => (
-          <span key={key} class="muted">
-            {t(key)}: {t('loading')}
-          </span>
-        ))
-      ) : (
-        <>
-          {(task || late > 0) && (
-            // Two links side by side: the late work is in the tab, the next task in Moodle.
-            <div>
-              <span class="muted">{t('type_assign')}</span>
-              {late > 0 && (
-                <a href="#tasks" class="late">
-                  <span class="pill bad">
-                    ! <bdi>{late}</bdi> {t('lineOverdue')}
-                  </span>
-                </a>
-              )}
-              {task && (
-                <a href={task.entry.url} title={task.entry.title} target="_blank" rel="noreferrer">
-                  {found(
-                    task,
-                    relativeTime(task.entry.due!, now, t('locale')),
-                    then(task.entry.title),
-                  )}
-                </a>
-              )}
-            </div>
-          )}
-          {missing.lesson && !lesson ? notLoaded('week', 'lineLesson') : lessonItem()}
-          {missing.exam
-            ? notLoaded('tests/exams', 'columnTest')
-            : item(
-                'tests/exams',
-                t('columnTest'),
-                exam,
-                exam &&
-                  `${day(exam.entry.exam.start)}${exam.entry.exam.timed ? `, ${clock(exam.entry.exam.start)}` : ''}`,
-                undefined,
-                mark && <span class="pill warn">{t(mark)}</span>,
-              )}
-        </>
+      {cards.map(([kind, label, card]) =>
+        loading ? (
+          <div key={kind} class={`tile ${kind}`}>
+            <span class="muted">
+              {t({ task: 'type_assign', lesson: 'lineLesson', exam: 'columnTest' }[kind])}:{' '}
+              {t('loading')}
+            </span>
+          </div>
+        ) : (
+          card && <Tile key={kind} look={look} kind={kind} label={t(label)} card={card} />
+        ),
       )}
     </nav>
   );
+}
+
+/** What a lesson or exam card says when nothing is ahead. Never "none" from a failed or old list. */
+function nothingAhead<T>(
+  saved: Saved<T> | undefined,
+  ahead: (item: T) => boolean,
+  days: number,
+  now: number,
+  [none, past]: [string, string],
+) {
+  if (!saved) return 'lineMissing';
+  if (savedState(saved, saved.items.filter(ahead), days, now)!.past) return past;
+  return saved.unreadable || now - saved.readAt > days * DAY ? 'lineStale' : none;
 }
 
 function Dashboard({ baseUrl }: { baseUrl: string }) {
@@ -312,6 +378,16 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
   const unchecked = firstLoad
     ? []
     : (courses ?? []).filter((c) => !isChecked(c) || c.postsFailed || !c.posts);
+  // May anything be said to be missing from the homework list? Not once it failed or grew old.
+  const listed = !!tasks.data && !tasks.error && now - tasks.data.fetchedAt < DAY;
+  const waiting = tabs.tasks.blocks.some((b) => b.late.length || b.open.length);
+  // The one rule for "no open homework", on the card and in the tab.
+  const done =
+    listed &&
+    courses !== undefined &&
+    !waiting &&
+    !unchecked.length &&
+    !tabs.tasks.blocks.some((b) => b.failed);
   // Details are on the tab that shows the data.
   const alerts: [string, TabId][] = [];
   if (yedion?.lessons?.unreadable && tab !== 'week') alerts.push(['alertYedionNext', 'week']);
@@ -352,15 +428,32 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
           </button>
         )}
       </Header>
-      <Line
+      <Cards
         look={look}
         line={tabs.line}
         now={now}
         loading={firstLoad}
         lessons={!!yedion?.lessons}
-        missing={{
-          lesson: !!yedion && !yedion.lessons,
-          exam: !!yedion && !yedion.exams,
+        nothing={{
+          task: !(listed && courses !== undefined)
+            ? tasks.loading
+              ? 'loading'
+              : 'lineStale'
+            : done
+              ? 'noOpenHomework'
+              : unchecked.length
+                ? 'linePartial'
+                : 'lineNoMore',
+          ...(yedion && {
+            lesson: nothingAhead(yedion.lessons, (l) => l.end > now, 7, now, [
+              'lineNoLesson',
+              'lineLessonsPast',
+            ]),
+            exam: nothingAhead(yedion.exams, (e) => israelDay(e.start) >= israelDay(now), 30, now, [
+              'lineNoExam',
+              'lineExamsPast',
+            ]),
+          }),
         }}
       />
       <nav class={`tabs ${tab}`} aria-label={t('sections')}>
@@ -439,7 +532,10 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
             tab={tabs.tasks}
             now={now}
             courses={courses?.length}
-            listed={!!tasks.data && !tasks.error}
+            done={done}
+            listed={listed}
+            unknown={!listed && !waiting && !tasks.loading}
+            partial={listed && !waiting && unchecked.length > 0}
           />,
         )}
         {content(

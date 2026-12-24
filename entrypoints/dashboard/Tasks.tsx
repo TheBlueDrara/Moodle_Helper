@@ -63,12 +63,17 @@ interface Props {
   now: number;
   /** The tracker's courses, when it loaded. */
   courses?: number;
-  /** The homework list was read, and its last load worked. */
+  /** Nothing is waiting, and the homework list is good enough to say so. */
+  done: boolean;
+  /** The homework list was read, its last load worked and it is not old. */
   listed: boolean;
+  /** Nothing is shown as waiting, but the list failed or is old. */
+  unknown: boolean;
+  /** Nothing is shown as waiting, but not everything was checked. */
+  partial: boolean;
 }
 
-export function Tasks({ look, tab, now, courses, listed }: Props) {
-  const empty = courses !== undefined && !tab.blocks.length;
+export function Tasks({ look, tab, now, courses, done, listed, unknown, partial }: Props) {
   const graded = (
     <>
       {t('tasksGraded')} <a href="#tests/grades">{t('tabTests')}</a>
@@ -78,7 +83,21 @@ export function Tasks({ look, tab, now, courses, listed }: Props) {
     <>
       {courses === undefined && <Box text="coursesNotLoaded" />}
       {courses === 0 && <Box text="noCourses" />}
-      {tab.blocks.length > 0 && <ColHead titles={['type_assign', 'reminderTitle', 'colState']} />}
+      {done && (
+        <div class="box done">
+          <p class="tick" aria-hidden="true">
+            ✓
+          </p>
+          <p class="big">{t('noOpenHomework')}</p>
+          <p class="muted">{t('tasksNewHint')}</p>
+          <p class="muted">{graded}</p>
+        </div>
+      )}
+      {unknown && courses !== undefined && <Box text="tasksUnknown" />}
+      {partial && courses !== undefined && <Box text="tasksPartial" />}
+      {!done && tab.blocks.length > 0 && (
+        <ColHead titles={['type_assign', 'reminderTitle', 'colState']} />
+      )}
       {tab.blocks.map((block) => (
         <Group
           key={block.key}
@@ -107,24 +126,17 @@ export function Tasks({ look, tab, now, courses, listed }: Props) {
           {block.other.length > 0 && <Folded label={t('tasksOther')} tasks={block.other} />}
         </Group>
       ))}
-      {empty && listed ? (
-        <div class="box">
-          <p>{t('noHomework')}</p>
-          <p class="muted">{graded}</p>
+      {!done && courses !== undefined && (
+        <div class="foot">
+          <p class="muted">
+            {listed && !partial && tab.empty.length > 0 && (
+              <>
+                {t('tasksNone')} {names(tab.empty)}.{' '}
+              </>
+            )}
+            {graded}
+          </p>
         </div>
-      ) : (
-        courses !== undefined && (
-          <div class="foot">
-            <p class="muted">
-              {tab.empty.length > 0 && (
-                <>
-                  {t('tasksNone')} {names(tab.empty)}.{' '}
-                </>
-              )}
-              {graded}
-            </p>
-          </div>
-        )
       )}
     </>
   );

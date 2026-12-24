@@ -1,4 +1,4 @@
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { PREFIX } from '../../lib/courseName';
 import { dayWords, israelDay } from '../../lib/israelTime';
 import type { Topic } from '../../lib/moodle/topics';
@@ -170,6 +170,21 @@ export function Posts({ look, tab, filter, now, courses, asking }: Props) {
     }))
     .filter((block) => block.posts.length)
     .sort((a, b) => compare(a.posts[0]!, b.posts[0]!));
+  // Below 48rem the topics are one line that scrolls: the chosen one comes into view.
+  const topics = useRef<HTMLElement>(null);
+  const count = dated.shown.length;
+  useEffect(() => {
+    const nav = topics.current!;
+    // Also when the tab is first shown: a hidden line has no size.
+    const watch = new ResizeObserver(() => {
+      const chosen = nav.querySelector('[aria-current]')!.getBoundingClientRect();
+      const line = nav.getBoundingClientRect();
+      // Not `scrollIntoView`, which can move the page.
+      nav.scrollBy({ left: chosen.left + chosen.width / 2 - line.left - line.width / 2 });
+    });
+    watch.observe(nav);
+    return () => watch.disconnect();
+  }, [filter, count]);
   // Who has a lecturer to ask.
   const askable = new Set<number>();
   if (help) {
@@ -193,7 +208,7 @@ export function Posts({ look, tab, filter, now, courses, asking }: Props) {
   return (
     <>
       {courses === undefined && <Box text="coursesNotLoaded" />}
-      <nav class="bar topics" aria-label={t('topics')}>
+      <nav ref={topics} class="bar topics" aria-label={t('topics')}>
         {TOPICS.map(([topic, key]) => {
           const n = dated.shown.filter((post) => topic === 'all' || post.topic === topic).length;
           return (

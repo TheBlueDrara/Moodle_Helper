@@ -8,7 +8,7 @@ A Chrome extension for Colman's Moodle (https://moodle.colman.ac.il). It uses th
 Working today:
 - Popup with open homework: course, due date, time left. Groups: overdue but still open, today, next 7 days, later, and a collapsed "submissions closed" section.
 - Next Zoom meeting, quick links with unread counts, and the course list.
-- Dashboard with five tabs (homework, messages, tests and grades, files, timetable), grouped by course, and one line with what comes next.
+- Dashboard with five tabs (homework, messages, tests and grades, files, timetable), grouped by course, and three cards with what comes next.
 - Refresh every 30 minutes (or a time the user picks), a number on the icon, and one reminder before a deadline (3 days, or a time the user picks; can be turned off).
 - Always in Hebrew, whatever Chrome's language is. Light and dark mode.
 
@@ -23,7 +23,7 @@ Working today:
 | D7: ask a lecturer for a שעת קבלה | Done with sending (0.20.0). One real request by the user is open |
 | D8: five tabs, one colour per course | Done. Waits for the user's opinion |
 | M7: manual checks | A few left, see "Waiting for the user" |
-| M8: README, zip, CI | README and zip done (0.22.0). The CI file is written and waits until the repo is on GitHub |
+| M8: README, zip, CI | README and zip done (0.23.0). The CI file is written and waits until the repo is on GitHub |
 
 The DoD checklist with proof is in [DOD.md](DOD.md).
 
@@ -129,6 +129,14 @@ Shown to the user on 2026-12-24, with before and after pictures (invented data, 
 **Project manager (user's request, 2026-12-24):** `.claude/agents/project-manager.md` keeps the task list, runs the approved work and proposes ideas. To talk to it directly: `claude --agent project-manager`.
 New ideas are built only after the user picks them.
 Its first check changed the order of the look work and found clashes, now in LOOK-1, [LOOK-2.md](LOOK-2.md) and D7-SEND. The user approved all five of its feature ideas on 2026-12-24 ("yes, build all five ideas"); the order is in the task list.
+**0.23.0, the look part 2, is built, 2026-12-25:** three cards at the top, "אין מטלות פתוחות", topics in one line on narrow windows, settings, folds, the new icon. Plan [LOOK-2.md](LOOK-2.md), values [LOOK-VALUES.md](LOOK-VALUES.md).
+
+- Checks: 661 unit and 31 browser tests, zip, clean install in an empty browser. `ux-expert`: four musts and six small fixes, all in.
+- Real data, look only: three cards of one height, the tabs start at 166 px (wide), 189 (780 px) and 294 (400 px), the chosen topic in view, settings in the new order, no errors, saved data as before.
+- "No open homework" is said only when the list is good (at most 24 hours old) and every course was checked. One rule, `done` in `App.tsx`, for the card and the tab.
+- One browser test failed between 00:00 and 00:30, because "half an hour ago" was yesterday. Fixed.
+- Waits for the user's opinion. Not checked: forced colours, a screen reader.
+
 **0.22.0, the look part 1, is built, 2026-12-24:** ideas 1 to 10. Plan [LOOK-1.md](LOOK-1.md), values [LOOK-VALUES.md](LOOK-VALUES.md).
 
 - Checks: 632 unit and 29 browser tests (sizes and positions are measured there), text contrast at least 5.01, zip, clean install in an empty browser.

@@ -32,9 +32,6 @@
   "saveButton": {
     "message": "שמירה ואישור גישה"
   },
-  "accessGranted": {
-    "message": "הכתובת נשמרה והגישה אושרה:"
-  },
   "accessDenied": {
     "message": "הגישה לא אושרה, ולכן הכתובת לא נשמרה."
   },
@@ -1147,5 +1144,50 @@
   },
   "examHasChange": {
     "message": "יש שינוי"
+  },
+  "noOpenHomework": {
+    "message": "אין מטלות פתוחות"
+  },
+  "lineNoMore": {
+    "message": "אין מועד הגשה נוסף"
+  },
+  "lineStale": {
+    "message": "הרשימה לא עודכנה"
+  },
+  "lineNoLesson": {
+    "message": "אין שיעור קרוב"
+  },
+  "lineNoExam": {
+    "message": "אין מבחן קרוב"
+  },
+  "lineLessonsPast": {
+    "message": "השיעורים שנשמרו עברו"
+  },
+  "lineExamsPast": {
+    "message": "המבחנים שנשמרו עברו"
+  },
+  "tasksNewHint": {
+    "message": "מטלה חדשה תופיע כאן אחרי שתפורסם ב-Moodle."
+  },
+  "tasksUnknown": {
+    "message": "לא ניתן לדעת אם יש מטלות: הרשימה לא עודכנה."
+  },
+  "savedMark": {
+    "message": "נשמר"
+  },
+  "connectedTo": {
+    "message": "מחובר ל-"
+  },
+  "changeUrl": {
+    "message": "שינוי הכתובת"
+  },
+  "linePartial": {
+    "message": "ייתכן שחסר מידע"
+  },
+  "tasksPartial": {
+    "message": "לא נמצאו מטלות פתוחות, אבל לא הכול נבדק."
+  },
+  "lineNextTask": {
+    "message": "המטלה הבאה"
   }
 }

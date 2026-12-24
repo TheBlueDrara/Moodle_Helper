@@ -126,7 +126,7 @@ a.item:hover b {
   /* The second one covers what would show around the lower corners. */
   box-shadow:
     0 0 0 var(--s3) var(--bg),
-    0 var(--s5) 0 var(--s3) var(--bg);
+    0 var(--s3) 0 0 var(--bg);
 }
 
 .open-panel {

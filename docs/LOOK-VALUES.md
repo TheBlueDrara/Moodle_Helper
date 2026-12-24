@@ -28,6 +28,8 @@ Sizes, borders, radii and sticky offsets are not spacings and stay. In 0.27.0 ch
 ## 0.23.0
 
 **14, three cards.** `.now`: `repeat(3, minmax(0, 1fr))`, gap 12 px, equal height; a missing card leaves its place empty. Card: `var(--surface)`, radius 6 px, padding `8px 12px`, the course edge of 7 px instead of the square.
+**After the review (2026-12-25), these win:** one column only below 48rem, tighter there (gap 4 px, padding `4px 12px`, time `--fs-l`). The label says "הבאה" when there is a time. From three days ahead the large text is only the days, and the date with the hour is in line 2.
+No "אין מטלות פתוחות" while some course was not checked: `ייתכן שחסר מידע`.
 Line 1, may wrap, gap `4px 8px`: quiet label, time (`--fs-xl`/700, line height 1.2, `nowrap`), marks. Line 2: course · title, two lines at most; only the task is cut, lesson and exam wrap freely, a room is `inline-block`.
 The main link covers the card with `::after`; the late mark and the message link are links of their own above it (`position: relative; z-index: 1`), never nested.
 

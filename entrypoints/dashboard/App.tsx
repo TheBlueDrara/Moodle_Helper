@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from 'preact/hooks';
-import { ErrorNotice, Header, Page, useMoodleData } from '../../components/Page';
+import { ErrorNotice, Header, OpenSettings, Page, useMoodleData } from '../../components/Page';
 import { readCourseColors } from '../../lib/courseColor';
 import { readHidden, readPack } from '../../lib/pack';
 import { knownCourses, withShortNames } from '../../lib/courseName';
@@ -18,7 +18,7 @@ import type { TestsData } from '../../lib/yedion/yedion';
 import { useAsk } from './Ask';
 import { Calendar } from './Calendar';
 import { Files } from './Files';
-import { colorClass, CourseLink, fullDate, type Look } from './parts';
+import { clock, colorClass, CourseLink, fullDate, type Look } from './parts';
 import { Posts, TOPICS, type Filter } from './Posts';
 import { useSearchList } from './Search';
 import { Tasks } from './Tasks';
@@ -108,33 +108,37 @@ function Line(props: {
   const { look, line, now, loading, lessons, missing } = props;
   const { task, late, lesson, exam } = line;
   const day = (at: number) => dayWords(at, now, t('locale')).day;
+  /** The colour and the words of what comes next. */
+  const found = (
+    it: { course?: { id: number; name: string }; name: string },
+    when: string,
+    what?: preact.ComponentChildren,
+  ) => (
+    <>
+      <span class={`dot ${colorClass(look, it.course)}`} />
+      <span class="txt">
+        <b>{when}</b> · <bdi>{it.course?.name ?? it.name}</bdi>
+        {what}
+      </span>
+    </>
+  );
   const item = (
     hash: TabId,
     kind: string,
-    found: { course?: { id: number; name: string }; name: string } | undefined,
+    it: Parameters<typeof found>[0] | undefined,
     when?: string,
     what?: preact.ComponentChildren,
-    pill?: preact.ComponentChildren,
   ) =>
-    (found || pill) && (
+    it && (
       <a href={`#${hash}`}>
         <span class="muted">{kind}</span>
-        {pill}
-        {found && (
-          <>
-            <span class={`dot ${colorClass(look, found.course)}`} />
-            <span class="txt">
-              <b>{when}</b> · <bdi>{found.course?.name ?? found.name}</bdi>
-              {what}
-            </span>
-          </>
-        )}
+        {found(it, when!, what)}
       </a>
     );
-  const then = (text: string) =>
+  const then = (text: string, kind?: string) =>
     text && (
       <>
-        , <bdi>{text}</bdi>
+        , <bdi class={kind}>{text}</bdi>
       </>
     );
   const notLoaded = (hash: TabId, kind: string) => (
@@ -155,17 +159,27 @@ function Line(props: {
         ))
       ) : (
         <>
-          {item(
-            'tasks',
-            t('type_assign'),
-            task,
-            task && relativeTime(task.entry.due!, now, t('locale')),
-            task && then(task.entry.title),
-            late > 0 && (
-              <span class="pill bad">
-                ! <bdi>{late}</bdi> {t('lineOverdue')}
-              </span>
-            ),
+          {(task || late > 0) && (
+            // Two links side by side: the late work is in the tab, the next task in Moodle.
+            <div>
+              <span class="muted">{t('type_assign')}</span>
+              {late > 0 && (
+                <a href="#tasks" class="late">
+                  <span class="pill bad">
+                    ! <bdi>{late}</bdi> {t('lineOverdue')}
+                  </span>
+                </a>
+              )}
+              {task && (
+                <a href={task.entry.url} title={task.entry.title} target="_blank" rel="noreferrer">
+                  {found(
+                    task,
+                    relativeTime(task.entry.due!, now, t('locale')),
+                    then(task.entry.title),
+                  )}
+                </a>
+              )}
+            </div>
           )}
           {missing.lesson && !lesson
             ? notLoaded('week', 'lineLesson')
@@ -174,12 +188,22 @@ function Line(props: {
                 // Without a timetable, a meeting is all we know of.
                 t(lesson?.entry.zoom && !lessons ? 'lineZoom' : 'lineLesson'),
                 lesson,
-                lesson && (lesson.entry.running ? t('meetingNow') : day(lesson.entry.start)),
-                lesson && then(lesson.entry.room || (lesson.entry.zoom && lessons ? 'Zoom' : '')),
+                lesson &&
+                  (lesson.entry.running
+                    ? t('meetingNow')
+                    : `${day(lesson.entry.start)}, ${clock(lesson.entry.start)}`),
+                lesson &&
+                  then(lesson.entry.room || (lesson.entry.zoom && lessons ? 'Zoom' : ''), 'room'),
               )}
           {missing.exam
             ? notLoaded('tests', 'columnTest')
-            : item('tests', t('columnTest'), exam, exam && day(exam.entry.exam.start))}
+            : item(
+                'tests',
+                t('columnTest'),
+                exam,
+                exam &&
+                  `${day(exam.entry.exam.start)}${exam.entry.exam.timed ? `, ${clock(exam.entry.exam.start)}` : ''}`,
+              )}
         </>
       )}
     </nav>
@@ -295,6 +319,7 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
         fetchedAt={tracker?.fetchedAt}
         loading={loading || tasks.loading}
         onRefresh={refreshAll}
+        end={<OpenSettings quiet />}
       >
         {news.button && (
           <button type="button" class="seen" onClick={(e) => void news.toggle(e)}>

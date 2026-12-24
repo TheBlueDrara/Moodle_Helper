@@ -172,3 +172,9 @@ a.item:hover b {
   font-size: 0.8125rem;
   text-decoration: underline;
 }
+
+main > .quiet {
+  display: block;
+  margin-block-start: 8px;
+  padding-inline: 5px;
+}

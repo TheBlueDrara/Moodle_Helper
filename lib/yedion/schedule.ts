@@ -1,5 +1,5 @@
 /** Reading the lessons table and the exams page of מידע-נט. */
-import { israelTime } from '../israelTime';
+import { israelTime, israelDay } from '../israelTime';
 import { cellText } from './yedion';
 
 export interface Lesson {
@@ -31,6 +31,13 @@ export interface Exam {
 
 /** Empty when the plan has no room yet. */
 export const knownRoom = (room: string) => (room === 'טרם נקבע' ? '' : room);
+
+/** Three calendar days or less: the warning colour. */
+export const examSoon = (start: number, now: number) => israelDay(start) - israelDay(now) <= 3;
+
+/** At least two exams ahead and not one has a room: said once, not on every row. */
+export const noRoomsYet = (ahead: { room: string }[]) =>
+  ahead.length >= 2 && ahead.every((exam) => !knownRoom(exam.room));
 
 const LESSON_COLUMNS = ['תאריך ושעה', 'כותרת', 'כיתה'];
 

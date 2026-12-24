@@ -390,7 +390,7 @@ test(`dashboard from the popup`, async ({ moodle }, info) => {
     .locator('#panel-tests .row')
     .filter({ hasText: '95.00 / 100.00' })
     .first();
-  await expect(graded.locator('.pill.ok')).toContainText('ציון');
+  await expect(graded.locator('.grade')).toContainText('ציון');
   await expect(tasks.locator('.row').filter({ hasText: '95.00' })).toHaveCount(0);
   await openTab(dashboard, 'posts');
   await dashboard.locator('.chip[href="#posts/grades"]').click();
@@ -460,7 +460,7 @@ test(`tests from מידע-נט`, async ({ moodle }, info) => {
   await unconnected.goto(`chrome-extension://${extension.id}/dashboard.html#tests`);
   await expect(unconnected.locator('#panel-tests .box button.primary')).toBeVisible();
   // Moodle's grades stay below.
-  await expect(unconnected.locator('#panel-tests .pill.ok').first()).toBeVisible();
+  await expect(unconnected.locator('#panel-tests .grade').first()).toBeVisible();
   await shootWidths(unconnected, info, `tests-unconnected`);
   await unconnected.close();
 
@@ -667,7 +667,8 @@ test(`what's next`, async ({ moodle }, info) => {
   await expect(week).toContainText('305ב בניין ב');
   await expect(line).toContainText('מחר');
   await expect(line.locator('a')).toHaveCount(3);
-  await expect(tests).toContainText('טרם נקבע');
+  // No exam has a room: said once.
+  await expect(tests).toContainText('עדיין לא נקבעו חדרים');
   // The past exam is gone.
   await expect(tests).not.toContainText('101');
   await expect(dashboard.locator('#panel-posts a[href$="discuss.php?d=7356"]')).toContainText(
@@ -693,7 +694,12 @@ test(`what's next`, async ({ moodle }, info) => {
         const at = start + i * day;
         return { ...lesson, start: at, end: at + 5_400_000 };
       }),
-      exams: make(13, (i) => ({ ...exam, start: start + i * day, sitting: i < 7 ? '1' : '2' })),
+      // Far enough for a long "in 12 days, 16:00" in the line above.
+      exams: make(13, (i) => ({
+        ...exam,
+        start: start + (i + 11) * day,
+        sitting: i < 7 ? '1' : '2',
+      })),
     });
     return saved;
   });
@@ -701,6 +707,21 @@ test(`what's next`, async ({ moodle }, info) => {
   await expect(week.locator('summary').filter({ hasText: 'שיעורים נוספים (4)' })).toBeVisible();
   await openFolds(dashboard);
   await shootWidths(dashboard, info, 'week-long', [1600, 1100, 800, 700, 400, 360]);
+  await expect(line.locator('b')).toHaveCount(3);
+  // A cut hour or room number would read as another one.
+  for (const width of [1440, 1000, 992, 770, 400]) {
+    await dashboard.setViewportSize({ width, height: 700 });
+    const cut = await line.locator('b').evaluateAll(
+      (times) =>
+        times.filter((time) => {
+          const text = time.closest('.txt')!.getBoundingClientRect();
+          return time.getBoundingClientRect().left < text.left - 1;
+        }).length,
+    );
+    expect(cut, `times cut at ${width}`).toBe(0);
+  }
+  await expect(line.locator('.room')).toHaveCSS('display', 'inline-block');
+  await dashboard.setViewportSize({ width: 1100, height: 700 });
   await openTab(dashboard, 'tests');
   await openFolds(dashboard);
   await shootWidths(dashboard, info, 'tests-long', [1600, 1100, 700, 400, 360]);
@@ -1437,6 +1458,7 @@ test(`study pack`, async ({ moodle }, info) => {
     const point = [before.x + before.width / 2, before.y + before.height / 2] as const;
     await page.mouse.click(...point);
     await expect(panel.locator('.pack .row')).toHaveCount(1);
+    await expect(panel.locator('.colhead').getByText('נושא בקורס')).toBeVisible();
     await expect
       .poll(async () => Math.abs((await star.boundingBox())!.y - before.y))
       .toBeLessThan(1);
@@ -1788,11 +1810,23 @@ test(`a hidden file stays hidden until it is brought back`, async ({ moodle }, i
     },
   });
   const page = await context.newPage();
+  // Column titles only show on a wide window.
+  await page.setViewportSize({ width: 1100, height: 700 });
   await page.goto(`chrome-extension://${extension.id}/dashboard.html#files`);
   const panel = page.locator('#panel-files');
   const hide = panel.getByRole('button', { name: 'הסתרה: סילבוס 1', exact: true });
   const unhide = panel.getByRole('button', { name: 'ביטול הסתרה: סילבוס 1' });
   const link = panel.getByRole('link', { name: 'סילבוס 1' });
+  // Column titles only while some row is under them, and they keep their place.
+  const titles = panel.locator('.colhead');
+  const section = titles.getByText('נושא בקורס');
+  await expect(panel.locator('summary')).toBeVisible();
+  await expect(titles).toBeHidden();
+  await panel.locator('summary').click();
+  await expect(titles).toBeVisible();
+  await expect(section).toBeHidden();
+  await panel.locator('summary').click();
+  await expect(titles).toBeHidden();
   await panel.locator('summary').click();
   // Or the click scrolls, and the two places are not comparable.
   await hide.scrollIntoViewIfNeeded();
@@ -1818,6 +1852,63 @@ test(`a hidden file stays hidden until it is brought back`, async ({ moodle }, i
   await page.reload();
   await panel.locator('summary').click();
   await expect(link).toBeVisible();
+
+  // A course with only hidden files has no row to title.
+  await hide.click();
+  await panel.getByRole('button', { name: 'הסתרה: סילבוס 2', exact: true }).click();
+  // The new label shows that it was saved.
+  await expect(panel.getByRole('button', { name: 'ביטול הסתרה: סילבוס 2' })).toBeVisible();
+  await page.reload();
+  await expect(panel.getByText('כל החומרים בקורס הזה מוסתרים')).toBeVisible();
+  await expect(titles).toBeHidden();
+});
+
+test('the late mark and the next task lead to different places; settings are one click', async ({
+  moodle,
+}) => {
+  const address = (id: number) => `${moodle.url}/mod/assign/view.php?id=${id}`;
+  moodle.state.events = [
+    // Late, and Moodle still takes it.
+    { ...assignment(1, -5), url: address(1), action: { actionable: true } },
+    { ...assignment(2, 60), url: address(2) },
+  ];
+  const extension = await start(test.info().outputPath('profile'));
+  const { context } = extension;
+  await login(context, moodle.url);
+  await configure(extension, moodle.url);
+
+  // A settings tab that is already open would only be focused: close it, to see one open.
+  const closeSettings = async () => {
+    for (const tab of context.pages()) if (tab.url().includes('options.html')) await tab.close();
+  };
+  const popup = await openPage(extension, 'popup');
+  await expect(popup.locator('a.item')).toHaveCount(2);
+  await closeSettings();
+  const fromPopup = context.waitForEvent('page');
+  await popup.getByRole('button', { name: 'הגדרות' }).click();
+  await expect(await fromPopup).toHaveURL(/options\.html/);
+
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extension.id}/dashboard.html#week`);
+  const late = page.locator('.now a.late');
+  const next = page.locator('.now a[target="_blank"]');
+  await expect(late).toContainText('באיחור');
+  await expect(next).toHaveAttribute('href', address(2));
+  await late.click();
+  await expect(page).toHaveURL(/#tasks$/);
+  // The mock has no page there, so the request is what shows where the link goes.
+  const asked = context.waitForEvent('request', (request) => request.url() === address(2));
+  const opened = context.waitForEvent('page');
+  await next.click();
+  await asked;
+  // Gone before the next new tab is waited for.
+  await (await opened).close();
+  await expect(page).toHaveURL(/#tasks$/);
+
+  await closeSettings();
+  const fromDashboard = context.waitForEvent('page');
+  await page.locator('header').getByRole('button', { name: 'הגדרות' }).click();
+  await expect(await fromDashboard).toHaveURL(/options\.html/);
 });
 
 test(`the list stays open in the side panel`, async ({ moodle }, info) => {

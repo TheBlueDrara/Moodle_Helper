@@ -28,6 +28,23 @@ export function shortCourseName(full: string, known: string[]): string {
   );
 }
 
+const SEMESTER = /^(?:סמסטר|סימסטר) (?:א|ב|קיץ)['׳]?(?: (?:תש[א-ת]["״][א-ת]|20\d\d))?$/;
+const YEAR = /^(?:תש[א-ת]["״][א-ת]|20\d\d)$/;
+const LECTURER = /^מרצה:? ?\p{L}+(?: \p{L}+){0,3}$/u;
+
+/**
+ * A Zoom title that says only the course, its semester and its lecturer, so the course name alone
+ * can stand for it. Anything else in it may tell meetings apart, and the whole title stays.
+ */
+export function onlyNamesCourse(title: string, course: string): boolean {
+  const [first, ...parts] = title.split(',').map((part) => part.trim().replace(/\s+/g, ' '));
+  return (
+    !!course &&
+    first!.replace(/^קורס /, '') === course &&
+    parts.every((part) => SEMESTER.test(part) || YEAR.test(part) || LECTURER.test(part))
+  );
+}
+
 /** For display only: each course with its short name, or the full one where two would look the same. */
 export function withShortNames<C extends { name: string }>(courses: C[], known: string[]) {
   const short = courses.map((c) => shortCourseName(c.name, known));

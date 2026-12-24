@@ -14,14 +14,15 @@ const ERROR_KEYS: Record<MoodleErrorCode, string> = {
   UNEXPECTED_SHAPE: 'unexpectedError',
 };
 
-function OpenSettings({ primary }: { primary?: boolean }) {
+/** `quiet`: the small way there on a page that is already set up. */
+export function OpenSettings({ primary, quiet }: { primary?: boolean; quiet?: boolean }) {
   return (
     <button
       type="button"
-      class={primary ? 'primary' : undefined}
+      class={primary ? 'primary' : quiet ? 'quiet' : undefined}
       onClick={() => void browser.runtime.openOptionsPage()}
     >
-      {t('openSettings')}
+      {t(quiet ? 'settingsPageTitle' : 'openSettings')}
     </button>
   );
 }
@@ -143,8 +144,10 @@ export function Header(props: {
   loading?: boolean;
   onRefresh?: () => void;
   children?: ComponentChildren;
+  /** After the refresh button. */
+  end?: ComponentChildren;
 }) {
-  const { fetchedAt, loading, onRefresh, children } = props;
+  const { fetchedAt, loading, onRefresh, children, end } = props;
   const now = Date.now();
   return (
     <header>
@@ -161,6 +164,7 @@ export function Header(props: {
           <button type="button" class="refresh" disabled={loading} onClick={() => void onRefresh()}>
             {t(loading ? 'loading' : 'refresh')}
           </button>
+          {end}
         </>
       )}
     </header>

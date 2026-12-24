@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
-import { ErrorNotice, Header, useMoodleData } from '../../components/Page';
+import { ErrorNotice, Header, OpenSettings, useMoodleData } from '../../components/Page';
 import { colorClass, readCourseColors } from '../../lib/courseColor';
-import { knownCourses, withShortNames } from '../../lib/courseName';
+import { knownCourses, onlyNamesCourse, withShortNames } from '../../lib/courseName';
 import { israelDate } from '../../lib/israelTime';
 import {
   dueSoon,
@@ -38,21 +38,27 @@ function Row(props: { item: Item; course: string; colors: Colors; now: number })
     hour: '2-digit',
     minute: '2-digit',
   });
+  const short = item.kind === 'meeting' && onlyNamesCourse(item.title, course);
   return (
     <li>
       <a
         class={`item ${colorClass(colors, item.course.id)}`}
         href={item.url}
-        title={item.course.name}
+        title={short ? item.title : item.course.name}
         target="_blank"
         rel="noreferrer"
       >
         <b>
-          <bdi>{item.title}</bdi>
+          <bdi>{short ? course : item.title}</bdi>
         </b>
         <TimeLeft item={item} now={now} />
         <span class="muted">
-          <bdi>{course}</bdi> · <time dateTime={new Date(item.at).toISOString()}>{date}</time>
+          {!short && (
+            <>
+              <bdi>{course}</bdi> ·{' '}
+            </>
+          )}
+          <time dateTime={new Date(item.at).toISOString()}>{date}</time>
         </span>
       </a>
     </li>
@@ -176,6 +182,8 @@ export function Report({ baseUrl, panel }: { baseUrl: string; panel?: boolean })
           {courses.length > 0 && (
             <Courses baseUrl={baseUrl} courses={courses} colors={look.colors} />
           )}
+          {/* The notice for a missing permission has its own way there. */}
+          {error !== 'NO_PERMISSION' && <OpenSettings quiet />}
         </>
       )}
     </>

@@ -104,9 +104,7 @@ export function Tasks({ look, tab, now, courses, listed }: Props) {
               end={t('statusSubmitted')}
             />
           )}
-          {block.other.length > 0 && (
-            <Folded label={`${t('moreIn')} ${t('tabTasks')}`} tasks={block.other} />
-          )}
+          {block.other.length > 0 && <Folded label={t('tasksOther')} tasks={block.other} />}
         </Group>
       ))}
       {empty && listed ? (

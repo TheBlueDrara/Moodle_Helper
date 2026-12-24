@@ -8,14 +8,14 @@ The user chose **all of them** (2026-12-24). They are built in three steps.
 
 | # | Idea | Who | Size | Version |
 |---|---|---|---|---|
-| 1 | Top line: the hour of the next lesson and exam; the task opens its own Moodle page | Both | Small | 0.15.0 |
+| 1 | Top line: the hour of the next lesson and exam; the task opens its own Moodle page | Both | Small | 0.15.0, done |
 | 2 | Messages: today's events first, then new ones; a clearer "חדש" mark; "היום" on the tab | Both | Medium | 0.16.0 |
-| 3 | Grades: no green tick on every grade (50 looks like 100) | Both | Small | 0.15.0 |
-| 4 | Exams: date and time in bold; "no room yet" once instead of on every row | `ux-expert` | Small | 0.15.0 |
-| 5 | Files: the whole line opens a course; column titles only when there are rows | Both | Small | 0.15.0 |
-| 6 | A "הגדרות" button: today there is no visible way there | Fresh eyes | Small | 0.15.0 |
-| 7 | Clear names instead of "עוד מטלות", which means two different things in two tabs | Fresh eyes | Small | 0.15.0 |
-| 8 | Popup and panel: a shorter Zoom row, without the course name twice | `ux-expert` | Small | 0.15.0 |
+| 3 | Grades: no green tick on every grade (50 looks like 100) | Both | Small | 0.15.0, done |
+| 4 | Exams: date and time in bold; "no room yet" once instead of on every row | `ux-expert` | Small | 0.15.0, done |
+| 5 | Files: the whole line opens a course; column titles only when there are rows | Both | Small | 0.15.0, done |
+| 6 | A "הגדרות" button: today there is no visible way there | Fresh eyes | Small | 0.15.0, done |
+| 7 | Clear names instead of "עוד מטלות", which means two different things in two tabs | Fresh eyes | Small | 0.15.0, done |
+| 8 | Popup and panel: a shorter Zoom row, without the course name twice | `ux-expert` | Small | 0.15.0, done |
 | 9 | Search: results in the course colours, the file list hidden meanwhile | Both | Medium | 0.16.0 |
 | 10 | Grades: buttons הכול / ציונים / מבחנים קרובים above the list | Fresh eyes | Medium | 0.16.0 |
 | 11 | Files: "נוספו לאחרונה", by the day the extension first saw a file. Starts empty | Fresh eyes | Large | 0.17.0 |

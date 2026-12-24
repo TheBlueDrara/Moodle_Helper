@@ -25,13 +25,13 @@ ul {
 /* The one line that repeats: next task, lesson, exam. */
 .now {
   display: grid;
-  grid-template-columns: repeat(3, auto);
-  justify-content: space-between;
+  grid-template-columns: minmax(19rem, 1fr) auto auto; /* the task title gives way first, never its time */
   gap: 2px 24px;
   margin-block: 12px 16px;
 }
 
-.now > * {
+.now > *,
+.now a {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -44,7 +44,8 @@ ul {
   text-decoration: underline;
 }
 
-.now .muted {
+.now .muted,
+.now .late {
   flex: none;
 }
 
@@ -61,6 +62,12 @@ ul {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Cut as a whole: half a room number or half an hour is a wrong one. */
+.now b,
+.now .room {
+  display: inline-block;
 }
 
 .tabs {
@@ -378,6 +385,7 @@ ul {
 
 summary {
   padding-block: 9px;
+  border-radius: 4px;
   font-size: 0.875rem;
   cursor: pointer;
 }
@@ -869,6 +877,11 @@ details .row {
 }
 
 @media (max-width: 62rem) {
+  /* Side by side, a cut hour would read as another hour. */
+  .now {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   /* Room for the name between the course and the other two columns. */
   .panel {
     --w2: 9rem;
@@ -980,12 +993,20 @@ details .row {
   }
 
   .now {
-    grid-template-columns: minmax(0, 1fr);
     margin-block: 8px 10px;
   }
 
   .now .txt {
     white-space: normal;
+  }
+
+  /* The next task on its own line, under the late mark. */
+  .now > div:has(.late) {
+    flex-wrap: wrap;
+  }
+
+  .now > div:has(.late) > a:not(.late) {
+    flex-basis: 100%;
   }
 
   .count {
@@ -1046,5 +1067,46 @@ details .row {
 
   .row .acts {
     flex-shrink: 1;
+  }
+}
+
+.grade {
+  white-space: nowrap;
+}
+
+.exam-date {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.rooms {
+  margin-block-start: 12px;
+  font-size: 0.875rem;
+}
+
+/* The highlight goes past the arrow; the text stays in line. */
+.body summary {
+  margin-inline: -8px;
+  padding-inline: 8px;
+}
+
+summary:hover {
+  background: color-mix(in oklab, var(--text) 7%, transparent);
+}
+
+/* Titles keep their place, so opening a course moves nothing. */
+#panel-files:not(:has(details[open] .row, .body > ul > .row, .pack .row)) .colhead,
+#panel-files:not(:has(.body > ul > .row, .pack .row)) .cols > :nth-child(2) {
+  visibility: hidden;
+}
+
+/* The section is the heading over these rows. */
+@media (min-width: 48.01rem) {
+  .sect .row {
+    grid-template-columns: minmax(0, 1fr) var(--w3, 13rem);
+  }
+
+  .sect .row > :nth-child(2) {
+    display: none;
   }
 }

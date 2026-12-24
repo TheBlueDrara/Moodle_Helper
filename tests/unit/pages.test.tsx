@@ -280,12 +280,12 @@ test('dashboard shows saved data together with the error', async () => {
   // Two labelled parts, and a grade that is a word stays plain.
   const part = (name: string) =>
     [...panelOf('tests').querySelectorAll(`.${name} .row`)].map((row) => row.textContent);
-  expect(part('tests-part')).toEqual([`בוחן לדוגמה✓ ${he.columnGrade.message} 8 / 10`]);
+  expect(part('tests-part')).toEqual([`בוחן לדוגמה${he.columnGrade.message}: 8 / 10`]);
   expect(part('tasks-part')).toEqual([
-    `מטלה✓ ${he.columnGrade.message} 7`,
+    `מטלה${he.columnGrade.message}: 7`,
     `מטלה במילה${he.columnGrade.message}: הוגש`,
   ]);
-  expect(panelOf('tests').querySelector('.pill bdi')!.getAttribute('dir')).toBe('ltr');
+  expect(panelOf('tests').querySelector('.grade b bdi')!.getAttribute('dir')).toBe('ltr');
   // Graded work has left the tasks; the failed course and the empty one are still named.
   expect(textOf('tasks')).not.toContain('בוחן לדוגמה');
   expect(groupNames('tasks')).toEqual(['קורס שנכשל']);
@@ -795,6 +795,7 @@ test('filled: every item in its tab, and the line above', async () => {
   expect(line()).toContain('מטלה 2');
   expect([...root.querySelectorAll('.now a')].map((a) => a.getAttribute('href'))).toEqual([
     '#tasks',
+    `${baseUrl}/mod/assign/view.php?id=2`,
     '#week',
     '#tests',
   ]);
@@ -1366,7 +1367,7 @@ test('tests tab: exams, results and graded work under their titles', async () =>
   expect(result![2]).toBe(`${he.columnGrade.message}: טרם${he.fileNotebook.message}`);
   const [work] = cells('tests', '.tasks-part');
   expect(work![1]).toContain('10');
-  expect(work![2]).toBe(`✓ ${he.columnGrade.message} 9`);
+  expect(work![2]).toBe(`${he.columnGrade.message}: 9`);
   vi.mocked(Date.now).mockRestore();
 });
 
@@ -1694,4 +1695,139 @@ test('the filter stays below 8 while chosen, and lets go when its course is done
   expect(filterSelect()).toBeNull();
   expect(root.textContent).not.toContain(he.filterHidden.message);
   vi.mocked(Date.now).mockRestore();
+});
+
+const hrefs = () => [...root.querySelectorAll('.now a')].map((a) => a.getAttribute('href'));
+const hhmm = (at: number) =>
+  new Intl.DateTimeFormat(he.locale.message, {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Asia/Jerusalem',
+  }).format(at);
+
+test('line: hours of the lesson and the exam, and a late mark with no next task', async () => {
+  const cache = { ...homework(), items: [{ ...task(1), at: TODAY - hour }] };
+  const tracker = { baseUrl: cache.baseUrl, fetchedAt: TODAY, courses: [] };
+  const lesson = lessonAt(TODAY + 24 * hour);
+  const exam = examAt(TODAY + 72 * hour + 30 * 60_000);
+  await next(
+    { cache, lessons: saved([lesson]), exams: saved([exam]) },
+    { ok: true, cache, tracker },
+  );
+  await vi.waitFor(() => expect(hrefs()).toEqual(['#tasks', '#week', '#tests']));
+  expect(line()).toContain(`מחר, ${hhmm(lesson.start)}`);
+  expect(line()).toContain(`, ${hhmm(exam.start)}`);
+  expect(root.querySelector('.now a .pill.bad')).not.toBeNull();
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('line: an untimed exam has no hour, and the task link is beside the late one', async () => {
+  const cache = { ...homework(), items: [task(5), { ...task(1), at: TODAY - hour }] };
+  const tracker = { baseUrl: cache.baseUrl, fetchedAt: TODAY, courses: [] };
+  const exam = { ...examAt(TODAY + 72 * hour), timed: false };
+  await next({ cache, exams: saved([exam]) }, { ok: true, cache, tracker });
+  await vi.waitFor(() => expect(hrefs()).toContain('#tests'));
+  await vi.waitFor(() => expect(hrefs()).toContain(cache.items[0]!.url));
+  expect(root.querySelector('.now a[href="#tests"]')!.textContent).not.toContain(':0');
+  expect(root.querySelector('.now a a')).toBeNull();
+  const link = root.querySelector('.now a[target=_blank]')!;
+  expect(link.getAttribute('title')).toBe('מטלה 5');
+  expect(link.getAttribute('rel')).toBe('noreferrer');
+  expect(link.textContent).not.toContain(he.lineOverdue.message);
+  vi.mocked(Date.now).mockRestore();
+});
+
+const rooms = () => [...root.querySelectorAll('.rooms')].map((p) => p.textContent);
+const where = () =>
+  [...panelOf('tests').querySelectorAll('.row .sub')].filter((s) =>
+    s.textContent!.startsWith(he.nextWhere.message),
+  ).length;
+const calWhere = () =>
+  [...calendar().querySelectorAll('ul[aria-labelledby=cal-exams] li')].filter((li) =>
+    li.textContent!.includes(he.examNoRoom.message),
+  ).length;
+
+test.each([
+  ['no rooms: said once', ['', 'טרם נקבע', ''], [240, 260, 280], true, 0, 0],
+  ['no rooms, one soon: it says so too', ['', ''], [48, 260], true, 1, 1],
+  ['one known room: every row', ['', '101'], [240, 260], false, 2, 1],
+  ['one exam ahead, one past: its row', ['', ''], [240, -90], false, 1, 1],
+] as const)('rooms, %s', async (_, list, hours, once, rows, calRows) => {
+  const exams = saved(
+    list.map((room, i) => ({ ...examAt(TODAY + hours[i]! * hour), room, sitting: String(i) })),
+  );
+  await next({ exams });
+  await vi.waitFor(() =>
+    expect(panelOf('tests').querySelectorAll('.exam-date').length).toBeGreaterThan(0),
+  );
+  await vi.waitFor(() => expect(boxes('exams').length).toBeGreaterThan(0));
+  // In the tab and in the calendar file's preview.
+  expect(rooms()).toEqual(once ? [he.examNoRooms.message, he.examNoRooms.message] : []);
+  expect(where()).toBe(rows);
+  expect(calWhere()).toBe(calRows);
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('the folds of old work have their own names', async () => {
+  const old = (id: number, extra: object) => ({
+    id,
+    kind: 'assign',
+    title: `מטלה ${id}`,
+    url: `https://moodle.example.ac.il/mod/assign/view.php?id=${id}`,
+    ...extra,
+  });
+  const graded = [1, 2, 3, 4, 5].map((id) => old(id, { grade: '9' }));
+  await withCourses([course(1, { activities: [...graded, old(9, {})] })]);
+  await inTab('tasks', he.tasksOther.message);
+  await inTab('tests', he.tasksOlder.message);
+  vi.mocked(Date.now).mockRestore?.();
+});
+
+test('popup: a Zoom row that only names its course shows the short name once', async () => {
+  const full = 'קורס קורס לדוגמה, סימסטר א\' תשפ"ז, מרצה: דנה כהן';
+  const extra = 'קורס קורס לדוגמה - תגבור';
+  const at = Date.now() + 86_400_000;
+  const meeting = (id: number, title: string) =>
+    popupItem(id, at + id, { kind: 'meeting', title, course: { id: 1, name: 'קורס לדוגמה' } });
+  for (const [title, short] of [
+    [full, true],
+    [extra, false],
+  ] as const) {
+    render(null, root);
+    const cache = { baseUrl: PANEL_BASE, fetchedAt: Date.now(), items: [meeting(1, title)] };
+    await browser.storage.local.set({ baseUrl: PANEL_BASE, cache });
+    render(<App />, root);
+    await vi.waitFor(() => expect(root.querySelector('a.item')).not.toBeNull());
+    const row = root.querySelector('a.item')!;
+    expect(row.querySelector('b')!.textContent).toBe(short ? 'קורס לדוגמה' : title);
+    expect(row.querySelector('.muted')!.textContent!.includes('קורס לדוגמה ·')).toBe(!short);
+    expect(row.getAttribute('title')).toBe(short ? title : 'קורס לדוגמה');
+  }
+});
+
+test('the settings button: once in the popup, not in the panel, last in the dashboard header', async () => {
+  const open = vi.fn();
+  Object.assign(browser.runtime, { openOptionsPage: open });
+  const settings = () => [...root.querySelectorAll<HTMLButtonElement>('button.quiet')];
+  await openPanelPage(false);
+  expect(settings().map((b) => b.textContent)).toEqual([he.settingsPageTitle.message]);
+  settings()[0]!.click();
+  expect(open).toHaveBeenCalledOnce();
+  render(null, root);
+  render(<App panel />, root);
+  await vi.waitFor(() => expect(popupRow(1)).toBeDefined());
+  expect(settings()).toEqual([]);
+  render(null, root);
+  sendMessage.mockResolvedValue({ ok: false, error: 'NO_PERMISSION' });
+  render(<App />, root);
+  await shows(he.openSettings.message);
+  expect(settings()).toEqual([]);
+  render(null, root);
+  render(<Dashboard />, root);
+  await shows(he.tabWeek.message);
+  await vi.waitFor(() =>
+    expect(root.querySelector('header')!.lastElementChild!.textContent).toBe(
+      he.settingsPageTitle.message,
+    ),
+  );
 });

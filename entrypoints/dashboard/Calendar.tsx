@@ -7,7 +7,7 @@ import type { MoodleErrorCode } from '../../lib/moodle/moodleClient';
 import type { Tracker } from '../../lib/moodle/tracker';
 import { israelDay } from '../../lib/israelTime';
 import { t } from '../../lib/page';
-import type { Exam, Saved } from '../../lib/yedion/schedule';
+import { examSoon, noRoomsYet, type Exam, type Saved } from '../../lib/yedion/schedule';
 import { savedState } from '../../lib/tabs';
 import { clock, fullDate, Notice, When, YedionLink } from './parts';
 
@@ -35,8 +35,11 @@ function Row({
   event,
   ticked,
   onTick,
+  noRooms,
 }: {
   event: CalEvent;
+  /** Said once under the heading, not on every row. */
+  noRooms?: boolean;
   ticked: boolean;
   onTick: (ticked: boolean) => void;
 }) {
@@ -61,7 +64,7 @@ function Row({
             </Fragment>
           ))}
         </span>
-        {event.location !== undefined && (
+        {event.location !== undefined && (!noRooms || examSoon(event.at, Date.now())) && (
           <span class="muted">
             {event.location ? (
               <>
@@ -83,6 +86,7 @@ function Rows(props: {
   name: string;
   events: CalEvent[];
   unticked: Set<string>;
+  noRooms?: boolean;
   onTick: (events: CalEvent[], ticked: boolean) => void;
 }) {
   const { events, unticked, onTick } = props;
@@ -111,6 +115,7 @@ function Rows(props: {
             event={event}
             ticked={!unticked.has(event.uid)}
             onTick={(ticked) => onTick([event], ticked)}
+            noRooms={props.noRooms}
           />
         ))}
       </ul>
@@ -196,6 +201,7 @@ export function Calendar(props: Props) {
     t,
   );
   const ticked = (list: CalEvent[]) => list.filter((e) => !unticked.has(e.uid));
+  const noRooms = !!yedion?.access && noRoomsYet(ahead);
   const chosen = { tasks: ticked(events.tasks), exams: ticked(events.exams) };
   const count = chosen.tasks.length + chosen.exams.length;
   const any = events.tasks.length + events.exams.length > 0;
@@ -265,12 +271,14 @@ export function Calendar(props: Props) {
                   </>
                 )}
               </h3>
+              {noRooms && <p class="rooms">{t('examNoRooms')}</p>}
               <ExamNotices yedion={yedion} exams={exams} rows={events.exams.length} />
               <Rows
                 labelledBy="cal-exams"
                 name={t('calExams')}
                 events={events.exams}
                 unticked={unticked}
+                noRooms={noRooms}
                 onTick={tick}
               />
               {events.exams.length > 0 && (

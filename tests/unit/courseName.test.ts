@@ -1,6 +1,12 @@
 import { beforeEach, expect, test } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
-import { findCourse, knownCourses, shortCourseName, withShortNames } from '../../lib/courseName';
+import {
+  findCourse,
+  knownCourses,
+  onlyNamesCourse,
+  shortCourseName,
+  withShortNames,
+} from '../../lib/courseName';
 
 beforeEach(() => fakeBrowser.reset());
 
@@ -65,4 +71,28 @@ test.each([
 test('no course when two fit, or a lesson has no known name to cut at', () => {
   expect(findCourse('משפט עסקי', [law, moodle('משפט עסקי כהן דנה')], known)).toBeUndefined();
   expect(findCourse("משפט עסקי עו''ד לוי רון", all, [])).toBeUndefined();
+});
+
+test.each([
+  'קורס משפט, סימסטר א\' תשפ"ז, מרצה: דנה כהן',
+  'קורס משפט, סמסטר ב׳ תשפ״ז, מרצה: דנה כהן',
+  'משפט, סמסטר קיץ 2027',
+  'קורס משפט, תשפ"ז, מרצה דנה בת אל כהן',
+  'משפט',
+])('a Zoom title that only names its course: %s', (title) => {
+  expect(onlyNamesCourse(title, 'משפט')).toBe(true);
+});
+
+test.each([
+  'קורס משפט, תגבור',
+  'קורס משפט, סמסטר א\' תשפ"ז - תגבור',
+  'קורס משפט - תשפ"ז',
+  "קורס משפט, סמסטר א', 2",
+  'קורס משפט, מרצה: אבי בן דוד כהן לוי',
+  'קורס משפט, מרצה: קבוצה 2',
+  'קורס אחר, סמסטר א\' תשפ"ז',
+  'קורס משפט עסקי, סמסטר א\' תשפ"ז',
+  '',
+])('the whole Zoom title stays: %s', (title) => {
+  expect(onlyNamesCourse(title, 'משפט')).toBe(false);
 });

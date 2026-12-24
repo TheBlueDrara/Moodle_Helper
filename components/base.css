@@ -260,3 +260,9 @@ input[type='checkbox'] {
     border-inline-start-width: 7px;
   }
 }
+
+button.quiet {
+  border-color: transparent;
+  background: transparent;
+  font-weight: 400;
+}

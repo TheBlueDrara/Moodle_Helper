@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { readExams, readLessons } from '../../lib/yedion/schedule';
+import { readExams, readLessons, examSoon, noRoomsYet } from '../../lib/yedion/schedule';
 
 const parse = (html: string) => new DOMParser().parseFromString(html, 'text/html');
 const utc = (iso: string) => Date.parse(iso);
@@ -106,4 +106,16 @@ test('tells the exams form, another page and a changed table apart', () => {
   const renamed = EXAM_HEADERS.map((h) => (h === 'תאריך' ? 'אחר' : h));
   expect(readExams(exams([], renamed))).toBe('unreadable');
   expect(readExams(exams([exam('31/02/2027', '16:00')]))).toBe('unreadable');
+});
+
+test('rooms are said once only from two exams with none known', () => {
+  expect(noRoomsYet([{ room: '' }])).toBe(false);
+  expect(noRoomsYet([{ room: '' }, { room: 'טרם נקבע' }])).toBe(true);
+  expect(noRoomsYet([{ room: '' }, { room: '101' }])).toBe(false);
+});
+
+test('an exam is soon up to three calendar days ahead', () => {
+  const now = Date.parse('2027-01-10T21:00:00Z'); // 23:00 in Israel
+  expect(examSoon(Date.parse('2027-01-13T21:59:00Z'), now)).toBe(true);
+  expect(examSoon(Date.parse('2027-01-13T22:01:00Z'), now)).toBe(false);
 });

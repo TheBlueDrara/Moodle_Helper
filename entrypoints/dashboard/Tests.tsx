@@ -1,6 +1,6 @@
 /** מבחנים וציונים: exams, the tests of מידע-נט and everything that has a grade. */
 import { useRef, useState } from 'preact/hooks';
-import { dayWords, israelDay } from '../../lib/israelTime';
+import { dayWords } from '../../lib/israelTime';
 import { t } from '../../lib/page';
 import {
   isOfficial,
@@ -11,7 +11,7 @@ import {
   type Tab,
   type Tests as Content,
 } from '../../lib/tabs';
-import type { Exam, Saved } from '../../lib/yedion/schedule';
+import { examSoon, knownRoom, noRoomsYet, type Exam, type Saved } from '../../lib/yedion/schedule';
 import { saveScore, type Score } from '../../lib/yedion/score';
 import { YEDION_ORIGIN, type FileKind, type Test, type TestsData } from '../../lib/yedion/yedion';
 import { Needed } from './Needed';
@@ -69,8 +69,11 @@ function Grade({ grade, max }: { grade: string; max?: string | null }) {
     );
   }
   return (
-    <span class="pill ok">
-      ✓ {t('columnGrade')} <bdi dir="ltr">{max ? `${grade} / ${max}` : grade}</bdi>
+    <span class="grade">
+      <Cap k="columnGrade" />
+      <b>
+        <bdi dir="ltr">{max ? `${grade} / ${max}` : grade}</bdi>
+      </b>
     </span>
   );
 }
@@ -184,18 +187,25 @@ function useTestTools() {
 }
 type Tools = ReturnType<typeof useTestTools>;
 
-function ExamRow(props: { entry: ExamEntry; course: string; now: number; tools: Tools }) {
-  const { entry, course, now, tools } = props;
+function ExamRow(props: {
+  entry: ExamEntry;
+  course: string;
+  now: number;
+  tools: Tools;
+  /** Said once above, not on every row. */
+  noRooms: boolean;
+}) {
+  const { entry, course, now, tools, noRooms } = props;
   const { exam, test, score } = entry;
   const { day } = dayWords(exam.start, now, t('locale'));
-  const days =
-    israelDay(exam.start) - israelDay(now) <= 3 ? (
-      <span class="pill warn">
-        ◷ <bdi>{day}</bdi>
-      </span>
-    ) : (
-      <bdi>{day}</bdi>
-    );
+  const soon = examSoon(exam.start, now);
+  const days = soon ? (
+    <span class="pill warn">
+      ◷ <bdi>{day}</bdi>
+    </span>
+  ) : (
+    <bdi>{day}</bdi>
+  );
   return (
     <Row
       title={
@@ -204,15 +214,19 @@ function ExamRow(props: { entry: ExamEntry; course: string; now: number; tools: 
             <bdi>{exam.type}</bdi>
             {sitting(exam.sitting)}
           </span>
-          <span class="sub">
-            {t('nextWhere')} <bdi>{exam.room || t('examNotSet')}</bdi>
-          </span>
+          {(!noRooms || soon) && (
+            <span class="sub">
+              {t('nextWhere')} <bdi>{knownRoom(exam.room) || t('examNotSet')}</bdi>
+            </span>
+          )}
         </>
       }
       middle={
         <>
           <Cap k="colDate" />
-          <bdi>{exam.timed ? dayAndTime(exam.start) : shortDay(exam.start)}</bdi>
+          <b class="exam-date">
+            <bdi>{exam.timed ? dayAndTime(exam.start) : shortDay(exam.start)}</bdi>
+          </b>
           <div>{days}</div>
         </>
       }
@@ -333,6 +347,7 @@ export function Tests({ look, tab, now, loaded, courses, access, tests, exams }:
   );
   // "Nothing" may be said only when everything was checked.
   const allChecked = loaded && courses > 0 && tab.empty.length === courses;
+  const noRooms = noRoomsYet(tab.blocks.flatMap((b) => b.exams.map((e) => e.exam)));
   return (
     <>
       {!loaded && <Box text="coursesNotLoaded" />}
@@ -352,6 +367,7 @@ export function Tests({ look, tab, now, loaded, courses, access, tests, exams }:
           </p>
         )}
       </div>
+      {noRooms && <p class="rooms">{t('examNoRooms')}</p>}
       {tab.blocks.length > 0 && <ColHead titles={['colName', 'colDate', 'colGrade']} />}
       {tab.blocks.map((block) => {
         const [next, ...more] = block.exams;
@@ -362,7 +378,15 @@ export function Tests({ look, tab, now, loaded, courses, access, tests, exams }:
               <div class="part tests-part">
                 <h3>{t('partTests')}</h3>
                 <ul>
-                  {next && <ExamRow entry={next} course={block.name} now={now} tools={tools} />}
+                  {next && (
+                    <ExamRow
+                      entry={next}
+                      course={block.name}
+                      now={now}
+                      tools={tools}
+                      noRooms={noRooms}
+                    />
+                  )}
                   {results.shown.map((result) => (
                     <ResultRow key={result.key} result={result} course={block.name} tools={tools} />
                   ))}
@@ -377,6 +401,7 @@ export function Tests({ look, tab, now, loaded, courses, access, tests, exams }:
                           course={block.name}
                           now={now}
                           tools={tools}
+                          noRooms={noRooms}
                         />
                       ))}
                     </ul>
@@ -407,7 +432,7 @@ export function Tests({ look, tab, now, loaded, courses, access, tests, exams }:
                   ))}
                 </ul>
                 {block.tasks.rest.length > 0 && (
-                  <Fold label={`${t('moreIn')} ${t('tabTasks')}`} count={block.tasks.rest.length}>
+                  <Fold label={t('tasksOlder')} count={block.tasks.rest.length}>
                     <ul>
                       {block.tasks.rest.map((work) => (
                         <WorkRow key={work.key} work={work} />

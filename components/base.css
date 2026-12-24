@@ -216,3 +216,33 @@ input[type='checkbox'] {
   background: var(--ok-bg);
   color: var(--ok);
 }
+
+.pill.now-on {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+/* Something of one course: its colour at the edge and as a light tint; grey without one. */
+.group,
+.item {
+  --soft: 17%;
+
+  border-inline-start: 7px solid var(--c, var(--control));
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--c, var(--surface)) var(--soft), var(--mix));
+}
+
+@media (prefers-color-scheme: dark) {
+  .group,
+  .item {
+    --soft: 30%;
+  }
+}
+
+@media (forced-colors: active) {
+  .group,
+  .item {
+    border: 1px solid;
+    border-inline-start-width: 7px;
+  }
+}

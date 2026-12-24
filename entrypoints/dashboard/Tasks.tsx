@@ -1,9 +1,7 @@
-import { relativeTime } from '../../lib/moodle/items';
+import { dueSoon, relativeTime } from '../../lib/moodle/items';
 import { t } from '../../lib/page';
 import type { Tab, Task, Tasks as Groups } from '../../lib/tabs';
 import { Box, dayAndTime, Fold, Group, names, Row, Title, type Look } from './parts';
-
-const DAY = 86_400_000;
 
 function TaskRow({ task, end }: { task: Task; end?: preact.ComponentChildren }) {
   const { moved } = task;
@@ -33,7 +31,7 @@ function TaskRow({ task, end }: { task: Task; end?: preact.ComponentChildren }) 
 function timeLeft(due: number | undefined, now: number) {
   if (due === undefined) return null;
   const left = <bdi>{relativeTime(due, now, t('locale'))}</bdi>;
-  return Math.trunc((due - now) / DAY) <= 3 ? <span class="pill warn">◷ {left}</span> : left;
+  return dueSoon(due, now) ? <span class="pill warn">◷ {left}</span> : left;
 }
 
 const late = (task: Task) => (

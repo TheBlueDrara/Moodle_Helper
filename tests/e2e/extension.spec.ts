@@ -270,6 +270,93 @@ test('works with third-party cookies blocked', async ({ moodle }, info) => {
   await expect(popup.locator('section.week li')).toHaveCount(1);
 });
 
+test(`popup states`, async ({ moodle }, info) => {
+  const extension = await start(info.outputPath('profile'));
+  const { context, worker } = extension;
+  const baseUrl = moodle.url;
+  await configure(extension, baseUrl);
+  const page = await context.newPage();
+  // The worker's answers, chosen by the test.
+  await page.addInitScript(() => {
+    const real = chrome.runtime.sendMessage.bind(chrome.runtime);
+    chrome.runtime.sendMessage = (async (message: unknown) => {
+      if (message !== 'refresh') return real(message);
+      const { mode, cache } = await chrome.storage.local.get(['mode', 'cache']);
+      if (mode === 'firstLoad') return new Promise(() => {});
+      return mode === 'loggedOut' ? { ok: false, error: 'NOT_LOGGED_IN' } : { ok: true, cache };
+    }) as typeof chrome.runtime.sendMessage;
+  });
+  await page.setViewportSize({ width: 360, height: 600 });
+
+  const now = Date.now();
+  const day = 86_400_000;
+  const courses = [
+    'שיווק דיגיטלי',
+    'משפט עסקי',
+    'סטטיסטיקה א',
+    'Introduction to Advanced Illustrative Methods in Organisational Decision Making',
+  ].map((name, i) => ({ id: i + 1, name: `2027 א ${name} כהן דנה` }));
+  const item = (id: number, course: number, title: string, at: number, extra: object = {}) => ({
+    id,
+    kind: 'homework',
+    title,
+    course: courses[course - 1],
+    at,
+    durationMs: 0,
+    actionable: true,
+    url: `${baseUrl}/mod/assign/view.php?id=${id}`,
+    ...extra,
+  });
+  const meeting = (at: number) =>
+    item(9, 1, 'מפגש Zoom שבועי', at, { kind: 'meeting', durationMs: day });
+  const full = [
+    item(1, 1, 'מטלה 3 – ניתוח מתחרים', now - 2 * day),
+    item(2, 3, 'תרגיל 6', now - 9 * day, { actionable: false }),
+    item(3, 2, 'בוחן קצר', now + 3_600_000),
+    item(4, 2, 'מטלה 2 – ניתוח פסק דין', now + 3 * day + 3_600_000),
+    item(5, 3, 'תרגיל 7 – רווח סמך', now + 5 * day + 3_600_000),
+    item(6, 1, 'בוחן 2 – Google Analytics', now + 11 * day + 3_600_000),
+    meeting(now - 60_000),
+  ];
+  const long = item(
+    7,
+    4,
+    'Final project proposal: a comparative analysis of decision frameworks (draft)',
+    now + 2 * day,
+  );
+  const show = async (name: string, items?: object[], data: Record<string, unknown> = {}) => {
+    await worker.evaluate(() => chrome.storage.local.remove(['cache', 'mode']));
+    await worker.evaluate((data) => chrome.storage.local.set(data), {
+      courseColors: { baseUrl, slots: { 1: 3, 2: 1, 3: 2, 4: 4 } },
+      tests: {
+        readAt: now,
+        tests: courses.map((c) => ({ course: `900001 ${c.name.slice(7, -8)}` })),
+      },
+      ...(items && { cache: { baseUrl, items, courses, fetchedAt: now } }),
+      ...data,
+    });
+    await page.goto(`chrome-extension://${extension.id}/popup.html`);
+    await expect(page.locator('.dashboard-link')).toBeVisible();
+    await openFolds(page);
+    await expect(page.locator('a.item, li.item')).toHaveCount(
+      items ? items.length + courses.length : 0,
+    );
+    expect(await fitsWidth(page)).toBe(true);
+    await shoot(page, info, `popup-${name}`);
+  };
+
+  await show('full', full);
+  await expect(page.locator('a.item').first()).toHaveClass('item c3');
+  await expect(page.locator('.pill.bad, .pill.warn, .pill.now-on')).toHaveCount(4);
+  await show('no-homework', [meeting(now + 2 * day)]);
+  await show('logged-out', full, { mode: 'loggedOut' });
+  await expect(page.getByRole('alert')).toBeVisible();
+  await show('logged-out-nothing-saved', undefined, { mode: 'loggedOut' });
+  await show('long-names', [long]);
+  await show('no-colour', full, { courseColors: { baseUrl, slots: { 1: 3, 3: 2 } } });
+  await show('first-load', undefined, { mode: 'firstLoad' });
+});
+
 test(`dashboard from the popup`, async ({ moodle }, info) => {
   const extension = await start(info.outputPath('profile'));
   await login(extension.context, moodle.url);
@@ -297,6 +384,7 @@ test(`dashboard from the popup`, async ({ moodle }, info) => {
   await openTab(dashboard, 'posts');
   await dashboard.locator('.chip[href="#posts/grades"]').click();
   const post = dashboard.locator('#panel-posts .row a');
+  await expect(post).toHaveCount(1);
   await expect(post).toHaveAttribute('href', `${moodle.url}/mod/forum/discuss.php?d=7354`);
   await expect(post).toContainText('ציון מבחן אמצע');
   await openTab(dashboard, 'tasks');

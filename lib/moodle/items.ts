@@ -77,6 +77,9 @@ export function nextMeeting(items: Item[], now: number): Item | undefined {
     .sort((a, b) => a.at - b.at)[0];
 }
 
+/** Three days or less: the warning colour, on the dashboard and in the popup. */
+export const dueSoon = (due: number, now: number) => Math.trunc((due - now) / 86_400_000) <= 3;
+
 /** "in 6 days", "3 hours ago". Rounds down, so it never overstates the time left. */
 export function relativeTime(at: number, now: number, locale: string): string {
   const minutes = Math.trunc((at - now) / 60_000);

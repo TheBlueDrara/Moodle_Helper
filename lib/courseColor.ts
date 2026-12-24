@@ -28,3 +28,7 @@ export async function readCourseColors(baseUrl: string): Promise<Record<number, 
   const stored = courseColors as { baseUrl: string; slots: Record<number, number> } | undefined;
   return stored?.baseUrl === baseUrl ? stored.slots : {};
 }
+
+/** No saved slot, no class: the course stays neutral. */
+export const colorClass = (colors: Record<number, number>, id: number) =>
+  colors[id] ? `c${colors[id]}` : '';

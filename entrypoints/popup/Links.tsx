@@ -1,3 +1,4 @@
+import { colorClass } from '../../lib/courseColor';
 import { t } from '../../lib/page';
 import type { Cache } from '../../lib/moodle/refresh';
 
@@ -41,31 +42,40 @@ export function QuickLinks({ baseUrl, cache }: { baseUrl: string; cache?: Cache 
   );
 }
 
-export function Courses(props: { baseUrl: string; courses: NonNullable<Cache['courses']> }) {
-  const { baseUrl, courses } = props;
+export function Courses(props: {
+  baseUrl: string;
+  courses: (NonNullable<Cache['courses']>[number] & { fullName: string })[];
+  colors: Record<number, number>;
+}) {
+  const { baseUrl, courses, colors } = props;
   return (
-    <details class="card courses">
+    <details class="courses">
       <summary>
         {t('myCourses')} ({courses.length})
       </summary>
       <ul>
-        {courses.map(({ id, name }) => (
-          <li key={id}>
+        {courses.map(({ id, name, fullName }) => (
+          <li key={id} class={`item ${colorClass(colors, id)}`}>
             <a
-              class="title"
-              dir="auto"
               href={`${baseUrl}/course/view.php?id=${id}`}
+              title={fullName}
               target="_blank"
               rel="noreferrer"
             >
-              {name}
+              <b>
+                <bdi>{name}</bdi>
+              </b>
             </a>
             {/* No grades link: it fails in courses that hide the gradebook, and Moodle doesn't say which. */}
-            <span class="course-links">
-              <a href={`${baseUrl}/mod/assign/index.php?id=${id}`} target="_blank" rel="noreferrer">
-                {t('courseAssignments')}
-              </a>
-            </span>
+            <a
+              class="course-links"
+              href={`${baseUrl}/mod/assign/index.php?id=${id}`}
+              aria-label={`${t('courseAssignments')}: ${name}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {t('courseAssignments')}
+            </a>
           </li>
         ))}
       </ul>

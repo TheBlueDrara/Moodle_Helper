@@ -9,29 +9,31 @@ main {
   padding: 12px;
 }
 
-.card {
-  padding: 12px;
-}
-
-header {
-  margin-block-end: 12px;
-}
-
 h2,
 summary {
-  margin: 0 0 4px;
   font-size: 0.875rem;
   font-weight: 600;
 }
 
+h2 {
+  margin: 14px 0 5px;
+}
+
+h2.late {
+  color: var(--bad);
+}
+
+details {
+  margin-block-start: 12px;
+}
+
 summary {
-  margin: 0;
+  padding-block: 6px;
   cursor: pointer;
 }
 
-/* dir="auto" text still lines up with the page, not with its own language. */
-html[dir='rtl'] :is(.title, .course) {
-  text-align: right;
+details[open] > summary {
+  margin-block-end: 4px;
 }
 
 .badge {
@@ -47,6 +49,7 @@ header {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: 0 8px;
+  margin-block-end: 12px;
 }
 
 header .update {
@@ -64,55 +67,50 @@ ul {
   list-style: none;
 }
 
-.row {
+li + li {
+  margin-block-start: 5px;
+}
+
+/* Title and time left, then course and date. */
+.item {
   display: grid;
-  gap: 2px;
-  padding-block: 8px;
-  border-block-start: 1px solid var(--line);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 2px 8px;
+  padding: 7px 10px;
   color: inherit;
   text-decoration: none;
 }
 
-.row:hover {
-  background: color-mix(in oklab, var(--text) 7%, var(--surface));
-}
-
-.row:hover .title {
-  text-decoration: underline;
-}
-
-.title {
+.item b {
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
-.course,
-time {
-  color: var(--muted);
-  font-size: 0.8125rem;
+.item > .muted {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
 }
 
-.due {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
+.item .rel {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* A date never breaks in the middle. */
+.item time {
+  white-space: nowrap;
+}
+
+.item .pill,
+.item .rel,
+.item time {
   font-variant-numeric: tabular-nums;
 }
 
-.overdue {
-  border-inline-start: 4px solid var(--bad);
-  /* The thicker edge must not push the text in. */
-  padding-inline-start: 9px;
-}
-
-.overdue h2,
-.overdue strong {
-  color: var(--bad);
-}
-
-.today strong {
-  color: var(--warn);
+a.item:hover b {
+  text-decoration: underline;
 }
 
 .dashboard-link {
@@ -123,7 +121,6 @@ time {
 .quick {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 4px;
   margin-block-start: 8px;
 }
 
@@ -132,43 +129,27 @@ time {
   align-items: center;
   gap: 4px;
   min-block-size: 32px;
-  padding-inline: 8px;
+  padding-inline: 5px;
   border-radius: 6px;
   font-size: 0.8125rem;
-  text-decoration: none;
 }
 
 .quick a:hover {
   background: color-mix(in oklab, var(--text) 7%, var(--surface));
 }
 
-.courses[open] summary {
-  margin-block-end: 8px;
-}
-
-.courses li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-block: 8px;
-  border-block-start: 1px solid var(--line);
-}
-
-.courses li:hover {
-  background: color-mix(in oklab, var(--text) 7%, var(--surface));
-}
-
-.courses .title {
-  flex: 1;
-  min-inline-size: 0;
-  color: inherit;
+/* The row is not a link: each of its two is, on its own. */
+.courses a {
   text-decoration: none;
 }
 
-.courses .title:hover {
+.courses a:hover {
   text-decoration: underline;
 }
 
-.course-links {
+.courses .course-links {
+  margin-block: -3px;
+  padding-block: 3px;
   font-size: 0.8125rem;
+  text-decoration: underline;
 }

@@ -200,21 +200,10 @@ ul {
 
 /* One course: its name at the side, its items beside it. */
 .group {
-  --soft: 17%;
-
   display: grid;
   grid-template-columns: 13.5rem minmax(0, 1fr);
   margin-block-start: 10px;
-  border-inline-start: 7px solid var(--c, var(--control));
-  border-radius: 6px;
-  background: color-mix(in oklab, var(--c, var(--surface)) var(--soft), var(--mix));
   overflow: clip;
-}
-
-@media (prefers-color-scheme: dark) {
-  .group {
-    --soft: 30%;
-  }
 }
 
 /* No course found for it: no colour, a dashed frame, and the words say so. */
@@ -515,11 +504,6 @@ details .row {
   color: var(--text);
 }
 
-.pill.now-on {
-  background: var(--ink);
-  color: var(--on-ink);
-}
-
 /* A tab's own message: empty, loading, or connect. */
 .box {
   margin-block-start: 14px;
@@ -679,11 +663,6 @@ details .row {
   .tabs a[aria-current],
   .chip[aria-current] {
     text-decoration: underline;
-  }
-
-  .group {
-    border: 1px solid;
-    border-inline-start-width: 7px;
   }
 }
 

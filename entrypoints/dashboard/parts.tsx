@@ -1,5 +1,6 @@
 /** The pieces that more than one tab uses. */
 import type { ComponentChildren } from 'preact';
+import { colorClass as slotClass } from '../../lib/courseColor';
 import { dayWords, israelDate } from '../../lib/israelTime';
 import { courseUrl } from '../../lib/moodle/search';
 import { t } from '../../lib/page';
@@ -25,7 +26,7 @@ export const fullDate = (at: number) =>
 
 /** The course's colour. A course that has none yet stays neutral: never a guess. */
 export const colorClass = (look: Look, course?: Course) =>
-  course ? (look.colors[course.id] ? `c${look.colors[course.id]}` : '') : 'none';
+  course ? slotClass(look.colors, course.id) : 'none';
 
 export function CourseLink({ look, course }: { look: Look; course: Course }) {
   return (

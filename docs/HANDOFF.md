@@ -21,21 +21,23 @@ Working today:
 | D5: search and new grade alert | Done. The alert waits for a newly published grade |
 | D6: study tools | Calendar file done. One real import by the user is open. The other ideas are the user's choice |
 | D7: ask a lecturer for a שעת קבלה | Done up to the filled-in form. One real request by the user is open |
-| D8: five tabs, one colour per course | Tabs done (`97399db`). The popup is being built |
+| D8: five tabs, one colour per course | Done. Waits for the user's opinion |
 | M7: manual checks | A few left, see "Waiting for the user" |
 | M8: README, zip, CI | Not started. Run `ponytail-audit` before it |
 
 The DoD checklist with proof is in [DOD.md](DOD.md).
 
-## In progress: D8, the new look
+## D8, the new look: built
 Decisions and data rules: [D8-TABS.md](D8-TABS.md) (wins over the spec). Screen spec: [D8-SPEC.md](D8-SPEC.md). Pictures and CSS: `private/looks/plan/`.
 
 - **Steps 1, 2a and 2b, the five tabs: done and committed.** 374 unit and 15 browser tests pass. `ux-expert` reviewed the pictures and all 16 points are fixed.
   In the real window: all 34 activities appear once, one colour per course in every tab, no errors, no overflow. The user was asked to reload and look.
-- **Step 3, the popup: being built by `coder`.** Each row in its course's soft colour with the short name; the same labels for urgent (◷) and late (!) as the
-  dashboard; no white cards; still sorted by deadline, not grouped by course. A course without a saved colour stays neutral. Names are shortened from the course
-  list, never from the items. The rules for `.group` and `.item` move to `components/base.css`.
-  Then: read the diff, all checks, the real popup, `ux-expert` on the pictures, ponytail review, commit, tell the user to reload.
+- **Step 3, the popup: done and committed.** Each row in its course's soft colour with the short name; the same labels for urgent (◷) and late (!) as the
+  dashboard; still sorted by deadline, not grouped by course. A course without a saved colour stays neutral. Names are shortened from the course list, never from
+  the items. Shared rules for `.group` and `.item` are in `components/base.css`, the 3-day rule is `dueSoon` in `lib/moodle/items.ts`.
+  376 unit and 16 browser tests pass. With the real homework: colours and names match the dashboard, right order, no errors. `ux-expert` found no "must".
+- **A sideways scrollbar in the popup opened as a page is not a bug.** From the toolbar, Chrome widens the popup to fit the scrollbar (measured: 360 to 375 px).
+- **Open:** the user's opinion of the new look.
 
 ## How the dashboard works
 - **`lib/tabs.ts`** decides where every item goes, with data only. The screens (`Tasks`, `Posts`, `Tests`, `Files`, `Week` in `entrypoints/dashboard/`) pick the words.
@@ -78,7 +80,7 @@ Rules for every recon script: the user runs it, it asks before opening pages, ne
 The user asked (2026-12-23) that Claude gets site data itself, in its own browser window (above). The user only types the login.
 
 ## Waiting for the user
-1. Reload the extension, reopen its tabs, and say what they think of the five tabs.
+1. Reload the extension, reopen its tabs, and say what they think of the five tabs and the popup.
 2. Import the calendar file once into a new, separate calendar. Look at events without an end time, mixed Hebrew and English titles, and a second import.
 3. Send one real שעת קבלה request.
 4. Tell what happens with: the first homework reminder (late on 25 December), the number on the icon (from 26 December), the exam reminder (2 January 2027,

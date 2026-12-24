@@ -123,6 +123,92 @@ test('popup links to Moodle pages, unread counts and courses', async () => {
   ]);
 });
 
+const popupItem = (id: number, at: number, extra: object = {}) => ({
+  id,
+  kind: 'homework',
+  title: `פריט ${id}`,
+  course: { id: 1, name: '2027 א קורס לדוגמה כהן דנה' },
+  at,
+  durationMs: 0,
+  actionable: true,
+  url: 'https://moodle.example.ac.il/x',
+  ...extra,
+});
+const popupRow = (id: number) =>
+  [...root.querySelectorAll('a.item')].find(
+    (a) => a.querySelector('b')!.textContent === `פריט ${id}`,
+  )!;
+
+test('popup: course colour by ID and short name, which arrive with the first refresh', async () => {
+  const baseUrl = 'https://moodle.example.ac.il';
+  await browser.storage.local.set({
+    baseUrl,
+    tests: { tests: [{ course: '900001 קורס לדוגמה' }], readAt: 1 },
+  });
+  const full = '2027 א קורס לדוגמה כהן דנה';
+  const other = { id: 2, name: 'קורס אחר' };
+  const later = Date.now() + 40 * 86_400_000;
+  const cache = {
+    baseUrl,
+    fetchedAt: Date.now(),
+    items: [popupItem(1, later), popupItem(2, later, { course: other })],
+    courses: [{ id: 1, name: full }],
+  };
+  sendMessage.mockImplementation(async () => {
+    await browser.storage.local.set({ courseColors: { baseUrl, slots: { 1: 4 } } });
+    return { ok: true, cache };
+  });
+  render(<App />, root);
+  await vi.waitFor(() => expect(popupRow(1).className).toBe('item c4'));
+  expect(popupRow(1).querySelector('.muted bdi')!.textContent).toBe('קורס לדוגמה');
+  expect(popupRow(1).getAttribute('title')).toBe(full);
+  // Not in the course list, and without a saved colour: its own name, and no guess.
+  expect(popupRow(2).className.trim()).toBe('item');
+  expect(popupRow(2).querySelector('.muted bdi')!.textContent).toBe('קורס אחר');
+  const course = root.querySelector('.courses li')!;
+  expect(course.className).toBe('item c4');
+  expect(course.querySelector('.course-links')!.getAttribute('aria-label')).toBe(
+    `${he.courseAssignments.message}: קורס לדוגמה`,
+  );
+});
+
+test('popup: what stands beside the title', async () => {
+  const baseUrl = 'https://moodle.example.ac.il';
+  const now = Date.parse('2027-01-10T08:00:00Z');
+  vi.spyOn(Date, 'now').mockReturnValue(now);
+  const day = 86_400_000;
+  const meeting = { kind: 'meeting', durationMs: day };
+  const items = [
+    popupItem(1, now - day),
+    popupItem(2, now - day, { actionable: false }),
+    popupItem(3, now + 4 * day - 60_000),
+    popupItem(4, now + 4 * day),
+    popupItem(5, now - 60_000, meeting),
+  ];
+  const show = async (items: object[]) => {
+    render(null, root);
+    await browser.storage.local.set({ baseUrl, cache: { baseUrl, items, fetchedAt: now } });
+    render(<App />, root);
+    await shows(`פריט`);
+  };
+  const end = (id: number) => popupRow(id).querySelector('b')!.nextElementSibling!;
+  await show(items);
+  expect([1, 2, 3, 4, 5].map((id) => end(id).className)).toEqual([
+    'pill bad',
+    'rel',
+    'pill warn',
+    'rel',
+    'pill now-on',
+  ]);
+  expect(end(1).textContent).toMatch(/^! /);
+  expect(end(3).textContent).toMatch(/^◷ /);
+  expect(end(5).textContent).toBe(he.meetingNow.message);
+  // A meeting that has not begun is plain, however soon.
+  await show([popupItem(6, now + 3_600_000, meeting)]);
+  expect(end(6).className).toBe('rel');
+  vi.mocked(Date.now).mockRestore();
+});
+
 test('settings page turns reminders off', async () => {
   render(<Options />, root);
   await shows(he.remindersLabel.message);

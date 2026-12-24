@@ -1,6 +1,6 @@
 import { normalizeMoodleUrl, originPattern } from './moodle/moodleUrl';
 
-export type SaveResult = 'saved' | 'invalid' | 'notHttps' | 'denied';
+export type SaveResult = 'saved' | 'invalid' | 'notHttps' | 'notCollege' | 'denied';
 
 export async function getBaseUrl(): Promise<string | undefined> {
   const { baseUrl } = await browser.storage.local.get('baseUrl');

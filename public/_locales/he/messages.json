@@ -44,6 +44,9 @@
   "urlNotHttps": {
     "message": "הכתובת צריכה להתחיל ב-https://"
   },
+  "urlNotCollege": {
+    "message": "התוסף עובד רק עם אתרי המכללה. לדוגמה: https://moodle.colman.ac.il"
+  },
   "saveFailed": {
     "message": "השמירה נכשלה. כדאי לנסות שוב."
   },

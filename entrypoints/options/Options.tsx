@@ -16,6 +16,7 @@ import { disconnectYedion } from '../../lib/yedion/yedionAccess';
 const ERROR_KEYS = {
   invalid: 'urlInvalid',
   notHttps: 'urlNotHttps',
+  notCollege: 'urlNotCollege',
   denied: 'accessDenied',
   failed: 'saveFailed',
 } as const;
@@ -176,7 +177,7 @@ export function Options() {
               setResult(undefined);
             }}
             aria-describedby="hint status"
-            aria-invalid={result === 'invalid' || result === 'notHttps'}
+            aria-invalid={result === 'invalid' || result === 'notHttps' || result === 'notCollege'}
           />
           <p id="hint" class="muted">
             {t('urlHint')}

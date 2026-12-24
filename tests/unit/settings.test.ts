@@ -25,17 +25,17 @@ test('requests access synchronously, while the click still counts', () => {
 });
 
 test('keeps the old address when access is denied', async () => {
-  await saveMoodleUrl('old.example.com');
+  await saveMoodleUrl('old.colman.ac.il');
   request.mockResolvedValue(false);
-  expect(await saveMoodleUrl('new.example.com')).toBe('denied');
-  expect(await getBaseUrl()).toBe('https://old.example.com');
+  expect(await saveMoodleUrl('new.colman.ac.il')).toBe('denied');
+  expect(await getBaseUrl()).toBe('https://old.colman.ac.il');
   expect(remove).not.toHaveBeenCalled();
 });
 
 test('drops access to the previous site after a change', async () => {
-  await saveMoodleUrl('old.example.com');
-  await saveMoodleUrl('new.example.com');
-  expect(remove).toHaveBeenCalledWith({ origins: ['https://old.example.com/*'] });
+  await saveMoodleUrl('old.colman.ac.il');
+  await saveMoodleUrl('new.colman.ac.il');
+  expect(remove).toHaveBeenCalledWith({ origins: ['https://old.colman.ac.il/*'] });
 });
 
 test('does not ask for access to an invalid address', async () => {

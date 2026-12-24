@@ -45,7 +45,8 @@ Decisions and data rules: [D8-TABS.md](D8-TABS.md) (wins over the spec). Screen 
 - **Zip:** `npm run zip` writes `.output/moodle-helper-0.9.0-chrome.zip`. Only the extension's own files. Tried in a clean browser: the settings open,
   no site access before the user allows it, no web requests, no errors.
 - **Version:** 0.9.0 until the last manual checks are done, then 1.0.0.
-- **Open decision for the user:** the extension can ask for any `https` address, because the Moodle address can be changed. It could be limited to colman.ac.il.
+- **Only colman.ac.il (user, 2026-12-24):** the manifest allows no other site, and the settings refuse other addresses with their own message (`urlNotCollege`). The browser tests
+  use `mock.colman.ac.il`, a made-up name that the test browser sends to this computer.
 
 ## How the dashboard works
 - **`lib/tabs.ts`** decides where every item goes, with data only. The screens (`Tasks`, `Posts`, `Tests`, `Files`, `Week` in `entrypoints/dashboard/`) pick the words.

@@ -10,11 +10,11 @@ export default defineConfig({
     description: '__MSG_extDescription__',
     default_locale: 'he',
     permissions: ['storage', 'alarms', 'notifications', 'scripting'],
-    // Requested at setup for the single Moodle origin only (M2).
-    optional_host_permissions: ['https://*/*'],
+    // Moodle and מידע-נט, each requested only when the user connects it.
+    optional_host_permissions: ['https://*.colman.ac.il/*'],
     // Tests can't click Chrome's permission prompt, so the test build already has access.
     ...(mode === 'e2e' && {
-      host_permissions: ['https://moodle.test/*', 'https://wwwi.colman.ac.il/*'],
+      host_permissions: ['https://mock.colman.ac.il/*', 'https://wwwi.colman.ac.il/*'],
     }),
   }),
 });

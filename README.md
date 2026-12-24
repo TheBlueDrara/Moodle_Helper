@@ -37,7 +37,7 @@ You need Google Chrome on a computer.
 | `notifications` | Shows the reminders |
 | `scripting` | Reads the מידע-נט pages and fills in the message to a lecturer |
 
-The extension can ask for any `https` address, because the Moodle address can be changed in the settings. Chrome gives it only the addresses you approve.
+The extension can only ever ask for addresses that end in `colman.ac.il`, and Chrome gives it only the ones you approve.
 
 ## Privacy
 - **Your data stays in your browser.** There is no server, no analytics and no tracking. The extension talks only to Moodle and מידע-נט.

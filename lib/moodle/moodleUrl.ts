@@ -1,7 +1,7 @@
 export const DEFAULT_MOODLE_URL = 'https://moodle.colman.ac.il';
 
 export type MoodleUrlResult =
-  { ok: true; baseUrl: string } | { ok: false; error: 'invalid' | 'notHttps' };
+  { ok: true; baseUrl: string } | { ok: false; error: 'invalid' | 'notHttps' | 'notCollege' };
 
 // First path segments of Moodle's own pages, so pasting any Moodle page address works.
 const MOODLE_SEGMENTS = new Set(
@@ -23,6 +23,8 @@ export function normalizeMoodleUrl(input: string): MoodleUrlResult {
   if (!/^[a-z\d-]+(\.[a-z\d-]+)+$/i.test(url.hostname) || url.username || url.password) {
     return { ok: false, error: 'invalid' };
   }
+  // The manifest allows no other site, so Chrome would refuse the request.
+  if (!/(^|\.)colman\.ac\.il$/.test(url.hostname)) return { ok: false, error: 'notCollege' };
   const segments = url.pathname.split('/').filter(Boolean);
   const end = segments.findIndex((s) => MOODLE_SEGMENTS.has(s.toLowerCase()));
   const path = (end === -1 ? segments : segments.slice(0, end)).map((s) => `/${s}`).join('');

@@ -34,7 +34,7 @@ async function launch(
     args: [
       `--disable-extensions-except=${EXTENSION}`,
       `--load-extension=${EXTENSION}`,
-      `--host-resolver-rules=MAP moodle.test 127.0.0.1, MAP wwwi.colman.ac.il 127.0.0.1:${yedionPort}`,
+      `--host-resolver-rules=MAP mock.colman.ac.il 127.0.0.1, MAP wwwi.colman.ac.il 127.0.0.1:${yedionPort}`,
       // A proxy would do its own name lookups.
       '--no-proxy-server',
       '--ignore-certificate-errors',
@@ -154,9 +154,13 @@ test('first run: settings, login, then the homework report', async ({ moodle }, 
   const extension = await start(info.outputPath('profile'));
   const options = await openPage(extension, 'options');
   await expect(options.getByLabel('כתובת ה-Moodle')).toHaveValue('https://moodle.colman.ac.il');
-  await options.getByLabel('כתובת ה-Moodle').fill('http://moodle.test');
+  await options.getByLabel('כתובת ה-Moodle').fill('http://mock.colman.ac.il');
   await options.getByRole('button', { name: 'שמירה ואישור גישה' }).click();
   await expect(options.getByRole('status')).toContainText('צריכה להתחיל ב-https://');
+  await options.getByLabel('כתובת ה-Moodle').fill('https://moodle.example.com');
+  await options.getByRole('button', { name: 'שמירה ואישור גישה' }).click();
+  await expect(options.getByRole('status')).toContainText('רק עם אתרי המכללה');
+  await options.screenshot({ path: info.outputPath('options-not-college.png') });
   await options.getByLabel('כתובת ה-Moodle').fill(`${moodle.url}/my/`);
   await options.getByRole('button', { name: 'שמירה ואישור גישה' }).click();
   await expect(options.getByRole('status')).toContainText(`הגישה אושרה: ${moodle.url}`);

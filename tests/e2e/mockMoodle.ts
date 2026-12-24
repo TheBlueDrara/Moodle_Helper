@@ -50,7 +50,7 @@ export function certificate() {
   const args = 'req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 2';
   execFileSync(
     'openssl',
-    [...args.split(' '), '-subj', '/CN=moodle.test', '-keyout', key, '-out', cert],
+    [...args.split(' '), '-subj', '/CN=mock.colman.ac.il', '-keyout', key, '-out', cert],
     { stdio: 'ignore' },
   );
   const result = { key: readFileSync(key), cert: readFileSync(cert) };
@@ -83,7 +83,7 @@ export async function startMoodle() {
   // Fixed, or every load would look like a moved deadline.
   const lateDue = Math.floor(Date.now() / 1000) - 432000;
   const server = createServer(certificate(), (req, res) => {
-    const url = new URL(req.url!, 'https://moodle.test');
+    const url = new URL(req.url!, 'https://mock.colman.ac.il');
     const loggedIn = req.headers.cookie?.includes('MoodleSession=valid');
     const json = (value: unknown) =>
       res.setHeader('Content-Type', 'application/json').end(JSON.stringify(value));
@@ -209,7 +209,7 @@ export async function startMoodle() {
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   return {
     state,
-    url: `https://moodle.test:${(server.address() as AddressInfo).port}`,
+    url: `https://mock.colman.ac.il:${(server.address() as AddressInfo).port}`,
     close: () => {
       server.closeAllConnections();
       server.close();

@@ -58,7 +58,7 @@ Other useful AJAX methods: `core_course_get_enrolled_courses_by_timeline_classif
 - UI: **Preact** (or vanilla TS), CSS logical properties for RTL
 - **zod** to validate Moodle responses
 - **Vitest** (unit), **Playwright** (E2E with the unpacked extension), **moodle-docker** (local test Moodle)
-- Permissions: `storage`, `alarms`, `notifications`, plus `optional_host_permissions: ["https://*/*"]`, requested for the one Moodle origin at setup
+- Permissions: `storage`, `alarms`, `notifications`, plus `optional_host_permissions: ["https://*.colman.ac.il/*"]` (any `https` site until 2026-12-24), requested for the one Moodle origin at setup
 
 ### Architecture
 

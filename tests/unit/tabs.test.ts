@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import type { Row } from '../../lib/moodle/changes';
 import type { Item } from '../../lib/moodle/items';
 import type { Activity, Tracker } from '../../lib/moodle/tracker';
@@ -8,6 +8,9 @@ import {
   recentFiles,
   comparePosts,
   eventToday,
+  filterByDate,
+  dateEnds,
+  type DateRange,
   savedState,
   splitPosts,
   testsView,
@@ -798,4 +801,80 @@ test('a listed file keeps its date, and appears once', () => {
   const tabs = build({ files: [{ id: 1, name: 'אלגברה', items }] });
   const files = tabs.files.blocks[0]!.sections.flatMap((s) => s.files);
   expect(files).toMatchObject([{ id: 80, seen: 5 }]);
+});
+
+describe('messages by date', () => {
+  const at = (iso: string) => Date.parse(iso);
+  // 10 January 2027, noon in Israel.
+  const now = at('2027-01-10T10:00:00Z');
+  const post = (key: string, more: Partial<Post> = {}): Post => ({
+    key,
+    url: '',
+    isNew: false,
+    topic: 'general',
+    ...more,
+  });
+  const days = (...back: number[]) =>
+    back.map((n) => post(String(n), { at: now - n * 86_400_000 }));
+  const run = (posts: Post[], choice: DateRange['choice'], from = '', to = '', when = now) =>
+    filterByDate(posts, { choice, from, to }, when);
+  const shown = (...args: Parameters<typeof run>) => run(...args).shown.map((p) => p.key);
+
+  test('the last days count today, and a month is over 30 days', () => {
+    const posts = days(0, 2, 3, 6, 7, 13, 14, 30, 31);
+    expect(shown(posts, '3')).toEqual(['0', '2']);
+    expect(shown(posts, '7')).toEqual(['0', '2', '3', '6']);
+    expect(shown(posts, '14')).toEqual(['0', '2', '3', '6', '7', '13']);
+    expect(shown(posts, 'month')).toEqual(['31']);
+    expect(shown(posts, 'all')).toHaveLength(posts.length);
+    expect(run(posts, 'all').filtering).toBe(false);
+    expect(run(posts, '7').important).toBe(false);
+  });
+
+  test.each([
+    ['spring', '2027-03-28T21:30:00Z', '2027-03-22T21:30:00Z', '2027-03-22T22:30:00Z'],
+    ['autumn', '2027-11-02T22:30:00Z', '2027-10-27T20:30:00Z', '2027-10-27T21:30:00Z'],
+  ])('days are Israel days over the %s clock change', (_, when, out, inside) => {
+    const posts = [post('out', { at: at(out) }), post('in', { at: at(inside) })];
+    expect(shown(posts, '7', '', '', at(when))).toEqual(['in']);
+  });
+
+  test('what still matters stays in the short ranges, and not in the others', () => {
+    const old = now - 60 * 86_400_000;
+    const posts = [
+      post('new', { at: old, isNew: true }),
+      post('today', { at: old, marathon: { date: now - 5 * 3_600_000 } }),
+      post('ahead', { at: old, marathon: { date: now + 86_400_000 } }),
+      post('over', { at: old, marathon: { date: now - 86_400_000 } }),
+      post('undated'),
+    ];
+    expect(shown(posts, '3')).toEqual(['new', 'today', 'ahead', 'undated']);
+    expect(run(posts, '3').important).toBe(false);
+    expect(shown(posts, 'month')).toEqual(['new', 'today', 'ahead', 'over']);
+    for (const key of ['new', 'today', 'ahead', 'undated']) {
+      const one = posts.filter((p) => p.key === key);
+      expect(run(one, 'dates', '2027-01-09').important, key).toBe(true);
+    }
+    expect(run([posts[3]!], 'dates', '2027-01-09').important).toBe(false);
+    // Over a month: a fresh new one is hidden, and the line says so.
+    const fresh = post('fresh', { at: now, isNew: true });
+    expect(run([fresh], 'month')).toMatchObject({ shown: [], important: true });
+  });
+
+  test('specific dates: both ends included, either side open, swapped when reversed', () => {
+    const posts = [
+      post('a', { at: at('2027-01-01T22:30:00Z') }),
+      post('b', { at: at('2027-01-04T21:30:00Z') }),
+      post('c', { at: at('2027-01-05T22:30:00Z') }),
+      post('undated'),
+    ];
+    expect(shown(posts, 'dates', '2027-01-02', '2027-01-04')).toEqual(['a', 'b']);
+    expect(shown(posts, 'dates', '2027-01-04', '2027-01-02')).toEqual(['a', 'b']);
+    expect(shown(posts, 'dates', '2027-01-03')).toEqual(['b', 'c']);
+    expect(shown(posts, 'dates', '', '2027-01-02')).toEqual(['a']);
+    expect(shown(posts, 'dates', '', '')).toHaveLength(4);
+    expect(run(posts, 'dates').filtering).toBe(false);
+    const ends = dateEnds({ choice: 'dates', from: '2027-01-04', to: '2027-01-02' });
+    expect(ends[0]! < ends[1]!).toBe(true);
+  });
 });

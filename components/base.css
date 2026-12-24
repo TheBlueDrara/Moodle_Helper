@@ -170,6 +170,32 @@ select {
   font: inherit;
 }
 
+.filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.filter select {
+  flex: 1;
+  min-inline-size: 0; /* a long name is cut, not the page widened */
+  text-overflow: ellipsis;
+  font-weight: 400;
+}
+
+/* A date field looks like the list beside it. */
+input[type='date'] {
+  min-block-size: 32px;
+  padding: 3px 8px;
+  border: 1px solid var(--control);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 400;
+}
+
 select:disabled {
   opacity: 0.6;
 }

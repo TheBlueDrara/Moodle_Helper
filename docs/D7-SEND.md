@@ -59,6 +59,11 @@ message `textarea#R1C4` (class `_must`) behind TinyMCE. One `button` "ביצוע
 - The panel is outside `role="status"`; only the short lines are in it. When ready, focus goes to the title (never to "שליחה"), and only if it was still on the pressed button.
   After sending: to the result line. After "ביטול": to the course's button. Escape does nothing.
 
+## Around it
+
+- `disconnectYedion()` in `lib/yedion/yedionAccess.ts` also deletes `askSent`: the text beside "ניתוק ומחיקה" promises it. It keeps deleting the old `asked`. With a test.
+- README: "You check it and send it yourself" and "never sends messages" are no longer true. Say that it sends only this form, only after a press on "שליחה".
+
 ## Tests
 
 The mock counts what it is sent (`sent`). Must be proven: nothing is sent without "שליחה"; exactly one after it, with the edited text; a double click sends one; nothing when the lecturer, email,

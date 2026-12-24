@@ -1220,11 +1220,30 @@ test('settings page disconnects מידע-נט, or offers to connect', async () =
   await shows(he.yedionConnected.message);
   const disconnect = root.querySelector<HTMLButtonElement>('button.danger')!;
   expect(disconnect.getAttribute('aria-describedby')).toBe('yedion-deletes');
+  // Asked first. "Cancel" and Escape give the button, and the focus, back.
+  const named = (text: string) =>
+    [...root.querySelectorAll('button')].find((b) => b.textContent === text)!;
+  const onButton = (text: string) =>
+    vi.waitFor(() => expect(document.activeElement).toBe(named(text)));
   disconnect.click();
+  await onButton(he.cancel.message);
+  expect(root.textContent).toContain(he.yedionAsk.message);
+  named(he.cancel.message).click();
+  await onButton(he.testsDisconnect.message);
+  named(he.testsDisconnect.message).click();
+  await onButton(he.cancel.message);
+  named(he.cancel.message).dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+  );
+  await onButton(he.testsDisconnect.message);
+  expect(removeAccess).not.toHaveBeenCalled();
+  named(he.testsDisconnect.message).click();
+  await onButton(he.cancel.message);
+  contains.mockResolvedValue(false);
+  named(he.testsDisconnect.message).click();
   await vi.waitFor(() => expect(removeAccess).toHaveBeenCalled());
   expect(await browser.storage.local.get(['tests', 'scores'])).toEqual({});
 
-  contains.mockResolvedValue(false);
   render(null, root);
   render(<Options />, root);
   await shows(he.testsConnectHint.message);
@@ -2461,4 +2480,162 @@ test('calendar and top line lead to the button', async () => {
   )!;
   expect(missing.getAttribute('href')).toBe('#tests/exams');
   vi.mocked(Date.now).mockRestore();
+});
+
+const DAY_MS = 86_400_000;
+const dateSelect = () => panelOf('posts').querySelector<HTMLSelectElement>('.dates select')!;
+const chooseDates = (value: string) => {
+  dateSelect().value = value;
+  dateSelect().dispatchEvent(new Event('change', { bubbles: true }));
+};
+const chipCounts = () =>
+  [...panelOf('posts').querySelectorAll('.topics .chip')].map(
+    (c) => c.querySelector('bdi')?.textContent ?? '',
+  );
+const hiddenLine = () =>
+  [...panelOf('posts').querySelectorAll('button')].find(
+    (b) => b.textContent === he.datesClear.message,
+  )?.parentElement;
+
+/** Course 1: an old and a fresh help post and four general ones; course 2: old help posts only. */
+async function datedPosts(hash: string, more: object[] = []) {
+  vi.spyOn(Date, 'now').mockReturnValue(TODAY);
+  location.hash = hash;
+  const help = (id: number, back: number) => ({
+    id,
+    title: 'שעות קבלה',
+    at: TODAY - back * DAY_MS,
+  });
+  const general = (id: number) => ({ id, title: `ישנה ${id}`, at: TODAY - (40 + id) * DAY_MS });
+  const changes = { at: 1, files: [], posts: [] };
+  await withCourses([
+    course(1, { posts: [help(5, 1), ...[1, 2, 3, 4].map(general)], changes }),
+    course(2, { posts: [help(6, 50)], changes }),
+    ...more,
+  ]);
+  await vi.waitFor(() => expect(dateSelect()).not.toBeNull());
+}
+
+test('posts by date: counts, the hidden line, no fold, and the way back', async () => {
+  await datedPosts('posts');
+  await inTab('posts', he.postsOlder.message);
+  const all = chipCounts();
+  expect(all[0]).toBe('6');
+  expect(hiddenLine()).toBeUndefined();
+
+  chooseDates('3');
+  await vi.waitFor(() => expect(chipCounts()[0]).toBe('1'));
+  expect(hiddenLine()!.textContent).toContain(`${he.datesHidden.message} 5`);
+  expect(hiddenLine()!.className).toBe('muted');
+  expect(groupNames('posts')).toEqual(['קורס 1']);
+  expect(panelOf('posts').querySelector('[role=status]')!.textContent).toBe(
+    `${he.searchCount.message} 1`,
+  );
+
+  // Over a month: the fresh one is out, the four old ones are all in sight.
+  chooseDates('month');
+  await vi.waitFor(() => expect(chipCounts()[0]).toBe('5'));
+  expect(panelOf('posts').querySelector('details')).toBeNull();
+  expect(panelOf('posts').querySelectorAll('.row')).toHaveLength(5);
+
+  // The choice survives another topic and another tab.
+  location.hash = 'tasks';
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  location.hash = 'posts/help';
+  await vi.waitFor(() => expect(document.activeElement).toBe(panelOf('posts')));
+  await vi.waitFor(() =>
+    expect(hiddenLine()!.textContent).toContain(`${he.datesHidden.message} 1`),
+  );
+  expect(dateSelect().value).toBe('month');
+
+  [...hiddenLine()!.querySelectorAll('button')][0]!.click();
+  await vi.waitFor(() => expect(chipCounts()).toEqual(all));
+  expect(dateSelect().value).toBe('all');
+  expect(document.activeElement).toBe(dateSelect());
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('posts by date: help keeps its buttons, and an empty range says so', async () => {
+  await datedPosts('posts/help');
+  chooseDates('3');
+  await vi.waitFor(() => expect(textOf('posts')).toContain(he.datesEmpty.message));
+  expect(groupNames('posts')).toEqual(['קורס 1', 'קורס 2']);
+  expect(panelOf('posts').querySelectorAll('.ask-button')).toHaveLength(2);
+  expect(textOf('posts')).not.toContain(he.topicEmpty.message);
+
+  chooseDates('dates');
+  await vi.waitFor(() =>
+    expect(panelOf('posts').querySelectorAll('input[type=date]')).toHaveLength(2),
+  );
+  // Nothing typed yet: nothing is hidden.
+  expect(hiddenLine()).toBeUndefined();
+  location.hash = 'posts';
+  const [from] = panelOf('posts').querySelectorAll<HTMLInputElement>('input[type=date]');
+  from!.value = '2030-01-01';
+  from!.dispatchEvent(new Event('input', { bubbles: true }));
+  await inTab('posts', he.datesEmpty.message);
+  await vi.waitFor(() => expect(groupNames('posts')).toEqual([]));
+  expect(chipCounts().every((n) => n === '')).toBe(true);
+  expect(textOf('posts')).not.toContain(he.postsEmpty.message);
+  expect(textOf('posts')).toContain(he.dateFrom.message);
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('posts by date: a hidden undated message makes it a notice', async () => {
+  const changes = { at: 1, files: [], posts: [] };
+  await datedPosts('posts', [course(3, { posts: [{ id: 9, title: 'בלי תאריך' }], changes })]);
+  chooseDates('month');
+  await vi.waitFor(() => expect(hiddenLine()!.className).toContain('notice'));
+  expect(hiddenLine()!.textContent).toContain(he.datesImportant.message);
+  vi.mocked(Date.now).mockRestore();
+});
+
+test.each([
+  ['both loads work', true, true],
+  ['one fails', false, false],
+])('refresh: keeps the focus, ignores a second press; %s', async (_, ok, says) => {
+  await dashboard();
+  await vi.waitFor(() => expect(root.querySelector('button.refresh')).not.toBeNull());
+  const button = root.querySelector<HTMLButtonElement>('button.refresh')!;
+  await vi.waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('false'));
+  const finish: ((value: unknown) => void)[] = [];
+  sendMessage.mockClear();
+  sendMessage.mockImplementation(() => new Promise((resolve) => finish.push(resolve)));
+  button.focus();
+  button.click();
+  await vi.waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('true'));
+  expect(button.disabled).toBe(false);
+  button.click();
+  expect(sendMessage).toHaveBeenCalledTimes(2);
+  const status = button.nextElementSibling!;
+  expect(status.getAttribute('role')).toBe('status');
+  expect(status.textContent).toBe('');
+  const empty = { baseUrl: 'https://moodle.example.ac.il', fetchedAt: 2, courses: [], items: [] };
+  finish[0]!({ ok: true, tracker: empty, cache: empty });
+  finish[1]!(
+    ok ? { ok: true, tracker: empty, cache: empty } : { ok: false, error: 'NOT_LOGGED_IN' },
+  );
+  await vi.waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('false'));
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(status.textContent).toBe(says ? he.updateDone.message : '');
+  if (!ok) expect(panelOf('tasks').ownerDocument.querySelector('[role=alert]')).not.toBeNull();
+  expect(document.activeElement).toBe(button);
+});
+
+test('the file list button keeps the focus while it loads', async () => {
+  location.hash = 'files';
+  sendMessage.mockResolvedValue({ ok: false, error: 'NETWORK' });
+  await dashboard();
+  const update = () =>
+    root.querySelector<HTMLButtonElement>('.search-foot button') as HTMLButtonElement;
+  await vi.waitFor(() => expect(update()).not.toBeNull());
+  sendMessage.mockClear();
+  sendMessage.mockImplementation(() => new Promise(() => {}));
+  update().focus();
+  update().click();
+  await vi.waitFor(() => expect(update().getAttribute('aria-disabled')).toBe('true'));
+  expect(update().disabled).toBe(false);
+  update().click();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(sendMessage).toHaveBeenCalledTimes(1);
 });

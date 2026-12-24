@@ -201,14 +201,14 @@ export function Search({ look, files, courses, extra, children }: Props) {
             onFocus={() => void load(false)}
           />
         </div>
-        {(error || list || (extra && !searching)) && (
+        {(error || list || loading || (extra && !searching)) && (
           <p class="muted search-foot">
             {!!list?.at && (
               <>
                 {t('searchListFrom')} <bdi>{fullDate(list.at)}</bdi>
               </>
             )}
-            <button type="button" disabled={loading} onClick={() => void load(true)}>
+            <button type="button" aria-disabled={loading} onClick={() => void load(true)}>
               {t(loading ? 'loading' : 'searchUpdate')}
             </button>
             {!searching && extra}

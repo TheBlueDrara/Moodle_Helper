@@ -118,20 +118,6 @@ a.item:hover b {
   margin-block-start: 12px;
 }
 
-.filter {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 600;
-}
-
-.filter select {
-  flex: 1;
-  min-inline-size: 0; /* a long name is cut, not the page widened */
-  text-overflow: ellipsis;
-  font-weight: 400;
-}
-
 .open-panel {
   inline-size: 100%;
   margin-block-start: 8px;

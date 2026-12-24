@@ -17,7 +17,7 @@ It is a personal project and is not connected to the college. The screens are in
 The extension never submits work and never sends messages.
 
 ## Install
-You need Google Chrome 116 or newer on a computer.
+You need Google Chrome 123 or newer on a computer.
 
 1. Unzip `moodle-helper-<version>-chrome.zip` into a folder you will keep. Chrome loads the extension from there every time.
 2. Open `chrome://extensions` and turn on **Developer mode** (top right).

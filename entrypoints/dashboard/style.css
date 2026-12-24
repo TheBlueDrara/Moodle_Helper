@@ -662,6 +662,33 @@ details .row {
   border-block-start: 1px solid var(--line);
 }
 
+.dates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-block-start: 8px;
+}
+
+.dates select {
+  flex: none;
+}
+
+.range {
+  margin-block: 6px 0;
+}
+
+.dates-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.dates-notice > * + * {
+  margin-block-start: 0;
+}
+
 .panelbox {
   margin-block: 6px;
   padding: 12px 14px;

@@ -1006,5 +1006,50 @@
   },
   "examsEmpty": {
     "message": "לא נמצאו מבחנים קרובים."
+  },
+  "postsDate": {
+    "message": "פורסמו:"
+  },
+  "datesAll": {
+    "message": "בכל זמן"
+  },
+  "dates3": {
+    "message": "ב-3 הימים האחרונים"
+  },
+  "dates7": {
+    "message": "ב-7 הימים האחרונים"
+  },
+  "dates14": {
+    "message": "ב-14 הימים האחרונים"
+  },
+  "datesMonth": {
+    "message": "לפני יותר מחודש"
+  },
+  "datesPick": {
+    "message": "בתאריכים מסוימים"
+  },
+  "dateFrom": {
+    "message": "מתאריך"
+  },
+  "dateTo": {
+    "message": "עד תאריך"
+  },
+  "datesHidden": {
+    "message": "לא מוצגות לפי התאריך:"
+  },
+  "datesImportant": {
+    "message": "כולל הודעות חדשות, אירועים קרובים או הודעות בלי תאריך."
+  },
+  "datesClear": {
+    "message": "הצגת כל התאריכים"
+  },
+  "datesEmpty": {
+    "message": "אין הודעות בתאריכים האלה."
+  },
+  "yedionAsk": {
+    "message": "לנתק ולמחוק?"
+  },
+  "updateDone": {
+    "message": "המידע עודכן."
   }
 }

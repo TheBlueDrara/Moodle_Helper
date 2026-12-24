@@ -240,6 +240,57 @@ export function splitPosts(posts: Post[], now: number, isNew = marked) {
   return { visible, older };
 }
 
+/** The messages' date choice; a number is that many days, today included. */
+export interface DateRange {
+  choice: 'all' | '3' | '7' | '14' | 'month' | 'dates';
+  /** The date fields, "YYYY-MM-DD" or empty. */
+  from: string;
+  to: string;
+}
+
+/** Noon in Israel of a date field's day; an empty or half-typed field is no limit. */
+function fieldDay(value: string) {
+  const [year, month, day] = value.split('-').map(Number);
+  return day ? israelTime(year!, month!, day, 12) : undefined;
+}
+
+/** The two date fields as moments, swapped when "from" is the later one. */
+export function dateEnds({ from, to }: DateRange): [number | undefined, number | undefined] {
+  const ends = [fieldDay(from), fieldDay(to)] as [number | undefined, number | undefined];
+  return ends[0] !== undefined && ends[1] !== undefined && ends[0] > ends[1]
+    ? [ends[1], ends[0]]
+    : ends;
+}
+
+/** `important`: something hidden is new, still ahead or has no date. */
+export function filterByDate(posts: Post[], range: DateRange, now: number, isNew = marked) {
+  const { choice } = range;
+  const today = israelDay(now);
+  const [from, to] = choice === 'dates' ? dateEnds(range) : [];
+  const filtering =
+    choice !== 'all' && (choice !== 'dates' || from !== undefined || to !== undefined);
+  const ahead = ({ marathon }: Post) =>
+    marathon?.date !== undefined && israelDay(marathon.date) >= today;
+  const fits = (post: Post) => {
+    if (!filtering) return true;
+    const day = post.at === undefined ? undefined : israelDay(post.at);
+    if (choice === 'month') return day !== undefined && today - day > 30;
+    if (choice === 'dates') {
+      return (
+        day !== undefined &&
+        (from === undefined || day >= israelDay(from)) &&
+        (to === undefined || day <= israelDay(to))
+      );
+    }
+    // The short ranges never lose what still matters.
+    return day === undefined || today - day < Number(choice) || isNew(post) || ahead(post);
+  };
+  const shown = posts.filter(fits);
+  const hidden = posts.filter((post) => !fits(post));
+  const important = hidden.some((post) => isNew(post) || ahead(post) || post.at === undefined);
+  return { filtering, shown, hidden, important };
+}
+
 /** The appeal date is over. Without a date there is nothing to wait for. */
 function appealPassed(appealBy: string, now: number) {
   if (!appealBy) return true;

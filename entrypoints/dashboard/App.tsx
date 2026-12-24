@@ -245,7 +245,8 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
   useEffect(() => {
     if (tab === 'files') void loadFiles(false);
   }, [tab, loadFiles]);
-  const refreshAll = () => void Promise.all([refresh(), tasks.refresh()]);
+  const refreshAll = () =>
+    Promise.all([refresh(), tasks.refresh()]).then((worked) => worked.every(Boolean));
 
   const now = Date.now();
   const known = saved?.known ?? [];
@@ -374,7 +375,7 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
       </nav>
       {error && <ErrorNotice error={error} baseUrl={baseUrl} saved={!!tracker} />}
       {tasks.error && tasks.error !== error && (
-        <div class="notice tasks-failed">
+        <div role="alert" class="notice tasks-failed">
           <p>{t('nextTaskFailed')}</p>
           {tasks.data && (
             <p>

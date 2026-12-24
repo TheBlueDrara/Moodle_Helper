@@ -344,3 +344,32 @@ test('a failed hide keeps the row and the focus', async () => {
   expect(document.activeElement).toBe(b);
   set.mockRestore();
 });
+
+test('leaving warns only while a changed note is not saved', async () => {
+  const warns = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+  await show([saved(1, { note: 'ישן' })]);
+  click(() => noteButton(1));
+  await focused(() => $('textarea'));
+  await settle();
+  expect(warns()).toBe(false);
+  await type('חדש');
+  expect(warns()).toBe(true);
+  await type('ישן');
+  expect(warns()).toBe(false);
+  await type('חדש');
+  click(() => button(he.cancel.message));
+  await settle();
+  expect(warns()).toBe(false);
+  click(() => noteButton(1));
+  await focused(() => $('textarea'));
+  await type('חדש');
+  click(() => button(he.noteSave.message));
+  await vi.waitFor(() => expect(warns()).toBe(false));
+  click(() => noteButton(1));
+  await focused(() => $('textarea'));
+  await type('עוד');
+  expect(warns()).toBe(true);
+  render(null, root);
+  await settle();
+  expect(warns()).toBe(false);
+});

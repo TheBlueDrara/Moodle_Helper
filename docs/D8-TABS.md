@@ -1,11 +1,11 @@
 # D8: five tabs, one colour per course
 
-Status (2026-12-24): decided by the user, the design is approved, step 1 (data) is built, step 2 (tabs) is next.
+Status (2026-12-24): decided by the user, the design is approved, all steps are built.
 
 ## Decided by the user
 
 - Tabs by type: מטלות, הודעות, מבחנים וציונים, חומרי לימוד, מערכת שעות. Every item has one home. Inside a tab, items are grouped by course.
-- One thin line above the tabs: next task, lesson and exam. It is the only repeat.
+- One thin line above the tabs: next task, lesson and exam. It is the only repeat. (From 0.23.0 three cards instead, approved by the user on 2026-12-24.)
 - Messages: topic first, then course.
 - Each course has one background colour, the same in every tab. Tabs use colours that no course has.
 

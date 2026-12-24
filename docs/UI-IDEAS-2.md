@@ -1,7 +1,7 @@
 # Second design review: ideas with more style (2026-12-24)
 
 User's request: "go over all the project and give me more suggestions to improve the UI with style". Three `ux-expert` agents looked at 27 pictures with real data (0.17.1):
-**S** style (skill `frontend-design`), **D** design system (`ui-ux-pro-max`), **I** interaction (`web-design-guidelines`). Joined by the main session. **Nothing is built before the user chooses.**
+**S** style (skill `frontend-design`), **D** design system (`ui-ux-pro-max`), **I** interaction (`web-design-guidelines`). Joined by the main session. **The user approved all of them on 2026-12-24;** idea 9 as (a).
 
 | # | Idea | Who | Size |
 |---|---|---|---|

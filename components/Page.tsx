@@ -65,17 +65,20 @@ export function useMoodleData<R extends { ok: true }, T>(
   /** `quiet`: nobody pressed, so nothing on screen says it is loading. */
   const refresh = useCallback(
     async (quiet?: boolean) => {
+      let worked = false;
       attempted.current = Date.now();
       if (!quiet) setLoading(true);
       try {
         const result: R | { ok: false; error: MoodleErrorCode } =
           await browser.runtime.sendMessage(message);
         setError(result.ok ? undefined : result.error);
+        worked = result.ok;
         if (result.ok) setData(() => pick(result));
       } catch {
         setError('UNEXPECTED_SHAPE');
       }
       setLoading(false);
+      return worked;
     },
     [message, pick],
   );
@@ -142,13 +145,16 @@ export function ErrorNotice(props: { error: MoodleErrorCode; baseUrl: string; sa
 export function Header(props: {
   fetchedAt?: number;
   loading?: boolean;
-  onRefresh?: () => void;
+  /** Resolves to whether everything was loaded. */
+  onRefresh?: () => Promise<boolean>;
   children?: ComponentChildren;
   /** After the refresh button. */
   end?: ComponentChildren;
 }) {
   const { fetchedAt, loading, onRefresh, children, end } = props;
   const now = Date.now();
+  // Said only after a press that worked: a failure has its notice.
+  const [updated, setUpdated] = useState(false);
   return (
     <header>
       <h1>{t('extName')}</h1>
@@ -161,9 +167,22 @@ export function Header(props: {
                 : `${t('updated')} ${relativeTime(fetchedAt, now, t('locale'))}`)}
           </span>
           {children}
-          <button type="button" class="refresh" disabled={loading} onClick={() => void onRefresh()}>
+          <button
+            type="button"
+            class="refresh"
+            // Not `disabled`, which would lose the focus.
+            aria-disabled={loading}
+            onClick={() => {
+              if (loading) return;
+              setUpdated(false);
+              void onRefresh().then(setUpdated);
+            }}
+          >
             {t(loading ? 'loading' : 'refresh')}
           </button>
+          <span class="sr" role="status">
+            {updated && t('updateDone')}
+          </span>
           {end}
         </>
       )}

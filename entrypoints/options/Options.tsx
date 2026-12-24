@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { DEFAULT_MOODLE_URL } from '../../lib/moodle/moodleUrl';
 import { t } from '../../lib/page';
 import { readKnownGrades } from '../../lib/moodle/knownGrades';
@@ -165,6 +165,18 @@ const nothing = async () => ({});
 /** Connecting, and the only place that disconnects and deletes. */
 function Yedion() {
   const access = useYedion(nothing)?.access;
+  const [asking, setAsking] = useState(false);
+  // The button to focus once it is on screen: the one that was pressed is gone by then.
+  const focusNext = useRef<string>(undefined);
+  const focus = (id: string) => (element: HTMLElement | null) => {
+    if (!element || focusNext.current !== id) return;
+    focusNext.current = undefined;
+    element.focus();
+  };
+  const cancel = () => {
+    focusNext.current = 'disconnect';
+    setAsking(false);
+  };
   if (access === undefined) return null;
   return (
     <section class="card">
@@ -177,19 +189,48 @@ function Yedion() {
           <p class="muted" id="yedion-deletes">
             {t('yedionDeletes')}
           </p>
-          <button
-            type="button"
-            class="danger"
-            aria-describedby="yedion-deletes"
-            onClick={() => void disconnectYedion()}
-          >
-            {t('testsDisconnect')}
-          </button>
+          {asking ? (
+            <div
+              role="group"
+              aria-label={t('yedionAsk')}
+              aria-describedby="yedion-deletes"
+              onKeyDown={(e) => e.key === 'Escape' && cancel()}
+            >
+              <p>{t('yedionAsk')}</p>
+              <button
+                type="button"
+                class="danger"
+                onClick={() => {
+                  focusNext.current = 'connect';
+                  setAsking(false);
+                  void disconnectYedion();
+                }}
+              >
+                {t('testsDisconnect')}
+              </button>{' '}
+              <button type="button" ref={focus('cancel')} onClick={cancel}>
+                {t('cancel')}
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              class="danger"
+              ref={focus('disconnect')}
+              aria-describedby="yedion-deletes"
+              onClick={() => {
+                focusNext.current = 'cancel';
+                setAsking(true);
+              }}
+            >
+              {t('testsDisconnect')}
+            </button>
+          )}
         </>
       ) : (
         <>
           <p>{t('testsConnectHint')}</p>
-          <button type="button" class="primary" onClick={requestYedion}>
+          <button type="button" class="primary" ref={focus('connect')} onClick={requestYedion}>
             {t('testsConnect')}
           </button>
         </>

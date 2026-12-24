@@ -579,6 +579,8 @@ test(`tests from מידע-נט`, async ({ moodle }, info) => {
   const disconnect = options.locator('button.danger');
   await expect(disconnect).toHaveAccessibleDescription(/במידע-נט עצמו לא נמחק דבר/);
   await disconnect.click();
+  await expect(options.getByRole('button', { name: 'ביטול' })).toBeFocused();
+  await disconnect.click();
   await expect
     .poll(() => extension.worker.evaluate(() => chrome.storage.local.get(['tests', 'scores'])))
     .toEqual({});
@@ -2290,4 +2292,29 @@ test('the exam dates load with one press', async ({ moodle }, info) => {
   await expect(rows.first()).toContainText('512');
   await expect.poll(() => context.pages().length).toBe(before);
   yedion.close();
+});
+
+test('messages between two specific dates', async ({ moodle }, info) => {
+  const extension = await start(info.outputPath('profile'));
+  const { context } = extension;
+  await login(context, moodle.url);
+  await configure(extension, moodle.url);
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extension.id}/dashboard.html#posts`);
+  const panel = page.locator('#panel-posts');
+  const rows = panel.locator('.row');
+  const select = panel.getByLabel('פורסמו:');
+  await expect(rows.first()).toBeVisible();
+  await select.selectOption('dates');
+  // Both empty: nothing is hidden.
+  const clear = panel.getByRole('button', { name: 'הצגת כל התאריכים' });
+  await expect(clear).toHaveCount(0);
+  await panel.getByLabel('מתאריך').fill('2001-01-01');
+  await panel.getByLabel('עד תאריך').fill('2001-12-31');
+  await expect(panel).toContainText('אין הודעות בתאריכים האלה.');
+  await expect(rows).toHaveCount(0);
+  await expect(panel).toContainText('לא מוצגות לפי התאריך:');
+  await clear.click();
+  await expect(select).toBeFocused();
+  await expect(rows.first()).toBeVisible();
 });

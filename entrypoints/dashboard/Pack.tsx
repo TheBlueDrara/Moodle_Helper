@@ -1,6 +1,6 @@
 /** The study pack of a course: stars, notes, and what moves where when one is pressed. */
 import type { ComponentChildren } from 'preact';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { changePack, NOTE_MAX, setHidden, type PackFile } from '../../lib/pack';
 import { t } from '../../lib/page';
 import type { Block, FileEntry, Files, PackRow } from '../../lib/tabs';
@@ -53,6 +53,15 @@ export function usePack(baseUrl: string) {
   // What to focus once it is on screen, and the star that must not move under the mouse.
   const focusNext = useRef<string | HTMLElement | undefined>(undefined);
   const held = useRef<{ star: HTMLElement; top: number } | undefined>(undefined);
+
+  // Leaving the page would lose a changed note.
+  const unsaved = Object.values(drafts).some((draft) => draft.text !== draft.was);
+  useEffect(() => {
+    if (!unsaved) return;
+    const warn = (event: Event) => event.preventDefault();
+    addEventListener('beforeunload', warn);
+    return () => removeEventListener('beforeunload', warn);
+  }, [unsaved]);
 
   useLayoutEffect(() => {
     const keep = held.current;

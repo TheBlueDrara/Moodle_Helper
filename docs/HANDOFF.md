@@ -23,7 +23,7 @@ Working today:
 | D7: ask a lecturer for a שעת קבלה | Done up to the filled-in form. One real request by the user is open |
 | D8: five tabs, one colour per course | Done. Waits for the user's opinion |
 | M7: manual checks | A few left, see "Waiting for the user" |
-| M8: README, zip, CI | README and zip done (0.18.0). The CI file is written and waits until the repo is on GitHub |
+| M8: README, zip, CI | README and zip done (0.19.0). The CI file is written and waits until the repo is on GitHub |
 
 The DoD checklist with proof is in [DOD.md](DOD.md).
 
@@ -110,14 +110,25 @@ The user wants all plans finished, then goes over the result and asks for fixes.
   Not tried there: the login case.
 - **Checks:** types, lint, format, 537 unit and 26 browser tests. `ux-expert`: one must (the button stays beside "אפשר לנסות שוב") and two shoulds, all fixed.
 
-## In progress: filter the messages by date (user's request, 2026-12-24)
+## Filter the messages by date: done, 0.19.0 (user's request, 2026-12-24)
 
-Many of the 49 messages are old. The user wants: last 3 days, last 7 days, last 14 days, more than a month, or specific dates. In הודעות, together
-with the topics. The plan is in [POSTS-DATES.md](POSTS-DATES.md); being built by `coder`. Goes before the lecturer buttons, as it is small and safe (0.19.0).
+- **Where:** הודעות, "פורסמו:" under the topics: the last 3, 7 or 14 days, more than a month, or specific dates. Plan and rules: [POSTS-DATES.md](POSTS-DATES.md); code: `filterByDate` in `lib/tabs.ts`, `Posts.tsx`.
+- New messages, marathons ahead and messages without a date always stay in the 3, 7 and 14 days. In the other two choices a notice says when such a message is hidden. Not saved: a reload shows everything.
+- **Also fixed (found by the design review):** "ניתוק ומחיקה" asks first; leaving the page warns about a note that was not saved; "רענון" keeps the focus and its end is announced; the oldest Chrome is now 123.
+- **Real messages, 21:33:** 50 in all; 4, 12 and 17 in 3, 7 and 14 days, 17 older than a month. Kept when changing tabs, no sideways scroll at 400 px, "seen" marks untouched, "טוען…" ends after about 10 seconds.
+- **Checks:** types, lint, format, 549 unit and 27 browser tests. `ux-expert`: no must, three shoulds, all fixed. Not checked: a screen reader, Chrome 123 itself, the unsaved note warning in the real window.
 
-## New design review: done, waits for the user's choice (2026-12-24)
+## New design review: all 18 ideas approved (user, 2026-12-24)
 
-Three `ux-expert` agents, 18 joined ideas and 4 real problems: [UI-IDEAS-2.md](UI-IDEAS-2.md). Nothing is built before the user chooses. The 4 problems are fixed with the next version.
+Three `ux-expert` agents, 18 joined ideas and 4 real problems: [UI-IDEAS-2.md](UI-IDEAS-2.md). The order is in [BACKLOG.md](BACKLOG.md). The 4 problems are fixed in 0.19.0.
+
+Shown to the user on 2026-12-24, with before and after pictures (invented data, private page): https://claude.ai/artifact/Ln6MPstdLHjYxQcSrmt6VG
+"Yes, build all the ideas": for idea 9 this means (a), one line per exam, as recommended. Idea 14 replaces the thin top line. The plan for part 1 is ready: [LOOK-1.md](LOOK-1.md). Not started.
+
+**Project manager (user's request, 2026-12-24):** `.claude/agents/project-manager.md` keeps the task list, runs the approved work and proposes ideas. To talk to it directly: `claude --agent project-manager`.
+New ideas are built only after the user picks them.
+Its first check changed the order of the look work and found clashes, now in LOOK-1, [LOOK-2.md](LOOK-2.md) and D7-SEND. The user approved all five of its feature ideas on 2026-12-24 ("yes, build all five ideas"); the order is in the task list.
+The plan for the first three (a message mark on a lesson, changes in the exam dates, a reminder before the last day to appeal) is in [CHANGES.md](CHANGES.md); with the texts and places from `ux-expert`. Not started.
 
 ## After that: one-press sending and "פניה למרצה" (user's decision, 2026-12-24)
 
@@ -127,7 +138,7 @@ The user chose both. This changes the older rule that the extension never sends:
   Never in the background, never to several lecturers, never again by itself after an unclear answer.
 - **"פניה למרצה":** a button per course that opens the college's form with an empty message. The user writes and sends there.
 - The first real sending is done by the user, never by Claude. The mock proves the rest.
-- Built after 0.18.0, because it touches the same files. The full plan with texts is in [D7-SEND.md](D7-SEND.md); not started.
+- Built after 0.18.0, because it touches the same files. The full plan with texts is in [D7-SEND.md](D7-SEND.md). In progress since 21:35, 0.20.0.
 - **Real form, looked at 2026-12-24 (nothing typed or sent):** lecturer `R1C6` chosen (one option), email `R1C3` and the second phone `R1C2` filled in by the site,
   message `R1C4` empty and marked `_must`. One "ביצוע", a plain button without a confirm mark. No captcha seen. What the site answers after sending is unknown,
   so the extension must not claim "sent" until a real answer was seen.
@@ -199,7 +210,7 @@ The homework list stays open next to any page. New `entrypoints/sidepanel/`, whi
 - **Content** (`ux-expert`): homework, next Zoom meeting, closed fold, notices and the dashboard button. No quick links or course list: they stay in the popup.
 - **Logged out:** the worker saves only good refreshes, so the panel also refreshes by itself when nothing was tried for 35 minutes. That brings up the notice.
 - **Button in the popup:** "השארת הרשימה פתוחה בצד", under the dashboard button. The popup closes only after the panel opened; otherwise it shows a message.
-- **Oldest Chrome:** 116, the first that can open the panel from a button.
+- **Oldest Chrome:** 123 from 0.19.0, for the colours (`light-dark()`). Before, 116, the first that can open the panel from a button.
 - **Code:** `live` in `useMoodleData` (`components/Page.tsx`), `panel` in `entrypoints/popup/App.tsx` and `Report.tsx`, the page itself in `entrypoints/sidepanel/`.
 - **Keyboard focus** is not put back on a row that changes group: that could take the keyboard from the page beside the panel.
 - **Checked:** 432 unit and 19 browser tests pass. In the real window the popup closed, the panel opened with the same 5 rows, nothing cut off, and the update time moved
@@ -360,4 +371,4 @@ From Windows, load `\\wsl.localhost\Ubuntu-24.04\home\<you>\Projects\moodle-exte
 - Strong model for planning and reviews, Sonnet for code, ponytail review after each piece of work.
 
 ## Not built
-Course filter, choice of refresh interval and reminder time, tests against a real local Moodle.
+Tests against a real local Moodle.

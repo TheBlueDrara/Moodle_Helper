@@ -28,6 +28,7 @@ Last run: 2026-12-24 (0.17.0, and the file buttons in 0.17.1), by Claude in the 
 | Line | Status | Proof |
 | --- | --- | --- |
 | Assignment status and grades (D1) | Done | Real (user) |
+| Exam dates with one button (0.18.0) | Done | Real: the emptied list came back the same, 14 rows, in 4.2 seconds; update works too. Login case: mock only |
 | Tests list, both file buttons | Done | User, 0.17.1: work in their Chrome. Real, 0.17.1: one press downloads the file, also with no מידע-נט tab open (4.6 seconds). Login case: mock only. The files are identical to the ones from the site's own buttons |
 | Test score from the sheet | Done | Real: right result through the form |
 | What's new, Seen, Undo | Done | Real: 36 changes, cleared, brought back, still clear after a reload; a new grade was marked on 2026-12-24. Moved deadline: test only |

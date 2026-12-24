@@ -756,7 +756,8 @@ test('connected and never read', async () => {
   const tracker = { baseUrl, fetchedAt: TODAY, courses: [] };
   await next({ tracker }, { ok: true, cache: { baseUrl, items: [], fetchedAt: TODAY }, tracker });
   await says('week', 'nextLessonsHint');
-  await says('tests', 'nextExamsHint');
+  await says('tests', 'examsMissing');
+  await says('tests', 'examsLoad');
   await says('tests', 'testsOpenHint');
   await says('tasks', 'noHomework');
   silent('tests', 'testsReadAt');
@@ -850,7 +851,7 @@ test('past exams, a failed refresh with saved tasks, unchecked boards', async ()
   );
   await next({ exams: saved([examAt(TODAY - 72 * hour)]) });
   await says('tests', 'nextExamsPast');
-  await says('tests', 'nextExamsHint');
+  await says('tests', 'examsUpdate');
   await shows(he.nextTaskFailed.message);
   const failed = () => root.querySelector('.tasks-failed')!.textContent;
   // Their own date: the page's update time belongs to the courses.
@@ -1299,9 +1300,9 @@ test('calendar: saved exams of a disconnected מידע-נט are not offered', as
 });
 
 test.each([
-  ['never read', undefined, ['nextExamsHint']],
-  ['unreadable', saved([], { unreadable: true }), ['nextUnreadable']],
-  ['all passed', saved([examAt(TODAY - 72 * hour)]), ['nextExamsPast', 'nextExamsHint']],
+  ['never read', undefined, ['calLoadExams']],
+  ['unreadable', saved([], { unreadable: true }), ['nextUnreadable', 'calLoadExams']],
+  ['all passed', saved([examAt(TODAY - 72 * hour)]), ['nextExamsPast', 'calLoadExams']],
   ['empty', saved([]), ['nextNoExams', 'testsReadAt']],
 ] as const)('calendar: no exams, %s', async (_, exams, keys) => {
   await next({ ...(exams && { exams }) });
@@ -2281,7 +2282,9 @@ test('tests: a press answers under its row, and holds the other file buttons', a
   await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
   expect(file.disabled).toBe(false);
   expect(root.querySelector('.score-open')!.getAttribute('aria-disabled')).toBeNull();
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  vi.useFakeTimers({
+    toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
+  });
   answer({ focus: false });
   await vi.advanceTimersByTimeAsync(100);
   expect(line().textContent).toBe(he.getDone.message);
@@ -2289,4 +2292,173 @@ test('tests: a press answers under its row, and holds the other file buttons', a
   await vi.advanceTimersByTimeAsync(10_000);
   expect(line().textContent).toBe('');
   vi.useRealTimers();
+});
+
+/** The exam dates' button, its lines and the tabs behind them. `answer`: ends the latest press. */
+function examTabs() {
+  let answer!: (value: unknown) => void;
+  const send = vi.fn(() => new Promise((resolve) => (answer = resolve)));
+  const tabs = {
+    query: vi.fn().mockResolvedValue([{ id: 3, windowId: 1 }]),
+    sendMessage: send,
+    create: vi.fn().mockResolvedValue({ id: 7, windowId: 1 }),
+    get: vi.fn().mockResolvedValue({}),
+    remove: vi.fn().mockResolvedValue(undefined),
+    update: vi.fn().mockResolvedValue({}),
+  };
+  Object.assign(browser.tabs, tabs);
+  return { ...tabs, answer: (value: unknown) => answer(value) };
+}
+const examButtons = () =>
+  [...panelOf('tests').querySelectorAll('button')].filter((b) =>
+    [he.examsLoad.message, he.examsUpdate.message].includes(b.textContent!),
+  );
+const examLine = (at = 'main') => panelOf('tests').querySelector(`[data-line="exams-${at}"]`)!;
+
+test('tests: the exam dates and a file exclude each other; focus goes to the line', async () => {
+  location.hash = 'tests';
+  const tabs = examTabs();
+  await dashboard(graded('טרם', { notebook: true }));
+  const file = await element<HTMLButtonElement>('button.file');
+  await vi.waitFor(() => expect(examButtons()).toHaveLength(1));
+  const [load] = examButtons();
+  expect(load!.closest('.box')!.textContent).toContain(he.examsMissing.message);
+  expect(load!.className).toBe('primary');
+  expect(panelOf('tests').textContent).not.toContain(he.nextExamsHint.message);
+
+  // A file first: the exam button waits.
+  file.click();
+  await vi.waitFor(() => expect(load!.getAttribute('aria-disabled')).toBe('true'));
+  load!.click();
+  expect(tabs.create).not.toHaveBeenCalled();
+  tabs.answer({ focus: false });
+  await vi.waitFor(() => expect(file.closest('.row')!.textContent).toContain(he.getDone.message));
+
+  // Then the dates: the files wait, and the file's line goes.
+  load!.focus();
+  load!.click();
+  await vi.waitFor(() => expect(examLine().textContent).toBe(he.examsWorking.message));
+  expect(examLine().getAttribute('role')).toBe('status');
+  expect(file.closest('.row')!.textContent).not.toContain(he.getDone.message);
+  expect(file.getAttribute('aria-disabled')).toBe('true');
+  expect(tabs.create).toHaveBeenCalledTimes(1);
+  const queries = tabs.query.mock.calls.length;
+  file.click();
+  expect(tabs.query).toHaveBeenCalledTimes(queries);
+  // The page saved them, so the box and its button are gone before the answer.
+  await browser.storage.local.set({ exams: saved([examAt(Date.now() + 240 * hour)]) });
+  await vi.waitFor(() => expect(load!.isConnected).toBe(false));
+  await vi.waitFor(() =>
+    expect(tabs.sendMessage).toHaveBeenLastCalledWith(
+      7,
+      expect.objectContaining({ load: 'exams' }),
+    ),
+  );
+  tabs.answer('loaded');
+  await vi.waitFor(() => expect(examLine().textContent).toBe(he.examsDone.message));
+  await vi.waitFor(() => expect(document.activeElement).toBe(examLine()));
+  expect(file.getAttribute('aria-disabled')).toBe('false');
+  expect(tabs.remove).toHaveBeenCalledWith(7);
+});
+
+test('tests: after a page that cannot be read, the focus is on the line or its button', async () => {
+  location.hash = 'tests/exams';
+  const tabs = examTabs();
+  const exams = saved([examAt(Date.now() + 240 * hour)]);
+  await browser.storage.local.set({ exams });
+  await dashboard(graded('טרם'));
+  await vi.waitFor(() => expect(examButtons()).toHaveLength(1));
+  const [again] = examButtons();
+  again!.focus();
+  again!.click();
+  await vi.waitFor(() => expect(tabs.sendMessage).toHaveBeenCalled());
+  await browser.storage.local.set({ exams: { ...exams, unreadable: true } });
+  // The notice brings a button of its own.
+  await vi.waitFor(() => expect(examButtons()).toHaveLength(2));
+  tabs.answer('unreadable');
+  const line = panelOf('tests').querySelector('[data-line="exams-foot"]')!;
+  await vi.waitFor(() => expect(line.textContent).toContain(he.examsFailed.message));
+  expect(document.activeElement).toBe(again);
+
+  // From the box, whose button goes with it.
+  await browser.storage.local.remove('exams');
+  await vi.waitFor(() => expect(panelOf('tests').querySelector('.box .primary')).not.toBeNull());
+  const load = panelOf('tests').querySelector<HTMLButtonElement>('.box .primary')!;
+  load.focus();
+  load.click();
+  await vi.waitFor(() => expect(examLine().textContent).toBe(he.examsWorking.message));
+  await browser.storage.local.set({ exams: { items: [], readAt: Date.now(), unreadable: true } });
+  await vi.waitFor(() => expect(load.isConnected).toBe(false));
+  await vi.waitFor(() => expect(tabs.sendMessage).toHaveBeenCalledTimes(2));
+  tabs.answer('unreadable');
+  await vi.waitFor(() => expect(examLine().textContent).toContain(he.examsFailed.message));
+  await vi.waitFor(() => expect(document.activeElement).toBe(examLine()));
+});
+
+test('tests: a failed load says how to do it by hand, and done goes unless focused', async () => {
+  location.hash = 'tests';
+  const tabs = examTabs();
+  await dashboard(graded('טרם'));
+  await vi.waitFor(() => expect(examButtons()).toHaveLength(1));
+  examButtons()[0]!.click();
+  await vi.waitFor(() => expect(tabs.sendMessage).toHaveBeenCalled());
+  tabs.answer('unreadable');
+  await vi.waitFor(() => expect(examLine().textContent).toContain(he.examsFailed.message));
+  expect(examLine().textContent).toContain(he.nextExamsHint.message);
+  expect(examLine().querySelector('a')!.textContent).toBe(he.testsOpenYedion.message);
+  expect(document.activeElement).toBe(document.body);
+
+  vi.useFakeTimers({
+    toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
+  });
+  examButtons()[0]!.click();
+  await vi.advanceTimersByTimeAsync(600);
+  tabs.answer('loaded');
+  await vi.advanceTimersByTimeAsync(100);
+  (examLine() as HTMLElement).focus();
+  await vi.advanceTimersByTimeAsync(25_000);
+  expect(examLine().textContent).toBe(he.examsDone.message);
+  (examLine() as HTMLElement).blur();
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(examLine().textContent).toBe('');
+  vi.useRealTimers();
+});
+
+test.each([
+  ['fresh', saved([examAt(TODAY + 240 * hour)]), 'foot'],
+  ['old', saved([examAt(TODAY + 240 * hour)], { readAt: TODAY - 40 * 24 * hour }), 'notice'],
+  ['unreadable and past', saved([examAt(TODAY - 72 * hour)], { unreadable: true }), 'notice'],
+  ['never read', undefined, 'box'],
+] as const)('tests: one exam button on screen, %s', async (_, exams, where) => {
+  location.hash = 'tests/exams';
+  const tests = { readAt: TODAY - 90 * 24 * hour, tests: [] };
+  await next({ ...(exams && { exams }), tests });
+  await vi.waitFor(() => expect(examButtons()).toHaveLength(1));
+  const [button] = examButtons();
+  expect(button!.closest('.notice, .box, .exams-again')!.className).toBe(
+    where === 'foot' ? 'exams-again' : where,
+  );
+  expect(button!.className).toBe({ foot: 'quiet', notice: '', box: 'primary' }[where]);
+  if (where === 'foot') {
+    // The exams' own date, not the tests'.
+    expect(panelOf('tests').querySelector('.foot > p')!.textContent).toContain('10 בינו׳ 2027');
+    location.hash = 'tests';
+    await vi.waitFor(() => expect(examButtons()).toHaveLength(0));
+  }
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('calendar and top line lead to the button', async () => {
+  await next({ tracker: { baseUrl: PANEL_BASE, fetchedAt: TODAY, courses: [] } });
+  await vi.waitFor(() =>
+    expect(calendar().querySelector('a[href="#tests/exams"]')!.textContent).toBe(
+      he.calLoadExams.message,
+    ),
+  );
+  await vi.waitFor(() => expect(line()).toContain(he.lineMissing.message));
+  const missing = [...root.querySelectorAll('.now a')].find((a) =>
+    a.textContent!.startsWith(he.columnTest.message),
+  )!;
+  expect(missing.getAttribute('href')).toBe('#tests/exams');
+  vi.mocked(Date.now).mockRestore();
 });

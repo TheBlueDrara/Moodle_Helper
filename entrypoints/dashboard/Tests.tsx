@@ -1,5 +1,6 @@
 /** מבחנים וציונים: exams, the tests of מידע-נט and everything that has a grade. */
-import { useEffect, useRef, useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { dayWords } from '../../lib/israelTime';
 import { t } from '../../lib/page';
 import {
@@ -16,8 +17,8 @@ import {
 } from '../../lib/tabs';
 import { examSoon, knownRoom, noRoomsYet, type Exam, type Saved } from '../../lib/yedion/schedule';
 import { saveScore, type Score } from '../../lib/yedion/score';
-import type { FileKind, Test, TestsData } from '../../lib/yedion/yedion';
-import { getFile, type FileState } from './getFile';
+import type { Test, TestsData } from '../../lib/yedion/yedion';
+import { getFile, loadExams, type FileState } from './getFile';
 import { Needed } from './Needed';
 import {
   Box,
@@ -51,13 +52,24 @@ const FILE_LINES: Record<FileState, string> = {
   missing: 'getMissing',
 };
 
-function FileLine({ state }: { state: FileState }) {
+const EXAM_LINES: Partial<Record<FileState, string>> = {
+  working: 'examsWorking',
+  login: 'examsLogin',
+  done: 'examsDone',
+  failed: 'examsFailed',
+};
+
+/** Where an exam button is: by the box and notices, or at the bottom. Test keys have a "|". */
+type ExamPlace = 'exams-main' | 'exams-foot';
+
+function PressLine({ state, exams }: { state: FileState; exams?: boolean }) {
   return (
     <p class={state === 'working' || state === 'done' ? 'muted' : 'notice'}>
-      {t(FILE_LINES[state])}
+      {t((exams ? EXAM_LINES[state] : FILE_LINES[state])!)}
       {(state === 'failed' || state === 'missing') && (
         <>
           {' '}
+          {exams && `${t('nextExamsHint')} `}
           <YedionLink />
         </>
       )}
@@ -112,7 +124,7 @@ const sitting = (value: string) =>
     </>
   );
 
-/** The files and the score of tests. One score form at a time. */
+/** The files and the score of tests, and the exam dates. One press and one score form at a time. */
 function useTestTools() {
   // The last press. Without a state it is still asking the open tabs.
   const [file, setFile] = useState<{ key: string; state?: FileState }>();
@@ -123,9 +135,24 @@ function useTestTools() {
   useEffect(() => () => last.current?.abort(), []);
   useEffect(() => {
     if (file?.state !== 'done') return;
-    const timer = setTimeout(() => setFile(undefined), 10_000);
-    return () => clearTimeout(timer);
+    // It stays while it has the focus.
+    const timer = setInterval(() => {
+      if (!document.activeElement?.matches('[data-line]')) setFile(undefined);
+    }, 10_000);
+    return () => clearInterval(timer);
   }, [file]);
+  // A button that is gone once its press ended passes its focus to the line. Read during the render,
+  // while the button is still on screen.
+  const pressed = useRef<HTMLElement>(undefined);
+  const lost = useRef(false);
+  const focused = !!pressed.current && document.activeElement === pressed.current;
+  useLayoutEffect(() => {
+    if (focused && !pressed.current!.isConnected) lost.current = true;
+    if (!lost.current || (file?.state !== 'done' && file?.state !== 'failed')) return;
+    lost.current = false;
+    if (document.activeElement !== document.body) return;
+    document.querySelector<HTMLElement>(`[data-line="${file.key}"]`)?.focus();
+  });
   const [open, setOpen] = useState<string>();
   // The element to focus once it is on screen: `button:<key>` or `result:<key>`.
   const focusNext = useRef<string | undefined>(undefined);
@@ -135,18 +162,23 @@ function useTestTools() {
     element.focus();
   };
 
-  async function press(key: string, kind: FileKind) {
+  async function press(
+    key: string,
+    run: (report: (state: FileState) => void, signal: AbortSignal) => Promise<void>,
+  ) {
     if (pressing.current) return;
     pressing.current = true;
     // It may still be watching the page after "done".
     last.current?.abort();
     last.current = new AbortController();
+    pressed.current = undefined;
+    lost.current = false;
     setFile({ key });
     const report = (state: FileState) => {
       pressing.current = state === 'working' || state === 'login';
       setFile({ key, state });
     };
-    await getFile(key, kind, report, last.current.signal);
+    await run(report, last.current.signal);
   }
 
   const canCalculate = (test: Test) => test.solution && !isOfficial(test.grade);
@@ -167,7 +199,10 @@ function useTestTools() {
             // Not `disabled`, which would lose the focus.
             aria-disabled={busy}
             // The second click of a double click must not press again.
-            onClick={(e) => e.detail > 1 || void press(test.key, kind)}
+            onClick={(e) =>
+              e.detail > 1 ||
+              void press(test.key, (report, signal) => getFile(test.key, kind, report, signal))
+            }
           >
             {t(label)}
           </button>
@@ -194,7 +229,7 @@ function useTestTools() {
       <>
         {/* Always there, or a screen reader misses the first words put in it. */}
         <div role="status" class="file-line">
-          {file?.key === test.key && file.state && <FileLine state={file.state} />}
+          {file?.key === test.key && file.state && <PressLine state={file.state} />}
         </div>
         {scoring(test, course, saved)}
       </>
@@ -233,7 +268,31 @@ function useTestTools() {
     );
   }
 
-  return { buttons, under };
+  function examButton(at: ExamPlace, read: boolean, style?: 'primary' | 'quiet') {
+    return (
+      <button
+        type="button"
+        class={style}
+        aria-disabled={busy}
+        onClick={(e) => {
+          if (e.detail > 1 || pressing.current) return;
+          const button = e.currentTarget;
+          void press(at, loadExams);
+          pressed.current = button;
+        }}
+      >
+        {t(read ? 'examsUpdate' : 'examsLoad')}
+      </button>
+    );
+  }
+
+  const examLine = (at: ExamPlace) => (
+    <div role="status" class="exam-line" data-line={at} tabIndex={-1}>
+      {file?.key === at && file.state && <PressLine state={file.state} exams />}
+    </div>
+  );
+
+  return { buttons, under, examButton, examLine, last: file?.key };
 }
 type Tools = ReturnType<typeof useTestTools>;
 
@@ -343,10 +402,22 @@ function ResultRow(props: { result: Result; course: string; tools: Tools }) {
   );
 }
 
-/** What is wrong with the saved tests and exams. */
-function Problems({ tests, exams, now }: { tests?: TestsData; exams?: Saved<Exam>; now: number }) {
+/** What the notices say is wrong with the saved exams. */
+function examState(exams: Saved<Exam> | undefined, now: number) {
   const ahead = (exams?.items ?? []).filter((e) => e.start > now - 86_400_000);
   const state = savedState(exams, ahead, 30, now);
+  return { past: state?.past, old: state?.old && !exams!.unreadable };
+}
+
+/** What is wrong with the saved tests and exams. `button`: the first notice about exams has it. */
+function Problems(props: {
+  tests?: TestsData;
+  exams?: Saved<Exam>;
+  now: number;
+  button: ComponentChildren;
+}) {
+  const { tests, exams, now, button } = props;
+  const { past, old } = examState(exams, now);
   return (
     <>
       {tests?.unreadable && (
@@ -356,21 +427,9 @@ function Problems({ tests, exams, now }: { tests?: TestsData; exams?: Saved<Exam
           </p>
         </div>
       )}
-      {exams?.unreadable && (
-        <Notice text="nextUnreadable">
-          <YedionLink />
-        </Notice>
-      )}
-      {state?.past && (
-        <Notice text="nextExamsPast">
-          {t('nextExamsHint')} <YedionLink />
-        </Notice>
-      )}
-      {state?.old && !exams!.unreadable && (
-        <Notice text="nextOld">
-          <YedionLink />
-        </Notice>
-      )}
+      {exams?.unreadable && <Notice text="nextUnreadable">{button}</Notice>}
+      {past && <Notice text="nextExamsPast">{!exams!.unreadable && button}</Notice>}
+      {old && <Notice text="nextOld">{button}</Notice>}
     </>
   );
 }
@@ -403,6 +462,10 @@ export function Tests({ look, tab, view, now, loaded, courses, access, tests, ex
   // The hints and the files of the other filter are not this one's business.
   const needTests = view !== 'exams' && !tests;
   const needExams = view !== 'grades' && !exams;
+  const { past, old } = examState(exams, now);
+  const flagged = !!(exams?.unreadable || past || old);
+  // Under the exams filter, the date is the exams' own.
+  const shownAt = view === 'exams' ? (exams?.readAt ?? Infinity) : readAt;
   const checked =
     loaded && (view === 'grades' ? tests && !tests.unreadable : exams && !exams.unreadable);
   const files =
@@ -411,14 +474,27 @@ export function Tests({ look, tab, view, now, loaded, courses, access, tests, ex
     <>
       {!loaded && <Box text="coursesNotLoaded" />}
       {access === false && <ConnectBox hint="testsConnectHint" />}
-      {access && <Problems tests={tests} exams={exams} now={now} />}
+      {access && (
+        <Problems
+          tests={tests}
+          exams={exams}
+          now={now}
+          button={tools.examButton('exams-main', true)}
+        />
+      )}
       {access && (needTests || needExams) && (
         <div class="box">
+          {needExams && (
+            <>
+              <p>{t('examsMissing')}</p>
+              {tools.examButton('exams-main', false, 'primary')}
+            </>
+          )}
           {needTests && <p>{t('testsOpenHint')}</p>}
-          {needExams && <p>{t('nextExamsHint')}</p>}
-          <YedionLink button />
+          {needTests && (needExams ? <YedionLink /> : <YedionLink button />)}
         </div>
       )}
+      {tools.examLine('exams-main')}
       <nav class="bar" aria-label={t('testsFilter')}>
         {TESTS_VIEWS.map((id) => {
           const n = rowCount(testsView(tab.blocks, id));
@@ -524,7 +600,7 @@ export function Tests({ look, tab, view, now, loaded, courses, access, tests, ex
         <Box text={view === 'grades' ? 'gradesEmpty' : 'examsEmpty'} />
       )}
       <div class="foot">
-        {blocks.length > 0 || Number.isFinite(readAt) ? (
+        {blocks.length > 0 || Number.isFinite(shownAt) ? (
           <p class="muted">
             {view === 'all' && tab.empty.length > 0 && blocks.length > 0 && (
               <>
@@ -534,13 +610,22 @@ export function Tests({ look, tab, view, now, loaded, courses, access, tests, ex
             {view !== 'all' && blocks.length > 0 && (
               <>{t(view === 'grades' ? 'testsOnlyGrades' : 'testsOnlyExams')} </>
             )}
-            {access && Number.isFinite(readAt) && (
+            {access && Number.isFinite(shownAt) && (
               <>
-                {t('testsReadAt')} <bdi>{fullDate(readAt)}</bdi>
+                {t('testsReadAt')} <bdi>{fullDate(shownAt)}</bdi>
               </>
             )}
           </p>
         ) : null}
+        <div class="exams-again">
+          {view === 'exams' &&
+            access &&
+            exams &&
+            // It stays beside its own "try again", when a failed reading brings a notice.
+            (!flagged || tools.last === 'exams-foot') &&
+            tools.examButton('exams-foot', true, 'quiet')}
+          {tools.examLine('exams-foot')}
+        </div>
         {view !== 'exams' && access && tests && (
           <p class="muted">
             {t('averageHint')} <YedionLink />

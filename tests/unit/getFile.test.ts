@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
-import { getFile, type FileState } from '../../entrypoints/dashboard/getFile';
+import { getFile, loadExams, type FileState } from '../../entrypoints/dashboard/getFile';
 
 const send = vi.fn();
 const get = vi.fn();
 const update = vi.fn();
 const create = vi.fn();
 const query = vi.fn();
+const remove = vi.fn();
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -16,7 +17,8 @@ beforeEach(() => {
   update.mockReset().mockResolvedValue({});
   create.mockReset().mockResolvedValue({ id: 7, windowId: 1 });
   query.mockReset().mockResolvedValue([]);
-  Object.assign(browser.tabs, { sendMessage: send, get, update, create, query });
+  remove.mockReset().mockResolvedValue(undefined);
+  Object.assign(browser.tabs, { sendMessage: send, get, update, create, query, remove });
   Object.assign(browser.windows, { update: vi.fn().mockResolvedValue({}) });
 });
 afterEach(() => void vi.useRealTimers());
@@ -135,4 +137,59 @@ test('leaving the page stops it', async () => {
   await seconds(30);
   expect(send).toHaveBeenCalledTimes(2);
   expect(states).toEqual(['working']);
+});
+
+function load(signal = new AbortController().signal) {
+  states.length = 0;
+  return loadExams((s) => states.push(s), signal);
+}
+
+test('the exam plan: always a new tab, closed once it is read', async () => {
+  query.mockResolvedValue([{ id: 3, windowId: 1 }]);
+  send
+    .mockResolvedValueOnce({ did: 'menu' })
+    .mockResolvedValueOnce({ did: 'run' })
+    .mockResolvedValue('loaded');
+  void load();
+  await seconds(2);
+  expect(states).toEqual(['working', 'done']);
+  expect(query).not.toHaveBeenCalled();
+  expect(create).toHaveBeenCalledTimes(1);
+  expect(send.mock.calls[0]).toEqual([7, { load: 'exams', steps: ['menu', 'run'] }]);
+  expect(remove).toHaveBeenCalledWith(7);
+});
+
+test('the exam plan: an unreadable page or silence fails, and closes the tab', async () => {
+  send.mockResolvedValue('unreadable');
+  void load();
+  await seconds(1);
+  expect(states).toEqual(['working', 'failed']);
+  expect(remove).toHaveBeenCalledTimes(1);
+
+  send.mockReset().mockResolvedValueOnce({ did: 'menu' }).mockResolvedValueOnce({ did: 'run' });
+  send.mockResolvedValue(false);
+  void load();
+  await seconds(14);
+  expect(states).toEqual(['working', 'failed']);
+  expect(remove).toHaveBeenCalledTimes(2);
+});
+
+test('the exam plan: a tab shown for the login stays', async () => {
+  send.mockResolvedValue(false);
+  void load();
+  await seconds(13);
+  send.mockResolvedValue('loaded');
+  await seconds(1);
+  expect(states).toEqual(['working', 'login', 'done']);
+  expect(remove).not.toHaveBeenCalled();
+});
+
+test('the exam plan: leaving the page closes the tab', async () => {
+  const controller = new AbortController();
+  void load(controller.signal);
+  await seconds(1);
+  controller.abort();
+  await seconds(1);
+  expect(states).toEqual(['working']);
+  expect(remove).toHaveBeenCalledWith(7);
 });

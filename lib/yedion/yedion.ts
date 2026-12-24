@@ -27,6 +27,7 @@ export interface TestsData {
 }
 
 const HEADING = 'הצגת מחברות - בחינה';
+export const EXAMS_HEADING = 'תוכנית בחינות והגשות';
 
 // The starts of the header texts. The appeal column is left out on purpose.
 const COLUMNS = {
@@ -101,18 +102,20 @@ function readRows(document: Document) {
 export type Step = 'menu' | 'run';
 
 /**
- * The button that leads on to the tests table: the menu's, then "run" on the page it opens. Never on
- * the contact form, whose "run" sends a message.
+ * The button that leads on to the tests' or the exam plan's table: the menu's, then "run" on the page
+ * it opens. Never on the contact form, whose "run" sends a message.
  */
 export function findStep(
   document: Document,
+  page: 'tests' | 'exams' = 'tests',
 ): { step: Step; button: HTMLButtonElement } | undefined {
   const headings = [...document.querySelectorAll('h1, h2, h3')].map(cellText);
   if (headings.some((h) => h.includes('פניה למרצה'))) return undefined;
   const named = (text: string) =>
     [...document.querySelectorAll('button')].filter((b) => cellText(b) === text);
-  if (!headings.some((h) => h.includes(HEADING))) {
-    const [button] = named(HEADING);
+  const heading = page === 'tests' ? HEADING : EXAMS_HEADING;
+  if (!headings.some((h) => h.includes(heading))) {
+    const [button] = named(heading);
     return button && { step: 'menu', button };
   }
   const [button, ...more] = named('ביצוע');

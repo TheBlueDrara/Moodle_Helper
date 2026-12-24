@@ -143,7 +143,7 @@ function Line(props: {
         , <bdi class={kind}>{text}</bdi>
       </>
     );
-  const notLoaded = (hash: TabId, kind: string) => (
+  const notLoaded = (hash: TabId | 'tests/exams', kind: string) => (
     <a href={`#${hash}`}>
       <span class="muted">{t(kind)}</span>
       <span class="txt">
@@ -198,7 +198,7 @@ function Line(props: {
                   then(lesson.entry.room || (lesson.entry.zoom && lessons ? 'Zoom' : ''), 'room'),
               )}
           {missing.exam
-            ? notLoaded('tests', 'columnTest')
+            ? notLoaded('tests/exams', 'columnTest')
             : item(
                 'tests/exams',
                 t('columnTest'),

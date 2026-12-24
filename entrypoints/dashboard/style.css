@@ -351,8 +351,33 @@ ul {
   padding: 0;
 }
 
-.file-line > * {
+.file-line > *,
+.exam-line > * {
   margin-block: 0;
+}
+
+.exam-line:not(:empty) {
+  margin-block-start: 10px;
+}
+
+.exams-again {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.exams-again > .exam-line:not(:empty) {
+  margin: 0;
+}
+
+.exams-again:has(button, p) {
+  margin-block-start: 8px;
+}
+
+/* The next sentence is about something else than the button. */
+.box > button + p {
+  margin-block-start: 18px;
 }
 
 /* Clear of the focus ring of the buttons above. */

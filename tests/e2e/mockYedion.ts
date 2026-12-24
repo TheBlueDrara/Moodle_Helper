@@ -43,11 +43,16 @@ setTimeout(() => {
 </script>`;
 };
 
-const examsPage = () => `<meta charset="utf-8"><h2>תוכנית בחינות והגשות</h2><div class="Table">
-<div class="Th row">${col(['מועד', 'שם קורס', 'סוג מקצוע', 'תאריך', 'שעת התחלה', 'חדר בחינה'])}</div>
+const EXAMS = 'תוכנית בחינות והגשות';
+
+const examsPage = (
+  room: string,
+  headers = ['מועד', 'שם קורס', 'סוג מקצוע', 'תאריך', 'שעת התחלה', 'חדר בחינה'],
+) => `<meta charset="utf-8"><h2>${EXAMS}</h2><div class="Table">
+<div class="Th row">${col(headers)}</div>
 ${[
   ['א`', 'ניתוח בדיות', 'מבחן סופי', day(-20), '09:00', '101'],
-  ['א`', 'מבוא לדוגמאות', 'מבחן סופי', day(12), '16:00', 'טרם נקבע'],
+  ['א`', 'מבוא לדוגמאות', 'מבחן סופי', day(12), '16:00', room],
   ['ב`', 'מבוא לדוגמאות', 'מבחן סופי', day(40), '', 'טרם נקבע'],
 ]
   .map((row) => `<div class="Father Tr row">${col(row)}</div>`)
@@ -57,7 +62,15 @@ const HEADING = 'הצגת מחברות - בחינה';
 
 /** On every page of the real site, hidden in its menu. */
 const MENU = `<form method="post" action="/yedion/fireflyweb.aspx" hidden>
-<button name="go" value="menu">${HEADING}</button></form>`;
+<button name="go" value="menu">${HEADING}</button>
+<button name="go" value="exams">${EXAMS}</button></form>`;
+
+/** The exam plan before "run": no table, its choices already made, and the menu's text twice. */
+const examsForm = () => `<meta charset="utf-8"><body dir="rtl"><h2>${EXAMS}</h2>${MENU}
+<form method="post" action="/yedion/fireflyweb.aspx"><button name="go" value="exams">${EXAMS}</button>
+<select name="year"><option value="2027" selected>2027</option><option value="2026">2026</option></select>
+<select name="term"><option value="1" selected>א</option><option value="2">ב</option></select>
+<button name="go" value="exams-run">ביצוע</button></form>`;
 
 const startPage = () => `<meta charset="utf-8"><body dir="rtl"><h2>דף הבית</h2>${MENU}`;
 
@@ -96,7 +109,8 @@ export async function startYedion() {
   const sent: string[] = [];
   /** What the next contact form already has in its box. */
   const form = { text: '' };
-  const state = { loggedOut: false };
+  /** `plan`: every choice the exam plan was run with. */
+  const state = { loggedOut: false, room: 'טרם נקבע', brokenExams: false, plan: [] as string[] };
   /** The button argument of every POST. */
   const posts: string[] = [];
   /** Every request, of any kind. */
@@ -121,6 +135,11 @@ export async function startYedion() {
         const go = fields.get('go');
         if (go === 'menu') return res.end(runPage());
         if (go === 'run') return res.end(yedionPage({ script: SITE_SCRIPT }));
+        if (go === 'exams') return res.end(examsForm());
+        if (go === 'exams-run') {
+          state.plan.push(`${fields.get('year')} ${fields.get('term')}`);
+          return res.end(examsPage(state.room, state.brokenExams ? ['אחר'] : undefined));
+        }
         const argument = fields.get('ARGUMENTS')!.split(',')[0]!;
         posts.push(argument);
         // A file, so the page it was pressed on stays.
@@ -137,7 +156,7 @@ export async function startYedion() {
     } else if (req.url === '/yedion/home') {
       res.end(homePage());
     } else if (req.url === '/yedion/exams') {
-      res.end(examsPage());
+      res.end(examsPage(state.room));
     } else if (req.url!.toLowerCase() === '/yedion/fireflyweb.aspx') {
       res.end(yedionPage({ script: SITE_SCRIPT }));
     } else {

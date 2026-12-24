@@ -9,7 +9,7 @@ import { israelDay } from '../../lib/israelTime';
 import { t } from '../../lib/page';
 import { examSoon, noRoomsYet, type Exam, type Saved } from '../../lib/yedion/schedule';
 import { savedState } from '../../lib/tabs';
-import { clock, fullDate, Notice, When, YedionLink } from './parts';
+import { clock, fullDate, Notice, When } from './parts';
 
 interface Props {
   yedion?: { access: boolean; exams?: Saved<Exam> };
@@ -132,6 +132,8 @@ function ExamNotices(props: {
   const { yedion, exams, rows } = props;
   if (!yedion) return <p>{t('loading')}</p>;
   const none = <strong>{t('calNoExams')}</strong>;
+  // The button that loads them is there.
+  const load = <a href="#tests/exams">{t('calLoadExams')}</a>;
   if (!yedion.access) {
     return (
       <Notice>
@@ -143,31 +145,23 @@ function ExamNotices(props: {
   if (!saved || !exams) {
     return (
       <Notice>
-        {none} {t('nextExamsHint')} <YedionLink />
+        {none} {load}
       </Notice>
     );
   }
   const nothingRead = saved.unreadable && !saved.items.length;
   return (
     <>
-      {saved.unreadable && !nothingRead && (
-        <Notice text="nextUnreadable">
-          <YedionLink />
-        </Notice>
-      )}
-      {exams.old && !saved.unreadable && (
-        <Notice text="nextOld">
-          <YedionLink />
-        </Notice>
-      )}
+      {saved.unreadable && !nothingRead && <Notice text="nextUnreadable">{load}</Notice>}
+      {exams.old && !saved.unreadable && <Notice text="nextOld">{load}</Notice>}
       {!rows &&
         (nothingRead ? (
           <Notice>
-            {none} {t('nextUnreadable')} <YedionLink />
+            {none} {t('nextUnreadable')} {load}
           </Notice>
         ) : exams.past ? (
           <Notice>
-            {none} {t('nextExamsPast')} {t('nextExamsHint')} <YedionLink />
+            {none} {t('nextExamsPast')} {load}
           </Notice>
         ) : (
           <Notice>

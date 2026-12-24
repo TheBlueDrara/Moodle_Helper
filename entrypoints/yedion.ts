@@ -41,15 +41,34 @@ export default defineUnlistedScript(() => {
   // One step per page load.
   let stepping = false;
   let pressed = false;
+  /** Answers with the step, and takes it a second later. */
+  const stepOn = (next: ReturnType<typeof findStep>, steps?: Step[]) => {
+    // Without `steps` this is a tab of the user's, which is never moved.
+    if (stepping || !next || !steps?.includes(next.step)) return false;
+    stepping = true;
+    setTimeout(() => next.button.click(), 1000);
+    return { did: next.step };
+  };
   browser.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     const request = message as
-      'yedionPing' | 'yedionPressed' | { press?: FileKind; key: string; steps?: Step[] };
+      | 'yedionPing'
+      | 'yedionPressed'
+      | { load?: 'exams'; press?: FileKind; key: string; steps?: Step[] };
     if (request === 'yedionPing') {
       // Also reads the page again, for a reconnect after the saved tests were deleted.
       void save();
       sendResponse(true);
     } else if (request === 'yedionPressed') {
       sendResponse(pressed);
+    } else if (request?.load) {
+      const exams = readExams(document);
+      if (!exams) return sendResponse(stepOn(findStep(document, 'exams'), request.steps));
+      // Only once it is saved: the tab is closed on this answer.
+      void keep('exams', 'items', exams).then(
+        () => sendResponse(Array.isArray(exams) ? 'loaded' : 'unreadable'),
+        () => sendResponse('unreadable'),
+      );
+      return true;
     } else if (request?.press) {
       const button = findButton(document, request.key, request.press);
       if (button) {
@@ -66,12 +85,7 @@ export default defineUnlistedScript(() => {
       if (Array.isArray(tests) && !tests.some((test) => test.key === request.key)) {
         return sendResponse('missing');
       }
-      const next = stepping ? undefined : findStep(document);
-      // Without `steps` this is a tab of the user's, which is never moved.
-      if (!next || !request.steps?.includes(next.step)) return sendResponse(false);
-      stepping = true;
-      sendResponse({ did: next.step });
-      setTimeout(() => next.button.click(), 1000);
+      sendResponse(stepOn(findStep(document), request.steps));
     }
   });
 });

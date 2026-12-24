@@ -1,6 +1,6 @@
 /** Reading the lessons table and the exams page of מידע-נט. */
 import { israelTime, israelDay } from '../israelTime';
-import { cellText } from './yedion';
+import { cellText, EXAMS_HEADING } from './yedion';
 
 export interface Lesson {
   /** ms */
@@ -41,7 +41,6 @@ export const noRoomsYet = (ahead: { room: string }[]) =>
 
 const LESSON_COLUMNS = ['תאריך ושעה', 'כותרת', 'כיתה'];
 
-const EXAMS_HEADING = 'תוכנית בחינות והגשות';
 // The starts of the header texts; the date's is matched exactly. The examinee number is left out on purpose.
 const EXAM_COLUMNS = {
   sitting: 'מועד',

@@ -182,11 +182,16 @@ async function page(html: string) {
   await script.main();
   const listener = listen.mock.calls.at(-1)![0] as (m: object, s: object, r: unknown) => void;
   listen.mockRestore();
-  const ask = (message: object | string) => {
+  const ask = (message: object | string, later?: (answer: unknown) => void) => {
     let answer: unknown;
     const request =
-      typeof message === 'string' ? message : { key: 'x', press: 'notebook', ...message };
-    listener(request as object, {}, (a: unknown) => (answer = a));
+      typeof message === 'string'
+        ? message
+        : { key: 'x', ...(!('load' in message) && { press: 'notebook' }), ...message };
+    listener(request as object, {}, (a: unknown) => {
+      answer = a;
+      later?.(a);
+    });
     return answer;
   };
   return { ask, clicked };
@@ -226,5 +231,58 @@ test('the page script downloads in its own tab, and tells a test that is gone', 
   await vi.runAllTimersAsync();
   expect(clicked).toEqual(['notebook1']);
   expect(findButton(document, first!.key, 'notebook')!.dataset.target).toBe('');
+  vi.useRealTimers();
+});
+
+const PLAN = 'תוכנית בחינות והגשות';
+const EXAMS_MENU = `<div style="display:none"><button>${PLAN}</button></div>`;
+const EXAMS_FORM = `<h2>${PLAN}</h2>${EXAMS_MENU}<a>x</a><button>${PLAN}</button><select></select>${RUN}`;
+
+test.each([
+  ['home', HOME + EXAMS_MENU, 'menu'],
+  ['the plan before "run"', EXAMS_FORM, 'run'],
+  ['the plan itself', examsPage('05/01/2027') + EXAMS_MENU, undefined],
+  ['the contact form', CONTACT + EXAMS_MENU, undefined],
+  ['the tests page', FORM + EXAMS_MENU, 'menu'],
+])('the next step to the exams on %s', (_, html, step) => {
+  expect(findStep(parse(html), 'exams')?.step).toBe(step);
+});
+
+test('the page script says "loaded" only once the exams are saved', async () => {
+  const load = { load: 'exams', steps: ['menu', 'run'] };
+  for (const [html, answer] of [
+    [examsPage('05/01/2027'), 'loaded'],
+    [examsPage('31/02/2027'), 'unreadable'],
+  ] as const) {
+    const { ask } = await page(html);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    await browser.storage.local.clear();
+    let finish!: () => void;
+    const held = new Promise<void>((resolve) => (finish = resolve));
+    const set = browser.storage.local.set.bind(browser.storage.local);
+    const spy = vi.spyOn(browser.storage.local, 'set').mockImplementation(async (data) => {
+      await held;
+      await set(data);
+    });
+    let got: unknown;
+    ask(load, (value) => (got = value));
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(got).toBeUndefined();
+    finish();
+    await vi.waitFor(() => expect(got).toBe(answer));
+    expect(await browser.storage.local.get('exams')).toHaveProperty('exams.items');
+    spy.mockRestore();
+  }
+});
+
+test('the page script never moves to the exams without steps', async () => {
+  vi.useFakeTimers();
+  const { ask, clicked } = await page(EXAMS_FORM);
+  expect(ask({ load: 'exams' })).toBe(false);
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(clicked).toEqual([]);
+  expect(ask({ load: 'exams', steps: ['run'] })).toEqual({ did: 'run' });
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(clicked).toEqual(['ביצוע']);
   vi.useRealTimers();
 });

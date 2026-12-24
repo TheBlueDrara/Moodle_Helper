@@ -23,7 +23,7 @@ Working today:
 | D7: ask a lecturer for a שעת קבלה | Done up to the filled-in form. One real request by the user is open |
 | D8: five tabs, one colour per course | Done. Waits for the user's opinion |
 | M7: manual checks | A few left, see "Waiting for the user" |
-| M8: README, zip, CI | README and zip done (0.17.1). The CI file is written and waits until the repo is on GitHub |
+| M8: README, zip, CI | README and zip done (0.18.0). The CI file is written and waits until the repo is on GitHub |
 
 The DoD checklist with proof is in [DOD.md](DOD.md).
 
@@ -99,6 +99,38 @@ The user wants all plans finished, then goes over the result and asks for fixes.
   submitted, and the saved list already shows then. Also the open-tab fallback and a local Moodle: not needed, direct fetching works.
 - **Checked:** 444 unit and 19 browser tests, `ux-expert`, code review, the real window and a clean install of the zip.
 - The test browser was restarted, see "Restart of the test window" below.
+
+## One button that loads the exam dates: done, 0.18.0 (user's request, 2026-12-24)
+
+- **Where:** מבחנים וציונים. "טעינת מועדי המבחנים" in the box when they were never read, "עדכון מועדי המבחנים" in the notices old / past / unreadable and, quiet, under
+  מבחנים קרובים. The calendar and the top line link there.
+- **How:** `loadExams` in `entrypoints/dashboard/getFile.ts`. Always a new background tab, because an open one may be old: menu button, "ביצוע", saved, closed again. The tab stays only
+  if it was shown for the login. One press at a time, files included.
+- **Real site, 21:17:** the saved dates were emptied in the test window; one press brought back the same 14 in 4.2 seconds, "עדכון" in 5.4. The dashboard stayed in front.
+  Not tried there: the login case.
+- **Checks:** types, lint, format, 537 unit and 26 browser tests. `ux-expert`: one must (the button stays beside "אפשר לנסות שוב") and two shoulds, all fixed.
+
+## In progress: filter the messages by date (user's request, 2026-12-24)
+
+Many of the 49 messages are old. The user wants: last 3 days, last 7 days, last 14 days, more than a month, or specific dates. In הודעות, together
+with the topics. The plan is in [POSTS-DATES.md](POSTS-DATES.md); being built by `coder`. Goes before the lecturer buttons, as it is small and safe (0.19.0).
+
+## New design review: done, waits for the user's choice (2026-12-24)
+
+Three `ux-expert` agents, 18 joined ideas and 4 real problems: [UI-IDEAS-2.md](UI-IDEAS-2.md). Nothing is built before the user chooses. The 4 problems are fixed with the next version.
+
+## After that: one-press sending and "פניה למרצה" (user's decision, 2026-12-24)
+
+The user chose both. This changes the older rule that the extension never sends:
+
+- **One-press sending:** the dashboard shows the lecturer, the user's email address and the message, with one "שליחה" button. Only that press sends, once.
+  Never in the background, never to several lecturers, never again by itself after an unclear answer.
+- **"פניה למרצה":** a button per course that opens the college's form with an empty message. The user writes and sends there.
+- The first real sending is done by the user, never by Claude. The mock proves the rest.
+- Built after 0.18.0, because it touches the same files. The full plan with texts is in [D7-SEND.md](D7-SEND.md); not started.
+- **Real form, looked at 2026-12-24 (nothing typed or sent):** lecturer `R1C6` chosen (one option), email `R1C3` and the second phone `R1C2` filled in by the site,
+  message `R1C4` empty and marked `_must`. One "ביצוע", a plain button without a confirm mark. No captcha seen. What the site answers after sending is unknown,
+  so the extension must not claim "sent" until a real answer was seen.
 
 ## The test file buttons: done, 0.17.1
 
@@ -203,9 +235,9 @@ Choose how long before a deadline the reminder comes: 1, 2, 3 (default), 5 or 7 
 ## M8, packaging: done except CI (2026-12-24)
 - **Audit of the whole repo** (`ponytail-audit`) found two bugs, both fixed: a click on an exam or grade notification opened the wrong tab (now `#tests`), and the popup
   used the computer's time zone (now Israel's, like the dashboard).
-- **Zip:** `npm run zip` writes `.output/moodle-helper-0.17.1-chrome.zip`. Only the extension's own files. The 0.17.1 zip was tried in a clean browser: the settings open,
+- **Zip:** `npm run zip` writes `.output/moodle-helper-0.18.0-chrome.zip`. Only the extension's own files. The 0.17.1 zip was tried in a clean browser: the settings open,
   no site access before the user allows it, no web requests, no errors.
-- **Version:** 0.17.1 (0.9.0 plus the study pack, column titles, direct file links, hiding files, the reminder time, the side panel, the course filter, the check interval and all 12 UI ideas) until the last manual checks are done, then 1.0.0.
+- **Version:** 0.18.0 (0.9.0 plus the study pack, column titles, direct file links, hiding files, the reminder time, the side panel, the course filter, the check interval and all 12 UI ideas) until the last manual checks are done, then 1.0.0.
 - **Only colman.ac.il (user, 2026-12-24):** the manifest allows no other site, and the settings refuse other addresses with their own message (`urlNotCollege`). The browser tests
   use `mock.colman.ac.il`, a made-up name that the test browser sends to this computer.
 
@@ -250,13 +282,13 @@ Rules for every recon script: the user runs it, it asks before opening pages, ne
 The user asked (2026-12-23) that Claude gets site data itself, in its own browser window (above). The user only types the login.
 
 ## Waiting for the user
-1. Reload to 0.17.1 and look at:
+1. Reload to 0.18.0 and look at:
    - the popup: the next lesson and exam under the homework
    - the top line, the order of the messages, search, and the buttons הכול / ציונים / מבחנים קרובים
    - the side panel, opened from the popup: is the name עוזר Moodle above it?
    - "הסתרה" in חומרי לימוד, and whether the tabs and the file list are comfortable now
    - did Chrome show a notification for the new grade of 24 December?
-   - exam dates in their Chrome: in מידע-נט, בחינות ← תוכנית בחינות והגשות, then "ביצוע"
+   - the exam dates: מבחנים וציונים, "טעינת מועדי המבחנים"
 2. Import the calendar file once into a new, separate calendar. Look at events without an end time, mixed Hebrew and English titles, and a second import.
 3. Send one real שעת קבלה request.
 4. Tell what happens with: the first homework reminder (late on 25 December), the number on the icon (from 26 December), the exam reminder (2 January 2027,

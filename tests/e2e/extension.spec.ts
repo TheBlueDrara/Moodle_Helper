@@ -2236,3 +2236,58 @@ test('a test file comes with one press, with no מידע-נט tab open', async (
   await expect(line).toHaveText('ההורדה התחילה.');
   yedion.close();
 });
+
+test('the exam dates load with one press', async ({ moodle }, info) => {
+  test.slow();
+  const yedion = await startYedion();
+  const extension = await start(info.outputPath('profile'), yedion.port);
+  const { context, worker } = extension;
+  await login(context, moodle.url);
+  await configure(extension, moodle.url);
+  const contact = await context.newPage();
+  await contact.goto(`${yedion.url.toLowerCase()}?form`);
+  const dashboard = await context.newPage();
+  await dashboard.setViewportSize({ width: 1100, height: 700 });
+  await dashboard.goto(`chrome-extension://${extension.id}/dashboard.html#tests`);
+  const panel = dashboard.locator('#panel-tests');
+  const box = panel.locator('.box').filter({ hasText: 'מועדי המבחנים עוד לא נטענו' });
+  // Both lists are missing: one box, the exams first.
+  await expect(box).toContainText('הצגת מחברות - בחינה');
+  await expect(box.locator('a.button')).toHaveCount(0);
+  const load = panel.getByRole('button', { name: 'טעינת מועדי המבחנים' });
+  const active = () =>
+    worker.evaluate(async () => (await chrome.tabs.query({ active: true }))[0]?.url);
+  const before = context.pages().length;
+  const rows = panel.locator('.row').filter({ hasText: 'מבחן סופי' });
+  const line = panel.locator('[data-line="exams-main"]');
+
+  await load.click();
+  await expect(line).toContainText('קוראים את מועדי המבחנים');
+  await expect(line).toHaveText('מועדי המבחנים עודכנו.');
+  await expect(rows.first()).toBeVisible();
+  await expect(line).toBeFocused();
+  expect(await active()).toContain('dashboard.html');
+  await expect.poll(() => context.pages().length).toBe(before);
+  // The site's own choices, untouched.
+  expect(yedion.state.plan).toEqual(['2027 1']);
+  await expect(contact.locator('h2')).toHaveText('פניה למרצה');
+  expect(yedion.sent).toEqual([]);
+  expect(yedion.contacts).toEqual([]);
+
+  // Again, from the button under the exams filter, with a room that was set since.
+  await dashboard.locator('.chip[href="#tests/exams"]').click();
+  yedion.state.room = '512';
+  const again = panel.locator('.exams-again');
+  await again.getByRole('button', { name: 'עדכון מועדי המבחנים' }).click();
+  await expect(again.locator('[data-line]')).toHaveText('מועדי המבחנים עודכנו.');
+  await expect(rows.first()).toContainText('512');
+  await expect.poll(() => context.pages().length).toBe(before);
+
+  yedion.state.brokenExams = true;
+  await again.getByRole('button', { name: 'עדכון מועדי המבחנים' }).click();
+  await expect(again.locator('[data-line]')).toContainText('לא הצלחנו לטעון');
+  await expect(panel.locator('.notice').filter({ hasText: 'לא ניתן היה לקרוא' })).toBeVisible();
+  await expect(rows.first()).toContainText('512');
+  await expect.poll(() => context.pages().length).toBe(before);
+  yedion.close();
+});

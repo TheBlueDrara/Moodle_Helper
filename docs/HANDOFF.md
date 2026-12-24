@@ -130,7 +130,7 @@ Shown to the user on 2026-12-24, with before and after pictures (invented data, 
 New ideas are built only after the user picks them.
 Its first check changed the order of the look work and found clashes, now in LOOK-1, [LOOK-2.md](LOOK-2.md) and D7-SEND. The user approved all five of its feature ideas on 2026-12-24 ("yes, build all five ideas"); the order is in the task list.
 The plan for the first three (a message mark on a lesson, changes in the exam dates, a reminder before the last day to appeal) is in [CHANGES.md](CHANGES.md); with the texts and places from `ux-expert`, and checked against the real saved titles and exams. Not started: after 0.20.0.
-Being prepared since 21:37, plans only: exact values for LOOK-1 and LOOK-2 (`ux-expert`), and OWN-TASKS.md and ONE-COURSE.md for features 3 and 5 (`project-manager`).
+Plans ready for all later versions: exact values for the look in [LOOK-VALUES.md](LOOK-VALUES.md), features 3 and 5 in [OWN-TASKS.md](OWN-TASKS.md) and [ONE-COURSE.md](ONE-COURSE.md).
 
 ## After that: one-press sending and "פניה למרצה" (user's decision, 2026-12-24)
 
@@ -140,7 +140,8 @@ The user chose both. This changes the older rule that the extension never sends:
   Never in the background, never to several lecturers, never again by itself after an unclear answer.
 - **"פניה למרצה":** a button per course that opens the college's form with an empty message. The user writes and sends there.
 - The first real sending is done by the user, never by Claude. The mock proves the rest.
-- Built after 0.18.0, because it touches the same files. The full plan with texts is in [D7-SEND.md](D7-SEND.md). In progress since 21:35, 0.20.0: a `coder` agent works on it, no code yet at 21:38. When it is done: read the diff
+- Built after 0.18.0, because it touches the same files. The full plan with texts is in [D7-SEND.md](D7-SEND.md). In progress since 21:35, 0.20.0: a `coder` agent works on it. At 21:41 the code is written and read by the main session: the safety rules hold. One fix was sent back (a form that is ready late, or after a login, must still reach the panel); tests and pictures are open.
+  **The editor:** the real form has TinyMCE 8.10.2 (looked at, nothing typed). `fillEditor` was tried with exactly that version on a local page: 10 texts written and read back right, and it refuses after a change by hand. When it is done: read the diff
   for "nothing without a press on שליחה", `ux-expert` on `shots/send/`, all checks, the zip. In the real window look only, without pressing שליחה or ביצוע.
 - **Real form, looked at 2026-12-24 (nothing typed or sent):** lecturer `R1C6` chosen (one option), email `R1C3` and the second phone `R1C2` filled in by the site,
   message `R1C4` empty and marked `_must`. One "ביצוע", a plain button without a confirm mark. No captcha seen. What the site answers after sending is unknown,

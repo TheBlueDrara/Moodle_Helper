@@ -1,6 +1,6 @@
 # The look, parts 2 and 3 (0.23.0 and 0.24.0)
 
-Ideas 11 to 17 of [UI-IDEAS-2.md](UI-IDEAS-2.md), approved by the user on 2026-12-24. Conditions found by the project manager; `ux-expert` adds the exact values before the coding.
+Ideas 11 to 17 of [UI-IDEAS-2.md](UI-IDEAS-2.md), approved by the user on 2026-12-24. Conditions found by the project manager; the exact values and texts are in [LOOK-VALUES.md](LOOK-VALUES.md).
 
 ## 0.23.0
 

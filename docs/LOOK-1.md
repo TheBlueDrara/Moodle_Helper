@@ -1,16 +1,15 @@
 # The look, part 1 (0.22.0)
 
-Ideas 1 to 10, with 9 (a), of [UI-IDEAS-2.md](UI-IDEAS-2.md), approved by the user on 2026-12-24. The exact values are there under "Values".
+Ideas 1 to 10, with 9 (a), of [UI-IDEAS-2.md](UI-IDEAS-2.md), approved by the user on 2026-12-24. 
 Pictures of the goal: https://claude.ai/artifact/Ln6MPstdLHjYxQcSrmt6VG (dark, wide). Light mode and narrow windows were never drawn: judge them in the screenshots.
-Only looks change here: no data rule, no order and no address changes. New CSS uses only the text sizes and spacings chosen first for idea 18:
-`ux-expert` picks the 4 sizes and 7 spacings before the coding starts.
+Only looks change here: no data rule, no order and no address changes. New CSS uses only the scale in [LOOK-VALUES.md](LOOK-VALUES.md), where all exact values are.
 
 ## Steps
 
 **4. Width.** First, because the rest is measured against it: 96rem from 100rem up, with a wider course column there.
 
 **6. Edges.** `components/base.css`: `.group` and `.item` take the edge from `var(--edge, var(--c, var(--control)))`, and so does `.now .dot`. In dark mode only, `--edge` for slots 2, 4, 7, 8.
-The values in UI-IDEAS-2 are visible enough (3:1), but bring slots 2 and 7 closer together (OKLab 0.091, today's closest pair is 0.125). Choose others with 3:1 and at least 0.11, and let `ux-expert` see all nine together.
+Values in LOOK-VALUES; `ux-expert` sees all nine together in the pictures.
 `.pill.warn, .ok, .bad` and the today label get `border: 1px solid currentcolor` with `padding-block: 0`, so the height stays. Popup and side panel share these rules.
 
 **2. One sheet.** `.panel` gets the tab's own `--sheet` (`light-dark()`), rounded at the bottom, at least 60vh high. Closed tabs get their paler tone; the top stripes go. The line under the tabs stays.

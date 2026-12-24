@@ -8,6 +8,7 @@ export default tseslint.config(
       '.wxt/',
       'node_modules/',
       'tools/',
+      'private/',
       'test-results/',
       'playwright-report/',
     ],

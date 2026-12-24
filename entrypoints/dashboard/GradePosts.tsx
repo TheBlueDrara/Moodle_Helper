@@ -1,4 +1,5 @@
 import { t } from '../../lib/page';
+import { isGradeTitle } from '../../lib/moodle/moodleClient';
 import type { Tracker } from '../../lib/moodle/tracker';
 
 interface Props {
@@ -64,15 +65,18 @@ export function NotChecked(props: {
   );
 }
 
+const gradePostsOf = (course: Tracker['courses'][number]) =>
+  (course.posts ?? []).filter((p) => isGradeTitle(p.title));
+
 /** Links to posts whose title mentions a grade. The posts themselves are never read. */
 export function GradePosts({ baseUrl, courses, loading }: Props) {
   const format = new Intl.DateTimeFormat(t('locale'), { dateStyle: 'medium' });
   const posts = (courses ?? [])
-    .flatMap((course) => (course.gradePosts ?? []).map((post) => ({ ...post, course })))
+    .flatMap((course) => gradePostsOf(course).map((post) => ({ ...post, course })))
     .sort((a, b) => (b.at ?? -Infinity) - (a.at ?? -Infinity) || 0);
-  const unchecked = courses?.filter((c) => c.gradePostsFailed || !c.gradePosts) ?? [];
+  const unchecked = courses?.filter((c) => c.postsFailed || !c.posts) ?? [];
   // Nothing has been checked yet, and the first answer is still on its way.
-  const pending = loading && !courses?.some((c) => c.gradePosts);
+  const pending = loading && !courses?.some((c) => c.posts);
   const all = !courses || (unchecked.length > 0 && unchecked.length === courses.length);
 
   return (
@@ -89,7 +93,7 @@ export function GradePosts({ baseUrl, courses, loading }: Props) {
               courses={unchecked}
               all={all}
               text={all ? 'gradePostsAllFailed' : 'gradePostsNotChecked'}
-              saved={unchecked.some((c) => c.gradePosts?.length)}
+              saved={unchecked.some((c) => gradePostsOf(c).length)}
             />
           )}
           {posts.length > 0 ? (

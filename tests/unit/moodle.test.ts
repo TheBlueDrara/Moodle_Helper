@@ -1,5 +1,6 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
+import { readCourseColors } from '../../lib/courseColor';
 import { getTimelineEvents } from '../../lib/moodle/moodleClient';
 import { readCache, refresh } from '../../lib/moodle/refresh';
 import loggedOut from '../fixtures/error-servicerequireslogin.json';
@@ -136,4 +137,16 @@ test('follows pages until one is not full', async () => {
   expect(await getTimelineEvents(BASE, Date.now())).toHaveLength(51);
   const body = JSON.parse(String(fetchMock.mock.calls[2]![1]!.body));
   expect(body[0].args.aftereventid).toBe(50);
+});
+
+test('course colours: saved with the courses, kept when the list fails, per site', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  serve();
+  await refresh();
+  const slots = await readCourseColors(BASE);
+  expect(Object.keys(slots)).toHaveLength(9);
+  expect(await readCourseColors('https://other.example.com')).toEqual({});
+  serve({ core_course_get_enrolled_courses_by_timeline_classification: denied });
+  await refresh();
+  expect(await readCourseColors(BASE)).toEqual(slots);
 });

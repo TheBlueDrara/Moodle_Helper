@@ -1,6 +1,7 @@
 /** What the "What's next?" card shows. */
 import { israelDay } from './israelTime';
 import { groupHomework, type Item } from './moodle/items';
+import { isMarathon, marathonDate } from './moodle/marathons';
 import type { Tracker } from './moodle/tracker';
 import type { Exam, Lesson, Saved } from './yedion/schedule';
 
@@ -29,7 +30,11 @@ export function chooseNext({ lessons, exams, items, courses }: Sources, now: num
   const groups = groupHomework(items ?? [], now);
 
   const marathons = (courses ?? [])
-    .flatMap((course) => (course.marathons ?? []).map((m) => ({ ...m, course })))
+    .flatMap((course) =>
+      (course.posts ?? [])
+        .filter((p) => isMarathon(p.title))
+        .map((p) => ({ ...p, date: marathonDate(p.title, p.at), course })),
+    )
     .filter((m) =>
       m.date === undefined
         ? m.at === undefined || today - israelDay(m.at) <= 30

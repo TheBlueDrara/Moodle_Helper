@@ -303,7 +303,7 @@ test(`dashboard from the popup`, async ({ moodle }, info) => {
       name: `2027 א כלים מתמטיים בניהול א' כהן דנה ${i + 1}`,
       activities: [],
     }));
-    const checked = { id: 899, name: 'קורס שנבדק', activities: [], gradePosts: [] };
+    const checked = { id: 899, name: 'קורס שנבדק', activities: [], posts: [] };
     await chrome.storage.local.set({ tracker: { ...tracker, courses: [...long, checked] } });
   });
   await extension.context.clearCookies();
@@ -794,8 +794,7 @@ function tabsData(baseUrl: string) {
     id,
     name: `2027 א ${name} כהן דנה`,
     activities,
-    gradePosts: id === 1 ? [{ id: 70, title: 'ציון מבחן אמצע', at: now - day }] : [],
-    marathons: [],
+    posts: id === 1 ? [{ id: 70, title: 'ציון מבחן אמצע', at: now - day }] : [],
     changes: {
       at: now,
       posts: [],

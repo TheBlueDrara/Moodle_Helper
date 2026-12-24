@@ -6,15 +6,13 @@ import {
   getForumPosts,
   getMaxGrade,
   getOverview,
-  isGradeTitle,
   MoodleError,
   TIMELINE_DAYS,
-  type GradePost,
   type MoodleErrorCode,
   type OverviewActivity,
+  type Post,
 } from './moodleClient';
 import { rememberGrades } from './knownGrades';
-import { isMarathon, marathonDate } from './marathons';
 import { withMoodle } from './refresh';
 
 export interface Activity {
@@ -33,9 +31,6 @@ export interface Activity {
   finished?: true;
 }
 
-/** A board post announcing a review marathon. `date`: the one in its title (ms). */
-export type Marathon = GradePost & { date?: number };
-
 export interface Tracker {
   baseUrl: string;
   fetchedAt: number;
@@ -49,10 +44,8 @@ export interface Tracker {
     activities: Activity[];
     failed?: true;
     /** Missing in data saved by an older version: not checked. */
-    gradePosts?: GradePost[];
-    /** Read from the same board as the grade posts, so `gradePostsFailed` covers both. */
-    marathons?: Marathon[];
-    gradePostsFailed?: true;
+    posts?: Post[];
+    postsFailed?: true;
     /** Missing in data saved by an older version: not checked. */
     changes?: Changes;
     changesFailed?: true;
@@ -252,20 +245,15 @@ async function loadActivities(
 const BOARD_NAME = /הודעות|announcements/i;
 
 /**
- * A course's posts about grades and marathons, from its announcement board. If that can't be read,
- * the posts saved before are kept.
- * Never throws for Moodle failures: the course's assignments must not depend on this.
+ * The posts of a course's announcement board. If that can't be read, the posts saved before are
+ * kept. Never throws for Moodle failures: the course's assignments must not depend on this.
  */
-async function loadBoard(
-  baseUrl: string,
-  courseId: number,
-  saved: { gradePosts: GradePost[]; marathons: Marathon[] },
-) {
-  const found: GradePost[] = [];
+async function loadBoard(baseUrl: string, courseId: number, saved: Post[]) {
+  const found: Post[] = [];
   let failed = false;
   const fail = (error: unknown) => {
     if (!(error instanceof MoodleError)) throw error;
-    console.warn('Could not check for grade posts', error);
+    console.warn('Could not check the board', error);
     failed = true;
   };
   try {
@@ -286,21 +274,10 @@ async function loadBoard(
     fail(error);
   }
   // Saved posts stay when the board could not be checked.
-  const keep = <T extends GradePost>(fresh: T[], old: T[]) =>
-    failed ? [...fresh, ...old.filter((o) => !fresh.some((p) => p.id === o.id))] : fresh;
-  return {
-    gradePosts: keep(
-      found.filter((p) => isGradeTitle(p.title)),
-      saved.gradePosts,
-    ),
-    marathons: keep<Marathon>(
-      found
-        .filter((p) => isMarathon(p.title))
-        .map((p) => ({ ...p, date: marathonDate(p.title, p.at) })),
-      saved.marathons,
-    ),
-    ...(failed && { gradePostsFailed: true as const }),
-  };
+  const posts = failed
+    ? [...found, ...saved.filter((o) => !found.some((p) => p.id === o.id))]
+    : found;
+  return { posts, ...(failed && { postsFailed: true as const }) };
 }
 
 export function loadTracker(): Promise<TrackerResult> {
@@ -314,18 +291,17 @@ export function loadTracker(): Promise<TrackerResult> {
     for (const { id, fullname } of await getCourses(baseUrl)) {
       const name = plainText(fullname);
       const old = previous.find((c) => c.id === id);
-      const posts = { gradePosts: old?.gradePosts ?? [], marathons: old?.marathons ?? [] };
       try {
         const activities = await loadActivities(baseUrl, id, saved);
-        const board = await loadBoard(baseUrl, id, posts);
-        const changes = await loadChanges(baseUrl, id, fetchedAt, board.gradePosts, old?.changes);
+        const board = await loadBoard(baseUrl, id, old?.posts ?? []);
+        const changes = await loadChanges(baseUrl, id, fetchedAt, board.posts, old?.changes);
         courses.push({ id, name, activities, ...board, ...changes });
       } catch (error) {
         if (!(error instanceof MoodleError) || error.code !== 'UNEXPECTED_SHAPE') throw error;
         console.warn('Could not load a course', error);
         const kept = {
-          ...posts,
-          gradePostsFailed: true as const,
+          posts: old?.posts,
+          postsFailed: true as const,
           changes: old?.changes,
           changesFailed: true as const,
         };

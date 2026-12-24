@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
-import { knownCourses, shortCourseName, withShortNames } from '../../lib/courseName';
+import { findCourse, knownCourses, shortCourseName, withShortNames } from '../../lib/courseName';
 
 beforeEach(() => fakeBrowser.reset());
 
@@ -40,4 +40,29 @@ test('takes the names from the saved tests and exams, without codes or repeats',
     exams: { items: [{ course: 'מבוא לניהול' }, { course: 'משפט עסקי' }] },
   });
   expect(await knownCourses()).toEqual(['מבוא לניהול', 'משפט עסקי']);
+});
+
+const moodle = (name: string) => ({ name: `2027 א ${name}` });
+const math = moodle("כלים מתמטיים בניהול א' כהן דנה");
+const law = moodle('משפט עסקי לוי רון');
+const intro = moodle('מבוא למנהל עסקים לוי רון');
+const all = [math, law, intro];
+const known = ["כלים מתמטיים בניהול א'", 'משפט עסקי', 'מבוא למנהל עסקים'];
+
+test.each([
+  ["110142 כלים מתמטיים בניהול א'", math],
+  ["תר' כלים מתמטיים בניהול א' גב' כהן דנה", math],
+  ['תר׳ משפט עסקי', law],
+  ["משפט עסקי עו''ד לוי רון", law],
+  ['מבוא למנהל עסקים מר לוי רון', intro],
+  ['קורס שלא קיים', undefined],
+  // Only the start of a word.
+  ['משפט עס', undefined],
+])('which course is %s', (title, course) => {
+  expect(findCourse(title, all, known)).toBe(course);
+});
+
+test('no course when two fit, or a lesson has no known name to cut at', () => {
+  expect(findCourse('משפט עסקי', [law, moodle('משפט עסקי כהן דנה')], known)).toBeUndefined();
+  expect(findCourse("משפט עסקי עו''ד לוי רון", all, [])).toBeUndefined();
 });

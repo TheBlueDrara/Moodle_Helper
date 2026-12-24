@@ -46,8 +46,7 @@ function Status({ activity, now }: { activity: Activity; now: number }) {
 
 type Course = Tracker['courses'][number];
 
-const isPartial = (c: Course) =>
-  !isChecked(c) || c.gradePostsFailed || !c.gradePosts || !c.marathons;
+const isPartial = (c: Course) => !isChecked(c) || c.postsFailed || !c.posts;
 
 function Activities({ activities, now }: { activities: Activity[]; now: number }) {
   const format = new Intl.DateTimeFormat(t('locale'), {

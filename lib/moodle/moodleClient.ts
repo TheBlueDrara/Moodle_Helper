@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { plainText } from './items';
-import { isMarathon } from './marathons';
 
 export type MoodleErrorCode = 'NOT_LOGGED_IN' | 'NO_PERMISSION' | 'NETWORK' | 'UNEXPECTED_SHAPE';
 
@@ -273,7 +272,7 @@ export async function getCourseState(baseUrl: string, courseId: number) {
   return parse(stateSchema, json);
 }
 
-export interface GradePost {
+export interface Post {
   /** Discussion ID. */
   id: number;
   title: string;
@@ -321,15 +320,12 @@ const GRADE_TITLE = /ציו[ןנ]|\bgrades?\b/i;
 export const isGradeTitle = (title: string) => GRADE_TITLE.test(title.replaceAll('עם ציון', ''));
 
 /**
- * Posts of a forum whose title mentions a grade or a marathon, read from the forum's list page
- * only. Lecturers post all students' grades inside such posts, so never request the post itself
- * (discuss.php), and take nothing but ID, title and creation time. Undefined: the list could not be read.
+ * The posts of a forum, read from the forum's list page only. Lecturers post all students' grades
+ * inside posts, so never request the post itself (discuss.php), and take nothing but ID, title and
+ * creation time. Undefined: the list could not be read.
  * shortcut: the first list page only (100 posts by default), add paging if older posts matter.
  */
-export async function getForumPosts(
-  baseUrl: string,
-  cmid: number,
-): Promise<GradePost[] | undefined> {
+export async function getForumPosts(baseUrl: string, cmid: number): Promise<Post[] | undefined> {
   const html = await request(`${baseUrl}/mod/forum/view.php?id=${cmid}`);
   const body = /<body\b[^>]*>/.exec(html)?.[0];
   if (attribute(body, 'id') !== 'page-mod-forum-view') return undefined;
@@ -351,7 +347,7 @@ export async function getForumPosts(
     return [{ id: Number(id), title, at: seconds ? seconds * 1000 : undefined }];
   });
   if (rows.length && !posts.length) return undefined;
-  return posts.filter((p) => isGradeTitle(p.title) || isMarathon(p.title));
+  return posts;
 }
 
 function parse<T>(schema: z.ZodType<T>, value: unknown): T {

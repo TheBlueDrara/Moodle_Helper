@@ -1,4 +1,4 @@
-import { plainText, safeUrl } from './items';
+import { normalize, plainText, safeUrl } from './items';
 import { getCourses, getCourseState, MoodleError, type MoodleErrorCode } from './moodleClient';
 import { withMoodle } from './refresh';
 
@@ -77,19 +77,6 @@ export function loadSearchList(): Promise<SearchResult> {
     return { ok: true, list };
   });
 }
-
-const FINALS: Record<string, string> = { ך: 'כ', ם: 'מ', ן: 'נ', ף: 'פ', ץ: 'צ' };
-
-/** Lower case, without niqqud and quotes, final letters as ordinary ones. */
-export const normalize = (text: string) =>
-  text
-    .toLowerCase()
-    // The maqaf is inside the niqqud range but separates words.
-    .replace(/\u05be/g, ' ')
-    .replace(/[\p{M}'"׳״‘’“”]/gu, '')
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .replace(/[ךםןףץ]/g, (letter) => FINALS[letter]!)
-    .trim();
 
 function has(text: string, word: string): boolean {
   // Whole numbers only: "1" is not in "2027".

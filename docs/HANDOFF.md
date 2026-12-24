@@ -45,8 +45,12 @@ Chrome adds ("בעוד יומיים (2)"). Checked in the real window (English C
   - **One short line above the tabs** (next task, lesson, exam): the only allowed repeat.
   - **Messages:** topic first, then course. Topics come from the title only (posts are never fetched); unclear titles go to כללי.
   - **Colours:** every course has its own background colour, the same in every tab, so the user groups by colour. Tabs use colours no course has.
-- **Now: the pictures wait for the user's approval** (`private/looks/plan/`). Questions: soft or strong course colours, graded work moving to
-  מבחנים וציונים, two extra message topics. After that `coder` starts with step 1 (data) of the build plan, `docs/D8-TABS.md`.
+- **Approved (2026-12-24):** soft course colours; grades divided per course into "מבחנים ובחנים" and "מטלות"; two extra message topics.
+- **Step 1 (data): done and committed.** All post titles (`posts` in the tracker), `lib/moodle/topics.ts`, `findCourse` in `lib/courseName.ts`,
+  `lib/courseColor.ts`. 351 unit and 15 browser tests pass. In the real window: all nine boards read (48 titles), nine colours saved.
+  Titles are saved on this computer only; a post is never opened (three tests guard that).
+- **Now:** `ux-expert` draws the split grades and the missing states and writes the spec for step 2. Then step 2 (tabs, by `coder`) and step 3 (colours,
+  popup, settings), each reviewed, tested and committed. Pictures and CSS: the scratchpad `looks/`, copied to `private/looks/plan/` when ready.
 - **Checked on the real site:** every lesson, exam and test name matches exactly one Moodle course. The topic rules were tried on 43 real titles, read by
   clicking, list pages only. The test window is logged in (10:20).
 - **D5's open search check is done:** seven real searches gave the expected results ("מטלה 8", "אישור לימודים", no result for nonsense).

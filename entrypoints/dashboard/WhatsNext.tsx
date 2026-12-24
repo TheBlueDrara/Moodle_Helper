@@ -181,10 +181,10 @@ export function WhatsNext(props: Props) {
     Date.now(),
   );
   const courses = tracker?.courses;
-  // Data saved by an older version has no marathons: not checked, unless the answer is on its way.
+  // Data saved by an older version has no posts: not checked, unless the answer is on its way.
   const unchecked =
-    !(props.trackerLoading && !courses?.some((c) => c.marathons)) &&
-    (!courses || courses.some((c) => c.gradePostsFailed || !c.marathons));
+    !(props.trackerLoading && !courses?.some((c) => c.posts)) &&
+    (!courses || courses.some((c) => c.postsFailed || !c.posts));
 
   return (
     <>

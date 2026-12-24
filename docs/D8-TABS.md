@@ -1,6 +1,6 @@
 # D8: five tabs, one colour per course
 
-Status (2026-12-24): decided by the user, pictures are ready and wait for the user's approval, nothing is built.
+Status (2026-12-24): decided by the user, the design is approved, step 1 (data) is built, step 2 (tabs) is next.
 
 ## Decided by the user
 
@@ -32,7 +32,7 @@ Status (2026-12-24): decided by the user, pictures are ready and wait for the us
 3. Colours, popup and settings page.
 4. `ux-expert` review, ponytail review, all checks, a look in the real window, commit after each step.
 
-## Design (by `ux-expert`, waiting for approval)
+## Design (by `ux-expert`)
 
 Pictures, page, CSS and tools: `private/looks/plan/` (`plan-he.html`, `plan.css`, `plan-gen.mjs`). Two variants: soft tint of the whole course block (recommended), or a strong name block.
 
@@ -55,11 +55,14 @@ Pictures, page, CSS and tools: `private/looks/plan/` (`plan-he.html`, `plan.css`
 First match wins: שינויי מועדים, ציונים, מרתונים ותגבורים, עזרה ושעות קבלה, then כללי. No wrong grade, marathon or help title.
 
 - Missing rule: "היום לא מתקיים שיעור" must be שינויי מועדים.
-- 9 titles are about preparing for quizzes and tests. Suggested extra topic after the others: הכנה למבחנים (בוחן, בחנים, מבחן, בחינה).
-- About 15 more are weekly "what is in this unit", lesson and exercise posts. Suggested extra topic: שיעורים ותרגול. Then only the welcome posts stay in כללי.
+- 9 titles are about preparing for quizzes and tests. Extra topic after the others: הכנה למבחנים (בוחן, בחנים, מבחן, בחינה).
+- About 15 more are weekly "what is in this unit", lesson and exercise posts. Extra topic, last: שיעורים ותרגול. Then only the welcome posts stay in כללי.
 - Students cannot post on the five boards that were checked, so no classmates' titles are saved. One course has an empty board.
 - Course 1040 calls its board "לעדכונים השוטפים" on the course page: check whether `BOARD_NAME` finds it by its real name.
 
-## Open
+## Approved by the user (2026-12-24)
 
-- The user's approval: soft or strong colours, graded work moving to מבחנים וציונים, the two extra topics.
+- Soft course colours.
+- **Grades are divided:** in מבחנים וציונים, every course block has two labelled groups, "מבחנים ובחנים" (exams, tests from מידע-נט, Moodle quizzes) and
+  "מטלות" (graded assignments). A group with nothing is not shown. Graded work leaves the מטלות tab.
+- Both extra message topics: הכנה למבחנים and שיעורים ותרגול.

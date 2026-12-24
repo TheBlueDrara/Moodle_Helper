@@ -1,3 +1,4 @@
+import { assignSlots, readCourseColors } from '../courseColor';
 import { plainText, toItem, type Item } from './items';
 import {
   getCourses,
@@ -67,7 +68,14 @@ export function refresh(): Promise<RefreshResult> {
       unreadMessages,
       unreadNotifications,
     };
-    await browser.storage.local.set({ cache });
+    // Only from a fresh list: a failed call must never free a course's colour.
+    const colors = courses && {
+      courseColors: {
+        baseUrl,
+        slots: assignSlots(await readCourseColors(baseUrl), cache.courses!),
+      },
+    };
+    await browser.storage.local.set({ cache, ...colors });
     return { ok: true, cache };
   });
 }

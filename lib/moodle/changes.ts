@@ -4,7 +4,7 @@ import {
   getUpdatesSince,
   isGradeTitle,
   MoodleError,
-  type GradePost,
+  type Post,
 } from './moodleClient';
 import type { Activity, Tracker } from './tracker';
 
@@ -12,7 +12,7 @@ export interface Changes {
   /** When they were found (ms): what was found before "Seen" is not shown again. */
   at: number;
   files: { id: number; title: string; url: string }[];
-  /** `title`: a grade post. Without it, `url` is the board. */
+  /** `title`: a post found on the board's list. Without it, `url` is the board. */
   posts: { id: number; url: string; title?: string; at?: number }[];
 }
 
@@ -36,7 +36,7 @@ async function findChanges(
   baseUrl: string,
   courseId: number,
   since: number,
-  gradePosts: GradePost[],
+  posts: Post[],
 ): Promise<Omit<Changes, 'at'>> {
   // Every other update is noise, or something the user did.
   const changed = (await getUpdatesSince(baseUrl, courseId, since)).flatMap((instance) => {
@@ -62,7 +62,7 @@ async function findChanges(
     }
     let other = false;
     for (const discussion of talk?.itemids ?? []) {
-      const post = gradePosts.find((p) => p.id === discussion);
+      const post = posts.find((p) => p.id === discussion);
       if (!post) other = true;
       else {
         const url = `${baseUrl}/mod/forum/discuss.php?d=${post.id}`;
@@ -70,7 +70,7 @@ async function findChanges(
       }
     }
     if (other) {
-      // One row per board, never per post: the posts themselves are not read.
+      // Not on the list page: one row per board.
       const at = talk!.timeupdated ? talk!.timeupdated * 1000 : undefined;
       found.posts.push({ id, url: `${baseUrl}/mod/forum/view.php?id=${id}`, at });
     }
@@ -80,19 +80,19 @@ async function findChanges(
 
 /**
  * One course's new files and posts since the last "Seen". If that can't be checked, the older
- * ones are kept. Never throws for Moodle failures, like the grade posts.
+ * ones are kept. Never throws for Moodle failures, like the board.
  */
 export async function loadChanges(
   baseUrl: string,
   courseId: number,
   now: number,
-  gradePosts: GradePost[],
+  posts: Post[],
   saved: Changes | undefined,
 ): Promise<{ changes?: Changes; changesFailed?: true }> {
   // Read per course: "Seen" may be pressed while the refresh runs.
   const since = (await readSeen(baseUrl))?.courses[courseId]?.since ?? now - WEEK;
   try {
-    return { changes: { at: now, ...(await findChanges(baseUrl, courseId, since, gradePosts)) } };
+    return { changes: { at: now, ...(await findChanges(baseUrl, courseId, since, posts)) } };
   } catch (error) {
     if (!(error instanceof MoodleError)) throw error;
     console.warn('Could not check what is new', error);
@@ -145,11 +145,18 @@ export type Row = {
   | { kind: 'file'; title: string }
 );
 
-/** Moved deadlines, new grades, grade posts (newest first), grade files, then the rest. */
+type PostRow = Extract<Row, { kind: 'post' }>;
+const newestFirst = (a: PostRow, b: PostRow) => (b.at ?? -Infinity) - (a.at ?? -Infinity) || 0;
+
+/**
+ * Moved deadlines, new grades, grade posts (newest first), grade files, then the rest: other posts
+ * with a title (newest first), boards and files.
+ */
 export function whatsNew(tracker: Tracker, seen: Seen | undefined): Row[] {
   const deadlines: Row[] = [];
   const grades: Row[] = [];
-  const gradePosts: Extract<Row, { kind: 'post' }>[] = [];
+  const gradePosts: PostRow[] = [];
+  const titled: PostRow[] = [];
   const gradeFiles: Row[] = [];
   const others: Row[] = [];
   for (const course of tracker.courses) {
@@ -168,13 +175,15 @@ export function whatsNew(tracker: Tracker, seen: Seen | undefined): Row[] {
     if (!changes || (start && changes.at <= start.since)) continue;
     for (const post of changes.posts) {
       const row = { ...post, course, key: `post-${post.id}`, kind: 'post' as const };
-      (post.title ? gradePosts : others).push(row);
+      if (!post.title) others.push(row);
+      else (isGradeTitle(post.title) ? gradePosts : titled).push(row);
     }
     for (const file of changes.files) {
       const row = { ...file, course, key: `file-${file.id}`, kind: 'file' as const };
       (isGradeTitle(file.title) ? gradeFiles : others).push(row);
     }
   }
-  gradePosts.sort((a, b) => (b.at ?? -Infinity) - (a.at ?? -Infinity) || 0);
-  return [...deadlines, ...grades, ...gradePosts, ...gradeFiles, ...others];
+  gradePosts.sort(newestFirst);
+  titled.sort(newestFirst);
+  return [...deadlines, ...grades, ...gradePosts, ...gradeFiles, ...titled, ...others];
 }

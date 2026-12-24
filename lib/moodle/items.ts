@@ -90,3 +90,16 @@ export function relativeTime(at: number, now: number, locale: string): string {
   // Hebrew ICU data adds the number again after one and two: "בעוד יומיים (2)".
   return new Intl.RelativeTimeFormat(locale).format(value, unit).replace(/ \([12]\)$/, '');
 }
+
+const FINALS: Record<string, string> = { ך: 'כ', ם: 'מ', ן: 'נ', ף: 'פ', ץ: 'צ' };
+
+/** Lower case, without niqqud and quotes, final letters as ordinary ones. */
+export const normalize = (text: string) =>
+  text
+    .toLowerCase()
+    // The maqaf is inside the niqqud range but separates words.
+    .replace(/\u05be/g, ' ')
+    .replace(/[\p{M}'"׳״‘’“”]/gu, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .replace(/[ךםןףץ]/g, (letter) => FINALS[letter]!)
+    .trim();

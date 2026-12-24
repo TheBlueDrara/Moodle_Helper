@@ -291,7 +291,7 @@ const forum = async (html: string) => {
   return getForumPosts(BASE, 9);
 };
 
-test('forum list: only titles about grades, with their time', async () => {
+test('forum list: every title, with its time', async () => {
   const rows =
     row(1, 'ציון מבחן &quot;א&quot;') +
     row(2, 'שינוי חדר') +
@@ -300,8 +300,10 @@ test('forum list: only titles about grades, with their time', async () => {
     row(5, 'Upgrade');
   expect(await forum(listPage(rows))).toEqual([
     { id: 1, title: 'ציון מבחן "א"', at: 1_796_630_400_000 },
+    { id: 2, title: 'שינוי חדר', at: 1_796_630_400_000 },
     { id: 3, title: 'ציונים', at: undefined },
     { id: 4, title: 'Final Grades', at: 1_796_630_400_000 },
+    { id: 5, title: 'Upgrade', at: 1_796_630_400_000 },
   ]);
   expect(String(fetchMock.mock.calls[0]![0])).toBe(`${BASE}/mod/forum/view.php?id=9`);
 });
@@ -349,15 +351,20 @@ function serveForums(page: (cmid: number) => Response, completion?: string, name
 }
 const requested = () => fetchMock.mock.calls.map(([u]) => String(u));
 
-test('grade posts are saved, and kept when the forum later fails', async () => {
+test('posts are saved, and kept when the forum later fails', async () => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   const good = () => new Response(listPage(row(1, 'ציון') + row(2, 'אחר')));
   serveForums(good);
   let result = await loadTracker();
-  const saved = [{ id: 1, title: 'ציון', at: 1_796_630_400_000 }];
-  expect(result.ok && result.tracker.courses[0]!.gradePosts).toEqual(saved);
-  expect(result.ok && result.tracker.courses[0]!.gradePostsFailed).toBeUndefined();
-  expect(JSON.stringify(await browser.storage.local.get('tracker'))).not.toContain('אחר');
+  const at = 1_796_630_400_000;
+  const saved = [
+    { id: 1, title: 'ציון', at },
+    { id: 2, title: 'אחר', at },
+  ];
+  expect(result.ok && result.tracker.courses[0]!.posts).toEqual(saved);
+  expect(result.ok && result.tracker.courses[0]!.postsFailed).toBeUndefined();
+  // One request per board.
+  expect(requested().filter((u) => u.includes('/mod/forum/'))).toHaveLength(3);
   expect(requested().join()).not.toContain('discuss.php');
 
   for (const bad of [
@@ -368,11 +375,15 @@ test('grade posts are saved, and kept when the forum later fails', async () => {
     serveForums(bad);
     result = await loadTracker();
     expect(result.ok && result.tracker.courses[0]).toMatchObject({
-      gradePosts: saved,
-      gradePostsFailed: true,
+      posts: saved,
+      postsFailed: true,
     });
     expect(result.ok && result.tracker.courses[0]!.activities).toHaveLength(2);
   }
+
+  serve((_, modname) => (modname === 'quiz' ? denied : answer(modname)));
+  result = await loadTracker();
+  expect(result.ok && result.tracker.courses[0]).toMatchObject({ failed: true, posts: saved });
 });
 
 test('a course that fails to load keeps its saved posts', async () => {
@@ -383,15 +394,15 @@ test('a course that fails to load keeps its saved posts', async () => {
   const result = await loadTracker();
   expect(result.ok && result.tracker.courses[0]).toMatchObject({
     failed: true,
-    gradePostsFailed: true,
-    gradePosts: [{ id: 1 }],
+    postsFailed: true,
+    posts: [{ id: 1 }],
   });
 });
 
 test('a forum that viewing would mark as done is never opened', async () => {
   serveForums(() => new Response(listPage('')), '{"details":[{"rulename":"completionview"}]}');
   const result = await loadTracker();
-  expect(result.ok && result.tracker.courses[0]!.gradePostsFailed).toBe(true);
+  expect(result.ok && result.tracker.courses[0]!.postsFailed).toBe(true);
   expect(requested().filter((u) => u.includes('/mod/forum/'))).toEqual([]);
 });
 
@@ -399,49 +410,10 @@ test('only the announcement board is opened: other forums can show a whole post'
   serveForums(() => new Response(listPage(row(1, 'ציון'))), undefined, 'פורום ציונים');
   const result = await loadTracker();
   expect(result.ok && result.tracker.courses[0]).toMatchObject({
-    gradePosts: [],
-    gradePostsFailed: true,
+    posts: [],
+    postsFailed: true,
   });
   expect(requested().filter((u) => u.includes('/mod/forum/'))).toEqual([]);
-});
-
-test('forum list: an exercise named "with a grade" is not a grade post', async () => {
-  const rows = row(1, 'תזכורת ועדכון לגבי התרגיל ה-1 עם ציון') + row(2, 'ציוני תרגיל 1 עם ציון');
-  expect((await forum(listPage(rows)))!.map((p) => p.id)).toEqual([2]);
-});
-
-test('marathon posts come from the same board page, and stay when it later fails', async () => {
-  vi.spyOn(console, 'warn').mockImplementation(() => {});
-  serveForums(
-    () => new Response(listPage(row(1, 'מרתון 24/12/26') + row(2, 'ציון') + row(3, 'שינוי חדר'))),
-  );
-  const first = await loadTracker();
-  const marathons = [
-    {
-      id: 1,
-      title: 'מרתון 24/12/26',
-      at: 1_796_630_400_000,
-      date: Date.parse('2026-12-23T22:00:00Z'),
-    },
-  ];
-  const course = first.ok ? first.tracker.courses[0]! : undefined;
-  expect(course!.marathons).toEqual(marathons);
-  expect(course!.gradePosts!.map((p) => p.id)).toEqual([2]);
-  expect(JSON.stringify(await browser.storage.local.get())).not.toContain('שינוי חדר');
-  expect(requested().join()).not.toContain('discuss.php');
-  // One request per board.
-  expect(requested().filter((u) => u.includes('/mod/forum/'))).toHaveLength(3);
-
-  serveForums(() => new Response('', { status: 500 }));
-  const second = await loadTracker();
-  expect(second.ok && second.tracker.courses[0]).toMatchObject({
-    marathons,
-    gradePostsFailed: true,
-  });
-
-  serve((_, modname) => (modname === 'quiz' ? denied : answer(modname)));
-  const third = await loadTracker();
-  expect(third.ok && third.tracker.courses[0]).toMatchObject({ failed: true, marathons });
 });
 
 test('a dated quiz missing from the homework list is finished, but only where the list can tell', () => {

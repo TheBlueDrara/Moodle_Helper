@@ -245,8 +245,8 @@ async function withCourses(courses: object[], loading = false) {
 
 test('grade posts: newest first, unknown dates last, linked by ID', async () => {
   await withCourses([
-    course(1, { gradePosts: [post(5), post(6, 1000)] }),
-    course(2, { gradePosts: [post(7, 2000)] }),
+    course(1, { posts: [post(5), post(6, 1000), { id: 8, title: 'שינוי חדר', at: 3000 }] }),
+    course(2, { posts: [post(7, 2000)] }),
   ]);
   await vi.waitFor(() => expect(root.querySelectorAll('.grade-posts > ul li')).toHaveLength(3));
   const hrefs = [...root.querySelectorAll('.grade-posts > ul li a')].map((a) =>
@@ -260,14 +260,14 @@ test('grade posts: newest first, unknown dates last, linked by ID', async () => 
 });
 
 test('grade posts: empty only when every course was checked', async () => {
-  await withCourses([course(1, { gradePosts: [] })]);
+  await withCourses([course(1, { posts: [] })]);
   await vi.waitFor(() => expect(posts()).toContain(he.noGradePosts.message));
 });
 
 test('grade posts: some courses not checked, saved rows stay', async () => {
   await withCourses([
-    course(1, { gradePosts: [] }),
-    course(2, { gradePosts: [post(5)], gradePostsFailed: true }),
+    course(1, { posts: [] }),
+    course(2, { posts: [post(5)], postsFailed: true }),
     course(3, {}),
   ]);
   await vi.waitFor(() => expect(posts()).toContain(notChecked));
@@ -554,8 +554,8 @@ test('what’s next: filled', async () => {
     actionable: true,
     url: `${baseUrl}/a`,
   });
-  const marathons = [{ id: 7, title: 'מרתון', at: TODAY }];
-  const courses = [{ id: 1, name: 'קורס', activities: [], marathons }];
+  const posts = [{ id: 7, title: 'מרתון', at: TODAY }];
+  const courses = [{ id: 1, name: 'קורס', activities: [], posts }];
   const lessons = saved([lessonAt(TODAY + 24 * hour), lessonAt(TODAY + 48 * hour)]);
   const exams = saved([examAt(TODAY + 72 * hour), examAt(TODAY - 72 * hour)]);
   const tracker = { baseUrl, fetchedAt: TODAY, courses };
@@ -922,7 +922,7 @@ test('alerts point to the other tabs, and leave out the open one', async () => {
 test('short names are shown, with the full name one hover away', async () => {
   const full = '2027 א מבוא לניהול כהן דנה';
   await browser.storage.local.set({ exams: { items: [{ course: 'מבוא לניהול' }], readAt: 1 } });
-  await withCourses([{ id: 1, name: full, activities: [], gradePosts: [post(5)] }]);
+  await withCourses([{ id: 1, name: full, activities: [], posts: [post(5)] }]);
   await vi.waitFor(() => {
     const heading = root.querySelector('.course-list h3')!;
     expect(heading.textContent).toBe('מבוא לניהול');

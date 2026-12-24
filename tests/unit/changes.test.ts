@@ -242,3 +242,12 @@ test('new and changed grades; moved, added and removed deadlines', () => {
     ['7', 'grade'],
   ]);
 });
+
+test('grade posts come first, then other titled posts newest first, then boards', () => {
+  const post = (id: number, title?: string, at?: number) => ({ id, url: '', title, at });
+  const posts = [post(900), post(1, 'שינוי חדר', 1), post(2, 'ציון', 1), post(3, 'מרתון', 2)];
+  const changes = { at: 1, files: [], posts };
+  const courses = [{ id: 1, name: '', activities: [], changes }];
+  const rows = whatsNew({ baseUrl: BASE, fetchedAt: 1, courses }, undefined);
+  expect(rows.map((r) => r.key)).toEqual(['post-2', 'post-3', 'post-1', 'post-900']);
+});

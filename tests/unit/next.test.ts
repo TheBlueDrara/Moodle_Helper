@@ -83,22 +83,22 @@ test('tasks: the next upcoming one, and the overdue ones apart', () => {
 });
 
 test('marathons: dated until the day ends, undated for 30 days after posting', () => {
-  const marathon = (id: number, date?: string, posted = 0) => ({
+  const marathon = (id: number, date = '', posted = 0) => ({
     id,
-    title: '',
+    title: `מרתון ${date}`,
     at: NOW - posted * DAY,
-    date: date ? at(date) : undefined,
   });
-  const marathons = [
+  const posts = [
+    { id: 9, title: 'ציון 5/1/2027', at: NOW },
     marathon(1, undefined, 31),
     marathon(2, undefined, 30),
-    marathon(3, '2027-01-05T00:00:00Z'),
-    // Midnight of 23 December in Israel: today.
-    marathon(4, '2026-12-22T22:00:00Z'),
-    marathon(5, '2026-12-21T22:00:00Z'),
+    marathon(3, '5/1/2027'),
+    // Today.
+    marathon(4, '23/12/2026'),
+    marathon(5, '22/12/2026'),
     marathon(6, undefined, 1),
   ];
-  const courses = [{ id: 1, name: 'x', activities: [], marathons }];
+  const courses = [{ id: 1, name: 'x', activities: [], posts }];
   expect(chooseNext({ courses }, NOW).marathons.map((m) => m.id)).toEqual([4, 3, 6, 2]);
   expect(chooseNext({ courses }, NOW + 30 * 60_000).marathons.map((m) => m.id)).toEqual([3, 6]);
 });

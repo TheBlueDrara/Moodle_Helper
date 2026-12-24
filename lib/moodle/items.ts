@@ -1,3 +1,4 @@
+import { israelDay } from '../israelTime';
 import type { MoodleEvent } from './moodleClient';
 
 export interface Item {
@@ -54,17 +55,14 @@ export function toItem(event: MoodleEvent, baseUrl: string): Item {
 export type Group = 'overdue' | 'today' | 'week' | 'later' | 'closed';
 
 export function groupHomework(items: Item[], now: number): Record<Group, Item[]> {
-  // Calendar days, not 24-hour steps, so clock changes don't shift the boundary.
-  const midnight = (days: number) => {
-    const d = new Date(now);
-    return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days).getTime();
-  };
+  // Calendar days in Israel, like the dashboard, wherever the computer is.
+  const days = (at: number) => israelDay(at) - israelDay(now);
   const groups: Record<Group, Item[]> = { overdue: [], today: [], week: [], later: [], closed: [] };
   const homework = items.filter((i) => i.kind === 'homework').sort((a, b) => a.at - b.at);
   for (const item of homework) {
     if (item.at < now) groups[item.actionable ? 'overdue' : 'closed'].push(item);
-    else if (item.at < midnight(1)) groups.today.push(item);
-    else if (item.at < midnight(8)) groups.week.push(item);
+    else if (days(item.at) === 0) groups.today.push(item);
+    else if (days(item.at) <= 7) groups.week.push(item);
     else groups.later.push(item);
   }
   return groups;

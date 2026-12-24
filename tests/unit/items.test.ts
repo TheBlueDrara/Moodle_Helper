@@ -32,8 +32,8 @@ test('overdue work that can still be submitted is separate from closed work', ()
   expect([groups.overdue.length, groups.closed.length]).toEqual([1, 1]);
 });
 
-test('day boundaries follow the calendar across the clock change', () => {
-  vi.stubEnv('TZ', 'Asia/Jerusalem'); // clocks go forward on Friday 26 March 2027
+test('day boundaries follow the calendar in Israel, also abroad and across the clock change', () => {
+  vi.stubEnv('TZ', 'America/New_York'); // Israel's clocks go forward on Friday 26 March 2027
   const now = Date.parse('2027-03-25T20:00+02:00');
   const groups = groupHomework(
     [

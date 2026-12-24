@@ -23,7 +23,7 @@ Working today:
 | D7: ask a lecturer for a שעת קבלה | Done up to the filled-in form. One real request by the user is open |
 | D8: five tabs, one colour per course | Done. Waits for the user's opinion |
 | M7: manual checks | A few left, see "Waiting for the user" |
-| M8: README, zip, CI | Not started. Run `ponytail-audit` before it |
+| M8: README, zip, CI | README and zip done (0.9.0). CI waits until the repo is on GitHub |
 
 The DoD checklist with proof is in [DOD.md](DOD.md).
 
@@ -38,6 +38,14 @@ Decisions and data rules: [D8-TABS.md](D8-TABS.md) (wins over the spec). Screen 
   376 unit and 16 browser tests pass. With the real homework: colours and names match the dashboard, right order, no errors. `ux-expert` found no "must".
 - **A sideways scrollbar in the popup opened as a page is not a bug.** From the toolbar, Chrome widens the popup to fit the scrollbar (measured: 360 to 375 px).
 - **Open:** the user's opinion of the new look.
+
+## M8, packaging: done except CI (2026-12-24)
+- **Audit of the whole repo** (`ponytail-audit`) found two bugs, both fixed: a click on an exam or grade notification opened the wrong tab (now `#tests`), and the popup
+  used the computer's time zone (now Israel's, like the dashboard).
+- **Zip:** `npm run zip` writes `.output/moodle-helper-0.9.0-chrome.zip`. Only the extension's own files. Tried in a clean browser: the settings open,
+  no site access before the user allows it, no web requests, no errors.
+- **Version:** 0.9.0 until the last manual checks are done, then 1.0.0.
+- **Open decision for the user:** the extension can ask for any `https` address, because the Moodle address can be changed. It could be limited to colman.ac.il.
 
 ## How the dashboard works
 - **`lib/tabs.ts`** decides where every item goes, with data only. The screens (`Tasks`, `Posts`, `Tests`, `Files`, `Week` in `entrypoints/dashboard/`) pick the words.

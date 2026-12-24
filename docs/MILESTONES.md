@@ -179,9 +179,9 @@ popup (+ optional side panel) ── reads cache instantly, asks SW to refresh
 - **Exit:** all automated tests are green and the checklist passes on the real site, so **DoD met**.
 
 ### M8: Packaging (½ day)
-- [ ] README (setup, permissions explained, privacy: "data never leaves your browser").
-- [ ] `npm run zip`. Personal use: load unpacked. Optional: Chrome Web Store unlisted ($5 fee, privacy policy).
-- [ ] CI with GitHub Actions: lint, unit tests, and E2E against moodle-docker.
+- [x] README (setup, permissions explained, privacy). 2026-12-24.
+- [x] `npm run zip`, version 0.9.0, tried as a fresh install. 1.0.0 comes after the last manual checks (M7). Personal use: load unpacked. Optional: Chrome Web Store unlisted ($5 fee, privacy policy).
+- [ ] CI with GitHub Actions: lint, unit and browser tests (mock Moodle). Only once the repo is on GitHub.
 
 ### Recon: what does the site offer? (before choosing new features)
 **Goal:** know what Moodle can give a student at Colman, so new features rest on data that really exists.

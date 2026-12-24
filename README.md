@@ -1,0 +1,68 @@
+# Moodle Helper (עוזר Moodle)
+
+A Chrome extension for students of the College of Management (המסלול האקדמי המכללה למינהל). It shows open homework from
+[Moodle](https://moodle.colman.ac.il), and tests, exams and lessons from מידע-נט, in one place.
+
+It is a personal project and is not connected to the college. The screens are in Hebrew.
+
+## What it does
+- **Popup:** open homework sorted by deadline, the next Zoom meeting, quick links and your courses.
+- **Dashboard with five tabs:** homework, messages by topic, tests and grades, course files with search, and the timetable. Every course has its own colour.
+- **Reminders:** 3 days before a homework deadline or an exam, and when a new grade is published in Moodle. Both can be turned off.
+- **Calendar file:** deadlines and exams as an `.ics` file for any calendar.
+- **שעת קבלה:** fills in the college's own form for asking a lecturer for a session. You check it and send it yourself.
+
+The extension never submits work and never sends messages.
+
+## Install
+You need Google Chrome on a computer.
+
+1. Unzip `moodle-helper-<version>-chrome.zip` into a folder you will keep. Chrome loads the extension from there every time.
+2. Open `chrome://extensions` and turn on **Developer mode** (top right).
+3. Click **Load unpacked** and choose the folder.
+4. The settings page opens. Press **שמירה ואישור גישה** and allow access to Moodle.
+5. Log in to Moodle as usual, then click the extension's icon.
+6. To see tests, exams and lessons, press **חיבור מידע-נט** in the dashboard or the settings. Then open those pages in מידע-נט once: the extension saves
+   what they show.
+
+**To update:** replace the files in the same folder and press the reload arrow on the extension's card. Your settings stay.
+
+## Permissions
+| Chrome permission | Why |
+|---|---|
+| Access to your Moodle address | Reads your courses, homework, grades and message titles with your normal login. Asked for on the settings page |
+| Access to `wwwi.colman.ac.il` (optional) | Reads tests, exams and lessons on the מידע-נט pages you open. Asked for only when you connect it |
+| `storage` | Keeps your settings and the last loaded data on this computer |
+| `alarms` | Checks Moodle every 30 minutes |
+| `notifications` | Shows the reminders |
+| `scripting` | Reads the מידע-נט pages and fills in the message to a lecturer |
+
+The extension can ask for any `https` address, because the Moodle address can be changed in the settings. Chrome gives it only the addresses you approve.
+
+## Privacy
+- **Your data stays in your browser.** There is no server, no analytics and no tracking. The extension talks only to Moodle and מידע-נט.
+- **It never sees your password.** It uses the login you already have in Chrome, and it does not keep that login alive.
+- **What is saved on this computer:** course names, homework, grades, message titles, file names, lessons, exams and tests. The data is not encrypted, so anyone who
+  uses your Chrome profile can see it.
+- **Messages are never opened,** because lecturers sometimes post other students' grades in them. Only their titles are read.
+- **The answer sheet of a test** is read on your computer. Only your own result is saved.
+- **To delete it:** "ניתוק ומחיקה" in the settings deletes the מידע-נט data. Removing the extension deletes everything.
+
+## Good to know
+- Dates from מידע-נט are as old as your last visit to that page. Always check exam times on the official site.
+- A calculated test score or needed grade is an estimate, not an official grade.
+- Reminders work only while Chrome is open.
+
+## Development
+Node 22.13 or newer (not 23 or 25).
+
+```
+npm install
+npm run dev          # development build, reloads on changes
+npm run build        # production build in .output/chrome-mv3
+npm run zip          # zip file in .output/
+npm run compile && npm run lint && npm test && npm run format:check
+npm run test:e2e     # real Chromium against a mock Moodle (first: npx playwright install chromium --no-shell)
+```
+
+Built with [WXT](https://wxt.dev), TypeScript and Preact. Start with [docs/HANDOFF.md](docs/HANDOFF.md).

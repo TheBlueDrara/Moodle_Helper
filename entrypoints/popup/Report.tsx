@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { ErrorNotice, Header, useMoodleData } from '../../components/Page';
 import { colorClass, readCourseColors } from '../../lib/courseColor';
 import { knownCourses, withShortNames } from '../../lib/courseName';
+import { israelDate } from '../../lib/israelTime';
 import {
   dueSoon,
   groupHomework,
@@ -29,13 +30,13 @@ function TimeLeft({ item, now }: { item: Item; now: number }) {
 /** `course`: its short name. The full one is the tooltip. */
 function Row(props: { item: Item; course: string; colors: Colors; now: number }) {
   const { item, course, colors, now } = props;
-  const date = new Intl.DateTimeFormat(t('locale'), {
+  const date = israelDate(item.at, t('locale'), {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
-  }).format(item.at);
+  });
   return (
     <li>
       <a

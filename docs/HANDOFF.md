@@ -23,7 +23,7 @@ Working today:
 | D7: ask a lecturer for a שעת קבלה | Done up to the filled-in form. One real request by the user is open |
 | D8: five tabs, one colour per course | Done. Waits for the user's opinion |
 | M7: manual checks | A few left, see "Waiting for the user" |
-| M8: README, zip, CI | README and zip done (0.10.2). CI waits until the repo is on GitHub |
+| M8: README, zip, CI | README and zip done (0.11.0). CI waits until the repo is on GitHub |
 
 The DoD checklist with proof is in [DOD.md](DOD.md).
 
@@ -67,8 +67,20 @@ The user reported that things like סילבוס and מקורות קריאה are 
 - **Fixed:** `directUrl` in `lib/moodle/search.ts` gives the address Moodle's own course page uses (`redirect=1`, `lti/launch.php`). Used in חומרי לימוד, the study pack and the
   search. Tried on the real courses: the PDF, a reading list and a Zoom recording each open in one window.
 - **Not built: the automatic "hide empty" filter.** Moodle's list does not say whether an item is empty. The library is another site, outside the colman.ac.il limit the user
-  chose, and opening it signs the user in there. Not checked: whether some folders or pages are empty.
-- **Asked the user:** hide items by hand (stay hidden, with a tick to show them) instead?
+  chose, and opening it signs the user in there.
+- **Instead, approved by the user (2026-12-24):** a "הסתרה" button on each file. Hidden files stay hidden, and a tick box "הצגת מוסתרים" brings them back.
+  - The button sits before the type, always visible in quiet text. (`ux-expert` suggested showing it on hover only; the main session decided against it, easy to miss.)
+  - Right after hiding, the row stays as "הוסתר: ..." with "ביטול הסתרה", so nothing slides under the mouse. It is gone after leaving the tab.
+  - Starred files can't be hidden; starring a hidden file brings it back. Search still finds hidden files. Counts leave them out. A course never disappears.
+  - Saved as `hidden` in `storage.local`, by Moodle address. The tick is off again after a reload.
+  - Folders checked too (14:20): all 15 have files, 2 to 22 each. Pages were not checked. So the only broken items found are the two reading lists.
+  - **State: done, 0.11.0 (2026-12-24).** All checks pass: 410 unit and 18 browser tests. In the real window, on the final build: "מקורות קריאה" was hidden, its row did not
+    move, it stayed hidden after a reload, the tick showed it, and undo brought it back. The saved list is as before.
+  - `ux-expert` found no "must". Done: lighter button, clearer undo and tick box, the failed-save notice on narrow windows. Not done: hiding the type of a just hidden
+    row on narrow windows, because it moved the undo button 60 px away (the browser test caught it), and putting a new file's button on its name's line there.
+  - The ponytail review found nothing to fix. Not checked: a real screen reader, touch.
+- **A test-only trap:** the mock Moodle uses HTTP/1.1, where Chrome allows six connections to a site. A redirect that we stop (logged out) keeps its connection, so about the
+  seventh logged-out request in one test waits 20 seconds. The real Moodle uses HTTP/2: eight stopped redirects in a row were answered at once. No code change needed.
 
 ## Study pack, the rest of D6: done (2026-12-24)
 - **One tool instead of five:** favourites, notes and study packs become one study pack per course in חומרי לימוד. The user picks files, they show at the top of the
@@ -84,9 +96,9 @@ The user reported that things like סילבוס and מקורות קריאה are 
 ## M8, packaging: done except CI (2026-12-24)
 - **Audit of the whole repo** (`ponytail-audit`) found two bugs, both fixed: a click on an exam or grade notification opened the wrong tab (now `#tests`), and the popup
   used the computer's time zone (now Israel's, like the dashboard).
-- **Zip:** `npm run zip` writes `.output/moodle-helper-0.10.2-chrome.zip`. Only the extension's own files. The 0.10.1 zip was tried in a clean browser: the settings open,
+- **Zip:** `npm run zip` writes `.output/moodle-helper-0.11.0-chrome.zip`. Only the extension's own files. The 0.11.0 zip was tried in a clean browser: the settings open,
   no site access before the user allows it, no web requests, no errors.
-- **Version:** 0.10.2 (0.9.0 plus the study pack, the column titles and direct file links) until the last manual checks are done, then 1.0.0.
+- **Version:** 0.11.0 (0.9.0 plus the study pack, column titles, direct file links and hiding files) until the last manual checks are done, then 1.0.0.
 - **Only colman.ac.il (user, 2026-12-24):** the manifest allows no other site, and the settings refuse other addresses with their own message (`urlNotCollege`). The browser tests
   use `mock.colman.ac.il`, a made-up name that the test browser sends to this computer.
 

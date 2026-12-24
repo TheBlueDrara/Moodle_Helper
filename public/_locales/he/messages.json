@@ -841,5 +841,23 @@
   },
   "lineMissing": {
     "message": "עוד לא נטען"
+  },
+  "hide": {
+    "message": "הסתרה"
+  },
+  "unhide": {
+    "message": "ביטול הסתרה"
+  },
+  "showHidden": {
+    "message": "הצגת מוסתרים"
+  },
+  "fileHidden": {
+    "message": "הוסתר:"
+  },
+  "fileShown": {
+    "message": "חזר לרשימה:"
+  },
+  "filesAllHidden": {
+    "message": "כל החומרים בקורס הזה מוסתרים."
   }
 }

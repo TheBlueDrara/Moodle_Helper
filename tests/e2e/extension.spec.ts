@@ -1721,3 +1721,56 @@ test(`calendar file`, async ({ moodle }, info) => {
   await shootBoth(page, 'nothing');
   yedion.close();
 });
+
+test(`a hidden file stays hidden until it is brought back`, async ({ moodle }, info) => {
+  const extension = await start(info.outputPath('profile'));
+  const { context, worker } = extension;
+  const baseUrl = moodle.url;
+  await configure(extension, baseUrl);
+  const items = [1, 2].map((id) => ({
+    id,
+    name: `סילבוס ${id}`,
+    module: 'resource',
+    url: `${baseUrl}/mod/resource/view.php?id=${id}`,
+  }));
+  await worker.evaluate((data) => chrome.storage.local.set(data), {
+    searchIndex: { baseUrl, at: Date.now(), courses: [{ id: 101, name: 'אלגברה', items }] },
+    // Saved, so that the page never waits for the worker's answer about the courses.
+    tracker: {
+      baseUrl,
+      fetchedAt: Date.now(),
+      courses: [{ id: 101, name: 'אלגברה', activities: [], posts: [] }],
+    },
+  });
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extension.id}/dashboard.html#files`);
+  const panel = page.locator('#panel-files');
+  const hide = panel.getByRole('button', { name: 'הסתרה: סילבוס 1', exact: true });
+  const unhide = panel.getByRole('button', { name: 'ביטול הסתרה: סילבוס 1' });
+  const link = panel.getByRole('link', { name: 'סילבוס 1' });
+  await panel.locator('summary').click();
+  // Or the click scrolls, and the two places are not comparable.
+  await hide.scrollIntoViewIfNeeded();
+  const box = await hide.boundingBox();
+  await hide.click();
+  await expect(unhide).toBeFocused();
+  await expect(link).toHaveCount(0);
+  // Nothing moved: the undo is where the mouse is.
+  const after = await unhide.boundingBox();
+  expect(after!.y).toBe(box!.y);
+  expect(after!.x).toBe(box!.x);
+
+  await page.reload();
+  await panel.locator('summary').click();
+  await expect(panel.getByRole('link', { name: 'סילבוס 2' })).toBeVisible();
+  await expect(link).toHaveCount(0);
+  await panel.getByRole('checkbox', { name: 'הצגת מוסתרים (1)' }).check();
+  await expect(link).toBeVisible();
+  await unhide.click();
+  await expect(hide).toBeFocused();
+  await expect(panel.getByRole('checkbox')).toHaveCount(0);
+
+  await page.reload();
+  await panel.locator('summary').click();
+  await expect(link).toBeVisible();
+});

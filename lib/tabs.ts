@@ -31,6 +31,8 @@ export interface Input {
   /** When that list was loaded. */
   filesAt?: number;
   pack?: PackFile[];
+  /** Module IDs the user hid from the files tab. */
+  hidden?: number[];
   /** `whatsNew` of the shown courses. */
   news: Row[];
   /** `knownCourses()` */
@@ -97,6 +99,8 @@ export interface FileEntry extends Entry {
   url: string;
   /** It is in the study pack. */
   packed?: true;
+  /** The user hid it. A file in the study pack is never hidden. */
+  hidden?: true;
 }
 
 export interface PackRow extends Entry {
@@ -572,6 +576,11 @@ export function buildTabs(input: Input, now: number) {
     });
   }
 
+  for (const id of input.hidden ?? []) {
+    const entry = byFile.get(id);
+    if (entry && !entry.packed) entry.hidden = true;
+  }
+
   // Order, folds, and the courses with nothing.
   const loaded = courses.filter((c) => !c.failed);
   const read = (saved?: { unreadable?: true }) => !!saved && !saved.unreadable;
@@ -694,7 +703,7 @@ export function buildTabs(input: Input, now: number) {
     files: tab(
       fileBlocks,
       loaded.filter((c) => listedCourses.has(c.id)),
-      (b) => [...b.fresh, ...b.pack],
+      (b) => [...b.fresh.filter((f) => !f.hidden), ...b.pack],
     ),
     week: {
       ...tab(weekBlocks, lessonsRead ? courses : [], (b) => [...b.lessons, ...b.later]),

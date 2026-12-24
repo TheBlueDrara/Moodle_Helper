@@ -623,3 +623,17 @@ test('a course with only a pack keeps its block; one that is gone goes last', ()
   // Before anything loaded, nothing is said about the course.
   expect(build({ pack: [lost] }).files.blocks[0]!.courseGone).toBeUndefined();
 });
+
+test('a hidden file is flagged and not counted as new, unless it is in the pack', () => {
+  const courses = [course(1, 'אלגברה'), course(2, 'תורת המשחקים')];
+  const files = [...listed([1, 2]), { id: 2, name: 'תורת המשחקים', items: listed([3])[0]!.items }];
+  const input = { courses, files, filesAt: NOW, pack: [star(2)], news: news([1, 2]) };
+  const before = build(input).files;
+  const { blocks, count, empty } = build({ ...input, hidden: [1, 2, 3, 99] }).files;
+  const hidden = blocks.flatMap((b) => b.sections.flatMap((s) => s.files)).filter((f) => f.hidden);
+  expect(hidden.map((f) => f.id).sort()).toEqual([1, 3]);
+  expect([before.count, count]).toEqual([2, 1]);
+  // Everything of a course hidden: it keeps its block and its place.
+  expect(empty).toEqual([]);
+  expect(blocks.map((b) => b.course!.id)).toEqual(before.blocks.map((b) => b.course!.id));
+});

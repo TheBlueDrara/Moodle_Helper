@@ -1365,7 +1365,11 @@ test('files: a file without a section has its own counted heading', async () => 
       `${he.filesOther.message} (1)`,
     ]),
   );
-  expect(cells('files', '.sect')[1]).toEqual(['☆קובץ 2', '', he.type_resource.message]);
+  expect(cells('files', '.sect')[1]).toEqual([
+    '☆קובץ 2',
+    '',
+    `${he.hide.message}${he.type_resource.message}`,
+  ]);
 });
 
 const zoomItem = {

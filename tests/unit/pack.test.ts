@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
-import { changePack, readPack, type PackFile } from '../../lib/pack';
+import { changePack, readHidden, readPack, setHidden, type PackFile } from '../../lib/pack';
 import { stubLocks } from '../fixtures/locks';
 
 const BASE = 'https://moodle.example.ac.il';
@@ -49,4 +49,13 @@ test('another Moodle address has its own pack, and keeps the first one', async (
   expect(await readPack(other)).toEqual([]);
   await changePack(other, 2, () => file(2));
   expect((await readPack(BASE)).map((f) => f.id)).toEqual([1]);
+});
+
+test('hidden files: per address, two quick changes both kept, only a click removes', async () => {
+  await Promise.all([setHidden(BASE, 1, true), setHidden(BASE, 2, true)]);
+  await setHidden('https://other.example.ac.il', 3, true);
+  expect(await readHidden(BASE)).toEqual([1, 2]);
+  await setHidden(BASE, 1, false);
+  expect(await readHidden(BASE)).toEqual([2]);
+  expect(await readHidden('https://other.example.ac.il')).toEqual([3]);
 });

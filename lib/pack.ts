@@ -46,3 +46,23 @@ export async function changePack(
     await browser.storage.local.set({ packs: { ...packs, [baseUrl]: files } });
   });
 }
+
+/** Module IDs of the files the user hid from the files tab, by Moodle address. */
+async function readAllHidden() {
+  const { hidden } = await browser.storage.local.get('hidden');
+  return (hidden ?? {}) as Record<string, number[]>;
+}
+
+export const readHidden = async (baseUrl: string): Promise<number[]> =>
+  (await readAllHidden())[baseUrl] ?? [];
+
+/** Only a user's click calls this: a file that is gone for a while stays hidden. */
+export async function setHidden(baseUrl: string, id: number, hidden: boolean): Promise<void> {
+  await navigator.locks.request('hidden', async () => {
+    const all = await readAllHidden();
+    const ids = new Set(all[baseUrl]);
+    if (hidden) ids.add(id);
+    else ids.delete(id);
+    await browser.storage.local.set({ hidden: { ...all, [baseUrl]: [...ids] } });
+  });
+}

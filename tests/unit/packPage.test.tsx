@@ -2,7 +2,7 @@ import { render } from 'preact';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { App } from '../../entrypoints/dashboard/App';
-import { changePack, readPack, type PackFile } from '../../lib/pack';
+import { changePack, readHidden, readPack, setHidden, type PackFile } from '../../lib/pack';
 import he from '../../public/_locales/he/messages.json';
 import { stubLocks } from '../fixtures/locks';
 
@@ -223,4 +223,124 @@ test('an open editor keeps its text when another tab changes the pack', async ()
   await changePack(BASE, 2, () => saved(2));
   await vi.waitFor(() => expect(packed()).toHaveLength(2));
   expect($<HTMLTextAreaElement>('textarea').value).toBe('שלי');
+});
+
+const hideButton = (id: number, within = 'details') =>
+  $<HTMLButtonElement>(`${within} .hide[aria-label$=": קובץ ${id}"]`);
+const tickBox = () => root.querySelector<HTMLInputElement>('.show-hidden input');
+const status = () => $('#panel-files [role=status]').textContent;
+const fold = () => $('#panel-files summary').textContent;
+const press = (id: number, within?: string) => {
+  const b = hideButton(id, within);
+  b.focus();
+  b.click();
+  return b;
+};
+
+test('hide leaves a placeholder with the focus, and undo brings the row back', async () => {
+  await show();
+  expect(tickBox()).toBeNull();
+  const b = press(2);
+  await vi.waitFor(() => expect(b.textContent).toBe(he.unhide.message));
+  expect(document.activeElement).toBe(b);
+  expect(b.closest('li')!.textContent).toContain(`${he.fileHidden.message} קובץ 2`);
+  expect(b.closest('li')!.querySelector('a, button.star')).toBeNull();
+  expect(status()).toBe(`${he.fileHidden.message} קובץ 2`);
+  expect(fold()).toContain('(2)');
+  expect($('.sect h3').textContent).toContain('(2)');
+  expect(tickBox()!.parentElement!.textContent).toContain('(1)');
+  expect(await readHidden(BASE)).toEqual([2]);
+  b.click();
+  await vi.waitFor(() => expect(b.textContent).toBe(he.hide.message));
+  expect(b.isConnected).toBe(true);
+  expect(document.activeElement).toBe(b);
+  expect(status()).toBe(`${he.fileShown.message} קובץ 2`);
+  expect(tickBox()).toBeNull();
+});
+
+test('the tick box shows hidden files, and leaving the tab clears placeholders', async () => {
+  await show();
+  press(2);
+  await vi.waitFor(() => expect(tickBox()).not.toBeNull());
+  location.hash = 'tasks';
+  await vi.waitFor(() => expect(hideButton(2)).toBeNull());
+  location.hash = 'files';
+  await settle();
+  expect(hideButton(2)).toBeNull();
+  tickBox()!.click();
+  await vi.waitFor(() => expect(hideButton(2)).not.toBeNull());
+  expect(hideButton(2).textContent).toBe(he.unhide.message);
+  expect(hideButton(2).closest('li')!.querySelector('.dim a')).not.toBeNull();
+  expect(inFold(2)).not.toBeNull();
+  expect(fold()).toContain('(3)');
+  // Hiding while ticked: no placeholder, the row turns muted.
+  press(1);
+  await vi.waitFor(() => expect(hideButton(1).textContent).toBe(he.unhide.message));
+  expect(hideButton(1).closest('li')!.querySelector('a')).not.toBeNull();
+  // The last one brought back: the box goes, the focus stays on the row.
+  press(1);
+  await vi.waitFor(() => expect(hideButton(1).textContent).toBe(he.hide.message));
+  const last = press(2);
+  await vi.waitFor(() => expect(tickBox()).toBeNull());
+  expect(document.activeElement).toBe(last);
+});
+
+test('everything hidden keeps the course and says so; starring unhides', async () => {
+  await setHidden(BASE, 1, true);
+  await setHidden(BASE, 2, true);
+  await setHidden(BASE, 3, true);
+  render(<span />, root);
+  await browser.storage.local.set({
+    baseUrl: BASE,
+    tracker: {
+      baseUrl: BASE,
+      fetchedAt: 1,
+      courses: [{ id: 1, name: 'אלגברה', activities: [], posts: [] }],
+    },
+    searchIndex: {
+      baseUrl: BASE,
+      at: Date.now(),
+      courses: [
+        {
+          id: 1,
+          name: 'אלגברה',
+          items: [1, 2, 3].map((id) => ({ id, name: `קובץ ${id}`, url: url(id) })),
+        },
+      ],
+    },
+  });
+  render(<App />, root);
+  await vi.waitFor(() =>
+    expect($('#panel-files .group').textContent).toContain(he.filesAllHidden.message),
+  );
+  expect(root.querySelector('#panel-files details')).toBeNull();
+  tickBox()!.click();
+  await vi.waitFor(() => expect(inFold(2)).not.toBeNull());
+  click(() => inFold(2));
+  await vi.waitFor(async () => expect(await readHidden(BASE)).toEqual([1, 3]));
+});
+
+test('a new row keeps its place as a placeholder, and no sixth is pulled up', async () => {
+  await show([], [1, 2, 3, 4, 5, 6]);
+  const rows = () => root.querySelectorAll('.body > ul > li');
+  expect(rows()).toHaveLength(5);
+  const b = press(2, '.body > ul');
+  await vi.waitFor(() => expect(b.textContent).toBe(he.unhide.message));
+  expect(rows()).toHaveLength(5);
+  expect(rows()[1]!.textContent).toContain(he.fileHidden.message);
+  location.hash = 'tasks';
+  await settle();
+  location.hash = 'files';
+  await vi.waitFor(() => expect(rows()[1]!.textContent).not.toContain(he.fileHidden.message));
+  expect(rows()).toHaveLength(5);
+});
+
+test('a failed hide keeps the row and the focus', async () => {
+  await show();
+  const set = vi.spyOn(browser.storage.local, 'set').mockRejectedValueOnce(new Error('full'));
+  const b = press(2);
+  await vi.waitFor(() => expect($('.pack-failed').textContent).toBe(he.saveFailed.message));
+  expect(b.textContent).toBe(he.hide.message);
+  expect(document.activeElement).toBe(b);
+  set.mockRestore();
 });

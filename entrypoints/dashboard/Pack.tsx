@@ -1,7 +1,7 @@
 /** The study pack of a course: stars, notes, and what moves where when one is pressed. */
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { changePack, NOTE_MAX, type PackFile } from '../../lib/pack';
+import { changePack, NOTE_MAX, setHidden, type PackFile } from '../../lib/pack';
 import { t } from '../../lib/page';
 import type { Block, FileEntry, Files, PackRow } from '../../lib/tabs';
 import { Row, Title } from './parts';
@@ -103,7 +103,22 @@ export function usePack(baseUrl: string) {
     const { id: courseId, name: short, fullName } = block.course!;
     const course = { id: courseId, name: fullName ?? short };
     setStatus('');
-    void save(id, (old) => old ?? { id, course, name, section, url, added: Date.now() });
+    void save(id, (old) => old ?? { id, course, name, section, url, added: Date.now() }).then(
+      // A starred file is not hidden, also after the star is removed again.
+      (ok) => void (ok && setHidden(baseUrl, id, false).catch(() => setFailed(true))),
+    );
+  }
+
+  /** Hides a file from the files tab, or brings it back. */
+  async function hide(file: FileEntry, hidden: boolean) {
+    setFailed(false);
+    setStatus('');
+    try {
+      await setHidden(baseUrl, file.id, hidden);
+    } catch {
+      return setFailed(true);
+    }
+    setStatus(`${t(hidden ? 'fileHidden' : 'fileShown')} ${file.name}`);
   }
 
   function remove(block: Block<Files>, row: PackRow, from?: HTMLElement) {
@@ -300,5 +315,5 @@ export function usePack(baseUrl: string) {
     );
   }
 
-  return { panel, status, failed, toggle, part };
+  return { panel, status, failed, toggle, hide, part };
 }

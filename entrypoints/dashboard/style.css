@@ -406,6 +406,58 @@ details .row {
   overflow-wrap: anywhere;
 }
 
+/* Hiding a file: quiet until it is pointed at, or the file is hidden. */
+.acts .hide {
+  min-block-size: 28px;
+  /* Room for the longer label: the name beside it must not wrap anew when a file is hidden. */
+  min-inline-size: 6.25rem;
+  padding: 0 6px;
+  border-color: transparent;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.acts .hide.off {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.acts .hide:is(:hover, :focus-visible, .off) {
+  border-color: var(--control);
+}
+
+#panel-files .acts {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  /* Also without a button, the type is level with the name. */
+  min-block-size: 28px;
+}
+
+/* At the top: a row that grows must not move its button from under the mouse. */
+#panel-files .row > :nth-child(3) {
+  align-self: start;
+}
+
+#panel-files .acts > .muted {
+  min-inline-size: 3.5rem;
+  text-align: end;
+}
+
+.dim,
+.dim a {
+  color: var(--muted);
+}
+
+.show-hidden {
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+}
+
 /* The study pack: a star before every file name. */
 .star {
   inline-size: 28px;
@@ -435,10 +487,6 @@ details .row {
 
 .starred .pill {
   margin-inline-start: 6px;
-}
-
-.pack .acts {
-  align-items: center;
 }
 
 .pack .under {
@@ -823,6 +871,11 @@ details .row {
     --w3: 9rem;
   }
 
+  /* Room for the hide button beside the type. */
+  #panel-files {
+    --w3: 10rem;
+  }
+
   .row .pill {
     white-space: normal;
   }
@@ -878,6 +931,16 @@ details .row {
     block-size: auto;
     overflow: visible;
     clip-path: none;
+  }
+
+  /* A narrow window has no room to keep for the longer label. */
+  .acts .hide {
+    min-inline-size: 0;
+  }
+
+  /* Right under the tabs: no column titles here. */
+  .pack-failed {
+    inset-block-start: 71px;
   }
 
   /* One line for a file in the full list: its name and type. */

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { ErrorNotice, Header, Page, useMoodleData } from '../../components/Page';
 import { readCourseColors } from '../../lib/courseColor';
-import { readPack } from '../../lib/pack';
+import { readHidden, readPack } from '../../lib/pack';
 import { knownCourses, withShortNames } from '../../lib/courseName';
 import { dayWords } from '../../lib/israelTime';
 import { isChecked } from '../../lib/moodle/changes';
@@ -90,6 +90,7 @@ async function readSaved(baseUrl: string) {
     known: await knownCourses(),
     colors: await readCourseColors(baseUrl),
     pack: await readPack(baseUrl),
+    hidden: await readHidden(baseUrl),
   };
 }
 
@@ -250,6 +251,7 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
       files: files.list && fileCourses,
       filesAt: files.list?.at,
       pack: saved?.pack,
+      hidden: saved?.hidden,
       news: news.rows,
       known,
     },
@@ -406,14 +408,18 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
       )}
       {content(
         'files',
-        <Files
-          look={look}
-          tab={tabs.files}
-          files={files}
-          courses={fileCourses}
-          loaded={!!tracker}
-          total={courses?.length ?? 0}
-        />,
+        // Not before the hidden files are known, or they show for a moment.
+        saved && (
+          <Files
+            open={tab === 'files'}
+            look={look}
+            tab={tabs.files}
+            files={files}
+            courses={fileCourses}
+            loaded={!!tracker}
+            total={courses?.length ?? 0}
+          />
+        ),
       )}
       {content(
         'week',

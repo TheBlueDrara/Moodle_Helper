@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { ErrorNotice } from '../../components/Page';
 import type { MoodleErrorCode } from '../../lib/moodle/moodleClient';
@@ -64,9 +65,11 @@ interface Props {
   files: ReturnType<typeof useSearchList>;
   /** The list's courses, with the names to show. */
   courses: (SearchList['courses'][number] & { fullName?: string })[];
+  /** At the end of the line under the search. */
+  extra?: ComponentChildren;
 }
 
-export function Search({ look, files, courses }: Props) {
+export function Search({ look, files, courses, extra }: Props) {
   const { list, error, loading, load } = files;
   const { baseUrl } = look;
   // The query is only ever here: it is never saved.
@@ -165,7 +168,7 @@ export function Search({ look, files, courses }: Props) {
           ))}
         </ul>
       )}
-      {(error || list) && (
+      {(error || list || extra) && (
         <p class="muted search-foot">
           {!!list?.at && (
             <>
@@ -175,6 +178,7 @@ export function Search({ look, files, courses }: Props) {
           <button type="button" disabled={loading} onClick={() => void load(true)}>
             {t(loading ? 'loading' : 'searchUpdate')}
           </button>
+          {extra}
         </p>
       )}
     </form>

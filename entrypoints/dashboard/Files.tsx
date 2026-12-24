@@ -1,3 +1,5 @@
+import type { ComponentChildren } from 'preact';
+import { useEffect, useState } from 'preact/hooks';
 import { t } from '../../lib/page';
 import type { FileEntry, Files as Content, Tab } from '../../lib/tabs';
 import { Star, usePack } from './Pack';
@@ -6,7 +8,8 @@ import { Search, typeKey, type useSearchList } from './Search';
 
 const SHOWN = 5;
 
-const type = (module?: string) => module && <span class="muted">{t(typeKey(module))}</span>;
+/** Also without a type it keeps its width, so that what is beside it stays in line. */
+const type = (module?: string) => <span class="muted">{module && t(typeKey(module))}</span>;
 
 const inSection = (name?: string) =>
   name && (
@@ -24,12 +27,90 @@ interface Props {
   /** The tracker loaded. */
   loaded: boolean;
   total: number;
+  /** This tab is the one on screen. */
+  open: boolean;
 }
 
-export function Files({ look, tab, files, courses, loaded, total }: Props) {
+export function Files({ look, tab, files, courses, loaded, total, open }: Props) {
   const pack = usePack(look.baseUrl);
+  const [ticked, setTicked] = useState(false);
+  // Files hidden here since the tab was opened: their rows stay, so nothing moves under the mouse.
+  const [kept, setKept] = useState<ReadonlySet<number>>(new Set());
+  const hiddenCount = tab.blocks
+    .flatMap((block) => block.sections.flatMap((s) => s.files))
+    .filter((f) => f.hidden).length;
+  useEffect(() => {
+    if (!open) setKept(new Set());
+  }, [open]);
+  useEffect(() => {
+    if (!hiddenCount) setTicked(false);
+  }, [hiddenCount]);
+  const counted = (file: FileEntry) => ticked || !file.hidden;
+  const onScreen = (file: FileEntry) => counted(file) || kept.has(file.id);
   const sectionOf = (file: FileEntry, sections: Content['sections']) =>
     sections.find((s) => s.files.some((f) => f.key === file.key))?.name;
+
+  function hideButton(file: FileEntry) {
+    return (
+      !file.packed && (
+        <button
+          type="button"
+          class={file.hidden ? 'hide off' : 'hide'}
+          aria-label={`${t(file.hidden ? 'unhide' : 'hide')}: ${file.name}`}
+          // The second click of a double click must not undo the first.
+          onClick={(e) => {
+            if (e.detail > 1) return;
+            // Before the save: the new data may arrive first, and the row must still be there.
+            setKept((ids) => new Set(ids).add(file.id));
+            void pack.hide(file, !file.hidden);
+          }}
+        >
+          {t(file.hidden ? 'unhide' : 'hide')}
+        </button>
+      )
+    );
+  }
+
+  function row(
+    file: FileEntry,
+    star: (star: HTMLElement) => void,
+    name: ComponentChildren,
+    middle?: ComponentChildren,
+    titleClass?: string,
+  ) {
+    const placeholder = file.hidden && !ticked;
+    return (
+      <Row
+        key={file.key}
+        title={
+          <div class="starred">
+            {placeholder ? (
+              <span class="star" />
+            ) : (
+              <Star name={file.name} packed={file.packed} onPress={star} />
+            )}
+            {placeholder ? (
+              <div class="dim">
+                <span class={titleClass}>
+                  {t('fileHidden')} <bdi>{file.name}</bdi>
+                </span>
+              </div>
+            ) : (
+              <div class={file.hidden ? 'dim' : undefined}>{name}</div>
+            )}
+          </div>
+        }
+        middle={middle}
+        end={
+          <div class="acts">
+            {hideButton(file)}
+            {type(file.module)}
+          </div>
+        }
+      />
+    );
+  }
+
   return (
     <div ref={pack.panel}>
       <p class="sr" role="status">
@@ -41,10 +122,33 @@ export function Files({ look, tab, files, courses, loaded, total }: Props) {
         </p>
       )}
       {!loaded && !files.list && <Box text="coursesNotLoaded" />}
-      <Search look={look} files={files} courses={courses} />
+      <Search
+        look={look}
+        files={files}
+        courses={courses}
+        extra={
+          hiddenCount > 0 && (
+            <label class="show-hidden">
+              <input
+                type="checkbox"
+                checked={ticked}
+                onChange={(e) => {
+                  setTicked(e.currentTarget.checked);
+                  setKept(new Set());
+                }}
+              />
+              <span>
+                {t('showHidden')} (<bdi>{hiddenCount}</bdi>)
+              </span>
+            </label>
+          )
+        }
+      />
       {tab.blocks.length > 0 && <ColHead titles={['colName', 'colSection', 'colType']} />}
       {tab.blocks.map((block) => {
-        const all = block.sections.reduce((sum, s) => sum + s.files.length, 0);
+        const everything = block.sections.flatMap((s) => s.files);
+        const all = everything.filter(counted).length;
+        const fresh = block.fresh.filter(onScreen).slice(0, SHOWN);
         return (
           <Group
             key={block.key}
@@ -54,64 +158,51 @@ export function Files({ look, tab, files, courses, loaded, total }: Props) {
           >
             {block.courseGone && <p class="muted line">{t('packCourseGone')}</p>}
             <ul>
-              {block.fresh.slice(0, SHOWN).map((file) => (
-                <Row
-                  key={file.key}
-                  title={
-                    <div class="starred">
-                      <Star name={file.name} onPress={(star) => pack.toggle(block, file, star)} />
-                      <div>
-                        <Title title={file.name} url={file.url} isNew />
-                      </div>
-                    </div>
-                  }
-                  middle={inSection(sectionOf(file, block.sections))}
-                  end={type(file.module)}
-                />
-              ))}
+              {fresh.map((file) =>
+                row(
+                  file,
+                  (star) => pack.toggle(block, file, star),
+                  <Title title={file.name} url={file.url} isNew />,
+                  inSection(sectionOf(file, block.sections)),
+                  'title',
+                ),
+              )}
             </ul>
             {pack.part(block, type, inSection)}
-            {all > 0 && (
+            {everything.some(onScreen) ? (
               <Fold
                 label={t('filesAll')}
                 count={all}
-                fresh={Math.max(0, block.fresh.length - SHOWN)}
+                fresh={block.fresh.filter((f) => counted(f) && !fresh.includes(f)).length}
                 at={`fold-${block.key}`}
               >
                 {!block.pack.length && <p class="muted">{t('packHint')}</p>}
-                {block.sections.map((section) => (
-                  <div class="sect" key={section.name ?? ''}>
-                    <h3>
-                      <bdi>{section.name ?? t('filesOther')}</bdi> (
-                      <bdi>{section.files.length}</bdi>)
-                    </h3>
-                    <ul>
-                      {section.files.map((file) => (
-                        <Row
-                          key={file.key}
-                          title={
-                            <div class="starred">
-                              <Star
-                                name={file.name}
-                                packed={file.packed}
-                                onPress={(star) =>
-                                  pack.toggle(block, { ...file, section: section.name }, star)
-                                }
-                              />
-                              <div>
-                                <a href={file.url} target="_blank" rel="noreferrer" dir="auto">
-                                  <bdi>{file.name}</bdi>
-                                </a>
-                              </div>
-                            </div>
-                          }
-                          end={type(file.module)}
-                        />
-                      ))}
-                    </ul>
-                  </div>
-                ))}
+                {block.sections.map(
+                  (section) =>
+                    section.files.some(onScreen) && (
+                      <div class="sect" key={section.name ?? ''}>
+                        <h3>
+                          <bdi>{section.name ?? t('filesOther')}</bdi> (
+                          <bdi>{section.files.filter(counted).length}</bdi>)
+                        </h3>
+                        <ul>
+                          {section.files.filter(onScreen).map((file) =>
+                            row(
+                              file,
+                              (star) =>
+                                pack.toggle(block, { ...file, section: section.name }, star),
+                              <a href={file.url} target="_blank" rel="noreferrer" dir="auto">
+                                <bdi>{file.name}</bdi>
+                              </a>,
+                            ),
+                          )}
+                        </ul>
+                      </div>
+                    ),
+                )}
               </Fold>
+            ) : (
+              everything.length > 0 && <p class="muted line">{t('filesAllHidden')}</p>
             )}
           </Group>
         );

@@ -242,7 +242,7 @@ ul {
   margin-block-start: 0;
 }
 
-#panel-files .cols > :first-child {
+.files-list .cols > :first-child {
   padding-inline-start: 32px;
 }
 
@@ -357,7 +357,9 @@ ul {
   display: inline-block;
   margin-inline-start: 6px;
   padding-inline: 6px;
-  border: 1px solid currentcolor;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--on-ink);
   border-radius: 4px;
   font-size: 0.75rem;
   font-weight: 600;
@@ -444,7 +446,7 @@ details .row {
 }
 
 /* At the top: a row that grows must not move its button from under the mouse. */
-#panel-files .row > :nth-child(3) {
+.files-list .row > :nth-child(3) {
   align-self: start;
 }
 
@@ -538,21 +540,12 @@ details .row {
   overflow-anchor: none;
 }
 
-.results {
-  margin-block-start: 8px;
-}
-
-.results li {
-  padding-block: 6px;
-  overflow-wrap: anywhere;
-}
-
-.results li + li {
-  border-block-start: 1px solid var(--line);
-}
-
-.results bdi[lang='he'] {
+.search-results bdi[lang='he'] {
   display: inline-block;
+}
+
+.search-results .line {
+  padding-block-end: 0;
 }
 
 .search > [role='status']:not(:empty) {
@@ -935,7 +928,7 @@ details .row {
 
 @media (max-width: 48rem) {
   /* Under the file name, after its star. */
-  #panel-files .row > :nth-child(2) {
+  .files-list .row > :nth-child(2) {
     padding-inline-start: 32px;
   }
 
@@ -1095,8 +1088,8 @@ summary:hover {
 }
 
 /* Titles keep their place, so opening a course moves nothing. */
-#panel-files:not(:has(details[open] .row, .body > ul > .row, .pack .row)) .colhead,
-#panel-files:not(:has(.body > ul > .row, .pack .row)) .cols > :nth-child(2) {
+.files-list:not(:has(details[open] .row, .body > ul > .row, .pack .row)) .colhead,
+.files-list:not(:has(.body > ul > .row, .pack .row)) .cols > :nth-child(2) {
   visibility: hidden;
 }
 
@@ -1108,5 +1101,25 @@ summary:hover {
 
   .sect .row > :nth-child(2) {
     display: none;
+  }
+}
+
+.is-today {
+  padding-inline: 7px;
+  border-radius: 99px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+/* The tab must not grow: the sign alone is seen, the word is still read out. */
+@media (max-width: 48rem) {
+  .is-today .word {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }

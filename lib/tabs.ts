@@ -207,15 +207,29 @@ const brief = ({ id, name, fullName }: Course): Course => ({
   ...(fullName && { fullName }),
 });
 
-/** The newest 3 (up to 5 when they are new) and marathons still ahead; `posts` newest first. */
-export function splitPosts(posts: Post[], now: number) {
+/** A dated event, such as a marathon, that is today in Israel, also when its hour has passed. */
+export const eventToday = ({ marathon }: Post, now: number) =>
+  marathon?.date !== undefined && israelDay(marathon.date) === israelDay(now);
+
+const marked = (post: Post) => post.isNew;
+
+/** Events of today, then new ones, then newest first: for posts and, by their first one, courses. */
+export const comparePosts =
+  (now: number, isNew = marked) =>
+  (a: Post, b: Post) =>
+    Number(eventToday(b, now)) - Number(eventToday(a, now)) ||
+    Number(isNew(b)) - Number(isNew(a)) ||
+    newest(a, b);
+
+/** The first 3 (up to 5 when they are new) and marathons still ahead; `posts` in screen order. */
+export function splitPosts(posts: Post[], now: number, isNew = marked) {
   const today = israelDay(now);
   const visible: Post[] = [];
   const older: Post[] = [];
   let counted = 0;
   posts.forEach((post, i) => {
     const date = post.marathon?.date;
-    const take = i < POSTS_SHOWN || (post.isNew && counted < NEW_POSTS_SHOWN);
+    const take = i < POSTS_SHOWN || (isNew(post) && counted < NEW_POSTS_SHOWN);
     if (take) counted++;
     (take || (date !== undefined && israelDay(date) >= today) ? visible : older).push(post);
   });
@@ -232,6 +246,50 @@ function appealPassed(appealBy: string, now: number) {
 function appealDate(text: string) {
   const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text);
   return match ? israelTime(Number(match[3]), Number(match[2]), Number(match[1])) : undefined;
+}
+
+const newestOf = (tests: Result[], tasks: Graded[]) =>
+  Math.max(
+    0,
+    ...tasks.map((t) => t.due ?? 0),
+    ...tests.map((r) => ('work' in r ? r.work.due : appealDate(r.test.appealBy)) ?? 0),
+  );
+
+/** The newest result of a course, the folded ones too. */
+const newestIn = ({ tests, tasks }: Tests) =>
+  newestOf([...tests.shown, ...tests.rest], [...tasks.shown, ...tasks.rest]);
+
+/** A grade from Moodle or מידע-נט. Not a calculated score: saving one must not move its course. */
+const hasGrade = ({ tests, tasks }: Tests) =>
+  tasks.shown.length + tasks.rest.length > 0 ||
+  [...tests.shown, ...tests.rest].some((r) => 'work' in r || isOfficial(r.test.grade));
+
+export const TESTS_VIEWS = ['all', 'grades', 'exams'] as const;
+export type TestsView = (typeof TESTS_VIEWS)[number];
+
+/** What a filter of the tests tab shows. `blocks`: the tab's, whose exams are the future ones. */
+export function testsView(blocks: Block<Tests>[], view: TestsView): Block<Tests>[] {
+  const none = { shown: [], rest: [] };
+  if (view === 'exams') {
+    return blocks
+      .filter((b) => b.exams.length)
+      .map((b) => ({ ...b, tests: none, tasks: none }))
+      .sort((a, b) => a.exams[0]!.exam.start - b.exams[0]!.exam.start);
+  }
+  if (view === 'grades') {
+    return blocks
+      .map((b) => {
+        // A test with files or a grade belongs here also while its exam is ahead.
+        const ahead: Result[] = b.exams.flatMap(({ test, score }) =>
+          test ? [{ key: test.key, isNew: false, test, score }] : [],
+        );
+        const tests = { shown: [...ahead, ...b.tests.shown], rest: b.tests.rest };
+        return { ...b, exams: [], tests };
+      })
+      .filter((b) => b.tests.shown.length || b.tasks.shown.length)
+      .sort((a, b) => Number(hasGrade(b)) - Number(hasGrade(a)) || newestIn(b) - newestIn(a));
+  }
+  return blocks;
 }
 
 function fold<T extends Entry>(all: T[], keep: (entry: T) => boolean = () => false): Folded<T> {
@@ -599,19 +657,13 @@ export function buildTabs(input: Input, now: number) {
   );
 
   const nextExam = (exams: ExamEntry[]) => min(exams.map((e) => e.exam.start));
-  const newestResult = (b: { tests: Result[]; tasks: Graded[] }) =>
-    Math.max(
-      0,
-      ...b.tasks.map((t) => t.due ?? 0),
-      ...b.tests.map((r) => ('work' in r ? r.work.due : appealDate(r.test.appealBy)) ?? 0),
-    );
   const testBlocks = results
     .all()
     .sort(
       (a, b) =>
         Number(!a.course) - Number(!b.course) ||
         nextExam(a.exams) - nextExam(b.exams) ||
-        newestResult(b) - newestResult(a),
+        newestOf(b.tests, b.tasks) - newestOf(a.tests, a.tasks),
     )
     .map((b): Block<Tests> => ({
       ...b,
@@ -621,8 +673,9 @@ export function buildTabs(input: Input, now: number) {
     }));
 
   const postBlocks = posts.all();
-  for (const block of postBlocks) block.posts.sort(newest);
-  postBlocks.sort((a, b) => newest(a.posts[0]!, b.posts[0]!));
+  const byPost = comparePosts(now);
+  for (const block of postBlocks) block.posts.sort(byPost);
+  postBlocks.sort((a, b) => byPost(a.posts[0]!, b.posts[0]!));
 
   const fileBlocks = files
     .all()

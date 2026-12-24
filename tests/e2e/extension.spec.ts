@@ -585,8 +585,21 @@ test(`what's new`, async ({ moodle }, info) => {
   await expect(count('files')).toHaveText('1 חדש');
   await expect(dashboard.locator('#panel-files .row')).toContainText(['סיכום הרצאה 1']);
 
+  // Nothing moves under the mouse when the marks go.
+  const places = () =>
+    dashboard
+      .locator('#panel-posts .row')
+      .evaluateAll((rows) =>
+        rows.map((row) => [
+          row.querySelector('.title')!.textContent,
+          row.getBoundingClientRect().y,
+        ]),
+      );
+  const before = await places();
+  expect(before.length).toBeGreaterThan(1);
   await button.click();
   await expect(marks).toHaveCount(0);
+  expect(await places()).toEqual(before);
   await expect(counts).toHaveCount(0);
   await expect(dashboard.locator('.seen-status')).not.toBeEmpty();
   await expect(button).toBeFocused();
@@ -1276,7 +1289,7 @@ test(`dashboard tabs`, async ({ moodle }, info) => {
   await page.setViewportSize({ width: 1100, height: 700 });
 
   // A link inside a panel moves focus to the new tab, from the top.
-  await page.locator('#panel-tasks a[href="#tests"]').click();
+  await page.locator('#panel-tasks a[href="#tests/grades"]').click();
   await expect(page.locator('#panel-tests')).toBeFocused();
   expect(await page.evaluate(() => scrollY)).toBe(0);
 
@@ -1541,7 +1554,7 @@ test(`search and the grade alert setting`, async ({ moodle }, info) => {
   await page.goto(`chrome-extension://${extension.id}/dashboard.html#files`);
   const search = page.getByRole('search');
   const field = search.locator('input');
-  const results = search.locator('ul.results li');
+  const results = search.locator('.search-results .row');
   const shootBoth = (name: string) => shootWidths(page, info, `files-search-${name}`);
 
   await expect(results).toHaveCount(0);
@@ -1566,6 +1579,21 @@ test(`search and the grade alert setting`, async ({ moodle }, info) => {
   await field.press('Enter');
   await expect(results.first().locator('a')).toBeFocused();
   expect(extension.context.pages()).toHaveLength(pages);
+
+  // The results stand in for the files, which come back as they were.
+  const list = page.locator('.files-list');
+  await expect(list).toBeHidden();
+  await field.fill('');
+  await expect(list).toBeVisible();
+  const fold = list.locator('details').first();
+  await fold.locator('summary').click();
+  await field.fill('מ');
+  await expect(list).toBeVisible();
+  await field.fill('מטלה');
+  await expect(list).toBeHidden();
+  await field.fill('');
+  await expect(fold).toHaveAttribute('open');
+  await field.fill('מטלה');
 
   // The text stays when switching tabs.
   await openTab(page, 'tasks');
@@ -1909,6 +1937,85 @@ test('the late mark and the next task lead to different places; settings are one
   const fromDashboard = context.waitForEvent('page');
   await page.locator('header').getByRole('button', { name: 'הגדרות' }).click();
   await expect(await fromDashboard).toHaveURL(/options\.html/);
+});
+
+test('the filters of the tests tab, with Back and typed numbers; nothing moves after Seen', async ({
+  moodle,
+}) => {
+  const extension = await start(test.info().outputPath('profile'));
+  const { context, worker } = extension;
+  await configure(extension, moodle.url);
+  const data = tabsData(moodle.url);
+  // The new message is the oldest of its course: it is at the top only because it is new.
+  const course = data.tracker.courses[0] as {
+    posts: object[];
+    changes: { posts: object[] };
+  };
+  const oldest = course.posts.at(-1)!;
+  course.changes.posts = [{ ...oldest, at: 0, url: `${moodle.url}/mod/forum/view.php?id=1` }];
+  await worker.evaluate((data) => chrome.storage.local.set(data), data);
+  const page = await context.newPage();
+  // The saved data is the whole story.
+  await page.addInitScript(() => {
+    const real = chrome.runtime.sendMessage.bind(chrome.runtime);
+    chrome.runtime.sendMessage = (async (message: unknown) => {
+      if (message !== 'tracker' && message !== 'refresh') return real(message);
+      const saved = await chrome.storage.local.get(['tracker', 'cache']);
+      return message === 'tracker'
+        ? { ok: true, tracker: saved.tracker }
+        : { ok: true, cache: saved.cache };
+    }) as typeof chrome.runtime.sendMessage;
+  });
+  await page.setViewportSize({ width: 1100, height: 700 });
+  await page.goto(`chrome-extension://${extension.id}/dashboard.html#tests`);
+  const panel = page.locator('#panel-tests');
+  const chip = (view: string) => panel.locator(`.chip[href="#tests${view}"]`);
+  await expect(panel.locator('.exam-date').first()).toBeVisible();
+  await panel.locator('.needed summary').click();
+  const typed = panel.locator('.needed input').first();
+  await typed.fill('80');
+
+  await chip('/grades').focus();
+  await page.keyboard.press('Enter');
+  await expect(chip('/grades')).toHaveAttribute('aria-current', 'true');
+  await expect(chip('/grades')).toBeFocused();
+  await expect(panel.locator('.exam-date')).toHaveCount(0);
+  await expect(panel.locator('.tasks-part .row').first()).toBeVisible();
+  await expect(page.locator('.tabs [aria-current]')).toHaveAttribute('href', '#tests');
+  await expect(typed).toHaveValue('80');
+
+  await chip('/exams').click();
+  await expect(panel.locator('.exam-date')).toHaveCount(4);
+  await expect(panel.locator('.tasks-part, .group details')).toHaveCount(0);
+  await expect(typed).toHaveValue('80');
+  await page.goBack();
+  await expect(chip('/grades')).toHaveAttribute('aria-current', 'true');
+  await page.goBack();
+  await expect(chip('')).toHaveAttribute('aria-current', 'true');
+  await page.goForward();
+  await expect(chip('/grades')).toHaveAttribute('aria-current', 'true');
+  await expect(typed).toHaveValue('80');
+  // The top line leads to the exams.
+  await page.locator('.now a[href="#tests/exams"]').click();
+  await expect(chip('/exams')).toHaveAttribute('aria-current', 'true');
+
+  await openTab(page, 'posts');
+  const marked = page.locator('#panel-posts .row .new');
+  await expect(marked).toHaveCount(1);
+  const places = () =>
+    page
+      .locator('#panel-posts .row')
+      .evaluateAll((rows) =>
+        rows.map((row) => [
+          row.querySelector('.title')!.textContent,
+          !!row.closest('details'),
+          row.getBoundingClientRect().y,
+        ]),
+      );
+  const before = await places();
+  await page.locator('header .seen').click();
+  await expect(marked).toHaveCount(0);
+  expect(await places()).toEqual(before);
 });
 
 test(`the list stays open in the side panel`, async ({ moodle }, info) => {

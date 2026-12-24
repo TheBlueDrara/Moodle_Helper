@@ -33,3 +33,15 @@ test('picks the year by the posting time', () => {
   );
   expect(marathonDate('מרתון 5/1', undefined)).toBeUndefined();
 });
+
+test('"today" and "tomorrow" count from the posting day in Israel, when there is no date', () => {
+  // 00:30 on 24.12 in Israel, still the 23rd in UTC.
+  const posted = utc('2026-12-23T22:30:00Z');
+  expect(marathonDate('מרתון היום!', posted)).toBe(utc('2026-12-23T22:00:00Z'));
+  expect(marathonDate('מחר: מרתון', posted)).toBe(utc('2026-12-24T22:00:00Z'));
+  // A date wins over the word.
+  expect(marathonDate('מרתון היום 5/1', posted)).toBe(utc('2027-01-04T22:00:00Z'));
+  for (const title of ['מרתון מהיום', 'מרתון למחרת', 'מרתון היומי'])
+    expect(marathonDate(title, posted)).toBeUndefined();
+  expect(marathonDate('מרתון היום', undefined)).toBeUndefined();
+});

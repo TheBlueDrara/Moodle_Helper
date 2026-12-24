@@ -5,11 +5,14 @@ import { t } from '../../lib/page';
 import {
   isOfficial,
   savedState,
+  TESTS_VIEWS,
+  testsView,
   type ExamEntry,
   type Graded,
   type Result,
   type Tab,
   type Tests as Content,
+  type TestsView,
 } from '../../lib/tabs';
 import { examSoon, knownRoom, noRoomsYet, type Exam, type Saved } from '../../lib/yedion/schedule';
 import { saveScore, type Score } from '../../lib/yedion/score';
@@ -77,6 +80,21 @@ function Grade({ grade, max }: { grade: string; max?: string | null }) {
     </span>
   );
 }
+
+const VIEWS: Record<TestsView, string> = {
+  all: 'topicAll',
+  grades: 'testsGrades',
+  exams: 'testsExams',
+};
+
+const rowCount = (blocks: ReturnType<typeof testsView>) =>
+  blocks.reduce(
+    (sum, { exams, tests, tasks }) =>
+      sum +
+      exams.length +
+      [tests.shown, tests.rest, tasks.shown, tasks.rest].reduce((n, list) => n + list.length, 0),
+    0,
+  );
 
 /** Tells apart buttons with the same text for a screen reader, two sittings included. */
 const spoken = (course: string, { name, sitting }: Test) =>
@@ -328,6 +346,7 @@ function Problems({ tests, exams, now }: { tests?: TestsData; exams?: Saved<Exam
 interface Props {
   look: Look;
   tab: Tab<Content>;
+  view: TestsView;
   now: number;
   /** The tracker loaded. */
   loaded: boolean;
@@ -338,7 +357,7 @@ interface Props {
   exams?: Saved<Exam>;
 }
 
-export function Tests({ look, tab, now, loaded, courses, access, tests, exams }: Props) {
+export function Tests({ look, tab, view, now, loaded, courses, access, tests, exams }: Props) {
   const tools = useTestTools();
   const readAt = Math.min(
     ...[tests && (tests.tests.length || !tests.unreadable) && tests.readAt, exams?.readAt].filter(
@@ -348,15 +367,23 @@ export function Tests({ look, tab, now, loaded, courses, access, tests, exams }:
   // "Nothing" may be said only when everything was checked.
   const allChecked = loaded && courses > 0 && tab.empty.length === courses;
   const noRooms = noRoomsYet(tab.blocks.flatMap((b) => b.exams.map((e) => e.exam)));
+  const blocks = testsView(tab.blocks, view);
+  // The hints and the files of the other filter are not this one's business.
+  const needTests = view !== 'exams' && !tests;
+  const needExams = view !== 'grades' && !exams;
+  const checked =
+    loaded && (view === 'grades' ? tests && !tests.unreadable : exams && !exams.unreadable);
+  const files =
+    view !== 'exams' || blocks.some((b) => b.exams.some((entry) => entry.test !== undefined));
   return (
     <>
       {!loaded && <Box text="coursesNotLoaded" />}
       {access === false && <ConnectBox hint="testsConnectHint" />}
       {access && <Problems tests={tests} exams={exams} now={now} />}
-      {access && (!tests || !exams) && (
+      {access && (needTests || needExams) && (
         <div class="box">
-          {!tests && <p>{t('testsOpenHint')}</p>}
-          {!exams && <p>{t('nextExamsHint')}</p>}
+          {needTests && <p>{t('testsOpenHint')}</p>}
+          {needExams && <p>{t('nextExamsHint')}</p>}
           <YedionLink button />
         </div>
       )}
@@ -367,26 +394,48 @@ export function Tests({ look, tab, now, loaded, courses, access, tests, exams }:
           </p>
         )}
       </div>
-      {noRooms && <p class="rooms">{t('examNoRooms')}</p>}
-      {tab.blocks.length > 0 && <ColHead titles={['colName', 'colDate', 'colGrade']} />}
-      {tab.blocks.map((block) => {
-        const [next, ...more] = block.exams;
+      <nav class="bar" aria-label={t('testsFilter')}>
+        {TESTS_VIEWS.map((id) => {
+          const n = rowCount(testsView(tab.blocks, id));
+          return (
+            <a
+              key={id}
+              class="chip"
+              href={id === 'all' ? '#tests' : `#tests/${id}`}
+              aria-current={view === id ? 'true' : undefined}
+            >
+              {t(VIEWS[id])}
+              {n > 0 && <bdi>{n}</bdi>}
+            </a>
+          );
+        })}
+      </nav>
+      <p class="sr" role="status">
+        {t('searchCount')} {rowCount(blocks)}
+      </p>
+      {noRooms && view !== 'grades' && <p class="rooms">{t('examNoRooms')}</p>}
+      {blocks.length > 0 && <ColHead titles={['colName', 'colDate', files ? 'colGrade' : '']} />}
+      {blocks.map((block) => {
+        // The exams filter has no fold: every exam is a row.
+        const rows = view === 'exams' ? block.exams : block.exams.slice(0, 1);
+        const more = view === 'exams' ? [] : block.exams.slice(1);
         const results = block.tests;
         return (
           <Group key={block.key} look={look} course={block.course} name={block.name}>
-            {(next || results.shown.length > 0) && (
+            {(rows.length > 0 || results.shown.length > 0) && (
               <div class="part tests-part">
-                <h3>{t('partTests')}</h3>
+                {view !== 'exams' && <h3>{t('partTests')}</h3>}
                 <ul>
-                  {next && (
+                  {rows.map((entry) => (
                     <ExamRow
-                      entry={next}
+                      key={`${entry.exam.start} ${entry.exam.type} ${entry.exam.sitting}`}
+                      entry={entry}
                       course={block.name}
                       now={now}
                       tools={tools}
                       noRooms={noRooms}
                     />
-                  )}
+                  ))}
                   {results.shown.map((result) => (
                     <ResultRow key={result.key} result={result} course={block.name} tools={tools} />
                   ))}
@@ -445,14 +494,20 @@ export function Tests({ look, tab, now, loaded, courses, access, tests, exams }:
           </Group>
         );
       })}
-      {!tab.blocks.length && allChecked && <Box text="testsEmpty" />}
+      {view === 'all' && !blocks.length && allChecked && <Box text="testsEmpty" />}
+      {view !== 'all' && !blocks.length && checked && (
+        <Box text={view === 'grades' ? 'gradesEmpty' : 'examsEmpty'} />
+      )}
       <div class="foot">
-        {(tab.empty.length > 0 && tab.blocks.length > 0) || Number.isFinite(readAt) ? (
+        {blocks.length > 0 || Number.isFinite(readAt) ? (
           <p class="muted">
-            {tab.empty.length > 0 && tab.blocks.length > 0 && (
+            {view === 'all' && tab.empty.length > 0 && blocks.length > 0 && (
               <>
                 {t('testsNone')} {names(tab.empty)}.{' '}
               </>
+            )}
+            {view !== 'all' && blocks.length > 0 && (
+              <>{t(view === 'grades' ? 'testsOnlyGrades' : 'testsOnlyExams')} </>
             )}
             {access && Number.isFinite(readAt) && (
               <>
@@ -461,7 +516,7 @@ export function Tests({ look, tab, now, loaded, courses, access, tests, exams }:
             )}
           </p>
         ) : null}
-        {access && tests && (
+        {view !== 'exams' && access && tests && (
           <p class="muted">
             {t('averageHint')} <YedionLink />
           </p>

@@ -249,7 +249,7 @@ test('a failure in one kind does not stop the other or the badge', async () => {
 
 test('clicking an exam reminder opens the dashboard, even without a Moodle address', async () => {
   await openReminder(`exam:${NOW}:Sample|Final|A`);
-  expect(openTab).toHaveBeenCalledWith({ url: 'chrome-extension://id/dashboard.html#tests' });
+  expect(openTab).toHaveBeenCalledWith({ url: 'chrome-extension://id/dashboard.html#tests/exams' });
 });
 
 const DAY_HOURS = 24;

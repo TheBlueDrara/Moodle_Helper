@@ -1,9 +1,17 @@
+import { useRef } from 'preact/hooks';
 import { PREFIX } from '../../lib/courseName';
 import { dayWords, israelDay } from '../../lib/israelTime';
 import type { Topic } from '../../lib/moodle/topics';
 import type { Tracker } from '../../lib/moodle/tracker';
 import { t } from '../../lib/page';
-import { splitPosts, type Block, type Post, type Posts as Content, type Tab } from '../../lib/tabs';
+import {
+  comparePosts,
+  splitPosts,
+  type Block,
+  type Post,
+  type Posts as Content,
+  type Tab,
+} from '../../lib/tabs';
 import { AskButton, AskPanel, type Asking } from './Ask';
 import {
   Box,
@@ -105,10 +113,15 @@ export function Posts({ look, tab, filter, now, courses, asking }: Props) {
   const help = filter === 'help';
   const all = tab.blocks.flatMap((block) => block.posts);
   const matching = (post: Post) => filter === 'all' || post.topic === filter;
+  // Everything that was new since the page loaded keeps its place, so nothing moves after "seen".
+  const held = useRef(new Set<string>()).current;
+  for (const post of all) if (post.isNew) held.add(post.key);
+  const wasNew = (post: Post) => held.has(post.key);
+  const compare = comparePosts(now, wasNew);
   let blocks: Block<Content>[] = tab.blocks
-    .map((block) => ({ ...block, posts: block.posts.filter(matching) }))
+    .map((block) => ({ ...block, posts: block.posts.filter(matching).sort(compare) }))
     .filter((block) => block.posts.length)
-    .sort((a, b) => (b.posts[0]!.at ?? 0) - (a.posts[0]!.at ?? 0));
+    .sort((a, b) => compare(a.posts[0]!, b.posts[0]!));
   // Who has a lecturer to ask.
   const askable = new Set<number>();
   if (help) {
@@ -155,7 +168,7 @@ export function Posts({ look, tab, filter, now, courses, asking }: Props) {
         <ColHead titles={['colPost', filter === 'all' ? 'colTopic' : '', 'colPosted']} />
       )}
       {blocks.map((block) => {
-        const { visible, older } = splitPosts(block.posts, now);
+        const { visible, older } = splitPosts(block.posts, now, wasNew);
         const rows = (list: Post[]) => (
           <ul>
             {list.map((post) => (

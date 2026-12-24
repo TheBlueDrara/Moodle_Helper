@@ -120,7 +120,7 @@ export interface Hit {
   /** A course result's full name. */
   title?: string;
   url: string;
-  course?: { id: number; name: string; fullName?: string };
+  course: { id: number; name: string; fullName?: string };
   section?: string;
 }
 
@@ -146,7 +146,14 @@ export function search(
       // The full name counts as the name, so a lecturer finds the course first.
       const url = courseUrl(baseUrl, course.id);
       const key = `course-${course.id}`;
-      inName.push({ key, module: 'course', name: course.name, title: course.fullName, url });
+      inName.push({
+        key,
+        module: 'course',
+        name: course.name,
+        title: course.fullName,
+        url,
+        course,
+      });
     }
     for (const { id, name, module, section, url } of course.items) {
       if (!all(`${name} ${section ?? ''} ${names}`)) continue;

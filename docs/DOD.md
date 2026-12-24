@@ -2,7 +2,7 @@
 
 "Real" means checked on the real Moodle or מידע-נט with the user's data. "Test" means only automated tests against the mock sites. A line is done only when it was seen on the real site, or when that can't be done safely and a test covers it.
 
-Last run: 2026-12-24 (0.15.0), by Claude in the test window (`tools/browser.mjs`), unless it says "user". Lines about v1 were last tried on 2026-12-23.
+Last run: 2026-12-24 (0.16.0), by Claude in the test window (`tools/browser.mjs`), unless it says "user". Lines about v1 were last tried on 2026-12-23.
 
 ## v1
 
@@ -50,7 +50,7 @@ Last run: 2026-12-24 (0.15.0), by Claude in the test window (`tools/browser.mjs`
 | Side panel (0.13.0) | Done | Real: opens from the popup, same 5 rows as the popup, times move after a minute. Refresh by itself after 35 minutes, logged-out notice: test only |
 | Choose the reminder time (0.12.0) | Done | Real: the setting changes which deadlines are announced. The second reminder after choosing fewer days: test only |
 | Hide a file, show hidden ones (0.11.0) | Done | Real: hide, reload, tick, undo. Failed save and starring a hidden file: test only |
-| Clean install from the zip | Done | 0.15.0 in an empty browser: settings open, no site access, no web requests, no errors |
+| Clean install from the zip | Done | 0.16.0 in an empty browser: settings open, no site access, no web requests, no errors |
 | Final grades | Waiting | No number exists in מידע-נט yet |
 
 ## Not in the DoD, not done

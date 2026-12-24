@@ -9,7 +9,7 @@ import { relativeTime } from '../../lib/moodle/items';
 import { readCache, type RefreshResult } from '../../lib/moodle/refresh';
 import { markFinished, readTracker, type TrackerResult } from '../../lib/moodle/tracker';
 import { t } from '../../lib/page';
-import { buildTabs } from '../../lib/tabs';
+import { buildTabs, eventToday, TESTS_VIEWS, type TestsView } from '../../lib/tabs';
 import { useYedion } from '../../lib/useYedion';
 import type { Asked } from '../../lib/yedion/ask';
 import type { Exam, Lesson, Saved } from '../../lib/yedion/schedule';
@@ -40,11 +40,13 @@ const OLD: Record<string, TabId> = { next: 'tasks', courses: 'tasks', new: 'post
 
 const tabName = (tab: TabId) => t(TABS.find(([id]) => id === tab)![1]);
 
-function address(): { tab: TabId; topic: Filter } {
-  const [hash = '', topic] = location.hash.slice(1).split('/');
+function address(): { tab: TabId; topic: Filter; view: TestsView } {
+  // The part after the slash is a filter of that tab.
+  const [hash = '', filter] = location.hash.slice(1).split('/');
   return {
     tab: TABS.find(([id]) => id === (OLD[hash] ?? hash))?.[0] ?? 'tasks',
-    topic: TOPICS.find(([id]) => id === topic)?.[0] ?? 'all',
+    topic: TOPICS.find(([id]) => id === filter)?.[0] ?? 'all',
+    view: TESTS_VIEWS.find((id) => id === filter) ?? 'all',
   };
 }
 
@@ -123,7 +125,7 @@ function Line(props: {
     </>
   );
   const item = (
-    hash: TabId,
+    hash: TabId | 'tests/exams',
     kind: string,
     it: Parameters<typeof found>[0] | undefined,
     when?: string,
@@ -198,7 +200,7 @@ function Line(props: {
           {missing.exam
             ? notLoaded('tests', 'columnTest')
             : item(
-                'tests',
+                'tests/exams',
                 t('columnTest'),
                 exam,
                 exam &&
@@ -222,7 +224,7 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
   const saved = useYedion(useCallback(() => readSaved(baseUrl), [baseUrl]));
   const asking = useAsk(saved);
   const files = useSearchList(baseUrl);
-  const { tab, topic } = useAddress();
+  const { tab, topic, view } = useAddress();
   // A tab left open overnight must not still say "tomorrow".
   const [, setShown] = useState(0);
   useEffect(() => {
@@ -344,9 +346,20 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
       <nav class={`tabs ${tab}`} aria-label={t('sections')}>
         {TABS.map(([id, label]) => {
           const count = id === 'week' ? tabs.week.count : tabs[id].count;
+          const today =
+            id === 'posts' &&
+            tabs.posts.blocks.some((b) => b.posts.some((post) => eventToday(post, now)));
           return (
             <a key={id} href={`#${id}`} aria-current={tab === id ? 'page' : undefined}>
               {t(label)}
+              {!firstLoad && today && (
+                <>
+                  {' '}
+                  <span class="is-today">
+                    <span aria-hidden="true">◷</span> <span class="word">{t('group_today')}</span>
+                  </span>
+                </>
+              )}
               {!firstLoad && count > 0 && (
                 <>
                   {' '}
@@ -423,6 +436,7 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
         <Tests
           look={look}
           tab={tabs.tests}
+          view={view}
           now={now}
           loaded={!!tracker}
           courses={courses?.filter((c) => !c.failed).length ?? 0}

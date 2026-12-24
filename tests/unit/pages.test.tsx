@@ -797,7 +797,7 @@ test('filled: every item in its tab, and the line above', async () => {
     '#tasks',
     `${baseUrl}/mod/assign/view.php?id=2`,
     '#week',
-    '#tests',
+    '#tests/exams',
   ]);
   // One column per day, and both lessons are in sight.
   expect(panelOf('week').querySelectorAll('.colhead .days span')).toHaveLength(2);
@@ -1120,18 +1120,23 @@ test.each([
   ['new', 'posts', 'topicAll'],
   ['posts/nothing', 'posts', 'topicAll'],
   ['posts/grades', 'posts', 'topicGrades'],
+  ['tests/grades', 'tests', 'testsGrades'],
+  ['tests/exams', 'tests', 'testsExams'],
+  ['tests/nothing', 'tests', 'topicAll'],
 ] as const)('tabs: the address #%s opens %s', async (hash, tab, topic) => {
   location.hash = hash;
   await dashboard();
   await vi.waitFor(() => expect(shownPanel()).toEqual([`panel-${tab}`]));
   await vi.waitFor(() =>
-    expect(root.querySelector('.chip[aria-current=true]')!.textContent).toBe(he[topic].message),
+    expect(
+      panelOf(tab).querySelector('.chip[aria-current=true]')?.firstChild!.textContent ?? 'none',
+    ).toBe(tab === 'tasks' ? 'none' : he[topic].message),
   );
 });
 
 test('tabs: a link inside a panel moves focus to the new panel, a tab link keeps it', async () => {
   await withCourses([course(1, { posts: [] })]);
-  const graded = await element<HTMLAnchorElement>('#panel-tasks a[href="#tests"]');
+  const graded = await element<HTMLAnchorElement>('#panel-tasks a[href="#tests/grades"]');
   graded.focus();
   await goTo('tests');
   await focused('#panel-tests');
@@ -1714,7 +1719,7 @@ test('line: hours of the lesson and the exam, and a late mark with no next task'
     { cache, lessons: saved([lesson]), exams: saved([exam]) },
     { ok: true, cache, tracker },
   );
-  await vi.waitFor(() => expect(hrefs()).toEqual(['#tasks', '#week', '#tests']));
+  await vi.waitFor(() => expect(hrefs()).toEqual(['#tasks', '#week', '#tests/exams']));
   expect(line()).toContain(`מחר, ${hhmm(lesson.start)}`);
   expect(line()).toContain(`, ${hhmm(exam.start)}`);
   expect(root.querySelector('.now a .pill.bad')).not.toBeNull();
@@ -1726,9 +1731,9 @@ test('line: an untimed exam has no hour, and the task link is beside the late on
   const tracker = { baseUrl: cache.baseUrl, fetchedAt: TODAY, courses: [] };
   const exam = { ...examAt(TODAY + 72 * hour), timed: false };
   await next({ cache, exams: saved([exam]) }, { ok: true, cache, tracker });
-  await vi.waitFor(() => expect(hrefs()).toContain('#tests'));
+  await vi.waitFor(() => expect(hrefs()).toContain('#tests/exams'));
   await vi.waitFor(() => expect(hrefs()).toContain(cache.items[0]!.url));
-  expect(root.querySelector('.now a[href="#tests"]')!.textContent).not.toContain(':0');
+  expect(root.querySelector('.now a[href="#tests/exams"]')!.textContent).not.toContain(':0');
   expect(root.querySelector('.now a a')).toBeNull();
   const link = root.querySelector('.now a[target=_blank]')!;
   expect(link.getAttribute('title')).toBe('מטלה 5');
@@ -1830,4 +1835,233 @@ test('the settings button: once in the popup, not in the panel, last in the dash
       he.settingsPageTitle.message,
     ),
   );
+});
+
+const postNames = () =>
+  [...panelOf('posts').querySelectorAll('.row .title')].map((e) => e.textContent);
+const todayMark = () => root.querySelector('.tabs a[href="#posts"] .is-today');
+
+test('posts: nothing moves after Seen, and the mark of today stays', async () => {
+  vi.spyOn(Date, 'now').mockReturnValue(TODAY);
+  const old = (id: number) => ({ id, title: `ישנה ${id}`, at: TODAY - id * hour });
+  const posts = [
+    ...[1, 2, 3, 4].map(old),
+    // Four new ones: the fourth is in sight only because it is new.
+    ...[9, 10, 11, 12].map((id) => ({ id, title: `שנוספה ${id}`, at: TODAY - 100 * id * hour })),
+    { id: 8, title: 'מרתון היום', at: TODAY - hour / 2 },
+  ];
+  const seen = {
+    baseUrl: 'https://moodle.example.ac.il',
+    courses: { 1: { since: 0, baseline: {} } },
+  };
+  await browser.storage.local.set({ seen });
+  const changes = {
+    at: 1,
+    files: [],
+    posts: [9, 10, 11, 12].map((id) => ({ id, title: `שנוספה ${id}`, url: 'https://x/p' })),
+  };
+  // The second course has the newest message of all, and nothing new.
+  const other = { id: 20, title: 'אחרת', at: TODAY };
+  await withCourses([
+    course(1, { posts, changes }),
+    course(2, { posts: [other], changes: { at: 1, files: [], posts: [] } }),
+  ]);
+  await vi.waitFor(() => expect(marks()).toHaveLength(4));
+  const folded = () =>
+    [...panelOf('posts').querySelectorAll('details .title')].map((e) => e.textContent);
+  const before = postNames();
+  expect(before.slice(0, 2)).toEqual(['מרתון היום', 'שנוספה 9']);
+  expect(before.at(-1)).toBe('אחרת');
+  const older = folded();
+  // In sight, above the fold, although they are the oldest.
+  expect(older.join()).not.toContain('שנוספה');
+  expect(todayMark()!.textContent).toBe(`◷ ${he.group_today.message}`);
+  expect(todayMark()!.querySelector('[aria-hidden]')!.textContent).toBe('◷');
+  button()!.click();
+  await vi.waitFor(() => expect(marks()).toHaveLength(0));
+  expect(postNames()).toEqual(before);
+  expect(folded()).toEqual(older);
+  expect(todayMark()).not.toBeNull();
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('posts: no mark of today without an event today', async () => {
+  vi.spyOn(Date, 'now').mockReturnValue(TODAY);
+  await withCourses([course(1, { posts: [{ id: 1, title: 'מרתון מחר', at: TODAY }] })]);
+  await inTab('posts', 'מרתון מחר');
+  expect(todayMark()).toBeNull();
+  vi.mocked(Date.now).mockRestore();
+});
+
+const fileList = () => panelOf('files').querySelector<HTMLElement>('.files-list')!;
+const hits = () => panelOf('files').querySelector('.search-results');
+const query = (text: string) => {
+  const input = panelOf('files').querySelector<HTMLInputElement>('#q')!;
+  input.value = text;
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+};
+
+test('search: the hits stand in for the files, a course once, and Enter opens nothing', async () => {
+  const baseUrl = 'https://moodle.example.ac.il';
+  const url = `${baseUrl}/mod/resource/view.php`;
+  const item = (id: number, name: string) => ({
+    id,
+    name,
+    module: 'resource',
+    section: 'שבוע 1',
+    url: `${url}?id=${id}`,
+  });
+  const index = {
+    baseUrl,
+    at: Date.now(),
+    courses: [
+      { id: 1, name: 'אלגברה', items: [item(1, 'דף')] },
+      { id: 2, name: 'פיזיקה', items: [item(2, 'אלגברה לפיזיקאים')] },
+      // Nothing in it, so only its name can be found.
+      { id: 3, name: 'כימיה', items: [] },
+    ],
+  };
+  await browser.storage.local.set({ searchIndex: index, hidden: { [baseUrl]: [2] } });
+  await withCourses([course(1, {}), course(2, {})]);
+  await vi.waitFor(() => expect(panelOf('files').querySelector('details')).not.toBeNull());
+  const fold = panelOf('files').querySelector('details')!;
+  fold.open = true;
+  const hiddenBox = () => panelOf('files').querySelector('.show-hidden');
+  expect(hiddenBox()).not.toBeNull();
+
+  query('א');
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(fileList().hidden).toBe(false);
+  expect(hits()).toBeNull();
+
+  query('אלגברה');
+  await vi.waitFor(() => expect(hits()).not.toBeNull());
+  expect(fileList().hidden).toBe(true);
+  expect(hiddenBox()).toBeNull();
+  // Its name and its file both match: one block. A hidden file is still found.
+  expect([...hits()!.querySelectorAll('.group h2')].map((h) => h.textContent)).toEqual([
+    'אלגברה',
+    'פיזיקה',
+  ]);
+  const [algebra] = hits()!.querySelectorAll('.group');
+  expect(algebra!.querySelector('.line')!.textContent).toBe(he.searchCourseHit.message);
+  expect(hits()!.querySelector('.colhead')).not.toBeNull();
+  expect(algebra!.querySelector('h2 a')!.getAttribute('href')).toContain('course/view.php?id=1');
+  expect(hits()!.textContent).toContain('אלגברה לפיזיקאים');
+  expect(hits()!.querySelector('.star, .hide')).toBeNull();
+  const opened = vi.fn();
+  hits()!.addEventListener('click', opened);
+  panelOf('files')
+    .querySelector('form')!
+    .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  expect(document.activeElement).toBe(hits()!.querySelector('.row a'));
+  expect(opened).not.toHaveBeenCalled();
+
+  // Only the course's name: there is no row, so its heading takes the focus.
+  query('כימיה');
+  await vi.waitFor(() =>
+    expect([...hits()!.querySelectorAll('.group h2')].map((h) => h.textContent)).toEqual(['כימיה']),
+  );
+  expect(hits()!.querySelector('.row')).toBeNull();
+  expect(hits()!.querySelector('.colhead')).toBeNull();
+  // Only a מידע-נט screen: its row has no columns either.
+  query('כרטסת');
+  await vi.waitFor(() => expect(hits()!.textContent).toContain('כרטסת כספית'));
+  expect(hits()!.querySelector('.colhead')).toBeNull();
+  query('כימיה');
+  await vi.waitFor(() => expect(hits()!.querySelector('h2 a')).not.toBeNull());
+  panelOf('files')
+    .querySelector('form')!
+    .dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  expect(document.activeElement).toBe(hits()!.querySelector('h2 a'));
+  query('');
+  await vi.waitFor(() => expect(fileList().hidden).toBe(false));
+  expect(panelOf('files').querySelector('details')).toBe(fold);
+  expect(fold.open).toBe(true);
+});
+
+const chips = () => [...panelOf('tests').querySelectorAll('.bar .chip')].map((c) => c.textContent);
+const testRows = () =>
+  [...panelOf('tests').querySelectorAll('.row .title')].map((e) => e.textContent);
+const view = async (name: string) => {
+  location.hash = name ? `tests/${name}` : 'tests';
+  const id = name ? `[href="#tests/${name}"]` : '[href="#tests"]';
+  await vi.waitFor(() =>
+    expect(panelOf('tests').querySelector(`.chip${id}`)!.getAttribute('aria-current')).toBe('true'),
+  );
+};
+
+test('tests filters: rows, counts, hints, the room line and the typed numbers', async () => {
+  const work = { id: 1, kind: 'assign', title: 'עבודה', url: 'https://x/a', grade: '9', due: 1 };
+  const test = { lecturer: '', sitting: 'א', solution: false, notebook: true, appealBy: '' };
+  const exam = (type: string, days: number) => ({ ...examAt(TODAY + days * 24 * hour), type });
+  await next({ exams: saved([exam('מבחן', 10), exam('מועד נוסף', 20)]) });
+  await browser.storage.local.set({
+    tests: {
+      readAt: TODAY,
+      tests: [{ ...test, course: 'קורס במבחן', name: 'מבחן', grade: 'טרם', key: 'a' }],
+    },
+    tracker: {
+      baseUrl: 'https://moodle.example.ac.il',
+      fetchedAt: 1,
+      courses: [course(1, { activities: [work] })],
+    },
+  });
+  render(null, root);
+  location.hash = '';
+  render(<Dashboard />, root);
+  await inTab('tests', 'עבודה');
+  await inTab('tests', 'מועד נוסף');
+  expect(chips()).toEqual([
+    `${he.topicAll.message}3`,
+    `${he.testsGrades.message}2`,
+    `${he.testsExams.message}2`,
+  ]);
+  type('80');
+  await says('tests', 'examNoRooms');
+
+  await view('grades');
+  // An exam that is ahead has no result date, so it comes after a dated result.
+  expect(testRows()).toEqual(['עבודה', 'מבחן · מועד א']);
+  silent('tests', 'examNoRooms', 'nextWhere', 'nextExamsHint', 'testsOnlyExams');
+  await says('tests', 'testsOnlyGrades');
+  await says('tests', 'averageHint');
+  expect(panelOf('tests').querySelector('.sr[role=status]')!.textContent).toBe(
+    `${he.searchCount.message} 2`,
+  );
+  expect(fields()[0]!.value).toBe('80');
+
+  await view('exams');
+  expect(testRows()).toEqual(['מבחן · מועד א', 'מועד נוסף · מועד א']);
+  expect(panelOf('tests').querySelector('.group details, .group h3')).toBeNull();
+  silent('tests', 'averageHint', 'testsOpenHint', 'testsOnlyGrades');
+  await says('tests', 'testsOnlyExams');
+  await says('tests', 'examNoRooms');
+  // The linked test has a file, so the column keeps its title.
+  expect(titles('tests').at(-1)).toBe(he.colGrade.message);
+  expect(fields()[0]!.value).toBe('80');
+  vi.mocked(Date.now).mockRestore();
+});
+
+test.each([
+  ['grades', 'gradesEmpty'],
+  ['exams', 'examsEmpty'],
+] as const)('tests filter %s with nothing in it', async (name, key) => {
+  location.hash = `tests/${name}`;
+  const exams = saved(name === 'grades' ? [examAt(TODAY + 240 * hour)] : []);
+  const tracker = { baseUrl: 'https://moodle.example.ac.il', fetchedAt: 1, courses: [] };
+  await next({ tracker, exams, tests: { readAt: TODAY, tests: [] } });
+  await says('tests', key);
+  silent('tests', 'testsEmpty');
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('tests filter: exams without files or a grade have no third title', async () => {
+  location.hash = 'tests/exams';
+  await next({ exams: saved([examAt(TODAY + 240 * hour)]) });
+  await vi.waitFor(() => expect(titles('tests')).toHaveLength(4));
+  expect(titles('tests').at(-1)).toBe('');
+  // The hint about tests is not for this filter.
+  silent('tests', 'testsOpenHint');
+  vi.mocked(Date.now).mockRestore();
 });

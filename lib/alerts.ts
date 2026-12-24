@@ -134,8 +134,11 @@ export async function updateAlerts() {
 export async function openReminder(key: string) {
   let url: string;
   // These come first: they need no Moodle address.
-  if (/^(exam|grades):/.test(key)) url = `${browser.runtime.getURL('/dashboard.html')}#tests`;
-  else {
+  const view = /^(exam|grades):/.exec(key)?.[1];
+  if (view) {
+    const filter = view === 'exam' ? 'exams' : view;
+    url = `${browser.runtime.getURL('/dashboard.html')}#tests/${filter}`;
+  } else {
     const baseUrl = await getBaseUrl();
     if (!baseUrl) return;
     const item = (await readCache(baseUrl))?.items.find((i) => String(i.id) === key.split(':')[0]);

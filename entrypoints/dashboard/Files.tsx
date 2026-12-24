@@ -3,21 +3,10 @@ import { useEffect, useState } from 'preact/hooks';
 import { t } from '../../lib/page';
 import type { FileEntry, Files as Content, Tab } from '../../lib/tabs';
 import { Star, usePack } from './Pack';
-import { Box, Cap, ColHead, Fold, Group, names, Row, Title, type Look } from './parts';
-import { Search, typeKey, type useSearchList } from './Search';
+import { Box, ColHead, Fold, Group, names, Row, Title, type Look } from './parts';
+import { inSection, Search, type, type useSearchList } from './Search';
 
 const SHOWN = 5;
-
-/** Also without a type it keeps its width, so that what is beside it stays in line. */
-const type = (module?: string) => <span class="muted">{module && t(typeKey(module))}</span>;
-
-const inSection = (name?: string) =>
-  name && (
-    <>
-      <Cap k="colSection" />
-      <bdi>{name}</bdi>
-    </>
-  );
 
 interface Props {
   look: Look;
@@ -143,78 +132,79 @@ export function Files({ look, tab, files, courses, loaded, total, open }: Props)
             </label>
           )
         }
-      />
-      {tab.blocks.length > 0 && <ColHead titles={['colName', 'colSection', 'colType']} />}
-      {tab.blocks.map((block) => {
-        const everything = block.sections.flatMap((s) => s.files);
-        const all = everything.filter(counted).length;
-        const fresh = block.fresh.filter(onScreen).slice(0, SHOWN);
-        return (
-          <Group
-            key={block.key}
-            look={block.courseGone ? { ...look, colors: {} } : look}
-            course={block.course}
-            name={block.name}
-          >
-            {block.courseGone && <p class="muted line">{t('packCourseGone')}</p>}
-            <ul>
-              {fresh.map((file) =>
-                row(
-                  file,
-                  (star) => pack.toggle(block, file, star),
-                  <Title title={file.name} url={file.url} isNew />,
-                  inSection(sectionOf(file, block.sections)),
-                  'title',
-                ),
-              )}
-            </ul>
-            {pack.part(block, type, inSection)}
-            {everything.some(onScreen) ? (
-              <Fold
-                label={t('filesAll')}
-                count={all}
-                fresh={block.fresh.filter((f) => counted(f) && !fresh.includes(f)).length}
-                at={`fold-${block.key}`}
-              >
-                {!block.pack.length && <p class="muted">{t('packHint')}</p>}
-                {block.sections.map(
-                  (section) =>
-                    section.files.some(onScreen) && (
-                      <div class="sect" key={section.name ?? ''}>
-                        <h3>
-                          <bdi>{section.name ?? t('filesOther')}</bdi> (
-                          <bdi>{section.files.filter(counted).length}</bdi>)
-                        </h3>
-                        <ul>
-                          {section.files.filter(onScreen).map((file) =>
-                            row(
-                              file,
-                              (star) =>
-                                pack.toggle(block, { ...file, section: section.name }, star),
-                              <a href={file.url} target="_blank" rel="noreferrer" dir="auto">
-                                <bdi>{file.name}</bdi>
-                              </a>,
-                            ),
-                          )}
-                        </ul>
-                      </div>
-                    ),
+      >
+        {tab.blocks.length > 0 && <ColHead titles={['colName', 'colSection', 'colType']} />}
+        {tab.blocks.map((block) => {
+          const everything = block.sections.flatMap((s) => s.files);
+          const all = everything.filter(counted).length;
+          const fresh = block.fresh.filter(onScreen).slice(0, SHOWN);
+          return (
+            <Group
+              key={block.key}
+              look={block.courseGone ? { ...look, colors: {} } : look}
+              course={block.course}
+              name={block.name}
+            >
+              {block.courseGone && <p class="muted line">{t('packCourseGone')}</p>}
+              <ul>
+                {fresh.map((file) =>
+                  row(
+                    file,
+                    (star) => pack.toggle(block, file, star),
+                    <Title title={file.name} url={file.url} isNew />,
+                    inSection(sectionOf(file, block.sections)),
+                    'title',
+                  ),
                 )}
-              </Fold>
-            ) : (
-              everything.length > 0 && <p class="muted line">{t('filesAllHidden')}</p>
-            )}
-          </Group>
-        );
-      })}
-      {!tab.blocks.length && total > 0 && tab.empty.length === total && <Box text="filesEmpty" />}
-      {tab.blocks.length > 0 && tab.empty.length > 0 && (
-        <div class="foot">
-          <p class="muted">
-            {t('filesNone')} {names(tab.empty)}.
-          </p>
-        </div>
-      )}
+              </ul>
+              {pack.part(block, type, inSection)}
+              {everything.some(onScreen) ? (
+                <Fold
+                  label={t('filesAll')}
+                  count={all}
+                  fresh={block.fresh.filter((f) => counted(f) && !fresh.includes(f)).length}
+                  at={`fold-${block.key}`}
+                >
+                  {!block.pack.length && <p class="muted">{t('packHint')}</p>}
+                  {block.sections.map(
+                    (section) =>
+                      section.files.some(onScreen) && (
+                        <div class="sect" key={section.name ?? ''}>
+                          <h3>
+                            <bdi>{section.name ?? t('filesOther')}</bdi> (
+                            <bdi>{section.files.filter(counted).length}</bdi>)
+                          </h3>
+                          <ul>
+                            {section.files.filter(onScreen).map((file) =>
+                              row(
+                                file,
+                                (star) =>
+                                  pack.toggle(block, { ...file, section: section.name }, star),
+                                <a href={file.url} target="_blank" rel="noreferrer" dir="auto">
+                                  <bdi>{file.name}</bdi>
+                                </a>,
+                              ),
+                            )}
+                          </ul>
+                        </div>
+                      ),
+                  )}
+                </Fold>
+              ) : (
+                everything.length > 0 && <p class="muted line">{t('filesAllHidden')}</p>
+              )}
+            </Group>
+          );
+        })}
+        {!tab.blocks.length && total > 0 && tab.empty.length === total && <Box text="filesEmpty" />}
+        {tab.blocks.length > 0 && tab.empty.length > 0 && (
+          <div class="foot">
+            <p class="muted">
+              {t('filesNone')} {names(tab.empty)}.
+            </p>
+          </div>
+        )}
+      </Search>
     </div>
   );
 }

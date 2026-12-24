@@ -1,10 +1,16 @@
-import { israelTime } from '../israelTime';
+import { israelDay, israelTime } from '../israelTime';
 
 // D/M/Y with / . or - ; without a year only / or . (a dash would match ranges such as 10-12).
 const DATE = /(?<!\d|\d[./-])(\d{1,2})([./-])(\d{1,2})(?:\2(\d{4}|\d{2}))?(?!\d|[./-]\d)/g;
 const EARLIEST = 30 * 24 * 60 * 60 * 1000;
 
-/** Midnight in Israel of the date in a title such as "מרתון 24/12/26"; undefined without one. */
+// Alone: not "מהיום".
+const RELATIVE = /(?<![א-ת])(היום|מחר)(?![א-ת])/;
+
+/**
+ * Midnight in Israel of the date in a title such as "מרתון 24/12/26", or of "היום" and "מחר"
+ * counted from the posting day; undefined without any.
+ */
 export function marathonDate(title: string, postedAt: number | undefined): number | undefined {
   for (const [, day, separator, month, year] of title.matchAll(DATE)) {
     let date: number | undefined;
@@ -18,7 +24,10 @@ export function marathonDate(title: string, postedAt: number | undefined): numbe
     }
     if (date !== undefined) return date;
   }
-  return undefined;
+  const word = RELATIVE.exec(title)?.[1];
+  if (!word || postedAt === undefined) return undefined;
+  const day = new Date((israelDay(postedAt) + (word === 'מחר' ? 1 : 0)) * 86_400_000);
+  return israelTime(day.getUTCFullYear(), day.getUTCMonth() + 1, day.getUTCDate());
 }
 
 export function isMarathon(title: string): boolean {

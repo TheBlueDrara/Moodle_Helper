@@ -71,7 +71,7 @@ export function Tasks({ look, tab, now, courses, listed }: Props) {
   const empty = courses !== undefined && !tab.blocks.length;
   const graded = (
     <>
-      {t('tasksGraded')} <a href="#tests">{t('tabTests')}</a>
+      {t('tasksGraded')} <a href="#tests/grades">{t('tabTests')}</a>
     </>
   );
   return (

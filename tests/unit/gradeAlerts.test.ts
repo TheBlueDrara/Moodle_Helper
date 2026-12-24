@@ -210,5 +210,7 @@ test('the alarm checks, switching on starts silently, and the dashboard load los
 
 test('clicking the notification opens what is new', async () => {
   await openReminder(`grades:${NOW}`);
-  expect(openTab).toHaveBeenCalledWith({ url: 'chrome-extension://id/dashboard.html#tests' });
+  expect(openTab).toHaveBeenCalledWith({
+    url: 'chrome-extension://id/dashboard.html#tests/grades',
+  });
 });

@@ -925,5 +925,29 @@
   },
   "tasksOlder": {
     "message": "מטלות קודמות"
+  },
+  "searchCourseHit": {
+    "message": "שם הקורס מתאים לחיפוש."
+  },
+  "testsFilter": {
+    "message": "סינון מבחנים וציונים"
+  },
+  "testsGrades": {
+    "message": "ציונים"
+  },
+  "testsExams": {
+    "message": "מבחנים קרובים"
+  },
+  "testsOnlyGrades": {
+    "message": "מוצגים רק קורסים שיש בהם ציונים או מבחנים שנבדקים."
+  },
+  "testsOnlyExams": {
+    "message": "מוצגים רק קורסים שיש להם מבחן קרוב."
+  },
+  "gradesEmpty": {
+    "message": "לא נמצאו ציונים."
+  },
+  "examsEmpty": {
+    "message": "לא נמצאו מבחנים קרובים."
   }
 }

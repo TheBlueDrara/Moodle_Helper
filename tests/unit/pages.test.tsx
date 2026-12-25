@@ -3612,3 +3612,129 @@ test('cards: a closed tests card says the next exam, the grades and a near appea
   expect(closed('tests', 2)).not.toContain(he.gradesCountOne.message);
   vi.mocked(Date.now).mockRestore();
 });
+
+const examView = async (storage: object, hash = 'week/exams') => {
+  location.hash = hash;
+  await next(storage);
+};
+const examTiles = () => [...panelOf('week').querySelectorAll<HTMLAnchorElement>('.cal a.exam')];
+const viewChips = () =>
+  [...panelOf('week').querySelectorAll('.viewbar .chip')].map((c) => [
+    c.textContent,
+    c.getAttribute('href'),
+    c.getAttribute('aria-current'),
+  ]);
+const pickDates = (value: string) => {
+  const select = panelOf('week').querySelector('select')!;
+  select.value = value;
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+};
+
+test('exam calendar: a link per exam with its words, and a dashed late sitting', async () => {
+  const sooner = { ...examAt(TODAY + 24 * hour), was: { ...examAt(TODAY), at: TODAY } };
+  const later = { ...examAt(TODAY + 240 * hour), type: 'עבודה', sitting: 'ב', timed: false };
+  await examView({ exams: saved([later, sooner]) });
+  await vi.waitFor(() => expect(examTiles()).toHaveLength(2));
+  const [first, second] = examTiles();
+  expect(first!.getAttribute('href')).toBe('#tests/exams');
+  expect(first!.className).toBe('exam none');
+  expect(first!.getAttribute('aria-label')).toMatch(
+    new RegExp(`^קורס במבחן, מבחן, ${he.nextSitting.message} א, .*10:00, מחר, `),
+  );
+  expect(first!.getAttribute('aria-label')).toContain(he.examDateChanged.message);
+  // One mark: the change, not also "tomorrow".
+  expect([...first!.querySelectorAll('.pill')].map((p) => p.textContent)).toEqual([
+    he.examDateChanged.message,
+  ]);
+  expect(second!.className).toBe('exam none late');
+  expect(second!.textContent).toContain(he.examCalNoHour.message);
+  // Two types ahead in one course: each is named.
+  expect(second!.textContent).toContain('עבודה');
+  expect(panelOf('week').querySelector('.free')!.textContent).toBe(
+    `8 ${he.examCalDaysOff.message}`,
+  );
+  expect(viewChips()).toEqual([
+    [he.weekLessons.message, '#week', null],
+    [`${he.calExams.message}2`, '#week/exams', 'true'],
+  ]);
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('exam calendar: a matched course opens its card, and one type is not said', async () => {
+  const baseUrl = 'https://moodle.example.ac.il';
+  const tracker = {
+    baseUrl,
+    fetchedAt: TODAY,
+    courses: [{ id: 5, name: 'קורס במבחן', activities: [] }],
+  };
+  await examView({ tracker, exams: saved([examAt(TODAY + 240 * hour)]) });
+  await vi.waitFor(() => expect(examTiles()[0]?.getAttribute('href')).toBe('#tests/exams/5'));
+  expect(examTiles()[0]!.querySelectorAll('.when')).toHaveLength(1);
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('exam calendar: the chip and the weeks follow its own days filter', async () => {
+  const exams = saved([examAt(TODAY + 48 * hour), examAt(TODAY + 960 * hour)]);
+  await examView({ exams }, 'week');
+  await vi.waitFor(() => expect(viewChips()[1]?.[0]).toBe(`${he.calExams.message}2`));
+  await goTo('week/exams');
+  await vi.waitFor(() => expect(examTiles()).toHaveLength(2));
+  expect(panelOf('week').querySelector('.weeks-off')).not.toBeNull();
+  pickDates('14');
+  await vi.waitFor(() => expect(examTiles()).toHaveLength(1));
+  expect(viewChips()[1]![0]).toBe(`${he.calExams.message}1`);
+  expect(panelOf('week').querySelectorAll('.cal > li')).toHaveLength(7);
+  // The lessons view has its own choice; back here, this one is still on.
+  await goTo('week');
+  await vi.waitFor(() => expect(panelOf('week').querySelector('.cal')).toBeNull());
+  await goTo('week/exams');
+  await vi.waitFor(() => expect(examTiles()).toHaveLength(1));
+  pickDates('dates');
+  await vi.waitFor(() => expect(panelOf('week').querySelector('input')).not.toBeNull());
+  for (const input of panelOf('week').querySelectorAll('input')) {
+    input.value = '2001-01-01';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  await says('week', 'examsDatesEmpty');
+  expect(panelOf('week').querySelector('.cal')).toBeNull();
+  vi.mocked(Date.now).mockRestore();
+});
+
+test.each([
+  ['not loaded', undefined, ['examsMissing', 'examCalLoad'], 0],
+  ['none ahead', saved([]), ['examsEmpty'], 0],
+  ['all past', saved([examAt(TODAY - 72 * hour)]), ['nextExamsPast', 'examCalLoad'], 0],
+  [
+    'old',
+    saved([examAt(TODAY + 240 * hour)], { readAt: TODAY - 31 * 24 * hour }),
+    ['nextOld', 'examCalLoad', 'testsReadAt'],
+    1,
+  ],
+  [
+    'unreadable',
+    saved([examAt(TODAY + 240 * hour)], { unreadable: true }),
+    ['nextUnreadable', 'examCalLoad'],
+    1,
+  ],
+] as const)('exam calendar: exams %s', async (_, exams, texts, count) => {
+  await examView({ ...(exams && { exams }) });
+  for (const key of texts) await says('week', key);
+  expect(examTiles()).toHaveLength(count);
+  expect(!!panelOf('week').querySelector('.cal')).toBe(count > 0);
+  // Lessons have no say here, and the alert about the exams is for the other tabs.
+  silent('week', 'nextLessonsHint');
+  expect(root.querySelector('.alerts')).toBeNull();
+  if (count === 0) expect(textOf('week')).not.toContain(he.examCalWeeksOff.message);
+  // An old list can't prove that nothing is ahead.
+  if (texts[0] === 'nextExamsPast') silent('week', 'examsEmpty');
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('exam calendar: not connected shows the connect box', async () => {
+  contains.mockImplementation(async ({ origins }) => !origins[0].includes('wwwi'));
+  await examView({ exams: saved([examAt(TODAY + 240 * hour)]) });
+  await says('week', 'examCalConnectHint');
+  expect(examTiles()).toHaveLength(0);
+  silent('week', 'weekConnectHint', 'examsMissing');
+  vi.mocked(Date.now).mockRestore();
+});

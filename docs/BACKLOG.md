@@ -4,22 +4,23 @@ The one list of what is being done and what comes next, kept by the `project-man
 
 ## Now
 
-- **0.27.0** Exam dates in the calendar: a view in מערכת שעות that shows which exam is when (user, 2026-12-25). Plan: [EXAM-CALENDAR.md](EXAM-CALENDAR.md)
+- **0.28.0** A new tab הקלטות: every recording by course, one line per lesson, with links to the recording in Moodle (user, 2026-12-25). Downloads of video and sound wait for the college's answer. Plan: [VIDEO.md](VIDEO.md)
 
 ## Next (approved by the user, in this order)
 
-1. **0.28.0** A new tab הקלטות: every recording by course, with a link to the Zoom recording of each lesson, and a button to download a video, or only its sound, in a chosen quality where there is one (user, 2026-12-25; the extra site for the sound is approved). Plan: [VIDEO.md](VIDEO.md)
-2. **0.29.0** Own tasks: feature 3. Plan: [OWN-TASKS.md](OWN-TASKS.md)
-3. **0.30.0** One course at a time: feature 5. Plan: [ONE-COURSE.md](ONE-COURSE.md)
-4. **0.31.0** One scale of text sizes and spacings: idea 18, last because every screen must be looked at again
-5. **1.0.0** After a restart of the user's Chrome, one calendar import and one real request, and `ponytail:ponytail-audit`
+1. **0.29.0** Own tasks: feature 3. Plan: [OWN-TASKS.md](OWN-TASKS.md)
+2. **0.30.0** One course at a time: feature 5. Plan: [ONE-COURSE.md](ONE-COURSE.md)
+3. **0.31.0** One scale of text sizes and spacings: idea 18, last because every screen must be looked at again
+4. **1.0.0** After a restart of the user's Chrome, one calendar import and one real request, and `ponytail:ponytail-audit`
 
-The plans of own tasks and one course were written from the code of 0.19.0: read them again against the code, and let `ux-expert` decide their open points, before the coding. Exact values for the look: [LOOK-VALUES.md](LOOK-VALUES.md).
+The designs of own tasks and one course were decided on 2026-12-25, after the cards; they are in their plans. Exact values for the look: [LOOK-VALUES.md](LOOK-VALUES.md).
 
 All 18 ideas were approved on 2026-12-24 ("yes, build all the ideas"). For idea 9 this means (a), one line per exam, as recommended to the user.
 Idea 14 replaces the thin top line.
 
 ## Waiting for the user
+- Is one course at a time (0.30.0) still wanted, now that a course opens on a press? If yes, the smaller version in [ONE-COURSE.md](ONE-COURSE.md). Without an answer it is built, because it is approved
+- Downloads of recordings: the video server only serves Moodle's own page. May students download? Ask the college; until then the tab has links only ([VIDEO.md](VIDEO.md))
 - The first real שעת קבלה request. With the newest version, so that it also tests "שליחה"
 - A restart of their own Chrome: does everything still work?
 - "טעינת מועדי המבחנים" in their own Chrome (0.18.0), also when not logged in to מידע-נט

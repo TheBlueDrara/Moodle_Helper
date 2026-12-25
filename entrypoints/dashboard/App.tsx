@@ -433,10 +433,12 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
     }
     history.replaceState(history.state, '', location.hash.replace(/\/\d+$/, ''));
   });
+  const examCalendar = tab === 'week' && view === 'exams';
   // Details are on the tab that shows the data.
   const alerts: [string, TabId][] = [];
   if (yedion?.lessons?.unreadable && tab !== 'week') alerts.push(['alertYedionNext', 'week']);
-  else if (yedion?.exams?.unreadable && tab !== 'tests') alerts.push(['alertYedionNext', 'tests']);
+  else if (yedion?.exams?.unreadable && tab !== 'tests' && !examCalendar)
+    alerts.push(['alertYedionNext', 'tests']);
   if (yedion?.tests?.unreadable && tab !== 'tests') alerts.push(['alertYedionTests', 'tests']);
 
   const panel = (id: TabId) => ({
@@ -638,6 +640,9 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
               now={now}
               access={saved?.access}
               lessons={yedion?.lessons}
+              exams={yedion?.exams}
+              tests={tabs.tests.blocks}
+              examsView={examCalendar}
             />
             <Calendar
               yedion={saved}

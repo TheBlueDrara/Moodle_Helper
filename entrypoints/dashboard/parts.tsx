@@ -5,7 +5,8 @@ import { colorClass as slotClass } from '../../lib/courseColor';
 import { dayWords, israelDate } from '../../lib/israelTime';
 import { courseUrl } from '../../lib/moodle/search';
 import { t } from '../../lib/page';
-import type { Course } from '../../lib/tabs';
+import { savedState, type Course, type Dated } from '../../lib/tabs';
+import { examChange, examSoon, type Exam, type Saved } from '../../lib/yedion/schedule';
 import { requestYedion } from '../../lib/useYedion';
 import { YEDION_LOGIN } from '../../lib/yedion/yedion';
 
@@ -334,6 +335,39 @@ export function When(props: { at: number; time?: string }) {
           <bdi dir="ltr">{time}</bdi>
         </>
       )}
+    </>
+  );
+}
+
+/** What the date filter has to know about an exam. */
+export function datedExam(exam: Exam, now: number): Dated {
+  const changed = Object.values(examChange(exam, now)).some(Boolean);
+  return {
+    at: exam.start,
+    why: [examSoon(exam.start, now) && 'whyExams', changed && 'whyChanged'],
+  };
+}
+
+/** What the notices say is wrong with the saved exams. */
+export function examState(exams: Saved<Exam> | undefined, now: number) {
+  const ahead = (exams?.items ?? []).filter((e) => e.start > now - 86_400_000);
+  const state = savedState(exams, ahead, 30, now);
+  return { past: state?.past, old: state?.old && !exams!.unreadable };
+}
+
+/** `button`: the first notice has it. */
+export function ExamNotices(props: {
+  exams?: Saved<Exam>;
+  now: number;
+  button: ComponentChildren;
+}) {
+  const { exams, now, button } = props;
+  const { past, old } = examState(exams, now);
+  return (
+    <>
+      {exams?.unreadable && <Notice text="nextUnreadable">{button}</Notice>}
+      {past && <Notice text="nextExamsPast">{!exams!.unreadable && button}</Notice>}
+      {old && <Notice text="nextOld">{button}</Notice>}
     </>
   );
 }

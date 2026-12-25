@@ -1336,5 +1336,35 @@
   },
   "cardAppeal": {
     "message": "ערעור עד"
+  },
+  "weekViews": {
+    "message": "תצוגת מערכת השעות"
+  },
+  "weekLessons": {
+    "message": "שיעורים"
+  },
+  "examCalDays": {
+    "message": "א׳ ב׳ ג׳ ד׳ ה׳ ו׳ שבת"
+  },
+  "examCalWeeksOff": {
+    "message": "שבועות בלי מבחנים"
+  },
+  "examCalDayOff": {
+    "message": "יום אחד בלי מבחן"
+  },
+  "examCalTwoDaysOff": {
+    "message": "יומיים בלי מבחן"
+  },
+  "examCalConnectHint": {
+    "message": "כדי לראות כאן את מועדי המבחנים, צריך לחבר את מידע-נט."
+  },
+  "examCalDaysOff": {
+    "message": "ימים בלי מבחן"
+  },
+  "examCalNoHour": {
+    "message": "עוד אין שעה"
+  },
+  "examCalLoad": {
+    "message": "לטעינת המועדים"
   }
 }

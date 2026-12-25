@@ -23,7 +23,7 @@ Working today:
 | D7: ask a lecturer for a שעת קבלה | Done with sending (0.20.0). One real request by the user is open |
 | D8: five tabs, one colour per course | Done. Waits for the user's opinion |
 | M7: manual checks | A few left, see "Waiting for the user" |
-| M8: README, zip, CI | README and zip done (0.26.0). The CI file is written and waits until the repo is on GitHub |
+| M8: README, zip, CI | README and zip done (0.27.0). The CI file is written and waits until the repo is on GitHub |
 
 The DoD checklist with proof is in [DOD.md](DOD.md).
 
@@ -144,9 +144,15 @@ Not checked: a screen reader, Chrome 123.
 
 **New request (25 December, 08:31): a new tab for all recordings, with a link to the Zoom recording of each lesson and a download button (quality, or sound only).** 0.28.0: [VIDEO.md](VIDEO.md). Looked at one real video: a plain 720p MP4 on `colmanstreaming.openapp.co.il`, one quality, no separate sound. Saving the video is simple; the sound needs access to that one site. **The user said yes (25 December): sound-only is in**, with that access optional and asked at the first press. `ux-expert` designed the tab; texts and states are in VIDEO.md. Before coding, three things to check on the real site are listed there.
 
-09:20, real site, look only: the college copies the Zoom recordings into Moodle's own video list, with the lesson's date in the name and each lesson twice (shared screen, active speaker). That list becomes the main source; details in VIDEO.md. `ux-expert` must adapt the rows to the pairs before coding.
+09:20, real site, look only: the college copies the Zoom recordings into Moodle's own video list, with the lesson's date in the name and each lesson twice (shared screen, active speaker). That list becomes the main source; details in VIDEO.md. The rows are redesigned (one line per lesson, two views). The same six courses have Zoom and Moodle videos, so 0.28.0 reads Moodle's list only, without Zoom's page and passwords. **09:31: downloads (video and sound) are on hold:** the video server refuses requests that do not come from Moodle's page, and pretending to be it would get around a limit. The tab is built with links only until the college allows downloading. See the top of VIDEO.md. 09:34: the brief for `coder` is ready (`brief-280.md` in the scratchpad), with the page's exact structure.
 
-**New request (25 December, 08:14): the exam dates in the calendar tab.** 0.27.0: [EXAM-CALENDAR.md](EXAM-CALENDAR.md).
+**0.27.0, the exam calendar, built (25 December, 09:42), done.** מערכת שעות has two views: שיעורים and מבחנים (`#week/exams`). Plan: [EXAM-CALENDAR.md](EXAM-CALENDAR.md); day rules in `lib/examCalendar.ts`, the view in `ExamCalendar.tsx`.
+
+- 712 unit and 35 browser tests, types, lint, format, zip and a clean install are fine. Real data: all 13 exams, each in its weekday's column, 6 second sittings dashed, no overflow at 1440, 780 and 400 px, a press opens the course's card, Back returns, saved data as before.
+- `ux-expert`: no musts; all seven small points are in (days that passed have no fill, three lines for a name at 780 px, bold dates in the phone list, its own text when מידע-נט is not connected, no "none found" beside "all passed").
+- Not checked: a screen reader, Chrome 123.
+
+Designs of own tasks and one course at a time are decided and in their plans. One question for the user, not urgent: is one course at a time still wanted, now that courses are cards?
 
 **The user (25 December, 09:18): "tell me when all the things i asked are implemented".** So: keep going through 0.26.0 to 0.31.0 and send one clear message when all of it is in, with what only the user can do.
 

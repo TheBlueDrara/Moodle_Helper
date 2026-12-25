@@ -71,15 +71,87 @@ The popup's `CourseFilter.tsx` is not reused: it counts open homework, hides its
 
 Choosing by a press on a course's name (it opens the course in Moodle), several courses at once, remembering the choice, a filter for the calendar file, marking one course as seen, a link between this and the popup's filter.
 
-## `ux-expert` must decide
+The design below was decided after 0.26.0 and wins over anything above that differs.
 
-1. The control: place between cards and tabs, how it looks while on, light and dark, at 1440 and 400 px. Must it stay in sight while scrolling, given the sticky column titles?
-2. How it is clear that the cards above it show all courses.
-3. The words for the hidden new items and today's event, and for the late rows of other courses in מטלות: do they need a title of their own?
-4. One empty text per tab for one course, or one for all.
-5. The line in the search, and the line in the calendar file.
-6. Files as cards (0.24.0): is the only card open at once, at full width?
-7. What a screen reader hears after a choice, and after a link or a refresh turned the filter off.
+## Design by `ux-expert`, 2026-12-25
+
+From the plans and code only; no pictures exist yet.
+
+### Is it still needed?
+Much less than when it was approved. Inside a tab, pressing a card already shows one course. What is left is going through all the tabs for one course, for example before an exam. So:
+- **Ask the user once before coding:** "Now that a course opens on a press, do you still want all tabs to show one course?" If not, drop 0.30.0.
+- **If yes, build the version below.** It has no permanent `select`, so the screen gets nothing new until the filter is used. It replaces "One control for all five tabs" in the plan.
+
+### 1. The control
+**Turning on:** a quiet button in the open card, on the line of `פתיחת הקורס ב-Moodle`:
+- Text `רק הקורס הזה, בכל הלשוניות`; `aria-label` the same words, then `: <course>`.
+- Only with two courses or more, and only for a course in the tracker's list. Not on the chosen course's own card.
+- מערכת שעות has no cards, so the choice is made in another tab. To switch course: back to all, then another card.
+
+**While on:** one strip between the top cards and the tabs, in the course's colour (the `item` class and its colour class):
+
+`בלשוניות מוצג רק: **מבוא לניהול**` [`הצגת כל הקורסים`] `בקורסים האחרים: 5 חדשים · מרתון היום`
+
+```css
+.only { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px;
+  margin-block-end: var(--s3); padding: 6px 12px; overflow-wrap: anywhere; }
+.course-card .line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; }
+```
+
+- The button is `primary`, so it stands out in light and dark. At 1440 and 780 all is on one line when it fits; at 400 the name, the button and the rest wrap under each other.
+- **Not sticky.** The tabs and the open card's name already are; a third sticky line would take too much at 400.
+
+### 2. The cards above
+No extra words there. The strip is under them and says "בלשוניות", and each top card names its course.
+
+### 3. What is hidden, and late work of others
+- **Hidden news:** the strip's quiet text, `5 חדשים` (one: `חדש אחד`), and `מרתון היום` when there is one. With neither, that part is not shown.
+- **Late work of other courses:** in מטלות, under the chosen course, a small heading `באיחור בקורסים אחרים`, then those courses as ordinary closed cards with their red pill. Keep the whole card, not only its late rows: otherwise its count would be wrong.
+  `.cards > h3 { grid-column: 1 / -1; margin: 0; font-size: var(--fs-m); }`
+
+### 4. Empty tab
+- One text for all: `לא נמצאו פריטים של הקורס הזה בלשונית הזו.` It comes first, above late work of others and items without a matched course.
+- Only when that course was really checked. Otherwise the existing text: `courseFailed`, `postsNotChecked`, `tasksUnknown`, `tasksPartial`, or the מידע-נט notice.
+- While on, the lines "אין מטלות: …", "אין הודעות: …" and the like are not shown.
+
+### 5. Search and calendar file
+- **Search stays in all courses,** the chosen one's results first. Typing a word is a new question, and this hides nothing and needs no second search. Quiet line under the field: `החיפוש הוא בכל הקורסים.`
+- **Calendar file:** all courses, with `הקובץ כולל את כל הקורסים, גם כשמוצג קורס אחד.` under `calIntro`. Both lines only while on.
+
+### 6. The card that is left
+Opens by itself in every tab, at full width; the student has already chosen it. It can be closed. Cards of late work elsewhere and without a matched course stay closed. After `הצגת כל הקורסים` it stays open.
+
+### 7. Focus and screen reader
+| What happened | Focus | `role="status"` |
+| --- | --- | --- |
+| Turned on | the button `הצגת כל הקורסים`, with the strip scrolled into view | `מוצג רק: <course>` |
+| Turned off by the button | the course's card in this tab, or the panel if it has none | `מוצגים כל הקורסים` |
+| Turned off by a link | as every link to a card | `מוצגים כל הקורסים` |
+| A refresh removed the course | stays; if it was in the strip or the removed card, the panel | `הקורס כבר לא ברשימה. מוצגים כל הקורסים.` |
+
+A failed refresh changes nothing. The status element is always in the page, outside the strip.
+
+### The newer parts
+- **Exam calendar (`#week/exams`): always all courses.** Its question is how the exams lie beside each other. With one course, "4 שבועות בלי מבחנים" and "6 ימים בלי מבחן" would be false. Quiet line above it while on: `בלוח המבחנים מוצגים כל הקורסים.` The view שיעורים is filtered. This is the one exception to "all tabs", so tell the user.
+- **הקלטות:** only its card, opened. Reading goes on for all courses, the chosen one next. "3 מתוך 9 קורסים" still counts all.
+- **Own tasks:** those of the course; late ones elsewhere as in point 3. The add form starts with the chosen course. Saving for another course turns the filter off, then focuses the task as usual.
+- **Days filter, topics, views:** work inside the course; their numbers count only what is shown. Clearing one doesn't clear the other.
+
+### Corrections to the plan
+1. **No `select`:** "leaves the focus on the select" and the look borrowed from the popup's filter are gone. Of its texts only `filterClear` is reused.
+2. **Links, one rule:** in the `followed` effect of `App.tsx`, when the address names a course whose card isn't on screen because of the filter, turn it off and look again. This covers exams, own tasks, notifications and calendar tiles. The late link keeps the filter, because its card is there.
+   The top lesson card links to `#week` without a course, so its press must turn the filter off itself when the lesson is another course's.
+3. **Warnings must survive (must).** While on, `waiting` in `App.tsx` must look at the chosen course only. Otherwise open work elsewhere hides "the list is not up to date", and the tab would wrongly say there is nothing. `unchecked` stays for all courses.
+4. **Plumbing:** `only` and its setter can travel in `Look`, which every card already gets. Each tab's `opened` set gets the chosen id when it is turned on.
+5. **Order:** add `only` to the `redo` text of `useKeptOrder`, or the chosen course may not come first.
+6. `Week` needs the filtered blocks for lessons, but the unfiltered `tests.blocks` for the exam calendar.
+7. "Five tabs" is six, and "late rows only" becomes the whole card.
+
+**Stays as planned:** never saved and not in the address; "סימון הכול כנצפה" hidden while on; items without a matched course stay after the chosen one; the check on the real site of how many there are, and stopping if they fill the screen.
+
+**Pictures:** the button in an open card; the strip with a long mixed name and both hidden notes; all six tabs while on; late work elsewhere; an empty tab; a course that didn't load; the exam calendar with its line. Light and dark, 1440, 780 and 400.
+
+**Accepted limits:** switching course takes two steps. As today when changing views, an unfinished score form in a card that gets hidden is lost.
 
 ## Tests
 

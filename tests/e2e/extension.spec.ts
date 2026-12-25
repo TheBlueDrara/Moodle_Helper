@@ -3315,3 +3315,49 @@ test('courses are cards in four tabs: they answer closed, and keep what was type
   }
   yedion.close();
 });
+
+test(`the exam calendar: each exam on its day, and a press opens its course`, async ({
+  moodle,
+}, info) => {
+  const extension = await start(info.outputPath('profile'));
+  const { context, worker } = extension;
+  await login(context, moodle.url);
+  await configure(extension, moodle.url);
+  const examStart = Date.now() + 9 * 86_400_000;
+  await worker.evaluate((start) => {
+    const exam = { type: 'מבחן סופי', sitting: 'א', room: '', timed: true };
+    return chrome.storage.local.set({
+      exams: { readAt: Date.now(), items: [{ ...exam, course: 'קורס לדוגמה 1', start }] },
+    });
+  }, examStart);
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await page.goto(`chrome-extension://${extension.id}/dashboard.html#week`);
+  await page.locator('.chip[href="#week/exams"]').click();
+  const tile = page.locator('#panel-week .cal a.exam');
+  await expect(tile).toHaveAttribute('href', '#tests/exams/101');
+  // Sunday is the first column, on the right.
+  const weekday = (israelDay(examStart) + 4) % 7;
+  const head = (await page.locator('.cal-head span').nth(weekday).boundingBox())!;
+  const box = (await tile.boundingBox())!;
+  expect(Math.abs(box.x + box.width / 2 - (head.x + head.width / 2))).toBeLessThan(2);
+  await expect(page.locator('.cal .long').first()).toBeHidden();
+
+  await tile.click();
+  await expect(page.locator('#panel-tests [data-course="101"] details')).toHaveAttribute(
+    'open',
+    '',
+  );
+  await page.goBack();
+  await expect(page).toHaveURL(/#week\/exams$/);
+  await expect(tile).toBeVisible();
+
+  await page.setViewportSize({ width: 400, height: 700 });
+  await expect(page.locator('.cal-head')).toBeHidden();
+  await expect(page.locator('.cal > li:visible')).toHaveCount(1);
+  await expect(page.locator('.cal > li:visible .long')).toBeVisible();
+  expect(await fitsWidth(page)).toBe(true);
+  await page.reload();
+  await expect(tile).toBeVisible();
+  await expect(page.locator('.chip[href="#week/exams"]')).toHaveAttribute('aria-current', 'true');
+});

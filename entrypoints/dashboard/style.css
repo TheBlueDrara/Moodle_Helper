@@ -144,6 +144,178 @@ ul {
   font-weight: 600;
 }
 
+/* The exam calendar: weeks of seven days, and a list in a narrow window. */
+.cal,
+.cal-head {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.cal {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cal-head {
+  position: sticky;
+  inset-block-start: calc(3.5rem + 9px);
+  z-index: 1;
+  margin-block-start: 6px;
+  padding-block: 6px;
+  background: var(--sheet);
+  color: var(--muted);
+  font-size: var(--fs-s);
+  font-weight: 600;
+  text-align: center;
+}
+
+.cal > li {
+  min-block-size: 2.5rem;
+  padding: 4px;
+  border-radius: 6px;
+  background: var(--hover);
+}
+
+.cal > .over {
+  background: transparent;
+}
+
+.cal > .weeks-off {
+  grid-column: 1 / -1;
+  min-block-size: 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+.cal .date {
+  font-size: var(--fs-s);
+  color: var(--muted);
+}
+
+.cal .date.first {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.cal .long {
+  display: none;
+}
+
+.cal .pill.cal-today {
+  margin-inline-start: 4px;
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.cal .exam {
+  display: block;
+  margin-block-start: 4px;
+  padding: 6px 8px;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--c, var(--control)) 28%, var(--mix));
+  color: var(--text);
+  text-decoration: none;
+}
+
+.cal .exam.late {
+  border: 2px dashed var(--edge, var(--c, var(--control)));
+  background: var(--surface);
+}
+
+.cal .exam b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--fs-s);
+  overflow-wrap: anywhere;
+}
+
+.cal .exam span {
+  display: block;
+}
+
+.cal .exam .when {
+  font-size: var(--fs-s);
+}
+
+.cal .exam .pill {
+  display: inline-block;
+  white-space: normal;
+}
+
+.cal .exam .dot {
+  display: inline;
+}
+
+.cal .exam:hover b {
+  text-decoration: underline;
+}
+
+/* Seven narrow columns: the hour has its own line, without a dot left hanging. */
+@media (min-width: 48.01rem) and (max-width: 62rem) {
+  .cal .exam .when bdi {
+    display: block;
+    inline-size: fit-content;
+  }
+
+  .cal .exam b {
+    -webkit-line-clamp: 3;
+  }
+
+  .cal .exam .dot {
+    display: none;
+  }
+}
+
+@media (max-width: 48rem) {
+  .cal-head,
+  .cal > .empty,
+  .cal > .weeks-off,
+  .cal .short {
+    display: none;
+  }
+
+  .cal {
+    display: block;
+    margin-block-start: 10px;
+  }
+
+  .cal > li {
+    margin-block-start: 6px;
+    padding: 8px;
+  }
+
+  .cal .long {
+    display: inline;
+  }
+
+  .cal .date {
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  /* No longer for the screen reader only. */
+  .cal .free {
+    position: static;
+    display: block;
+    inline-size: auto;
+    block-size: auto;
+    margin-block-end: 4px;
+    clip-path: none;
+    color: var(--muted);
+    font-size: var(--fs-s);
+  }
+
+  .cal .exam b {
+    -webkit-line-clamp: none;
+    font-size: var(--fs-m);
+  }
+}
+
 @media (forced-colors: active) {
   .tile {
     border: 1px solid;

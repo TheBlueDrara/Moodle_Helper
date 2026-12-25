@@ -4,6 +4,16 @@ The user on 2026-12-25: "add to the plan video download helper extension feature
 
 And a few minutes later: "also add an option to go to the zoom recording of a specific class. I want a new tab for all the recordings".
 
+## Open: downloads are on hold (2026-12-25, 09:31)
+
+**The video server refuses requests that do not come from Moodle's page** (403 without Moodle's `Referer`, also with another site's). So `chrome.downloads.download(address)` and reading the file for the sound both fail, unlike what "Consequences" below assumes.
+They would work only if the extension sent a header that says it is Moodle's page. That gets around a limit the college or its video company set, so it is not built unless they allow it. One test of 16 bytes sent that header; not to be repeated.
+
+- **Build now:** the tab, the lessons, both views as links to Moodle's page. No `וידאו` or `רק קול`, no `downloads` permission, no access to `colmanstreaming.openapp.co.il`.
+- **Needs the user:** ask the college (Moodle support) whether students may download the recordings, or whether they can switch on downloading. With a yes, the design below stands.
+
+Also seen: each video page has one file, so there is no quality to choose; the two views of a lesson have the same length; opening both pages showed no completion mark. Whether their sound is the same was not checked.
+
 ## What is meant
 
 A sixth tab, הקלטות: the courses as cards (0.26.0), and in each its recordings, newest first, one per line: date, name, length. A press goes to the Zoom recording of that lesson. Moodle's own course videos are in the same list.
@@ -127,6 +137,9 @@ One row per lesson. Column titles `הקלטה`, `צפייה`, `הורדה`.
 - **Zoom's own page:** first compare its days with Moodle's list. No day missing in the list: do not build the Zoom reading or the password button.
   Else a day without a Moodle recording gets its row: under the date `Zoom`, link `צפייה ב-Zoom`, button `העתקת הסיסמה`, no download; an unreadable date is `תאריך לא ידוע`.
   A day that is already in the list gets no second row, but once at the bottom of the open card: `בדף Zoom של הקורס יש הקלטות נוספות מימים שכבר מופיעים כאן: 8.` with `פתיחת ההקלטות ב-Zoom`, one link per activity.
+- **Decided 2026-12-25:** the six courses with Zoom activities are exactly the six with videos in Moodle's list, and in the one course compared the days match (8 and 8). So 0.28.0 reads Moodle's list only: no `recordings.php`, no Zoom rows, no password button. A link in the row opens the Zoom recording's copy in Moodle.
+  Add the Zoom part only if the user misses a lesson.
+- A row can have no link (in the scan of 22 December the first page of course 241 had 10 rows and 6 different links): show it without a link and without download.
 - To confirm on one real pair: `shared` is the screen, `active` the speaker, and both have the same sound.
 
 ### Check on the real site before building
@@ -140,6 +153,8 @@ In the strategy course the Zoom activity was not on the page that opened (probab
 - Names there are `<course> (DD-MM-YYYY) - shared` or `- active`: the shared screen, or the active speaker. In all 10 rows of the first page the creation day was the lesson's day, and each recording was there twice with the same length. Some are only a few minutes long. All had `type=2`.
 - So the row's date can be `הוקלט` when the name has a date, and a pair (same course, same day, same length, `shared` and `active`) is one lesson with two views. This replaces "a Moodle video has its creation date, not the lesson's" above.
 - `recordings.php` still answered for this same activity in the scan of 22 December: 8 rows with date, a link to `/mod/zoom/loadrecording.php` and a password. No page links to it here. Whether it holds lessons that the list lacks is not known.
+
+- Second page: 8 more rows, 4 more lesson days, all in pairs, creation day = lesson's day, and **two empty rows at the end of the table**, which must be skipped. In total 18 files = 9 recordings on 8 days; `recordings.php` had 8 rows. So nothing suggests that Zoom's page holds more.
 
 Still open:
 

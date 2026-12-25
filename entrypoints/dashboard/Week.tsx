@@ -1,4 +1,4 @@
-/** מערכת שעות: a column per day, the lessons of each course under it, and the calendar file. */
+/** מערכת שעות: the week of lessons (a column per day) or the exam calendar. */
 import { useState } from 'preact/hooks';
 import { ChangeLink } from '../../components/Page';
 import { dayWords, israelDay } from '../../lib/israelTime';
@@ -7,17 +7,22 @@ import {
   dateEnds,
   filterByDate,
   savedState,
+  testsView,
+  type Block,
   type Slot,
+  type Tests,
   type Tab,
   type Week as Content,
 } from '../../lib/tabs';
-import type { Lesson, Saved } from '../../lib/yedion/schedule';
+import type { Exam, Lesson, Saved } from '../../lib/yedion/schedule';
 import { ALL_DATES, DateLine, DateStatus, useHeld } from './DateFilter';
+import { ExamCalendar, examsAhead } from './ExamCalendar';
 import {
   Box,
   clock,
   ColHead,
   ConnectBox,
+  datedExam,
   Fold,
   fullDate,
   Group,
@@ -72,9 +77,14 @@ interface Props {
   now: number;
   access?: boolean;
   lessons?: Saved<Lesson>;
+  exams?: Saved<Exam>;
+  /** The tests tab's blocks: the exams ahead. */
+  tests: Block<Tests>[];
+  /** The view on screen is the exam calendar. */
+  examsView: boolean;
 }
 
-export function Week({ look, tab, now, access, lessons }: Props) {
+export function Week({ look, tab, now, access, lessons, exams, tests, examsView }: Props) {
   const all = tab.blocks.flatMap((b) => [...b.lessons, ...b.later]);
   const startOn = (day: number) => all.find((s) => s.day === day)!.start;
   const today = israelDay(now);
@@ -87,6 +97,10 @@ export function Week({ look, tab, now, access, lessons }: Props) {
     why: [!!slot.change && 'whyLessons'],
   }));
   const { filtering } = result;
+  // Its own choice, apart from the lessons'.
+  const [examRange, setExamRange] = useState(ALL_DATES);
+  const ahead = examsAhead(testsView(tests, 'exams'));
+  const examResult = filterByDate(ahead, examRange, now, 'ahead', (it) => datedExam(it.exam, now));
   let { blocks, days } = tab;
   if (filtering) {
     const inRange = new Set(result.shown);
@@ -123,8 +137,63 @@ export function Week({ look, tab, now, access, lessons }: Props) {
   const named =
     !zoomOnly && tab.empty.length > 0 && tab.blocks.length > 0 && tab.blocks.every((b) => b.course);
   const read = !!lessons && (!!lessons.items.length || !lessons.unreadable);
+  const chip = (href: string, current: boolean, label: string, n = 0) => (
+    <a class="chip" href={href} aria-current={current ? 'true' : undefined}>
+      {t(label)}
+      {n > 0 && <bdi>{n}</bdi>}
+    </a>
+  );
+  const bar = (
+    <div class="viewbar">
+      <nav class="bar" aria-label={t('weekViews')}>
+        {chip('#week', !examsView, 'weekLessons')}
+        {chip('#week/exams', examsView, 'calExams', examResult.shown.length)}
+      </nav>
+      {examsView
+        ? ahead.length > 0 && (
+            <DateLine
+              key="exams"
+              label="examsDate"
+              direction="ahead"
+              range={examRange}
+              onChange={setExamRange}
+              result={examResult}
+            />
+          )
+        : all.length > 0 && (
+            <DateLine
+              key="lessons"
+              label="weekDate"
+              direction="ahead"
+              all="weekAll"
+              noMonth
+              range={range}
+              onChange={setRange}
+              result={result}
+            />
+          )}
+    </div>
+  );
+  if (examsView) {
+    return (
+      <>
+        {bar}
+        <DateStatus filtering={examResult.filtering} count={examResult.shown.length} />
+        <ExamCalendar
+          look={look}
+          now={now}
+          access={access}
+          exams={exams}
+          ahead={ahead.length}
+          shown={examResult.shown}
+          filtering={examResult.filtering}
+        />
+      </>
+    );
+  }
   return (
     <>
+      {bar}
       {access === false && <ConnectBox hint="weekConnectHint" />}
       {access && !lessons && (
         <div class="notice">
@@ -151,17 +220,6 @@ export function Week({ look, tab, now, access, lessons }: Props) {
         <Notice text="nextOld">
           <YedionLink />
         </Notice>
-      )}
-      {all.length > 0 && (
-        <DateLine
-          label="weekDate"
-          direction="ahead"
-          all="weekAll"
-          noMonth
-          range={range}
-          onChange={setRange}
-          result={result}
-        />
       )}
       <DateStatus filtering={filtering} count={result.shown.length} />
       {past && <p class="muted range">{t('weekPast')}</p>}

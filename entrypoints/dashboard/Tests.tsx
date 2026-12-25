@@ -8,7 +8,6 @@ import {
   appealPassed,
   filterByDate,
   isOfficial,
-  savedState,
   TESTS_VIEWS,
   testsView,
   type Dated,
@@ -39,12 +38,14 @@ import {
   ColHead,
   ConnectBox,
   CourseCard,
+  datedExam,
   dayAndTime,
+  ExamNotices,
+  examState,
   fullDate,
   mediumDay,
   names,
   NewCount,
-  Notice,
   Part,
   Row,
   shortDay,
@@ -145,14 +146,7 @@ const rowsOf = ({ exams, tests, tasks }: ReturnType<typeof testsView>[number]): 
 ];
 
 function datedRow(row: AnyRow, now: number, wasNew: (entry: { key: string }) => boolean): Dated {
-  if ('exam' in row) {
-    const { exam } = row;
-    const changed = Object.values(examChange(exam, now)).some(Boolean);
-    return {
-      at: exam.start,
-      why: [examSoon(exam.start, now) && 'whyExams', changed && 'whyChanged'],
-    };
-  }
+  if ('exam' in row) return datedExam(row.exam, now);
   const isNew = wasNew(row);
   if ('test' in row) {
     // Of מידע-נט: no date. The last day to appeal is not the test's day.
@@ -499,14 +493,7 @@ function ResultRow({ result, course, tools, dated }: ResultProps) {
   );
 }
 
-/** What the notices say is wrong with the saved exams. */
-function examState(exams: Saved<Exam> | undefined, now: number) {
-  const ahead = (exams?.items ?? []).filter((e) => e.start > now - 86_400_000);
-  const state = savedState(exams, ahead, 30, now);
-  return { past: state?.past, old: state?.old && !exams!.unreadable };
-}
-
-/** What is wrong with the saved tests and exams. `button`: the first notice about exams has it. */
+/** What is wrong with the saved tests and exams. */
 function Problems(props: {
   tests?: TestsData;
   exams?: Saved<Exam>;
@@ -514,7 +501,6 @@ function Problems(props: {
   button: ComponentChildren;
 }) {
   const { tests, exams, now, button } = props;
-  const { past, old } = examState(exams, now);
   return (
     <>
       {tests?.unreadable && (
@@ -524,9 +510,7 @@ function Problems(props: {
           </p>
         </div>
       )}
-      {exams?.unreadable && <Notice text="nextUnreadable">{button}</Notice>}
-      {past && <Notice text="nextExamsPast">{!exams!.unreadable && button}</Notice>}
-      {old && <Notice text="nextOld">{button}</Notice>}
+      <ExamNotices exams={exams} now={now} button={button} />
     </>
   );
 }
@@ -736,7 +720,8 @@ export function Tests(props: Props) {
   // Under the exams filter, the date is the exams' own.
   const shownAt = view === 'exams' ? (exams?.readAt ?? Infinity) : readAt;
   const checked =
-    loaded && (view === 'grades' ? tests && !tests.unreadable : exams && !exams.unreadable);
+    loaded &&
+    (view === 'grades' ? tests && !tests.unreadable : exams && !exams.unreadable && !past);
   const files =
     view !== 'exams' || viewed.some((b) => b.exams.some((entry) => entry.test !== undefined));
   return (

@@ -43,6 +43,13 @@ State on 2026-12-24. Rules for working here are in [CLAUDE.md](../CLAUDE.md); th
 - **Not checked:** Chrome's real permission question and the first download right after it, the folder window, a download from the real Moodle, and dragging into NotebookLM. The first real try is the user's.
 - **Real site (17:08, the user logged in):** six of the 94 real files read from the extension's page: all answer from `/pluginfile.php/` with a proper type (PDF, DOCX). Moodle sends no size beforehand, so the 200 MB check works only after reading.
 
+**The user, 25 December: "the download and drag works".** So 0.34.0 is confirmed: the permission, the folder and dragging into NotebookLM.
+
+**Now (17:21): 0.35.0** (docs/DOWNLOADS.md).
+- **Several files as one ZIP** (default), or loose files to drag, because NotebookLM takes no ZIP. **Folders** can be downloaded with what is inside.
+- **A shorter, visual help page** with real NotebookLM pictures, guided by the new `help-expert` agent (`.claude/agents/help-expert.md`, asked for by the user).
+- **Needed from the user:** pictures of the real NotebookLM: their screenshots, or a sign-in in Claude's window (it is open there on `notebook.google.com`). Personal data is cut out.
+
 **AI question at hand-in, still not found.** Looked at four more handed-in tasks (20888, 54813, 20711, 57713): nothing about it. 26331 is not linked on its course's main page and was not opened. The user is asked for a screenshot at their next hand-in.
 
 ## What it is

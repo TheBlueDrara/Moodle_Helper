@@ -35,6 +35,7 @@ Chrome MV3 extension for **https://moodle.colman.ac.il** that:
   before coding, for guidance that goes into the plan, and after coding, with screenshots (Hebrew, light and dark).
   Fix every "must", and "should" unless there is a reason not to. The user asked for this (2026-12-23), so no need to ask first.
   Changes with nothing visible skip it.
+- **Help expert** (user, 2026-12-25): help pages go through the `help-expert` agent (`.claude/agents/help-expert.md`) before and after building. Short and visual, real screenshots, little text.
 - **Review with ponytail:** when code for a milestone or feature is finished, run the `ponytail:ponytail-review` skill
   on the changes, in the main session. Fix every "Must fix" and "Should fix", rerun the checks, then report to the user.
   Before a release, also run `ponytail:ponytail-audit` on the whole repo.

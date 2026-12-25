@@ -4,11 +4,11 @@ The one list of what is being done and what comes next, kept by the `project-man
 
 ## Now
 
-- Nothing is being built. 1.0.0 waits for the user's checks below
+- **0.35.0** (user, 2026-12-25): several class files as one ZIP, folders too, and a short visual help page with real NotebookLM pictures. Plan: [DOWNLOADS.md](DOWNLOADS.md)
 
 ## Next (approved by the user, in this order)
 
-1. **1.0.0** After a restart of the user's Chrome, one calendar import, one real request, and one real download of class files dragged into NotebookLM (0.34.0)
+1. **1.0.0** After a restart of the user's Chrome, one calendar import, one real request
 
 Exact values for the look: [LOOK-VALUES.md](LOOK-VALUES.md).
 

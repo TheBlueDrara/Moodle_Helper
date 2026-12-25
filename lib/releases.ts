@@ -9,6 +9,11 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.0.0',
+    date: '2026-12-25',
+    items: ['הגרסה המלאה הראשונה: כל מה שתוכנן נמצא בה.'],
+  },
+  {
     version: '0.39.0',
     date: '2026-12-25',
     items: [

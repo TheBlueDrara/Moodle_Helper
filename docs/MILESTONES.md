@@ -180,7 +180,7 @@ popup (+ optional side panel) ── reads cache instantly, asks SW to refresh
 
 ### M8: Packaging (½ day)
 - [x] README (setup, permissions explained, privacy). 2026-12-24.
-- [x] `npm run zip`, version 0.9.0, tried as a fresh install. 1.0.0 comes after the last manual checks (M7). Personal use: load unpacked.
+- [x] `npm run zip`, version 0.9.0, tried as a fresh install. 1.0.0: 2026-12-25. Personal use: load unpacked.
 - Chrome Web Store: dropped by the user, 2026-12-25.
 - [ ] CI with GitHub Actions: `.github/workflows/checks.yml` is written (2026-12-24). It can only be tried once the repo is on GitHub.
 

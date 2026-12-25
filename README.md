@@ -8,7 +8,7 @@ It is a personal project and is not connected to the college. The screens are in
 ## What it does
 - **Popup:** open homework sorted by deadline, the next lesson and exam, quick links and your courses. A long list can be filtered by course.
 - **Side panel:** a button in the popup keeps the homework list open next to any page. It updates by itself.
-- **Dashboard with seven tabs:** homework, messages by topic, tests and grades (with filters for each), course files with search and what was added lately, lesson recordings with links to Moodle, the timetable with a calendar of the exams and each semester's week, and help with short guides in pictures. Courses are cards that open on a press, each in its own colour.
+- **Dashboard with seven tabs:** homework, messages by topic, tests and grades (with filters for each), course files with search and what was added lately, lesson recordings with links to Moodle, the timetable with Zoom links for Sunday lessons, a calendar of the exams and each semester's week, and help with short guides in pictures. Courses are cards that open on a press, each in its own colour.
 - **Changes you can't miss:** a lesson is marked "יש הודעה על שינוי" when a message's title says something about its day (only the title is read), and an exam says when its date, hour or room changed in מידע-נט.
 - **Reminders:** before a homework deadline, an exam or the last day to appeal a test (you choose 1, 2, 3, 5 or 7 days; 3 at first), and when a new grade is published in Moodle. Both can be turned off.
 - **Handing in one file:** from a homework row, only when you press "הגשת הקובץ". "הוגש" is said only when Moodle's own page shows it. Anything unusual (typed text, a group, a time limit, a statement, an earlier submission) is left to Moodle.
@@ -44,7 +44,7 @@ The extension does not connect to NotebookLM or to Google, and does not know wha
 | Chrome permission | Why |
 |---|---|
 | Access to your Moodle address | Reads your courses, homework, grades and message titles with your normal login. Asked for on the settings page |
-| Access to `wwwi.colman.ac.il` (optional) | Reads tests, exams and lessons on the מידע-נט pages you open. Asked for only when you connect it |
+| Access to `wwwi.colman.ac.il` (optional) | Reads tests, exams and lessons on the מידע-נט pages that you, or a button you press, open. Asked for only when you connect it |
 | Access to `colmanstreaming.openapp.co.il` (optional) | Saves a lesson's video, a smaller copy of it (under 200 MB) or only its sound, only after a press. Asked for at the first download |
 | `declarativeNetRequestWithHostAccess` | Gives a downloaded video its name, or lets Moodle's own video page read it for the smaller copy and the sound, by changing the headers of the video server's answer |
 | `downloads` (optional) | Saves the class files you tick together in one folder, and shows that folder. Asked for at the first such download |

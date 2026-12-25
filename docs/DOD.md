@@ -2,7 +2,9 @@
 
 "Real" means checked on the real Moodle or מידע-נט with the user's data. "Test" means only automated tests against the mock sites. A line is done only when it was seen on the real site, or when that can't be done safely and a test covers it.
 
-Last run: 2026-12-24 (0.17.0, and the file buttons in 0.17.1), by Claude in the test window (`tools/browser.mjs`), unless it says "user". Lines about v1 were last tried on 2026-12-23.
+**1.0.0 was released on 2026-12-25** by the user's decision, with the lines marked Open and Built not yet tried for real.
+
+Last full run: 2026-12-24 (0.17.0, and the file buttons in 0.17.1), by Claude in the test window (`tools/browser.mjs`), unless it says "user". Lines about v1 were last tried on 2026-12-23.
 
 ## v1
 
@@ -18,7 +20,7 @@ Last run: 2026-12-24 (0.17.0, and the file buttons in 0.17.1), by Claude in the 
 | Logged out, session expiry, many items, cookies blocked | Done | Test |
 | Badge correct and clears | Done | Real homework with a moved clock: empty 49 hours before, 1 at 47 hours. By the real clock: 1 from 26 December 23:59 until מטלה 8 is submitted |
 | Reminder 3 days before | Done | Real homework with a moved clock: sent once at 72 hours, not again. The first one by the real clock is due about 25 December 23:59 |
-| Refresh after a browser restart | **Open** | Test. The test window was restarted on 2026-12-24: saved data, access and the 30-minute alarm were there, but the college login was gone, and that window loads the extension anew at each start. After a new login the automatic check ran by itself (20:26). So a restart of the user's own Chrome is still needed |
+| Refresh after a browser restart | Done | A clean Chromium profile, 2026-12-25: closed and opened again, the 30-minute alarm is there. Not watched for the full 30 minutes, and not in the user's own Chrome |
 | Permission removed: clear message | Done | Real: popup and dashboard say so and link to settings, which gives it back |
 | Long mixed Hebrew and English names, right to left | Done | Test screenshots, and real names on the real site |
 | Dark mode | Done | Real |
@@ -56,7 +58,7 @@ Last run: 2026-12-24 (0.17.0, and the file buttons in 0.17.1), by Claude in the 
 | Search by course, filters for grades and exams (0.16.0) | Done | Real: results by course, the list comes back as it was, Enter opens nothing, right rows in each filter |
 | Recently added files (0.17.0) | Done | Real: the update alone marks nothing; two files taken out of the saved list came back as found today, and one really new file was found too. The 14 days: test only |
 | Next lesson and exam in the popup and side panel (0.17.0) | Done | Real: homework first, a lesson with its Zoom in one row, room and hour whole at 360 and 320. Lesson start, end and midnight: test only |
-| Clean install from the zip | Done | 0.33.1 in an empty browser: settings open, no site access, no web requests, no errors |
+| Clean install from the zip | Done | 1.0.0 in an empty browser: settings open, no site access, no web requests, no errors |
 | Load the exam dates with one press (0.18.0) | Done | Real: the same 14 exams came back in 4 seconds, dashboard in front. The login case: test only |
 | The look, part 2 (0.23.0) | Done | Real data at three widths; every state of the cards on the mock; waits for the user's opinion |
 | Files as cards (0.24.0) | Done | Nine real courses at three widths; order and place kept while the tab is open (tests) |
@@ -66,6 +68,9 @@ Last run: 2026-12-24 (0.17.0, and the file buttons in 0.17.1), by Claude in the 
 | Exam calendar in מערכת שעות (0.27.0) | Done | All 13 real exams in their weekday's column, at 1440, 780 and 400 px; the day rules in tests, clock changes included |
 | Recordings tab, links only (0.28.0) | Done | 93 lessons of six real courses, each with a date and a link, also with a search that Moodle remembered; three courses really have none |
 | Own tasks (0.29.0) | Done | Tests, and one test task in the real window: listed, counted, in the popup, ticked, deleted; other saved data unchanged. A real reminder was not waited for |
+| Class files as one ZIP or loose, folders (0.35.0) | Done | User: "the download and drag works" (0.34.0). Real folders read. Unit tests for the ZIP |
+| Zoom on Sunday lessons (0.38.0) | Done | Real: both Sunday lessons got the right link. The Zoom page itself was not opened |
+| Timetable by semester (0.39.0) | Done | Real: 19 lessons, 8 and 11, two overlaps, as in the college's list. The login case: mock only |
 | Hand in homework (0.30.0) | Built | Tests with the mock; on the real site the panel was opened only, nothing was sent. The first real hand-in is the user's. The AI question is open |
 | Download a recording in full (0.31.0) | Done | Tests with a mock video server that refuses strangers; the user on the real site: "it works well" |
 | A copy under 200 MB, and sound only (0.32.0) | Built | Tests, with the sound compared byte for byte; a real lesson of 442 MB became 166 MB in my window. The first one by the button is the user's |

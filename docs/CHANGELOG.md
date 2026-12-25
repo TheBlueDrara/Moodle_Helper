@@ -6,6 +6,7 @@ Built from 22 to 25 December 2026. Before 0.9.0 nothing was numbered.
 
 ## 25 December 2026
 
+- **1.0.0** The first full version. The same as 0.39.0, after a last review of everything added since the audit in 0.33.1. Not yet tried for real: sending a שעת קבלה request, handing in a file, importing the calendar file, and a smaller copy or sound only by the button.
 - **0.39.0** The timetable tab has a view by semester: the fixed week of semester א or ב, by day, loaded from מידע-נט with one press. Overlapping lessons are marked.
 - **0.38.0** Sunday and virtual lessons link to their Zoom meeting, or to the course page when which one is not certain. A button for asking a lecturer for a session is at the top of every dashboard tab, and in the popup's links. The timetable no longer folds later lessons under "שיעורים נוספים". A course with nothing on a tab gets a quiet card instead of a line at the bottom.
 - **0.37.0** A help tab with twelve guides in pictures, at least one for each tab. The NotebookLM page moved into it.

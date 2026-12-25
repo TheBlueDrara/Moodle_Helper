@@ -12,7 +12,7 @@ The one list of what is being done and what comes next, kept by the `project-man
 
 ## Next (approved by the user, in this order)
 
-1. **1.0.0** After a restart of the user's Chrome, one calendar import, one real request
+Nothing. **1.0.0 was released on 2026-12-25** (user: "continue work until you implement all the tasks and than we will finally have an MVP 1.0.0 version"). New ideas wait for the user's pick.
 
 Exact values for the look: [LOOK-VALUES.md](LOOK-VALUES.md).
 
@@ -21,7 +21,9 @@ Idea 14 replaces the thin top line.
 
 ## Waiting for the user
 - The first real שעת קבלה request. With the newest version, so that it also tests "שליחה"
-- A restart of their own Chrome: does everything still work?
+- A screenshot of the AI question, the next time Moodle asks it at a hand-in
+- Three real NotebookLM screenshots for the guide
+- The first real hand-in, and the first smaller copy or sound only by the button
 - "טעינת מועדי המבחנים" in their own Chrome (0.18.0), also when not logged in to מידע-נט
 - One real import of the calendar file
 - A look at the side panel: is the name shown above it?

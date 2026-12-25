@@ -79,7 +79,11 @@ State on 2026-12-25. Rules for working here are in [CLAUDE.md](../CLAUDE.md); th
 - **Read only by the button,** never when the user has that screen open.
 - **Not checked:** the login prompt on the way (same code as the exam dates), a semester with six days.
 
-**Then 1.0.0** (user, 18:56: "continue work until you implement all the tasks and than we will finally have an MVP 1.0.0 version"). It no longer waits for the user's own checks. What only the user can try for real (a שעת קבלה request, handing in, importing the calendar) is listed as not yet tried.
+**1.0.0 is ready (19:07).** The same code as 0.39.0 with a new number. Everything the user asked for is in, except what waits for them.
+- **Read again before the release:** all large code since the audit in 0.33.1 (downloads, ZIP, Zoom rule, semester list). Nothing to fix. `npm audit`: no known holes.
+- **Not yet tried for real:** a שעת קבלה request, handing in a file, importing the calendar, a smaller copy or sound only by the button.
+- **Waits for the user:** a screenshot of the AI question at hand-in, three NotebookLM screenshots.
+- **Next:** nothing is planned. New work starts when the user picks it (docs/BACKLOG.md).
 
 **AI question at hand-in, still not found.** Looked at four more handed-in tasks (20888, 54813, 20711, 57713): nothing about it. 26331 is not linked on its course's main page and was not opened. The user is asked for a screenshot at their next hand-in.
 
@@ -89,7 +93,7 @@ A Chrome extension for Colman's Moodle (https://moodle.colman.ac.il). It uses th
 Working today:
 - Popup with open homework: course, due date, time left. Groups: overdue but still open, today, next 7 days, later, and a collapsed "submissions closed" section.
 - Next Zoom meeting, quick links with unread counts, and the course list.
-- Dashboard with six tabs (homework, messages, tests and grades, files, recordings, timetable with the exam calendar), grouped by course, and three cards with what comes next.
+- Dashboard with seven tabs (homework, tests and grades, files, recordings, timetable with the exam calendar and the semesters, messages, help), grouped by course, and three cards with what comes next.
 - Refresh every 30 minutes (or a time the user picks), a number on the icon, and one reminder before a deadline (3 days, or a time the user picks; can be turned off).
 - Always in Hebrew, whatever Chrome's language is. Light and dark mode.
 
@@ -103,8 +107,8 @@ Working today:
 | D6: study tools | Calendar file done. One real import by the user is open. Study pack done |
 | D7: ask a lecturer for a שעת קבלה | Done with sending (0.20.0). One real request by the user is open |
 | D8: five tabs, one colour per course | Done. Waits for the user's opinion |
-| M7: manual checks | A few left, see "Waiting for the user" |
-| M8: README, zip, CI | README and zip done (0.30.0). The CI file is written and waits until the repo is on GitHub |
+| M7: manual checks | Done. What only the user can try is in docs/BACKLOG.md |
+| M8: README, zip, CI | Done, 1.0.0. The CI file is written and waits until the repo is on GitHub |
 
 The DoD checklist with proof is in [DOD.md](DOD.md).
 

@@ -22,6 +22,16 @@ Asked by the user on 2026-12-25, 10:06: "add a feature that I can send a task by
 (from Moodle's own code, not seen here: `submissionstatusdraft`, `submissionstatusnew`, `submissionstatusreopened`). The file is a link in `.fileuploadsubmission` to
 `/pluginfile.php/<context>/assignsubmission_file/submission_files/<submission>/<name>`. The word "הוגש" needs both: the class and the file's link. That page had no edit form any more.
 
+**A task that is not handed in (2026-12-25, 11:16, looked at only):** the status table is in `.submissionsummarytable`, its state cell has no state class, the button is "הוספת הגשה" in a GET form, and the page has `page-mod-assign-view` and `cmid-<id>`. This is what `judgeView` expects.
+
+## The AI question and the name (user, 2026-12-25): open
+
+The user says that handing in a file also asks whether AI was used (their answer: no) and needs their name in a field.
+
+- **Not found yet (11:21, looked at only, nothing filled or saved):** the forms of 57715 (one file) and 21019 (typed text) have no such question and no name field, nor do the rows of a handed-in task (20710). It may come after "שמירת שינויים", or in another task. The user is asked where they see it.
+- **Until then:** a form with a field that the extension does not know leads to Moodle, as planned. Nothing is guessed.
+- **Proposal:** the panel shows Moodle's own question, and the student chooses the answer at each hand-in, with nothing chosen beforehand: it is their own declaration. The name is filled in and can be changed.
+
 ## How it works
 
 1. The button beside an open task reads its page and form, only then.

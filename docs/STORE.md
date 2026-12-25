@@ -14,7 +14,7 @@ Read them again before the work starts; they change.
 - [ ] **Privacy policy**, from the README's privacy section: what is read, saved and sent, to whom, how to delete it, and the "Limited Use" sentence. It needs a
       public address; where it is hosted is the user's choice.
 - [ ] **Store texts**, Hebrew: description, the single purpose, a reason for each permission (`storage`, `alarms`, `notifications`, `scripting`, `sidePanel`, and
-      access to `*.colman.ac.il`), and the answers for the privacy tab. Local data must be declared too.
+      access to `*.colman.ac.il`), and the answers for the privacy tab. Local data must be declared too. Say what is sent, each after a press: the contact form and a homework file (0.30.0), and class files to Google (0.32.0).
 - [ ] **Pictures** from the mock Moodle with invented data only: screenshots and the small store image. Look up the sizes then.
 - [ ] **Test instructions** for the reviewers, who can't log in to Colman, with a short video on invented data. **Never the user's login.**
 - [ ] **Package check:** the zip holds no personal data, no test code and no remote code; clean install.

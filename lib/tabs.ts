@@ -154,15 +154,12 @@ export interface Tasks {
 export interface Posts {
   posts: Post[];
 }
-export interface Folded<T> {
-  shown: T[];
-  rest: T[];
-}
 export interface Tests {
   /** The next exam first. */
   exams: ExamEntry[];
-  tests: Folded<Result>;
-  tasks: Folded<Graded>;
+  tests: Result[];
+  /** Newest first. */
+  tasks: Graded[];
 }
 export interface Files {
   /** New ones that are not in the pack. */
@@ -187,9 +184,6 @@ export interface Tab<T> {
 }
 
 const COLUMNS = 7;
-const RESULTS_SHOWN = 3;
-const POSTS_SHOWN = 3;
-const NEW_POSTS_SHOWN = 5;
 const RECENT_DAYS = 14;
 const RECENT_SHOWN = 3;
 const NEW_RECENT_SHOWN = 5;
@@ -238,21 +232,6 @@ export const comparePosts =
     Number(eventToday(b, now)) - Number(eventToday(a, now)) ||
     Number(isNew(b)) - Number(isNew(a)) ||
     newest(a, b);
-
-/** The first 3 (up to 5 when they are new) and marathons still ahead; `posts` in screen order. */
-export function splitPosts(posts: Post[], now: number, isNew = marked) {
-  const today = israelDay(now);
-  const visible: Post[] = [];
-  const older: Post[] = [];
-  let counted = 0;
-  posts.forEach((post, i) => {
-    const date = post.marathon?.date;
-    const take = i < POSTS_SHOWN || (isNew(post) && counted < NEW_POSTS_SHOWN);
-    if (take) counted++;
-    (take || (date !== undefined && israelDay(date) >= today) ? visible : older).push(post);
-  });
-  return { visible, older };
-}
 
 /** The date choice of a tab; a number is that many days. */
 export interface DateRange {
@@ -377,25 +356,22 @@ const newestOf = (tests: Result[], tasks: Graded[]) =>
     ...tests.map((r) => ('work' in r ? r.work.due : appealDate(r.test.appealBy)) ?? 0),
   );
 
-/** The newest result of a course, the folded ones too. */
-const newestIn = ({ tests, tasks }: Tests) =>
-  newestOf([...tests.shown, ...tests.rest], [...tasks.shown, ...tasks.rest]);
+/** The newest result of a course. */
+const newestIn = ({ tests, tasks }: Tests) => newestOf(tests, tasks);
 
 /** A grade from Moodle or מידע-נט. Not a calculated score: saving one must not move its course. */
 const hasGrade = ({ tests, tasks }: Tests) =>
-  tasks.shown.length + tasks.rest.length > 0 ||
-  [...tests.shown, ...tests.rest].some((r) => 'work' in r || isOfficial(r.test.grade));
+  tasks.length > 0 || tests.some((r) => 'work' in r || isOfficial(r.test.grade));
 
 export const TESTS_VIEWS = ['all', 'grades', 'exams'] as const;
 export type TestsView = (typeof TESTS_VIEWS)[number];
 
 /** What a filter of the tests tab shows. `blocks`: the tab's, whose exams are the future ones. */
 export function testsView(blocks: Block<Tests>[], view: TestsView): Block<Tests>[] {
-  const none = { shown: [], rest: [] };
   if (view === 'exams') {
     return blocks
       .filter((b) => b.exams.length)
-      .map((b) => ({ ...b, tests: none, tasks: none }))
+      .map((b) => ({ ...b, tests: [], tasks: [] }))
       .sort((a, b) => a.exams[0]!.exam.start - b.exams[0]!.exam.start);
   }
   if (view === 'grades') {
@@ -405,10 +381,9 @@ export function testsView(blocks: Block<Tests>[], view: TestsView): Block<Tests>
         const ahead: Result[] = b.exams.flatMap(({ test, score }) =>
           test ? [{ key: test.key, isNew: false, test, score }] : [],
         );
-        const tests = { shown: [...ahead, ...b.tests.shown], rest: b.tests.rest };
-        return { ...b, exams: [], tests };
+        return { ...b, exams: [], tests: [...ahead, ...b.tests] };
       })
-      .filter((b) => b.tests.shown.length || b.tasks.shown.length)
+      .filter((b) => b.tests.length || b.tasks.length)
       .sort((a, b) => Number(hasGrade(b)) - Number(hasGrade(a)) || newestIn(b) - newestIn(a));
   }
   return blocks;
@@ -426,11 +401,6 @@ export function recentFiles(
     .filter((f) => !f.packed && shown(f) && (f.isNew || lately(f)))
     .sort((a, b) => Number(b.isNew) - Number(a.isNew) || (b.seen ?? 0) - (a.seen ?? 0))
     .filter((f, i) => i < RECENT_SHOWN || (f.isNew && i < NEW_RECENT_SHOWN));
-}
-
-function fold<T extends Entry>(all: T[], keep: (entry: T) => boolean = () => false): Folded<T> {
-  const shown = (entry: T, i: number) => i < RESULTS_SHOWN || entry.isNew || keep(entry);
-  return { shown: all.filter(shown), rest: all.filter((entry, i) => !shown(entry, i)) };
 }
 
 /** Blocks by Moodle course, or by name where no course matched. */
@@ -848,8 +818,7 @@ export function buildTabs(input: Input, now: number) {
     .map((b): Block<Tests> => ({
       ...b,
       exams: [...b.exams].sort((x, y) => x.exam.start - y.exam.start),
-      tests: fold(b.tests, (r) => 'test' in r && !appealPassed(r.test.appealBy, now)),
-      tasks: fold([...b.tasks].sort(newest)),
+      tasks: [...b.tasks].sort(newest),
     }));
 
   const postBlocks = posts.all();
@@ -936,10 +905,8 @@ export function buildTabs(input: Input, now: number) {
       (b) => b.posts,
     ),
     tests: tab(testBlocks, read(tests) && read(exams) ? loaded : [], (b) => [
-      ...b.tests.shown,
-      ...b.tests.rest,
-      ...b.tasks.shown,
-      ...b.tasks.rest,
+      ...b.tests,
+      ...b.tasks,
     ]),
     files: tab(
       fileBlocks,

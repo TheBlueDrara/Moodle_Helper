@@ -23,16 +23,18 @@ import {
   useKeptOrder,
   type Look,
 } from './parts';
+import { useHandIn } from './HandIn';
 import { ownLeft, useOwnTasks } from './OwnTasks';
 
 type RowProps = {
   task: Task;
   end?: preact.ComponentChildren;
+  under?: preact.ComponentChildren;
   /** A date filter is on: a missing date is said. */
   dated?: boolean;
 };
 
-function TaskRow({ task, end, dated }: RowProps) {
+function TaskRow({ task, end, under, dated }: RowProps) {
   const { moved } = task;
   return (
     <Row
@@ -60,6 +62,7 @@ function TaskRow({ task, end, dated }: RowProps) {
         )
       }
       end={end}
+      under={under}
     />
   );
 }
@@ -70,9 +73,10 @@ function timeLeft(due: number | undefined, now: number) {
   return dueSoon(due, now) ? <span class="pill warn">◷ {left}</span> : left;
 }
 
-const lateMark = (task: Task) => (
-  <span class="pill bad">! {t(task.accepted ? 'group_overdue' : 'statusPastDue')}</span>
-);
+// Beside the hand-in button, "still possible to hand in" would be said twice.
+const lateKey = (task: Task) =>
+  !task.accepted ? 'statusPastDue' : task.module === 'assign' ? 'lineOverdue' : 'group_overdue';
+const lateMark = (task: Task) => <span class="pill bad">! {t(lateKey(task))}</span>;
 
 type Block = Tab<Groups>['blocks'][number];
 
@@ -98,10 +102,11 @@ const ticked = (task: Task) => task.own?.done !== undefined;
 const waiting = (task: Task) => !ticked(task);
 
 /** What the closed card says: late work, the next deadline and how many more are open. */
-function lines(block: Block, now: number) {
+function lines(block: Block, now: number, handed: (task: Task) => boolean) {
   const { failed } = block;
-  const late = block.late.filter(waiting);
-  const open = block.open.filter(waiting);
+  const left = (task: Task) => waiting(task) && !handed(task);
+  const late = block.late.filter(left);
+  const open = block.open.filter(left);
   const lateOwn = late.filter((task) => task.own).length;
   const lateMoodle = late.length - lateOwn;
   const all = tasksIn(block);
@@ -115,6 +120,7 @@ function lines(block: Block, now: number) {
   const next = open[0];
   const more = open.length - 1;
   const justDone = [...block.late, ...block.open].filter(ticked).length;
+  const justHanded = [...block.late, ...block.open].filter(handed).length;
   return (
     <>
       <span class="card-line ajar muted">{count.filter(Boolean).join(' · ')}</span>
@@ -162,7 +168,8 @@ function lines(block: Block, now: number) {
       {!late.length &&
         !next &&
         DONE.map(([state, label]) => {
-          const n = block[state].length + (state === 'ownDone' ? justDone : 0);
+          const moved = { ownDone: justDone, submitted: justHanded, closed: 0, other: 0 };
+          const n = block[state].length + moved[state];
           return (
             n > 0 && (
               <span key={state} class="card-line shut">
@@ -198,6 +205,8 @@ interface Props {
   unknown: boolean;
   /** Nothing is shown as waiting, but not everything was checked. */
   partial: boolean;
+  /** A file was handed in: the homework list is old now. */
+  onHandedIn: () => void;
   /** This tab is the one on screen. */
   shown: boolean;
   /** The courses and the homework list are both in: the order may be fixed. */
@@ -210,6 +219,7 @@ export function Tasks({
   now,
   courses,
   onDone,
+  onHandedIn,
   done: allDone,
   listed,
   unknown,
@@ -223,23 +233,26 @@ export function Tasks({
       {t('tasksGraded')} <a href="#tests/grades">{t('tabTests')}</a>
     </>
   );
-  const all = tab.blocks.flatMap(tasksIn);
+  const hand = useHandIn({ baseUrl: look.baseUrl, shown, onHandedIn });
+  const held = hand.hold(tab.blocks);
+  const all = held.flatMap(tasksIn);
   // The box would push a just-ticked row down, away from the mouse.
   const done =
     allDone &&
+    !hand.holding &&
     !all.some((task) => ticked(task) && !tab.blocks.some((b) => b.ownDone.includes(task)));
   const wasNew = useHeld(all);
   // Never saved: a forgotten filter must not hide anything after a reload.
   const [range, setRange] = useState(ALL_DATES);
-  const late = new Set(tab.blocks.flatMap((b) => b.late));
-  const open = new Set(tab.blocks.flatMap((b) => b.open));
+  const late = new Set(held.flatMap((b) => b.late));
+  const open = new Set(held.flatMap((b) => b.open));
   const result = filterByDate(all, range, now, 'ahead', (task) => {
     const { due } = task;
     const soon = open.has(task) && waiting(task) && due !== undefined && dueSoon(due, now);
     return {
       at: due,
       isNew: wasNew(task),
-      keep: late.has(task),
+      keep: late.has(task) || task.key === hand.openKey,
       why: [late.has(task) && waiting(task) && 'whyLate', soon && 'whySoon'],
     };
   });
@@ -247,8 +260,8 @@ export function Tasks({
   const inRange = new Set(result.shown);
   const fit = (tasks: Task[]) => tasks.filter((task) => inRange.has(task));
   const found = !filtering
-    ? tab.blocks
-    : tab.blocks
+    ? held
+    : held
         .map((b) => ({
           ...b,
           late: fit(b.late),
@@ -265,13 +278,17 @@ export function Tasks({
     baseUrl: look.baseUrl,
     now,
     courses,
-    blocks: tab.blocks,
+    blocks: held,
     onScreen: blocks.flatMap(tasksIn),
     inDates: (at) => filterByDate([at], range, now, 'ahead', () => ({ at })).shown.length > 0,
     onDone,
   });
-  const taskRow = (task: Task, end?: preact.ComponentChildren) =>
-    task.own ? own.row(task) : <TaskRow key={task.key} task={task} end={end} dated={filtering} />;
+  const taskRow = (task: Task, block: Block, end?: preact.ComponentChildren) =>
+    task.own ? (
+      own.row(task)
+    ) : (
+      <TaskRow key={task.key} task={task} dated={filtering} {...hand.row(task, block, end)} />
+    );
   return (
     <>
       {courses === undefined && <Box text="coursesNotLoaded" />}
@@ -292,6 +309,7 @@ export function Tasks({
       )}
       <DateStatus filtering={filtering} count={result.shown.length} />
       {own.status}
+      {hand.status}
       {own.top}
       {done && (
         <div class="box done">
@@ -320,13 +338,13 @@ export function Tasks({
               gone={block.gone}
               id={block.key}
               opened={opened}
-              lines={lines(block, now)}
+              lines={lines(block, now, hand.done)}
             >
               {block.failed && <p class="muted line">{t('courseFailed')}</p>}
               {block.gone && <p class="muted line">{t('ownGone')}</p>}
               <ul>
-                {block.late.map((task) => taskRow(task, lateMark(task)))}
-                {block.open.map((task) => taskRow(task, timeLeft(task.due, now)))}
+                {block.late.map((task) => taskRow(task, block, lateMark(task)))}
+                {block.open.map((task) => taskRow(task, block, timeLeft(task.due, now)))}
               </ul>
               {DONE.map(
                 ([state, label, end]) =>
@@ -337,7 +355,7 @@ export function Tasks({
                       count={block[state].length}
                       fresh={block[state].filter((task) => task.isNew).length}
                     >
-                      {block[state].map((task) => taskRow(task, end && t(end)))}
+                      {block[state].map((task) => taskRow(task, block, end && t(end)))}
                     </Part>
                   ),
               )}

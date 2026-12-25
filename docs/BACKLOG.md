@@ -4,14 +4,13 @@ The one list of what is being done and what comes next, kept by the `project-man
 
 ## Now
 
-- **0.30.0** Hand in homework from the extension: choose a file beside the task and upload it to Moodle, sent only by the student's own press (user, 2026-12-25). Plan: [SUBMIT.md](SUBMIT.md)
+- **0.31.0** One scale of sizes (0.30.0, handing in homework, is done: [SUBMIT.md](SUBMIT.md); its AI question waits for the user)
 
 ## Next (approved by the user, in this order)
 
-1. **0.31.0** One scale of text sizes and spacings: idea 18, last because every screen must be looked at again
-2. **0.32.0** Send class files to a chosen NotebookLM notebook, only on a press (user, 2026-12-25). Recordings wait for the college. Plan: [NOTEBOOK.md](NOTEBOOK.md)
-3. **1.0.0** After a restart of the user's Chrome, one calendar import and one real request, and `ponytail:ponytail-audit`
-4. **After 1.0.0** Prepare for the Chrome Web Store: privacy policy, texts, pictures with invented data, a new name (user, 2026-12-25). Nothing is uploaded or published by Claude. Plan: [STORE.md](STORE.md)
+1. **0.32.0** Send class files to a chosen NotebookLM notebook, only on a press (user, 2026-12-25). Recordings wait for the college. Plan: [NOTEBOOK.md](NOTEBOOK.md)
+2. **1.0.0** After a restart of the user's Chrome, one calendar import and one real request, and `ponytail:ponytail-audit`
+3. **After 1.0.0** Prepare for the Chrome Web Store: privacy policy, texts, pictures with invented data, a new name (user, 2026-12-25). Nothing is uploaded or published by Claude. Plan: [STORE.md](STORE.md)
 
 Exact values for the look: [LOOK-VALUES.md](LOOK-VALUES.md).
 

@@ -634,6 +634,7 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
             now={now}
             courses={courses}
             onDone={(id) => setKeepOwn((ids) => new Set([...ids, id]))}
+            onHandedIn={() => void refreshAll(true)}
             done={done}
             listed={listed}
             unknown={!listed && !waiting && !tasks.loading}

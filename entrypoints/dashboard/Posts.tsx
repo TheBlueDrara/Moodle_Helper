@@ -9,7 +9,6 @@ import {
   datedPost,
   eventToday,
   filterByDate,
-  splitPosts,
   type Block,
   type Post,
   type Posts as Content,
@@ -26,7 +25,6 @@ import {
   mediumDay,
   names,
   NewCount,
-  Part,
   Row,
   shortDay,
   Title,
@@ -256,9 +254,6 @@ export function Posts({ look, tab, filter, now, courses, asking, shown: onScreen
       {blocks.length > 0 && (
         <div class="cards">
           {blocks.map((block) => {
-            const { visible, older } = dated.filtering
-              ? { visible: block.posts, older: [] }
-              : splitPosts(block.posts, now, wasNew);
             const rows = (list: Post[]) =>
               list.map((post) => (
                 <PostRow
@@ -297,20 +292,7 @@ export function Posts({ look, tab, filter, now, courses, asking, shown: onScreen
                   )
                 }
               >
-                {block.posts.length > 0 && (
-                  <>
-                    <ul>{rows(visible)}</ul>
-                    {older.length > 0 && (
-                      <Part
-                        label={t('postsOlder')}
-                        count={older.length}
-                        fresh={older.filter((p) => p.isNew).length}
-                      >
-                        {rows(older)}
-                      </Part>
-                    )}
-                  </>
-                )}
+                {block.posts.length > 0 && <ul>{rows(block.posts)}</ul>}
               </CourseCard>
             );
           })}

@@ -15,7 +15,6 @@ import {
   type DateRange,
   type Direction,
   savedState,
-  splitPosts,
   testsView,
   type Input,
   type Post,
@@ -112,8 +111,8 @@ test('every row of the table', () => {
     other: ['mod-9', 'mod-10', 'mod-11'],
   });
   expect(tabs.tasks.blocks[0]!.late[0]!.accepted).toBe(true);
-  expect(tabs.tests.blocks[0]!.tests.shown.map((r) => r.key)).toEqual(['mod-1']);
-  expect(tabs.tests.blocks[0]!.tasks.shown.map((r) => r.key)).toEqual(['mod-2']);
+  expect(tabs.tests.blocks[0]!.tests.map((r) => r.key)).toEqual(['mod-1']);
+  expect(tabs.tests.blocks[0]!.tasks.map((r) => r.key)).toEqual(['mod-2']);
   expect(tabs.week.blocks[0]!.lessons).toMatchObject([{ key: 'zoom-9021', zoom: true }]);
 
   // Without the list, we don't know whether late work is still accepted.
@@ -159,9 +158,7 @@ test('every activity appears exactly once', () => {
     const tabs = build({ courses, ...list });
     const keys = [
       ...Object.values(taskKeys(tabs)).flat(),
-      ...tabs.tests.blocks.flatMap((b) =>
-        [b.tests, b.tasks].flatMap((g) => [...g.shown, ...g.rest].map((r) => r.key)),
-      ),
+      ...tabs.tests.blocks.flatMap((b) => [b.tests, b.tasks].flatMap((g) => g.map((r) => r.key))),
     ];
     expect(keys.sort()).toEqual(activities.map((a) => `mod-${a.id}`).sort());
   }
@@ -279,28 +276,6 @@ test('a lesson, exam and test without a course: one block per name', () => {
   expect(tabs.line.exam).toMatchObject({ name: 'פיזיקה', entry: { exam } });
 });
 
-test('which posts stay in sight', () => {
-  const post = (key: string, more: Partial<Post> = {}): Post => ({
-    key,
-    url: '',
-    isNew: false,
-    topic: 'general',
-    ...more,
-  });
-  const keys = (posts: Post[]) => splitPosts(posts, NOW).visible.map((p) => p.key);
-  const old = ['a', 'b', 'c', 'd', 'e', 'f'].map((k) => post(k));
-  expect(keys(old)).toEqual(['a', 'b', 'c']);
-  expect(splitPosts(old, NOW).older).toHaveLength(3);
-  expect(keys([...old, post('n', { isNew: true })])).toEqual(['a', 'b', 'c', 'n']);
-  expect(keys(old.map((p) => ({ ...p, isNew: true })))).toEqual(['a', 'b', 'c', 'd', 'e']);
-  const marathons = [
-    post('today', { marathon: { date: NOW - 12 * HOUR } }),
-    post('over', { marathon: { date: PAST } }),
-    post('undated', { marathon: {} }),
-  ];
-  expect(keys([...old, ...marathons])).toEqual(['a', 'b', 'c', 'today']);
-});
-
 test('posts carry topic and marathon date; newest course first', () => {
   const posts = [{ id: 2, title: 'מרתון 20/1', at: PAST }];
   const tabs = build({
@@ -317,7 +292,7 @@ test('posts carry topic and marathon date; newest course first', () => {
   });
 });
 
-test('three results per group, plus new ones and open appeals', () => {
+test('every result is in one list, and homework is newest first', () => {
   const tests = [
     info({ key: 'a', grade: '90' }),
     info({ key: 'b', grade: '90' }),
@@ -337,10 +312,8 @@ test('three results per group, plus new ones and open appeals', () => {
   ];
   const block = build({ courses: [mine], tests: { tests, readAt: NOW }, news }).tests.blocks[0]!;
   const keys = (list: { key: string }[]) => list.map((r) => r.key);
-  expect(keys(block.tests.shown)).toEqual(['a', 'b', 'c', 'today', 'unreadable']);
-  expect(keys(block.tests.rest)).toEqual(['no-date', 'over']);
-  expect(keys(block.tasks.shown)).toEqual(['mod-5', 'mod-4', 'mod-3', 'mod-1']);
-  expect(keys(block.tasks.rest)).toEqual(['mod-2']);
+  expect(keys(block.tests)).toEqual(tests.map((r) => r.key));
+  expect(keys(block.tasks)).toEqual(['mod-5', 'mod-4', 'mod-3', 'mod-2', 'mod-1']);
 });
 
 test('only checked courses are said to have nothing', () => {
@@ -454,7 +427,7 @@ test('a coming exam and its test row are one entry', () => {
     info({ key: sitting, name: 'מבחן סופי ', course: '999 אלגברה', sitting, ...more });
   const shown = (exams: Exam[], tests: Test[]) => {
     const block = build({ exams: read(exams), tests: { tests, readAt: NOW } }).tests.blocks[0]!;
-    return [block.exams.map((e) => e.test?.key), block.tests.shown.map((r) => r.key)];
+    return [block.exams.map((e) => e.test?.key), block.tests.map((r) => r.key)];
   };
   const both = [exam('1', AHEAD), exam('2', AHEAD + DAY)];
   expect(shown(both, [row('1')])).toEqual([[undefined, undefined], []]);
@@ -504,8 +477,7 @@ test('an assignment that is really a test goes with the tests', () => {
   const titles = ['בוחן 1', 'המבחן המסכם', 'בחינה לדוגמה', 'מבדק', 'מבחנים לדוגמה', 'על הבוחן'];
   const activities = titles.map((title, i) => act(i + 1, { title, grade: '80' }));
   const block = build({ courses: [course(1, 'אלגברה', { activities })] }).tests.blocks[0]!;
-  const keys = (group: { shown: { key: string }[]; rest: { key: string }[] }) =>
-    [...group.shown, ...group.rest].map((r) => r.key).sort();
+  const keys = (group: { key: string }[]) => group.map((r) => r.key).sort();
   expect(keys(block.tests)).toEqual(['mod-1', 'mod-2', 'mod-3', 'mod-4']);
   expect(keys(block.tasks)).toEqual(['mod-5', 'mod-6']);
 });
@@ -686,8 +658,6 @@ test('posts: events of today, then new ones, then newest; today is the whole day
   // A caller may keep counting as new what was seen since.
   const held = (p: Post) => p.key === 'tomorrow';
   expect([...posts].sort(comparePosts(NOW, held))[1]!.key).toBe('tomorrow');
-  const old = ['a', 'b', 'c', 'd'].map((key) => message(key, PAST));
-  expect(splitPosts(old, NOW, (p) => p.key === 'd').older).toEqual([]);
 });
 
 test('posts: courses come in the same order', () => {
@@ -726,17 +696,15 @@ test('tests filters: linked tests in both, exams soonest first, results newest f
   }).tests;
   const names = (view: 'grades' | 'exams') => testsView(blocks, view).map((b) => b.name);
   expect(names('exams')).toEqual(['מבוא', 'כימיה', 'אלגברה']);
-  expect(testsView(blocks, 'exams').flatMap((b) => [...b.tests.shown, ...b.tasks.shown])).toEqual(
-    [],
-  );
+  expect(testsView(blocks, 'exams').flatMap((b) => [...b.tests, ...b.tasks])).toEqual([]);
   expect(names('grades')).toEqual(['פיזיקה', 'אלגברה', 'כימיה']);
   const chemistry = testsView(blocks, 'grades')[2]!;
   expect(chemistry.exams).toEqual([]);
-  expect(chemistry.tests.shown.map((r) => r.key)).toEqual(['linked']);
+  expect(chemistry.tests.map((r) => r.key)).toEqual(['linked']);
   expect(testsView(blocks, 'all')).toBe(blocks);
 });
 
-test('grades order counts a newer quiz that is folded away', () => {
+test('grades order counts a newer quiz after many tests', () => {
   const tests = ['a', 'b', 'c'].map((key) => info({ key, course: 'אלגברה', name: key }));
   const { blocks } = build({
     courses: [
@@ -747,7 +715,7 @@ test('grades order counts a newer quiz that is folded away', () => {
   }).tests;
   const [first, second] = testsView(blocks, 'grades');
   expect([first!.name, second!.name]).toEqual(['אלגברה', 'פיזיקה']);
-  expect(first!.tests.rest.map((r) => r.key)).toEqual(['mod-1']);
+  expect(first!.tests.map((r) => r.key)).toEqual(['a', 'b', 'c', 'mod-1']);
 });
 
 test('grades order: a grade comes first, and a calculated score is not one', () => {

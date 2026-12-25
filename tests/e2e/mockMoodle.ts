@@ -61,6 +61,117 @@ export function certificate() {
 const later = new Date(Date.now() + 5 * 86_400_000);
 const marathon = `מרתון לדוגמה ${later.getDate()}/${later.getMonth() + 1}/${later.getFullYear()}`;
 
+/** The assignment that can be handed in from the extension. */
+export const HAND_CMID = 600;
+
+const stateCell = (state: string) =>
+  state === 'none' ? '<td>ללא הגשה</td>' : `<td class="submissionstatus${state} cell">x</td>`;
+
+export interface ViewPage {
+  cmid?: number;
+  title?: string;
+  /** The state cell's class; 'none' has none, as Moodle writes a task never touched. */
+  state?: string;
+  /** The submitted or drafted file's name. */
+  file?: string;
+  /** The words of the button that opens the form; empty: there is none. */
+  button?: string;
+  /** Another row of the status table. */
+  row?: string;
+}
+
+/** A task's page as Moodle writes it, as far as the extension reads it. */
+export function assignView(page: ViewPage = {}) {
+  const { cmid = HAND_CMID, title = 'מטלה להגשה', state = 'none', file = '' } = page;
+  const { button = 'הוספת הגשה', row = '' } = page;
+  const link = file
+    ? `<tr><th>קבצים</th><td><div class="fileuploadsubmission"><a href="/pluginfile.php/55/assignsubmission_file/submission_files/8/${encodeURIComponent(file)}?forcedownload=1">${file.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</a></div></td></tr>`
+    : '';
+  const open = button
+    ? `<form method="get" action="/mod/assign/view.php"><input type="hidden" name="id" value="${cmid}"><input type="hidden" name="action" value="editsubmission"><button type="submit">${button}</button></form>`
+    : '';
+  return `<!DOCTYPE html><title>קורס: ${title} | Moodle</title><body id="page-mod-assign-view" class="path-mod cmid-${cmid} x"><h1>${title}</h1>${open}<div class="submissionstatustable"><table class="generaltable"><tbody>${row}<tr><th>מצב ההגשה</th>${stateCell(state)}</tr><tr><th>מצב הציון</th><td class="submissionnotgraded">x</td></tr>${link}</tbody></table></div></body>`;
+}
+
+export interface EditPage {
+  cmid?: number;
+  title?: string;
+  /** More fields of the form, as HTML. */
+  extra?: string;
+  /** Without the file field. */
+  noFile?: boolean;
+  sesskey?: string;
+  userId?: number;
+  itemid?: number;
+  settings?: Record<string, unknown>;
+}
+
+export function assignEdit(page: EditPage = {}) {
+  const { cmid = HAND_CMID, title = 'מטלה להגשה', sesskey = 'key1', itemid = 111 } = page;
+  const hidden = (name: string, value: string | number) =>
+    `<input type="hidden" name="${name}" value="${value}">`;
+  const settings = {
+    itemid,
+    // Text, as on the real site.
+    maxbytes: '1048576',
+    areamaxbytes: -1,
+    maxfiles: '1',
+    list: [],
+    client_id: 'client1',
+    context: { id: 55 },
+    author: 'סטודנט {לדוגמה} "x" \\',
+    defaultlicense: 'unknown',
+    filepicker: {
+      accepted_types: ['.pdf', '.docx'],
+      repositories: { 3: { id: '3', type: 'recent' }, 5: { id: 5, type: 'upload' } },
+    },
+    ...page.settings,
+  };
+  const file = page.noFile
+    ? ''
+    : `${hidden('files_filemanager', itemid)}<script>Y.use("core_filemanager", function() {M.form_filemanager.init(Y, ${JSON.stringify(settings)});});</script>`;
+  return `<!DOCTYPE html><title>${title}</title><body id="page-mod-assign-editsubmission" class="cmid-${cmid}"><h1>${title}</h1><form action="/mod/assign/view.php" method="post">${[
+    hidden('lastmodified', 0),
+    hidden('id', cmid),
+    hidden('userid', page.userId ?? 7),
+    hidden('action', 'savesubmission'),
+    hidden('sesskey', sesskey),
+    hidden('_qf__mod_assign_submission_form', 1),
+    hidden('mform_isexpanded_id_submissionheader', 1),
+  ].join(
+    '',
+  )}${file}${page.extra ?? ''}<input type="submit" name="submitbutton" value="שמירת שינויים"><input type="submit" name="cancel" value="ביטול"></form></body>`;
+}
+
+/** What the mock's assignment is like now; tests change it. */
+const handState = () => ({
+  view: {} as ViewPage,
+  edit: {} as EditPage,
+  /** What a save makes of the submission. */
+  after: 'submitted',
+  /** Moodle's refusal of the upload. */
+  refuse: '',
+  /** Delays the upload's answer until it resolves. */
+  holdUpload: undefined as Promise<void> | undefined,
+  /** Delays the save's answer until it resolves. */
+  holdSave: undefined as Promise<void> | undefined,
+  /** Delays the task's pages until it resolves. */
+  holdRead: undefined as Promise<void> | undefined,
+  /** The connection drops in the middle of the upload. */
+  cut: false,
+  /** The task's pages can't be loaded. */
+  broken: false,
+  /** The answer of the save is lost, and the page can't be read after it. */
+  lose: false,
+  /** The login ran out before the form is read the next time. */
+  loggedOut: false,
+  reads: [] as string[],
+  uploads: 0,
+  saves: [] as string[],
+  uploaded: '',
+  draft: 111,
+});
+
 /** Behaves like Colman's Moodle: cookie login, SSO redirect, sesskey checks and paging. */
 /** A page of the course recordings list, as Moodle writes it. Invented names. */
 export function videosList(
@@ -113,6 +224,7 @@ const RECORDINGS = [
 
 export async function startMoodle() {
   const state = {
+    hand: handState(),
     events: timeline(),
     sesskey: 'key1',
     calls: [] as string[],
@@ -188,6 +300,58 @@ export async function startMoodle() {
       // Mixed quotes, as on the real site. The code is invented.
       res.end(
         `<form method=post target=_blank action="https://wwwi.colman.ac.il/yedion/login.aspx"><input type='hidden' name='WhatToDo' value='SendMailToTeacher'><input type="hidden" name="CourseCode" value="${COURSE_CODE}-${url.searchParams.get('id')}"><button class="contact-lecturer-btn">x</button></form>`,
+      );
+    } else if (url.pathname === '/repository/repository_ajax.php') {
+      const { hand } = state;
+      hand.uploads++;
+      if (hand.cut) return req.socket.destroy();
+      const chunks: Buffer[] = [];
+      req.on('data', (chunk) => chunks.push(chunk));
+      req.on('end', async () => {
+        const body = Buffer.concat(chunks).toString('utf8');
+        const field = (name: string) =>
+          new RegExp(`name="${name}"\r\n\r\n(.*?)\r\n`).exec(body)?.[1];
+        await hand.holdUpload;
+        if (!loggedIn || field('sesskey') !== state.sesskey || field('repo_id') !== '5')
+          return json({ error: 'sesskey' });
+        if (hand.refuse) return json({ error: hand.refuse, errorcode: 'x' });
+        // Moodle cleans the name, and answers with the cleaned one.
+        hand.uploaded = field('title')!.replace(/["']/g, '');
+        hand.draft = Number(field('itemid'));
+        json({ url: 'x', id: hand.draft, file: hand.uploaded });
+      });
+    } else if (url.pathname === '/mod/assign/view.php' && req.method === 'POST') {
+      let body = '';
+      req.on('data', (chunk) => (body += chunk));
+      req.on('end', async () => {
+        const { hand } = state;
+        hand.saves.push(body);
+        await hand.holdSave;
+        hand.view = { ...hand.view, state: hand.after, file: hand.uploaded, button: '' };
+        // Headers first, or the browser may send the request again by itself.
+        if (hand.lose) {
+          res.writeHead(200);
+          res.flushHeaders();
+          setTimeout(() => res.destroy(), 50);
+        } else res.writeHead(303, { Location: `/mod/assign/view.php?id=${HAND_CMID}` }).end();
+      });
+    } else if (
+      url.pathname === '/mod/assign/view.php' &&
+      url.searchParams.get('id') === String(HAND_CMID)
+    ) {
+      const { hand } = state;
+      const edit = url.searchParams.get('action') === 'editsubmission';
+      hand.reads.push(edit ? 'edit' : 'view');
+      if (!loggedIn || hand.loggedOut)
+        return res.writeHead(303, { Location: 'https://sso.test/login' }).end();
+      if (hand.broken || (hand.lose && hand.saves.length)) return res.writeHead(500).end();
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      void Promise.resolve(hand.holdRead).then(() =>
+        res.end(
+          edit
+            ? assignEdit({ sesskey: state.sesskey, itemid: ++hand.draft, ...hand.edit })
+            : assignView(hand.view),
+        ),
       );
     } else if (url.pathname === '/mod/assign/view.php' && url.searchParams.get('id') === '501') {
       if (!loggedIn) return res.writeHead(303, { Location: 'https://sso.test/login' }).end();

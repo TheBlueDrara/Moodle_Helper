@@ -50,6 +50,9 @@ export async function request(url: string, init?: RequestInit): Promise<string> 
     response = await fetch(url, {
       credentials: 'include',
       redirect: 'manual',
+      // Without it Chrome keeps the connection of a redirect that is not followed, even after an
+      // abort, and after six of them every request to Moodle hangs.
+      keepalive: true,
       signal: AbortSignal.timeout(20_000),
       ...init,
     });

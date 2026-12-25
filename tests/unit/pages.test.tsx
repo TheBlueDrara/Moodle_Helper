@@ -493,7 +493,7 @@ test('posts: logged out with nothing saved', async () => {
   expect(textOf('tasks')).not.toContain(he.noOpenHomework.message);
 });
 
-test('posts: the old ones fold away, and every course can be asked for a session', async () => {
+test('posts: one list without a second heading, and every course can be asked for a session', async () => {
   location.hash = 'posts';
   const posts = [1, 2, 3, 4, 5].map((id) => post(id, id * 1000));
   await withCourses([
@@ -501,7 +501,8 @@ test('posts: the old ones fold away, and every course can be asked for a session
     course(2, { posts: [] }),
     course(3, { name: 'לומדה לדוגמה', posts: [] }),
   ]);
-  await inTab('posts', `${he.postsOlder.message} (2)`);
+  await vi.waitFor(() => expect(panelOf('posts').querySelectorAll('.row')).toHaveLength(5));
+  expect(panelOf('posts').querySelector('.part')).toBeNull();
   expect(panelOf('posts').querySelectorAll('.ask-button')).toHaveLength(0);
   location.hash = 'posts/help';
   await vi.waitFor(() => expect(groupNames('posts')).toEqual(['קורס 1', 'קורס 2']));
@@ -908,7 +909,7 @@ test('filled: every item in its tab, and the line above', async () => {
   }
   expect(panelOf('tests').querySelector('.course-card')!.className).toBe('item course-card none');
   expect(panelOf('tasks').querySelector('.row .pill.bad')!.textContent).toBe(
-    `! ${he.group_overdue.message}`,
+    `! ${he.lineOverdue.message}`,
   );
   silent('week', 'nextOld');
   silent('tests', 'nextExamsPast');
@@ -2097,7 +2098,7 @@ test.each([
   vi.mocked(Date.now).mockRestore();
 });
 
-test('the folds of old work have their own names', async () => {
+test('all graded homework of a course is under one heading', async () => {
   const old = (id: number, extra: object) => ({
     id,
     kind: 'assign',
@@ -2108,7 +2109,8 @@ test('the folds of old work have their own names', async () => {
   const graded = [1, 2, 3, 4, 5].map((id) => old(id, { grade: '9' }));
   await withCourses([course(1, { activities: [...graded, old(9, {})] })]);
   await inTab('tasks', he.tasksOther.message);
-  await inTab('tests', he.tasksOlder.message);
+  await vi.waitFor(() => expect(panelOf('tests').querySelectorAll('.row')).toHaveLength(5));
+  expect(panelOf('tests').querySelectorAll('.tasks-part h3')).toHaveLength(1);
   vi.mocked(Date.now).mockRestore?.();
 });
 
@@ -2825,9 +2827,8 @@ async function datedPosts(hash: string, more: object[] = []) {
   await vi.waitFor(() => expect(dateSelect()).not.toBeNull());
 }
 
-test('posts by date: counts, the hidden line, no fold, and the way back', async () => {
+test('posts by date: counts, the hidden line, and the way back', async () => {
   await datedPosts('posts');
-  await inTab('posts', he.postsOlder.message);
   const all = chipCounts();
   expect(all[0]).toBe('6');
   expect(hiddenLine()).toBeUndefined();

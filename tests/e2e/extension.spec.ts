@@ -10,7 +10,7 @@ import {
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser } from 'wxt/browser';
-import { assignment, COURSE_CODE, startMoodle } from './mockMoodle';
+import { assignment, COURSE_CODE, HAND_CMID, startMoodle } from './mockMoodle';
 import { newContact, startYedion } from './mockYedion';
 import { sheet } from '../fixtures/xlsx';
 
@@ -978,7 +978,11 @@ test(`ask for a session`, async ({ moodle }, info) => {
   await box.fill(edited);
   await pictures('edited');
   expect(yedion.sent).toEqual([]);
-  await send.dblclick();
+  // Two presses before the panel is drawn again, which a slow double click never is.
+  await send.evaluate((b: HTMLElement) => {
+    b.click();
+    b.click();
+  });
   await expect(panel).toContainText('לחצנו על "ביצוע"');
   await expect(send).toHaveCount(0);
   await expect.poll(() => yedion.sent.length).toBe(1);
@@ -3480,4 +3484,288 @@ test('own tasks: add, edit, tick and delete, with no request to Moodle', async (
   await expect(edited).toHaveCount(0);
   await expect(tasks.getByRole('button', { name: 'הוספת משימה' })).toBeFocused();
   await expect.poll(async () => Number(await badge(extension))).toBe(before);
+});
+
+type Moodle = Awaited<ReturnType<typeof startMoodle>>;
+
+const report = { name: 'עבודה "סופית".pdf', mimeType: 'application/pdf', buffer: Buffer.from('x') };
+
+/** The dashboard with one assignment that can be handed in from the mock. */
+async function handInPage(moodle: Moodle, info: TestInfo, hours = 48) {
+  const url = `${moodle.url}/mod/assign/view.php?id=${HAND_CMID}`;
+  moodle.state.events = [{ ...assignment(9001, hours), url, activityname: 'מטלה להגשה' }];
+  const extension = await start(info.outputPath('profile'));
+  await login(extension.context, moodle.url);
+  await configure(extension, moodle.url);
+  const open = async () => {
+    const page = await extension.context.newPage();
+    await page.setViewportSize({ width: 1100, height: 700 });
+    await page.goto(`chrome-extension://${extension.id}/dashboard.html`);
+    await expect(page.locator('header .refresh')).toHaveAttribute('aria-disabled', 'false');
+    await openCards(page);
+    const tasks = page.locator('#panel-tasks');
+    const row = tasks.locator('.row').filter({ hasText: 'מטלה להגשה' });
+    return {
+      page,
+      tasks,
+      row,
+      panel: row.locator('.hand-in'),
+      button: row.getByRole('button', { name: 'הגשה: מטלה להגשה' }),
+      file: row.locator('.drop input'),
+      send: row.getByRole('button', { name: 'הגשת הקובץ' }),
+    };
+  };
+  return { extension, open, ...(await open()) };
+}
+
+test('handing in: one press sends once, and "handed in" comes from Moodle', async ({
+  moodle,
+}, info) => {
+  test.slow();
+  const { hand } = moodle.state;
+  const { page, tasks, row, panel, button, file, send } = await handInPage(moodle, info);
+  // Nothing is asked about the task before the button is pressed.
+  expect(hand.reads).toEqual([]);
+  await tasks.getByRole('button', { name: 'הוספת משימה' }).click();
+  const own = tasks.locator('.own-form');
+  await own.getByLabel('מה צריך לעשות').fill('לקרוא פרק 3');
+  await own.getByLabel('קורס').selectOption({ index: 1 });
+  await own.getByLabel('תאריך').fill(new Date(Date.now() + 86_400_000).toISOString().slice(0, 10));
+  await own.getByRole('button', { name: 'שמירה' }).click();
+  const mine = tasks.locator('.row').filter({ hasText: 'לקרוא פרק 3' });
+  await expect(mine).toHaveCount(1);
+  await openCards(page);
+  await expect(mine.getByRole('button', { name: /^הגשה/ })).toHaveCount(0);
+
+  await button.click();
+  await expect(panel.locator('h3')).toBeFocused();
+  await expect(panel).toContainText('קובץ אחד, עד 1 MB.');
+  await expect(panel).toContainText('סוגים: PDF, DOCX');
+  await expect(send).toHaveCount(0);
+  // A dropped file ignores `accept`: it is checked again.
+  await file.setInputFiles({ ...report, name: 'work.pages' });
+  await expect(panel.locator('.field-error')).toHaveText(
+    'המטלה לא מקבלת קבצים מסוג \u2068PAGES\u2069.',
+  );
+  await expect(file).toHaveAttribute('aria-invalid', 'true');
+  await expect(send).toHaveCount(0);
+  await file.setInputFiles({ ...report, buffer: Buffer.alloc(1_048_577) });
+  await expect(panel.locator('.field-error')).toHaveText('הקובץ גדול מדי: \u20681.1 MB\u2069.');
+  await file.setInputFiles(report);
+  await expect(panel).toContainText('הקובץ יוגש למטלה "מטלה להגשה"');
+  // No second thing that looks like handing in; closing brings it back, with the focus.
+  await expect(button).toHaveCount(0);
+  await panel.getByRole('button', { name: 'ביטול' }).click();
+  await expect(button).toBeFocused();
+  await button.click();
+  await file.setInputFiles(report);
+  expect(hand.uploads + hand.saves.length).toBe(0);
+
+  const calls = moodle.state.calls.length;
+  // The student's own task is due first, so it goes before the card can name the next one.
+  await mine.getByRole('checkbox').check();
+  const card = page.locator('.now .tile.task');
+  await expect(card).toContainText('מטלה להגשה');
+  let saved!: () => void;
+  hand.holdSave = new Promise((resolve) => (saved = resolve));
+  // Two presses before the panel is drawn again, which a slow double click never is.
+  await send.evaluate((b: HTMLElement) => {
+    b.click();
+    b.click();
+  });
+  await expect.poll(() => hand.saves.length).toBe(1);
+  // As on Moodle: the list drops it once it is handed in.
+  moodle.state.events = [];
+  saved();
+  await expect(panel).toContainText('✓ הוגש לפי Moodle: עבודה סופית.pdf');
+  await expect(row.locator('.pill.ok')).toHaveText('✓ הוגש');
+  await expect(button).toHaveCount(0);
+  expect(hand.uploads).toBe(1);
+  expect(hand.saves).toHaveLength(1);
+  const sent = new URLSearchParams(hand.saves[0]);
+  expect(sent.get('action')).toBe('savesubmission');
+  expect(sent.get('files_filemanager')).toBe(String(hand.draft));
+  expect(sent.get('submitbutton')).toBe('שמירת שינויים');
+  expect(sent.has('cancel')).toBe(false);
+  // Read again at the press, and the result after the save.
+  expect(hand.reads).toEqual(['view', 'edit', 'view', 'edit', 'view', 'edit', 'view']);
+  // One quiet refresh, which no longer lists the task: the row stays until the tab is left.
+  await expect(card).not.toContainText('מטלה להגשה');
+  await expect.poll(() => moodle.state.calls.length).toBeGreaterThan(calls);
+  await page.getByRole('button', { name: 'רענון' }).click();
+  await expect(page.locator('header .refresh')).toHaveAttribute('aria-disabled', 'false');
+  await expect(row.locator('.pill.ok')).toBeVisible();
+  await openTab(page, 'posts');
+  await openTab(page, 'tasks');
+  await expect(panel).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.locator('header .refresh')).toHaveAttribute('aria-disabled', 'false');
+  expect(hand.saves).toHaveLength(1);
+});
+
+test('handing in: a lost answer is "not known", and is never sent again', async ({
+  moodle,
+}, info) => {
+  const { hand } = moodle.state;
+  hand.lose = true;
+  const { row, panel, button, file, send } = await handInPage(moodle, info);
+  await button.click();
+  await file.setInputFiles(report);
+  await send.click();
+  await expect(panel).toContainText('לא ידוע אם הקובץ הוגש.');
+  // Still not known to be handed in: the time left stays beside the mark.
+  await expect(row.locator('.pill.warn')).toContainText(['47 שעות', 'לא ידוע אם הוגש']);
+  await expect(panel.getByRole('button', { name: 'ניסיון נוסף' })).toHaveCount(0);
+  await expect(send).toHaveCount(0);
+  await expect(button).toHaveCount(0);
+  expect(hand.saves).toHaveLength(1);
+
+  hand.lose = false;
+  await panel.getByRole('button', { name: 'בדיקה חוזרת' }).click();
+  await expect(panel).toContainText('✓ הוגש לפי Moodle');
+  expect(hand.saves).toHaveLength(1);
+});
+
+test('handing in: a refusal, a cancel and a logout send no save', async ({ moodle }, info) => {
+  test.slow();
+  const { hand } = moodle.state;
+  const { page, panel, button, file, send } = await handInPage(moodle, info);
+  await button.click();
+  await file.setInputFiles(report);
+
+  hand.refuse = 'אין <b>מקום</b>';
+  await send.click();
+  await expect(panel).toContainText('Moodle לא קיבל את הקובץ. לא הוגש כלום.');
+  await expect(panel).toContainText('התשובה של Moodle: אין מקום');
+  hand.refuse = '';
+  await panel.getByRole('button', { name: 'ניסיון נוסף' }).click();
+  await expect(send).toBeVisible();
+  expect(hand.uploads).toBe(1);
+
+  hand.cut = true;
+  await send.click();
+  await expect(panel).toContainText('ההעלאה נקטעה. לא הוגש כלום.');
+  hand.cut = false;
+  await panel.getByRole('button', { name: 'ניסיון נוסף' }).click();
+  hand.uploads = 1;
+
+  let release!: () => void;
+  hand.holdUpload = new Promise((resolve) => (release = resolve));
+  await send.click();
+  await expect.poll(() => hand.uploads).toBe(2);
+  await expect(panel).toContainText('מעלים את הקובץ:');
+  // Leaving the page now asks first.
+  expect(
+    await page.evaluate(() => !dispatchEvent(new Event('beforeunload', { cancelable: true }))),
+  ).toBe(true);
+  await panel.getByRole('button', { name: 'ביטול' }).click();
+  await expect(panel).toContainText('ההעלאה בוטלה. לא הוגש כלום.');
+  await expect(file).toBeFocused();
+  release();
+  hand.holdUpload = undefined;
+
+  hand.loggedOut = true;
+  await send.click();
+  await expect(panel).toContainText('לא הוגש כלום, והקובץ עדיין נבחר כאן.');
+  hand.loggedOut = false;
+  await panel.getByRole('button', { name: 'המשך' }).click();
+  await expect(send).toBeVisible();
+
+  hand.broken = true;
+  await send.click();
+  await expect(panel).toContainText('לא ניתן היה לקרוא את המטלה. לא הוגש כלום.');
+  await expect(page.locator('.hand-status')).toHaveText(
+    'לא ניתן היה לקרוא את המטלה. לא הוגש כלום.',
+  );
+  await expect(panel.getByRole('button', { name: 'ביטול' })).toBeVisible();
+  hand.broken = false;
+  await panel.getByRole('button', { name: 'ניסיון נוסף' }).click();
+
+  // Handed in meanwhile from somewhere else.
+  hand.view = { state: 'submitted', file: 'other.pdf', button: '' };
+  const before = moodle.state.calls.filter(
+    (c) => c === 'core_calendar_get_action_events_by_timesort',
+  ).length;
+  await send.click();
+  await expect(panel).toContainText('כבר יש הגשה למטלה הזו, והקובץ שנבחר כאן לא נשלח.');
+  await expect(panel).not.toContainText('לא הוגש כלום');
+  // The list is read again, once.
+  const listReads = () =>
+    moodle.state.calls.filter((c) => c === 'core_calendar_get_action_events_by_timesort').length;
+  await expect.poll(listReads).toBe(before + 1);
+  expect(hand.uploads).toBe(2);
+  expect(hand.saves).toEqual([]);
+});
+
+test('handing in: late at the press waits for a new one, and two tabs send once', async ({
+  moodle,
+}, info) => {
+  test.slow();
+  const { hand } = moodle.state;
+  const first = await handInPage(moodle, info, 1);
+  await first.button.click();
+  await first.file.setInputFiles(report);
+  await expect(first.panel).not.toContainText('המועד עבר');
+  // Two hours pass without the panel being drawn again.
+  await first.page.evaluate(() => {
+    const now = Date.now.bind(Date);
+    Date.now = () => now() + 7_200_000;
+  });
+  await first.send.click();
+  await expect(first.panel).toContainText('המועד עבר בינתיים, ולכן עדיין לא נשלח כלום.');
+  await expect(first.page.locator('#panel-tasks')).toContainText('! באיחור');
+  await expect(first.send).toBeVisible();
+  expect(hand.uploads).toBe(0);
+
+  const second = await first.open();
+  await second.button.click();
+  await second.file.setInputFiles(report);
+  let release!: () => void;
+  hand.holdUpload = new Promise((resolve) => (release = resolve));
+  await first.send.click();
+  await expect.poll(() => hand.uploads).toBe(1);
+  await second.send.click();
+  await expect(second.panel).toContainText('בלשונית אחרת');
+  release();
+  await expect(first.panel).toContainText('✓ הוגש לפי Moodle');
+  expect(hand.uploads).toBe(1);
+  expect(hand.saves).toHaveLength(1);
+});
+
+test('handing in: what is not a plain file task leads to Moodle', async ({ moodle }, info) => {
+  const { hand } = moodle.state;
+  const { panel, button, file } = await handInPage(moodle, info);
+  const link = panel.getByRole('link', { name: 'פתיחת המטלה ב-Moodle' });
+  hand.view = { row: '<tr><th>מגבלת זמן</th><td>שעה</td></tr>', button: 'התחלת המטלה' };
+  await button.click();
+  await expect(panel).toContainText('למטלה הזו יש זמן מוגבל.');
+  await expect(link).toHaveAttribute('href', `${moodle.url}/mod/assign/view.php?id=${HAND_CMID}`);
+  // The form of a timed task is not even opened: that starts its clock.
+  expect(hand.reads).toEqual(['view']);
+  await panel.getByRole('button', { name: 'סגירה' }).click();
+  await expect(button).toBeFocused();
+
+  hand.view = {};
+  hand.edit = { noFile: true, extra: '<textarea name="onlinetext_editor[text]"></textarea>' };
+  await button.click();
+  await expect(panel).toContainText('במטלה הזו כותבים טקסט, בלי קובץ.');
+  await expect(file).toHaveCount(0);
+  expect(hand.uploads + hand.saves.length).toBe(0);
+});
+
+// Chrome keeps the connection of a redirect that is not followed, and it has six for a site.
+test('redirected requests do not use up the connections to Moodle', async ({ moodle }, info) => {
+  const { hand } = moodle.state;
+  const { panel, button } = await handInPage(moodle, info);
+  hand.loggedOut = true;
+  await button.click();
+  for (let i = 0; i < 8; i++) {
+    await expect.poll(() => hand.reads.length).toBe(i + 1);
+    await panel.getByRole('button', { name: 'המשך' }).click();
+  }
+  await expect(panel).toContainText('להתחבר ל-Moodle');
+  hand.loggedOut = false;
+  await panel.getByRole('button', { name: 'המשך' }).click();
+  await expect(panel.locator('h3')).toContainText('עדיין לא הוגש');
 });

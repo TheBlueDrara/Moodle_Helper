@@ -937,6 +937,11 @@ details .row {
   --w3: 20rem;
 }
 
+/* The time left and the hand-in button on one line. */
+#panel-tasks {
+  --w3: 15.5rem;
+}
+
 /* Room for the date and the time left on one line. Narrower, they wrap between the two. */
 @media (min-width: 75rem) {
   #panel-tests {
@@ -1137,6 +1142,64 @@ details .row {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+/* The real file input covers the box: choosing, dropping and the keyboard are the browser's. */
+.panelbox .drop {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 12px;
+  border: 1px dashed var(--control);
+  border-radius: 6px;
+  background: var(--bg);
+  overflow-wrap: anywhere;
+}
+
+.drop input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.drop:hover {
+  border-color: var(--text);
+}
+
+.drop:focus-within {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+
+.drop:has([aria-invalid='true']) {
+  border: 2px solid var(--bad);
+}
+
+.hand-in progress {
+  inline-size: 100%;
+  accent-color: var(--ink);
+}
+
+/* A fold inside a card, not the card's own head. */
+.cards .panelbox.hand-in summary {
+  display: block;
+  position: static;
+  min-block-size: 0;
+  padding: 4px 0;
+  background: none;
+  box-shadow: none;
+}
+
+@media (max-width: 48rem) {
+  .drop .drag {
+    display: none;
+  }
 }
 
 .ask-text {
@@ -1504,6 +1567,10 @@ ul.days.has-today::before {
   #panel-tests {
     --w2: 11rem;
     --w3: 10rem;
+  }
+
+  #panel-tasks {
+    --w3: 12.5rem;
   }
 
   /* Seven columns no longer fit: each day is a line. */
@@ -2064,8 +2131,12 @@ summary:hover:not(:where(.cards summary)) {
   font-weight: 400;
 }
 
-.own-form .field-error {
+.panelbox .field-error {
   color: var(--bad);
+}
+
+.hand-in .field-error {
+  font-weight: 600;
 }
 
 /* Beside save and cancel, at the far end; in the question it stays beside cancel. */
@@ -2092,7 +2163,7 @@ summary:hover:not(:where(.cards summary)) {
 
 /* Before the time left, so that it lines up with that of Moodle's rows. */
 @media (min-width: 48.01rem) {
-  .own-end .quiet {
+  .own-end button {
     order: -1;
   }
 }

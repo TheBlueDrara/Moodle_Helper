@@ -782,9 +782,6 @@
   "topicHint": {
     "message": "הנושא נקבע לפי הכותרת בלבד, ולכן הודעה עם כותרת לא ברורה נמצאת ב״כללי״."
   },
-  "postsOlder": {
-    "message": "הודעות קודמות"
-  },
   "postsNotChecked": {
     "message": "ההודעות בקורס הזה לא נבדקו. כדאי לבדוק ב-⁠Moodle."
   },
@@ -802,9 +799,6 @@
   },
   "partTests": {
     "message": "מבחנים ובחנים"
-  },
-  "moreIn": {
-    "message": "עוד"
   },
   "testsNone": {
     "message": "אין מבחנים או ציונים:"
@@ -1048,9 +1042,6 @@
   },
   "tasksOther": {
     "message": "בוצעו או בלי מצב הגשה"
-  },
-  "tasksOlder": {
-    "message": "מטלות קודמות"
   },
   "searchCourseHit": {
     "message": "שם הקורס מתאים לחיפוש."
@@ -1582,5 +1573,194 @@
   },
   "calOwnAllDay": {
     "message": "משימות שלי נכנסות כאירוע של יום שלם."
+  },
+  "handButton": {
+    "message": "הגשה"
+  },
+  "handReading": {
+    "message": "קוראים את טופס ההגשה מ-Moodle…"
+  },
+  "handTitle": {
+    "message": "הגשת קובץ"
+  },
+  "handTitleNot": {
+    "message": "הגשת קובץ: עדיין לא הוגש"
+  },
+  "handPick": {
+    "message": "בחירת קובץ"
+  },
+  "handReplace": {
+    "message": "החלפת הקובץ"
+  },
+  "handDrag": {
+    "message": "או גרירה לכאן"
+  },
+  "handOneFile": {
+    "message": "קובץ אחד"
+  },
+  "handUpTo": {
+    "message": "עד"
+  },
+  "handTypes": {
+    "message": "סוגים:"
+  },
+  "handTypesFold": {
+    "message": "סוגי הקבצים המותרים"
+  },
+  "handMany": {
+    "message": "מכאן אפשר להגיש קובץ אחד. כמה קבצים מגישים ב-Moodle."
+  },
+  "handChosen": {
+    "message": "נבחר:"
+  },
+  "handSavedAt": {
+    "message": "נשמר לאחרונה:"
+  },
+  "handWill": {
+    "message": "הקובץ יוגש למטלה"
+  },
+  "handInCourse": {
+    "message": "בקורס"
+  },
+  "handChange": {
+    "message": "שינוי אחרי ההגשה נעשה ב-Moodle, אם המטלה מאפשרת."
+  },
+  "handSend": {
+    "message": "הגשת הקובץ"
+  },
+  "handLatePassed": {
+    "message": "המועד עבר. ב-Moodle עדיין אפשר להגיש, אבל ההגשה תהיה באיחור."
+  },
+  "handLate": {
+    "message": "המועד עבר בינתיים, ולכן עדיין לא נשלח כלום. כדי להגיש באיחור צריך ללחוץ שוב על \"הגשת הקובץ\"."
+  },
+  "handChecking": {
+    "message": "בודקים שוב את המטלה…"
+  },
+  "handUploadStart": {
+    "message": "מעלים את הקובץ"
+  },
+  "handUploading": {
+    "message": "מעלים את הקובץ:"
+  },
+  "handOf": {
+    "message": "מתוך"
+  },
+  "handSaving": {
+    "message": "מגישים את הקובץ. את השלב הזה אי אפשר לבטל."
+  },
+  "handJudging": {
+    "message": "בודקים ב-Moodle אם הקובץ הוגש…"
+  },
+  "handStay": {
+    "message": "צריך להשאיר את הדף פתוח."
+  },
+  "handDone": {
+    "message": "הוגש לפי Moodle:"
+  },
+  "handDraft": {
+    "message": "הקובץ נשמר כטיוטה ועדיין לא הוגש. צריך לפתוח את המטלה ב-Moodle וללחוץ על \"הגשת המטלה\"."
+  },
+  "handUnknown": {
+    "message": "לא ידוע אם הקובץ הוגש. צריך לבדוק ב-Moodle לפני שמגישים שוב."
+  },
+  "handRefused": {
+    "message": "Moodle לא קיבל את הקובץ. לא הוגש כלום."
+  },
+  "handAnswer": {
+    "message": "התשובה של Moodle:"
+  },
+  "handCut": {
+    "message": "ההעלאה נקטעה. לא הוגש כלום."
+  },
+  "handCancelled": {
+    "message": "ההעלאה בוטלה. לא הוגש כלום."
+  },
+  "handBusy": {
+    "message": "הגשה אחרת מתבצעת כרגע בלשונית אחרת, ולכן מכאן לא נשלח כלום. כדאי להמתין שהיא תסתיים ואז לנסות שוב."
+  },
+  "handLogin": {
+    "message": "צריך להתחבר ל-Moodle ואז ללחוץ על \"המשך\". לא הוגש כלום."
+  },
+  "handLoginFile": {
+    "message": "צריך להתחבר ל-Moodle ואז ללחוץ על \"המשך\". לא הוגש כלום, והקובץ עדיין נבחר כאן."
+  },
+  "handContinue": {
+    "message": "המשך"
+  },
+  "handRetry": {
+    "message": "ניסיון נוסף"
+  },
+  "handRecheck": {
+    "message": "בדיקה חוזרת"
+  },
+  "handOpen": {
+    "message": "פתיחת המטלה ב-Moodle"
+  },
+  "handBig": {
+    "message": "הקובץ גדול מדי:"
+  },
+  "handType": {
+    "message": "המטלה לא מקבלת קבצים מסוג"
+  },
+  "handNoEnding": {
+    "message": "לשם הקובץ אין סיומת, והמטלה מקבלת רק סוגים מסוימים."
+  },
+  "handEmpty": {
+    "message": "הקובץ ריק. צריך לבחור קובץ אחר."
+  },
+  "handUnreadable": {
+    "message": "לא ניתן לקרוא את הקובץ. צריך לבחור אותו שוב."
+  },
+  "handTextOnly": {
+    "message": "במטלה הזו כותבים טקסט, בלי קובץ. מגישים אותה ב-Moodle."
+  },
+  "handTextFile": {
+    "message": "במטלה הזו יש גם טקסט וגם קובץ. מגישים אותה ב-Moodle."
+  },
+  "handStatement": {
+    "message": "לפני ההגשה צריך לאשר הצהרה. מגישים את המטלה ב-Moodle."
+  },
+  "handTimeLimit": {
+    "message": "למטלה הזו יש זמן מוגבל. מתחילים ומגישים אותה ב-Moodle."
+  },
+  "handGroup": {
+    "message": "זו הגשה קבוצתית. מגישים אותה ב-Moodle."
+  },
+  "handAlready": {
+    "message": "כבר יש הגשה למטלה הזו. שינוי או החלפה עושים ב-Moodle."
+  },
+  "handAlreadyKept": {
+    "message": "כבר יש הגשה למטלה הזו, והקובץ שנבחר כאן לא נשלח. שינוי או החלפה עושים ב-Moodle."
+  },
+  "handDraftExists": {
+    "message": "כבר יש טיוטה למטלה הזו. ממשיכים אותה ב-Moodle."
+  },
+  "handNoWay": {
+    "message": "ב-Moodle אין כרגע אפשרות להגיש את המטלה הזו."
+  },
+  "handClosed": {
+    "message": "ההגשה למטלה הזו נסגרה."
+  },
+  "handUnknownForm": {
+    "message": "את המטלה הזו אי אפשר להגיש מכאן. מגישים אותה ב-Moodle."
+  },
+  "handNothingSent": {
+    "message": "לא הוגש כלום."
+  },
+  "handLoad": {
+    "message": "לא ניתן היה לקרוא את המטלה."
+  },
+  "handMarkDone": {
+    "message": "הוגש"
+  },
+  "handMarkDraft": {
+    "message": "טיוטה, עוד לא הוגש"
+  },
+  "handMarkUnknown": {
+    "message": "לא ידוע אם הוגש"
+  },
+  "close": {
+    "message": "סגירה"
   }
 }

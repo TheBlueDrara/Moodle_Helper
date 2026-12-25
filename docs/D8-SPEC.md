@@ -50,8 +50,7 @@ section.group.cN
 - **Empty topics stay visible, without a number.** Filters that come and go would move the others and could remove the chosen one.
 - **Course order:** newest post first.
 - **Row:** title, topic name (only under הכול), post date.
-- **Visible per course:** the newest 3, up to 5 if they are new. A marathon dated today or later always shows, on top of that. The rest is in `postsOlder (n)`.
-- **Fold with new posts:** add `span.new` "1 חדש" or "2 חדשים" to the summary.
+- **Per course:** one list (0.30.0; the second heading "הודעות קודמות" was dropped).
 - **Marathon:** under the title, `marathonOn` date. `nextMarathonsHint`. Without a date: `nextDateInPost`.
 - **עזרה ושעות קבלה:** every course appears except לומדות, with button `askButton` under its name and `askLast` below it. The panel (`div.panelbox` inside `role=status`) opens at the top of that course's body. Courses without help posts show `topicEmpty`.
 
@@ -130,7 +129,6 @@ section.group.cN
 | topicGeneral | כללי |
 | topicEmpty | אין הודעות בנושא הזה. |
 | topicHint | הנושא נקבע לפי הכותרת בלבד, ולכן הודעה עם כותרת לא ברורה נמצאת ב״כללי״. |
-| postsOlder | הודעות קודמות |
 | postsNone | אין הודעות: |
 | postsEmpty | אין הודעות בלוחות של הקורסים. |
 | marathonOn | מתקיים: |

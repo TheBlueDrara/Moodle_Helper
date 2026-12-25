@@ -139,10 +139,8 @@ type AnyRow = ExamEntry | Result | Graded;
 
 const rowsOf = ({ exams, tests, tasks }: ReturnType<typeof testsView>[number]): AnyRow[] => [
   ...exams,
-  ...tests.shown,
-  ...tests.rest,
-  ...tasks.shown,
-  ...tasks.rest,
+  ...tests,
+  ...tasks,
 ];
 
 function datedRow(row: AnyRow, now: number, wasNew: (entry: { key: string }) => boolean): Dated {
@@ -158,10 +156,7 @@ function datedRow(row: AnyRow, now: number, wasNew: (entry: { key: string }) => 
 
 const rowCount = (blocks: ReturnType<typeof testsView>) =>
   blocks.reduce(
-    (sum, { exams, tests, tasks }) =>
-      sum +
-      exams.length +
-      [tests.shown, tests.rest, tasks.shown, tasks.rest].reduce((n, list) => n + list.length, 0),
+    (sum, { exams, tests, tasks }) => sum + exams.length + tests.length + tasks.length,
     0,
   );
 
@@ -572,14 +567,9 @@ function examLines({ exams }: Block, view: TestsView, now: number, noRooms: bool
   );
 }
 
-const resultRows = ({ tests, tasks }: Block) => ({
-  results: [...tests.shown, ...tests.rest],
-  works: [...tasks.shown, ...tasks.rest],
-});
-
 /** The grades of a course: how many, the new ones by name, and a last day to appeal that is near. */
 function gradeLines(block: Block, now: number) {
-  const { results, works } = resultRows(block);
+  const { tests: results, tasks: works } = block;
   const graded = [
     ...results.map((r) => ({
       isNew: r.isNew,
@@ -683,14 +673,7 @@ export function Tests(props: Props) {
   const noRooms = noRoomsYet(tab.blocks.flatMap((b) => b.exams.map((e) => e.exam)));
   const viewed = testsView(tab.blocks, view);
   const all = viewed.flatMap(rowsOf);
-  const wasNew = useHeld(
-    tab.blocks.flatMap((b) => [
-      ...b.tests.shown,
-      ...b.tests.rest,
-      ...b.tasks.shown,
-      ...b.tasks.rest,
-    ]),
-  );
+  const wasNew = useHeld(tab.blocks.flatMap((b) => [...b.tests, ...b.tasks]));
   // One choice for the three views, never saved.
   const [range, setRange] = useState(ALL_DATES);
   const [label, direction, empty] = DATE_LINES[view];
@@ -700,15 +683,14 @@ export function Tests(props: Props) {
   const { filtering } = result;
   const inRange = new Set<AnyRow>(result.shown);
   const fit = <T extends AnyRow>(rows: T[]) => rows.filter((row) => inRange.has(row));
-  // While filtering, the older ones are not folded away.
   const found = !filtering
     ? viewed
     : viewed
         .map((b) => ({
           ...b,
           exams: fit(b.exams),
-          tests: { shown: fit([...b.tests.shown, ...b.tests.rest]), rest: [] as Result[] },
-          tasks: { shown: fit([...b.tasks.shown, ...b.tasks.rest]), rest: [] as Graded[] },
+          tests: fit(b.tests),
+          tasks: fit(b.tasks),
         }))
         .filter((b) => rowsOf(b).length);
   const blocks = useKeptOrder(found, props.shown, props.ready, `${view} ${JSON.stringify(range)}`);
@@ -788,7 +770,6 @@ export function Tests(props: Props) {
             // The exams filter has every exam in one list.
             const rows = view === 'exams' ? block.exams : block.exams.slice(0, 1);
             const more = view === 'exams' ? [] : block.exams.slice(1);
-            const results = block.tests;
             const examRows = (list: ExamEntry[]) =>
               list.map((entry) => (
                 <ExamRow
@@ -822,12 +803,12 @@ export function Tests(props: Props) {
                 opened={opened}
                 lines={lines(block, view, now, noRooms)}
               >
-                {(rows.length > 0 || results.shown.length > 0) && (
+                {(rows.length > 0 || block.tests.length > 0) && (
                   <div class="part tests-part">
                     {view !== 'exams' && <h3>{t('partTests')}</h3>}
                     <ul>
                       {examRows(rows)}
-                      {resultList(results.shown)}
+                      {resultList(block.tests)}
                     </ul>
                   </div>
                 )}
@@ -836,25 +817,11 @@ export function Tests(props: Props) {
                     {examRows(more)}
                   </Part>
                 )}
-                {results.rest.length > 0 && (
-                  <Part
-                    class="tests-part"
-                    label={`${t('moreIn')} ${t('partTests')}`}
-                    count={results.rest.length}
-                  >
-                    {resultList(results.rest)}
-                  </Part>
-                )}
-                {block.tasks.shown.length > 0 && (
+                {block.tasks.length > 0 && (
                   <div class="part tasks-part">
                     <h3>{t('tabTasks')}</h3>
-                    <ul>{works(block.tasks.shown)}</ul>
+                    <ul>{works(block.tasks)}</ul>
                   </div>
-                )}
-                {block.tasks.rest.length > 0 && (
-                  <Part class="tasks-part" label={t('tasksOlder')} count={block.tasks.rest.length}>
-                    {works(block.tasks.rest)}
-                  </Part>
                 )}
               </CourseCard>
             );

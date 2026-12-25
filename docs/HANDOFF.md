@@ -2,6 +2,14 @@
 
 State on 2026-12-24. Rules for working here are in [CLAUDE.md](../CLAUDE.md); the full plan is in [MILESTONES.md](MILESTONES.md).
 
+**0.30.0 is ready, 25 December, 11:41: handing in a file.** Built, committed, in `.output/chrome-mv3`; the user reloads. State:
+- **In it:** "הגשה" beside a Moodle task, choose a file, "הגשת הקובץ" (docs/SUBMIT.md). One homework list per card in tests and grades, and one message list per course (user: "this is twice the same"). Requests no longer hang after six redirects (`keepalive: true` in `request()`; its limit is 64 KB of sent data at a time).
+- **Checked:** 779 unit and 43 browser tests, clean install, and on the real site by looking only: מטלת בית 6 offers the file field, a typed-text task and a task with a draft lead to Moodle. The real form writes its limits as text ("104857600"), which the first build refused; the mock now does the same.
+- **Not checked:** a real upload and save. The first real hand-in is the user's, on a task where the file can still be replaced.
+- **Open:** the AI question and the name field. Not found on the real forms looked at; the user is asked which task shows it, and whether before or after "שמירת שינויים" (docs/SUBMIT.md).
+
+**Next:** 0.31.0 one scale of sizes, then 0.32.0 class files to NotebookLM (docs/BACKLOG.md).
+
 ## What it is
 A Chrome extension for Colman's Moodle (https://moodle.colman.ac.il). It uses the browser's normal login and never sees the password.
 
@@ -23,7 +31,7 @@ Working today:
 | D7: ask a lecturer for a שעת קבלה | Done with sending (0.20.0). One real request by the user is open |
 | D8: five tabs, one colour per course | Done. Waits for the user's opinion |
 | M7: manual checks | A few left, see "Waiting for the user" |
-| M8: README, zip, CI | README and zip done (0.29.0). The CI file is written and waits until the repo is on GitHub |
+| M8: README, zip, CI | README and zip done (0.30.0). The CI file is written and waits until the repo is on GitHub |
 
 The DoD checklist with proof is in [DOD.md](DOD.md).
 
@@ -148,7 +156,7 @@ Not checked: a screen reader, Chrome 123.
 - Real window: one test task added beside the real homework, counted, seen in the popup, ticked and deleted; no overflow at 780 and 400 px, saved data as before.
 - Not checked: a screen reader, a real reminder for an own task, Chrome 123. The same task edited in two tabs: the last save wins.
 
-**Now (10:50):** `coder` starts 0.30.0, handing in homework, with `brief-300.md` in the scratchpad (its content follows [SUBMIT.md](SUBMIT.md)). No production build before the review. **10:58:** the code is written and read once by the main session (one press sends once, "הוגש" only from Moodle's own page: it follows the design); four small points went to `coder`, who is writing the tests. To check in the real window, only reading: whether the page of a task that is not handed in yet is recognised.
+**Now (10:50):** `coder` starts 0.30.0, handing in homework, with `brief-300.md` in the scratchpad (its content follows [SUBMIT.md](SUBMIT.md)). No production build before the review. **10:58:** the code is written and read once by the main session (one press sends once, "הוגש" only from Moodle's own page: it follows the design); four small points went to `coder`, who is writing the tests. **11:01:** the tests are written and read (they count uploads and saves in the mock Moodle), and 174 pictures of 29 states exist; `ux-expert` reviews them while `coder` finishes (11:12: the first reviewer hung for ten minutes on a request, as before; a new one was started with a short brief). The check for the real window is written: `real300.mjs`, which blocks every upload and save. **11:12: built.** Compile, lint, format, 780 unit and 42 browser tests pass; four breaks on purpose were caught. Ready for the user so far: 0.29.0 (`.output/chrome-mv3`). The brief for 0.31.0 (one scale) is written too, `brief-310.md`; it starts after 0.30.0 is committed, because both change `style.css`. **11:16:** the pictures are reviewed: 4 must (one text said both "already handed in" and "nothing handed in"; a failure before sending did not say that nothing was sent; the row's button looked like the sending button; numbers in the wrong order), 8 should, 3 nice. `coder` is fixing all 15. On the real site, only reading: the page of a task that is not handed in yet is what the code expects. Then: new pictures, production build, `real300.mjs` (blocks every upload and save), zip, commit. Open until the user's first real hand-in: whether Moodle accepts an upload from an extension.
 
 **New idea from the user (25 December, 10:54): send course material to a chosen NotebookLM notebook.** Checked in Google's documentation: there is an official API for personal accounts, for files and sound, not for MP4 video. Findings and what is needed first: [NOTEBOOK.md](NOTEBOOK.md). **10:55: the user approved it for class files** ("yes, build it for class files"): 0.32.0, after one scale of sizes and before 1.0.0. 10:58: the design by `ux-expert` is in the plan. Sign-in is by a window where the student chooses the account, because Chrome's own route could take the college account, which Google refuses.
 

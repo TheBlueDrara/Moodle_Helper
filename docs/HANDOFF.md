@@ -41,9 +41,9 @@ State on 2026-12-24. Rules for working here are in [CLAUDE.md](../CLAUDE.md); th
 - **Checked:** 822 unit and 46 browser tests (real files on disk compared in name, folder and bytes), `ux-expert`, clean install. On a busy computer a browser test can hit its time limit; alone it passes.
 - **Known:** when Chrome is set to ask where to save each file, it does so for every file, whatever we pass. The help page has a tip.
 - **Not checked:** Chrome's real permission question and the first download right after it, the folder window, a download from the real Moodle, and dragging into NotebookLM. The first real try is the user's.
-- **Needs the user's login in Claude's window:** a look at the real course files, and the AI question.
+- **Real site (17:08, the user logged in):** six of the 94 real files read from the extension's page: all answer from `/pluginfile.php/` with a proper type (PDF, DOCX). Moodle sends no size beforehand, so the 200 MB check works only after reading.
 
-**AI question at hand-in, still not found.** Looked at three more handed-in law tasks (20888, 54813, 20711): nothing about it. Still to look at: 57713 and 26331.
+**AI question at hand-in, still not found.** Looked at four more handed-in tasks (20888, 54813, 20711, 57713): nothing about it. 26331 is not linked on its course's main page and was not opened. The user is asked for a screenshot at their next hand-in.
 
 ## What it is
 A Chrome extension for Colman's Moodle (https://moodle.colman.ac.il). It uses the browser's normal login and never sees the password.

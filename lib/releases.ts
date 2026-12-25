@@ -9,6 +9,15 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.35.0',
+    date: '2026-12-25',
+    items: [
+      'כמה קבצים של קורס יורדים יחד, בקובץ ZIP אחד.',
+      'אפשר להוריד גם תיקיות, עם מה שבתוכן.',
+      'דף העזרה קצר יותר, עם תמונות.',
+    ],
+  },
+  {
     version: '0.34.0',
     date: '2026-12-25',
     items: [

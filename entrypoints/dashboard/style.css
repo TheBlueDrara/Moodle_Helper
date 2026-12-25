@@ -2260,6 +2260,14 @@ summary:hover:not(:where(.cards summary)) {
   border: 0;
 }
 
+.nb .nb-how {
+  margin-block-start: var(--s4);
+}
+
+.nb-how p {
+  padding-inline-start: calc(20px + var(--s3)); /* under the words of the choice */
+}
+
 .nb legend,
 .nb h4 {
   padding: 0;
@@ -2286,10 +2294,13 @@ summary:hover:not(:where(.cards summary)) {
 }
 
 .panelbox.nb .nb-tick input {
+  flex: none;
   inline-size: 20px;
+  block-size: 20px;
   min-block-size: 0;
   margin: 0;
   padding: 0;
+  accent-color: var(--ink);
 }
 
 .nb ul {

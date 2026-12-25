@@ -1,4 +1,6 @@
+import { execFileSync } from 'node:child_process';
 import { israelDay } from '../../lib/israelTime';
+import { shownName } from '../../lib/notebook/download';
 import {
   test as base,
   chromium,
@@ -7,7 +9,15 @@ import {
   type Page,
   type TestInfo,
 } from '@playwright/test';
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import type { Browser } from 'wxt/browser';
 import {
@@ -4184,22 +4194,58 @@ async function startWithDownloads(info: TestInfo, folder: string) {
     JSON.stringify({ download: { default_directory: folder, prompt_for_download: false } }),
   );
   const extension = await start(profile);
+  // The folder was there already, so `start` did not wait for the page that opens on install.
+  await expect
+    .poll(() => extension.context.pages().some((p) => p.url().endsWith('/options.html')))
+    .toBe(true);
   const session = await extension.context.newCDPSession(await extension.context.newPage());
   await session.send('Browser.setDownloadBehavior', { behavior: 'default' });
   return extension;
 }
 
-test('class files are downloaded together, for NotebookLM', async ({ moodle }, info) => {
-  test.setTimeout(90_000);
+/** Another program's reading of a ZIP: each path and its text, every CRC checked. */
+const unzip = (file: string): Record<string, string> =>
+  JSON.parse(
+    execFileSync(
+      'python3',
+      [
+        '-I',
+        '-c',
+        'import json,sys,zipfile\nz=zipfile.ZipFile(sys.argv[1])\nassert z.testzip() is None\nprint(json.dumps({n:z.read(n).decode() for n in z.namelist()}))',
+        file,
+      ],
+      { encoding: 'utf8' },
+    ),
+  );
+
+test('class files are downloaded: one ZIP, loose files, or a single one', async ({
+  moodle,
+}, info) => {
+  test.setTimeout(150_000);
   const folder = info.outputPath('downloads');
   const { state } = moodle;
   state.files = ['מצגת 1', 'דף עבודה', 'נתוני תרגיל', 'דף הנחיות'];
   state.tracked = 950;
   state.resources = {
-    950: { file: 'slides.pdf', type: PDF, body: '%PDF-1.7 שקפים \u0000ÿ' },
+    950: { file: 'slides.pdf', type: PDF, body: '%PDF-1.7 שקפים' },
     951: { file: 'sheet.docx', type: DOCX, body: 'PK docx' },
     952: { file: 'data.xlsx', type: XLSX, body: 'PK xlsx' },
-    953: { file: 'page.html', type: 'text/html; charset=utf-8', body: '<p>x</p>' },
+    953: { file: 'page.html', type: 'text/html; charset=utf-8', body: '<p>הנחיות</p>' },
+  };
+  state.folders = {
+    960: {
+      name: 'תרגולים',
+      files: {
+        'תרגיל 1.pdf': { type: PDF, body: '%PDF תרגיל' },
+        'פתרונות/פתרון 1.xlsx': { type: XLSX, body: 'PK פתרון' },
+      },
+    },
+    961: { name: 'הגשות לדוגמה', files: {} },
+    962: {
+      name: 'חומרי עזר',
+      broken: true,
+      files: { 'סיכום.pdf': { type: PDF, body: '%PDF סיכום' } },
+    },
   };
   const extension = await startWithDownloads(info, folder);
   await login(extension.context, moodle.url);
@@ -4223,25 +4269,48 @@ test('class files are downloaded together, for NotebookLM', async ({ moodle }, i
   await page.goto(`chrome-extension://${extension.id}/dashboard.html#files`);
   const card = page.locator('#panel-files [data-course="101"]');
   await card.locator('summary').first().click();
-  const button = card.getByRole('button', { name: /^הורדת קבצים לשימוש ב-NotebookLM:/ });
+  const button = card.getByRole('button', { name: /^הורדת קבצים:/ });
   const panel = card.locator('.panelbox.nb');
   const heading = panel.locator('h3');
+  const summary = panel.locator('[data-at="nb-summary"]');
   const said = page.locator('#panel-files [role="status"]').filter({ hasText: /./ });
+  const zipRadio = panel.getByRole('radio', { name: 'קובץ ZIP אחד' });
+  const looseRadio = panel.getByRole('radio', { name: 'קבצים נפרדים, לגרירה ל-NotebookLM' });
+  const all = panel.getByRole('checkbox', { name: 'בחירת הכול (7)' });
+  const box = (name: string) => panel.getByRole('checkbox', { name });
+  const retry = panel.getByRole('button', { name: 'ניסיון נוסף' });
   await picture(page, 'closed');
 
   await button.click();
   await expect(heading).toBeFocused();
-  await expect(panel).toContainText('Chrome ישאל עכשיו');
+  await expect(panel).toContainText('Chrome יבקש אישור לנהל הורדות.');
   const main = panel.locator('.ask-acts .primary');
   await expect(main).toHaveText('הורדה');
   await main.click();
-  await expect(panel).toContainText('צריך לבחור לפחות קובץ אחד.');
+  await expect(panel).toContainText('צריך לבחור לפחות פריט אחד.');
   await expect(panel.getByRole('checkbox').nth(1)).toBeFocused();
-  await panel.getByRole('checkbox', { name: 'בחירת כל הקבצים (4)' }).check();
-  await expect(main).toHaveText('הורדת 4 קבצים');
-  await expect(panel).toContainText('אחד מהם עלול להיות מסומן שם');
+
+  // One file is saved as it is: nothing to choose.
+  await box('מצגת 1').check();
+  await expect(main).toHaveText('הורדת קובץ אחד');
+  await expect(panel.getByRole('radio')).toHaveCount(0);
+  await expect(panel).toContainText('ההורדה עלולה לסמן פריט אחד ב-Moodle כ"הושלם".');
+  await picture(page, 'choose-one');
+  await box('מצגת 1').uncheck();
+  await box('תרגולים').check();
+  await expect(main).toHaveText('הורדת תיקייה אחת');
+  await expect(zipRadio).toBeChecked();
+
+  await all.check();
+  await expect(main).toHaveText('הורדת 7 פריטים');
   await expect(panel).toContainText('אי אפשר להוריד מכאן (1)');
-  await picture(page, 'choose');
+  await expect(panel).not.toContainText('200 MB');
+  await picture(page, 'choose-zip');
+  await looseRadio.check();
+  await expect(panel).toContainText('200 MB');
+  await expect(panel).toContainText('מעלים רק מה שמותר');
+  await picture(page, 'choose-loose');
+  await zipRadio.check();
   await page.keyboard.press('Escape');
   await expect(panel).toBeVisible();
 
@@ -4250,84 +4319,154 @@ test('class files are downloaded together, for NotebookLM', async ({ moodle }, i
   await main.click();
   await expect(panel.getByRole('alert')).toContainText('ההרשאה לא אושרה');
   await expect(main).toBeFocused();
-  await expect(main).toHaveText('הורדת 4 קבצים');
   await main.click();
-  await expect(panel).toContainText('מורידים 1 מתוך 4: מצגת 1');
+  await expect(panel).toContainText('מורידים 1 מתוך 6: מצגת 1');
   await expect(panel.locator('[data-at="nb-progress"]')).toBeFocused();
-  await expect(panel).toContainText('צריך להשאיר את הדף פתוח.');
+  await expect(panel).toContainText('עצירה לא תשמור כלום.');
   await picture(page, 'downloading');
 
   // "עצירה" does not wait for the file.
   await panel.getByRole('button', { name: 'עצירה' }).click();
-  const summary = panel.locator('[data-at="nb-summary"]');
-  await expect(summary).toContainText('לא ירד אף קובץ.');
+  await expect(summary).toContainText('ההורדה נעצרה. לא נשמר כלום.');
   await expect(summary).toBeFocused();
-  await expect(panel).toContainText('לא ירד: ההורדה נעצרה.');
-  await expect(panel.getByRole('button', { name: 'הצגת התיקייה' })).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: 'הצגת הקובץ' })).toHaveCount(0);
+  // The folder that can't be read failed for its own reason: it stays listed.
+  await expect(panel.locator('li')).toHaveText(['חומרי עזרלא ניתן היה לקרוא את התיקייה.']);
+  await expect(panel).not.toContainText('תיקיות ריקות');
   expect(existsSync(join(folder, 'Moodle Helper'))).toBe(false);
+  await picture(page, 'result-stopped');
   release();
   state.holdFile = undefined;
 
   // The login runs out: paused, then going on.
-  await panel.getByRole('button', { name: 'המשך עם הקבצים שלא ירדו' }).click();
+  await retry.click();
   await expect(heading).toBeFocused();
+  // The empty folder gave nothing to try again.
+  await expect(main).toHaveText('הורדת 6 פריטים');
+  await box('הגשות לדוגמה').check();
   state.expired = true;
   await main.click();
-  await expect(panel).toContainText('צריך להתחבר ל-Moodle ואז ללחוץ על "המשך".');
   await expect(panel.locator('[data-at="nb-paused"]')).toBeFocused();
   await expect(said).toContainText('צריך להתחבר ל-Moodle');
   await picture(page, 'paused');
   state.expired = false;
   await panel.getByRole('button', { name: 'המשך', exact: true }).click();
 
-  await expect(summary).toContainText('ירדו 2 מתוך 4 קבצים.');
+  // One folder can't be read: the ZIP holds the rest.
+  await expect(summary).toContainText('קובץ ה-ZIP ירד, אבל חסר בו פריט אחד.');
   await expect(summary).toBeFocused();
-  await expect(said).toContainText('ירדו 2 מתוך 4');
-  await expect(panel).toContainText('NotebookLM לא מקבל קבצים מסוג \u2068XLSX\u2069.');
-  await expect(panel).toContainText('נפתח כדף ולא כקובץ.');
-  await expect(panel.getByRole('link', { name: 'נתוני תרגיל' })).toHaveAttribute(
-    'href',
-    /resource\/view\.php\?id=952/,
-  );
-  // Nothing left that could still work.
-  await expect(panel.getByRole('button', { name: 'המשך עם הקבצים שלא ירדו' })).toHaveCount(0);
-  await expect(panel).toContainText('בתוך Moodle Helper, בתיקייה');
-  await picture(page, 'result-partly');
+  await expect(panel).toContainText('תיקיות ריקות: הגשות לדוגמה.');
+  await expect(panel).toContainText('לא ניתן היה לקרוא את התיקייה.');
+  await expect(panel).toContainText('NotebookLM לא מקבל ZIP.');
+  await expect(panel.getByRole('link', { name: 'פתיחת NotebookLM' })).toHaveCount(0);
+  await picture(page, 'result-zip-missing');
   const [course] = readdirSync(join(folder, 'Moodle Helper'));
-  await expect(panel).toContainText(`בתיקייה ${course}.`);
-  const onDisk = () => readdirSync(join(folder, 'Moodle Helper', course!)).sort();
-  expect(onDisk()).toEqual(['דף עבודה.docx', 'מצגת 1.pdf']);
-  expect(readFileSync(join(folder, 'Moodle Helper', course!, 'מצגת 1.pdf'), 'utf8')).toBe(
-    state.resources[950]!.body,
-  );
-  await panel.getByRole('button', { name: 'הצגת התיקייה' }).click();
+  const inCourse = join(folder, 'Moodle Helper');
+  // On the screen only, the ending is kept after its number.
+  await expect(panel).toContainText(`שם הקובץ: ${shownName(course!)}`);
+  expect(readdirSync(inCourse)).toEqual([course]);
+  const made = unzip(join(inCourse, course!));
+  expect(made).toEqual({
+    'מצגת 1.pdf': state.resources[950]!.body,
+    'דף עבודה.docx': 'PK docx',
+    'נתוני תרגיל.xlsx': 'PK xlsx',
+    'דף הנחיות.html': '<p>הנחיות</p>',
+    'תרגולים/תרגיל 1.pdf': '%PDF תרגיל',
+    'תרגולים/פתרונות/פתרון 1.xlsx': 'PK פתרון',
+  });
+  await panel.getByRole('button', { name: 'הצגת הקובץ' }).click();
+
+  // Again: only the folder that failed.
+  state.folders[962]!.broken = false;
+  await retry.click();
+  await expect(box('חומרי עזר')).toBeChecked();
+  await expect(panel.getByRole('checkbox', { checked: true })).toHaveCount(1);
+  await expect(main).toHaveText('הורדת תיקייה אחת');
+  await main.click();
+  await expect(summary).toContainText('✓ קובץ ZIP עם קובץ אחד ירד למחשב.');
   await panel.getByRole('button', { name: 'סגירה' }).click();
-  await expect(panel).toHaveCount(0);
   await expect(button).toBeFocused();
 
-  // Again, all of it good: nothing is overwritten.
   await button.click();
-  await panel.getByRole('checkbox', { name: 'מצגת 1' }).check();
+  await all.check();
+  await main.click();
+  await expect(summary).toContainText('✓ קובץ ZIP עם 7 קבצים ירד למחשב.');
+  await picture(page, 'result-zip-all');
+  await panel.getByRole('button', { name: 'סגירה' }).click();
+
+  // Loose files, flat, only what NotebookLM takes.
+  await button.click();
+  await all.check();
+  await looseRadio.check();
+  await expect(panel).not.toContainText('נפתח חלון שמירה');
+  state.holdFile = new Promise((resolve) => (release = resolve));
+  await main.click();
+  await expect(panel).toContainText('נפתח חלון שמירה לכל קובץ?');
+  release();
+  state.holdFile = undefined;
+  await expect(summary).toContainText('ירדו 4 מתוך 7 קבצים.');
+  await expect(panel).toContainText('NotebookLM לא מקבל קבצים מסוג \u2068XLSX\u2069.');
+  await expect(panel).toContainText('NotebookLM לא מקבל קבצים מסוג \u2068HTML\u2069.');
+  await expect(panel.getByRole('link', { name: 'תרגולים – פתרון \u200e1.xlsx' })).toBeVisible();
+  await panel.getByText('ירדו (4)').click();
+  await expect(panel).toContainText('תרגיל \u200e1.pdf');
+  await picture(page, 'result-loose');
+  const name = course!.replace(/( \(\d+\))?\.zip$/, '');
+  await expect(panel).toContainText(`בתיקייה ${name}.`);
+  expect(readdirSync(join(inCourse, name)).sort()).toEqual(
+    ['דף עבודה.docx', 'מצגת 1.pdf', 'חומרי עזר – סיכום.pdf', 'תרגולים – תרגיל 1.pdf'].sort(),
+  );
+  await panel.getByRole('button', { name: 'סגירה' }).click();
+
+  // A single Excel file is saved as it is.
+  await button.click();
+  await box('נתוני תרגיל').check();
   await main.click();
   await expect(summary).toContainText('✓ הקובץ ירד למחשב.');
-  await picture(page, 'result-all');
-  expect(onDisk()).toEqual(['דף עבודה.docx', 'מצגת 1 (1).pdf', 'מצגת 1.pdf']);
+  await expect(panel).toContainText('נתוני תרגיל.xlsx');
+  await expect(panel.getByRole('button', { name: 'הצגת הקובץ' })).toBeVisible();
+  expect(readFileSync(join(inCourse, name, 'נתוני תרגיל.xlsx'), 'utf8')).toBe('PK xlsx');
+  await picture(page, 'result-one');
+  await panel.getByRole('button', { name: 'סגירה' }).click();
+  await button.click();
+  await box('מצגת 1').check();
+  // Or Chrome would number it: "(1)".
+  rmSync(join(inCourse, name, 'מצגת 1.pdf'));
+  await main.click();
+  await expect(panel).toContainText('מצגת \u200e1.pdf');
+  await expect(summary).toContainText('✓ הקובץ ירד למחשב.');
+  await picture(page, 'result-name');
+  expect(readdirSync(join(inCourse, name)).filter((f) => f.includes('\u200e'))).toEqual([]);
+
+  // The help link sits with the NotebookLM choice.
+  await panel.getByRole('button', { name: 'סגירה' }).click();
+  await button.click();
+  await all.check();
+  await looseRadio.check();
 
   const [help] = await Promise.all([
     extension.context.waitForEvent('page'),
     panel.getByRole('link', { name: 'איך מוסיפים לנוטבוק?' }).click(),
   ]);
   await expect(help).toHaveTitle('עזרה: NotebookLM');
-  const demo = help.locator('img.demo');
-  await expect(demo).toHaveAttribute('src', '/help/notebook.png');
-  // Loaded, and in the shape its place was kept in.
-  const shape = () => demo.evaluate((i: HTMLImageElement) => i.naturalHeight / i.naturalWidth);
-  await expect.poll(shape).toBe(400 / 480);
+  await expect(help.locator('h1')).toHaveText('מהקורס אל NotebookLM');
+  await expect(help.locator('ol > li')).toHaveCount(4);
+  await expect(help.locator('body')).not.toContainText('למה זה טוב');
+  // Each picture loaded, in the shape its place was kept in.
+  const shapes = () =>
+    help
+      .locator('img.demo')
+      .evaluateAll((all) =>
+        (all as HTMLImageElement[]).map((i) => i.naturalHeight / i.naturalWidth || 0),
+      );
+  await expect.poll(shapes).toEqual(Array(4).fill(540 / 612));
+  const demo = help.locator('img.demo').last();
+  await expect(demo).toHaveAttribute('src', '/help/step4.png');
   await help.getByRole('button', { name: 'הפעלת ההדגמה' }).click();
-  await expect(demo).toHaveAttribute('src', '/help/notebook.gif');
-  await expect.poll(shape).toBe(400 / 480);
+  await expect(demo).toHaveAttribute('src', '/help/step4.gif');
+  await expect.poll(shapes).toEqual(Array(4).fill(540 / 612));
   await help.getByRole('button', { name: 'עצירת ההדגמה' }).click();
-  await expect(demo).toHaveAttribute('src', '/help/notebook.png');
+  await expect(demo).toHaveAttribute('src', '/help/step4.png');
   await picture(help, 'help');
 
   const options = await openPage(extension, 'options');

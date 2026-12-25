@@ -1,6 +1,6 @@
 # Handoff: Moodle Helper
 
-State on 2026-12-24. Rules for working here are in [CLAUDE.md](../CLAUDE.md); the full plan is in [MILESTONES.md](MILESTONES.md).
+State on 2026-12-25. Rules for working here are in [CLAUDE.md](../CLAUDE.md); the full plan is in [MILESTONES.md](MILESTONES.md).
 
 **0.30.0 is ready, 25 December, 11:41: handing in a file.** Built, committed, in `.output/chrome-mv3`; the user reloads. State:
 - **In it:** "הגשה" beside a Moodle task, choose a file, "הגשת הקובץ" (docs/SUBMIT.md). One homework list per card in tests and grades, and one message list per course (user: "this is twice the same"). Requests no longer hang after six redirects (`keepalive: true` in `request()`; its limit is 64 KB of sent data at a time).
@@ -45,10 +45,12 @@ State on 2026-12-24. Rules for working here are in [CLAUDE.md](../CLAUDE.md); th
 
 **The user, 25 December: "the download and drag works".** So 0.34.0 is confirmed: the permission, the folder and dragging into NotebookLM.
 
-**Now (17:21): 0.35.0** (docs/DOWNLOADS.md).
-- **Several files as one ZIP** (default), or loose files to drag, because NotebookLM takes no ZIP. **Folders** can be downloaded with what is inside.
-- **A shorter, visual help page** with real NotebookLM pictures, guided by the new `help-expert` agent (`.claude/agents/help-expert.md`, asked for by the user).
-- **Needed from the user:** pictures of the real NotebookLM: their screenshots, or a sign-in in Claude's window (it is open there on `notebook.google.com`). Personal data is cut out.
+**0.35.0 is ready (17:44): one ZIP, folders too, and a short help page in pictures** (docs/DOWNLOADS.md). Built, committed, in `.output/chrome-mv3`; the user reloads.
+- **Class files:** "הורדת קבצים" in a course's card. Several files become one ZIP, `Moodle Helper/<course>.zip` (`lib/zip.ts`, our own small writer); "קבצים נפרדים" gives loose files to drag, because NotebookLM takes no ZIP; a single file is saved as it is. Folders can be ticked, and what is inside comes along.
+- **Help page:** four steps, a picture and one sentence each, designed and reviewed by the new `help-expert` agent (`.claude/agents/help-expert.md`, asked for by the user).
+- **Checked:** 835 unit and 46 browser tests, `ux-expert`, `help-expert`, clean install. On the real site the new code read two real folders in Claude's window: four files (PDF, XLSX), Hebrew names right, and another program opened the ZIP without a fault.
+- **Not checked:** the finished button on the real Moodle from press to saved ZIP, a very big ZIP.
+- **Open: steps 3 and 4 of the help page are drawings**, marked "איור". Waiting for three screenshots of the real NotebookLM by the user (what and how: docs/DOWNLOADS.md; sample files are in `private/help-files/`). Personal data is cut out. To swap one in: replace `public/help/step3.png`, or `step4.png` and `step4.gif`, in the shape 612:540, and take "איור" out of the alt text. Check then the words "הוספת מקורות" and "העלאת מקור", and where the files are dropped.
 
 **AI question at hand-in, still not found.** Looked at four more handed-in tasks (20888, 54813, 20711, 57713): nothing about it. 26331 is not linked on its course's main page and was not opened. The user is asked for a screenshot at their next hand-in.
 

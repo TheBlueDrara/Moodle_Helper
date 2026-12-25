@@ -1902,19 +1902,19 @@
     "message": "סגירה"
   },
   "nbButton": {
-    "message": "הורדת קבצים לשימוש ב-NotebookLM"
-  },
-  "nbIntro": {
-    "message": "הקבצים יורדים למחשב, ומשם מוסיפים אותם לנוטבוק."
-  },
-  "nbHowLink": {
-    "message": "איך עושים את זה?"
+    "message": "הורדת קבצים"
   },
   "nbFiles": {
     "message": "קבצים"
   },
   "nbAll": {
-    "message": "בחירת כל הקבצים"
+    "message": "בחירת הכול"
+  },
+  "nbWhat": {
+    "message": "מה להוריד?"
+  },
+  "nbFolder": {
+    "message": "תיקייה"
   },
   "nbStarred": {
     "message": "בערכת הלימוד"
@@ -1928,9 +1928,6 @@
   "nbCant_page": {
     "message": "דף טקסט ב-Moodle, לא קובץ"
   },
-  "nbCant_folder": {
-    "message": "תיקייה, לא קובץ"
-  },
   "nbCant_locked": {
     "message": "נעול ב-Moodle"
   },
@@ -1941,16 +1938,25 @@
     "message": "לא קובץ"
   },
   "nbKinds": {
-    "message": "יורדים PDF, Word, PowerPoint, טקסט, תמונות וקול, עד ‎200 MB לקובץ. קובץ מסוג אחר לא יורד, ויופיע בסוף עם הסיבה."
+    "message": "רק PDF, Word, PowerPoint, טקסט, תמונות וקול, עד ‎200 MB לקובץ."
+  },
+  "nbHow": {
+    "message": "איך להוריד?"
+  },
+  "nbZip": {
+    "message": "קובץ ZIP אחד"
+  },
+  "nbLoose": {
+    "message": "קבצים נפרדים, לגרירה ל-NotebookLM"
   },
   "nbTracked": {
-    "message": "ההורדה פותחת את הקבצים ב-Moodle."
+    "message": "ההורדה עלולה לסמן"
   },
   "nbTrackedMany": {
-    "message": "מהם עלולים להיות מסומנים שם כ\"הושלם\"."
+    "message": "פריטים ב-Moodle כ\"הושלם\"."
   },
   "nbTrackedOne": {
-    "message": "אחד מהם עלול להיות מסומן שם כ\"הושלם\"."
+    "message": "ההורדה עלולה לסמן פריט אחד ב-Moodle כ\"הושלם\"."
   },
   "nbChosen": {
     "message": "נבחרו"
@@ -1959,10 +1965,10 @@
     "message": "קבצים. בחשבון חינמי יש מקום ל-50 מקורות בנוטבוק."
   },
   "nbRights": {
-    "message": "הקבצים הם של המרצים. מעלים רק מה שמותר, ולא משתפים את הנוטבוק."
+    "message": "מעלים רק מה שמותר, ולא משתפים את הנוטבוק."
   },
   "nbWillAsk": {
-    "message": "Chrome ישאל עכשיו אם לאפשר לתוסף לנהל הורדות. זה נחוץ כדי לשמור את הקבצים יחד."
+    "message": "Chrome יבקש אישור לנהל הורדות."
   },
   "nbRefused": {
     "message": "ההרשאה לא אושרה, ולכן לא ירד כלום. אפשר ללחוץ שוב על ההורדה ולאשר."
@@ -1976,8 +1982,14 @@
   "nbGetMany": {
     "message": "הורדת"
   },
+  "nbGetFolder": {
+    "message": "הורדת תיקייה אחת"
+  },
+  "nbItems": {
+    "message": "פריטים"
+  },
   "nbNone": {
-    "message": "צריך לבחור לפחות קובץ אחד."
+    "message": "צריך לבחור לפחות פריט אחד."
   },
   "nbStarting": {
     "message": "מתחילים להוריד…"
@@ -1985,8 +1997,20 @@
   "nbDownloading": {
     "message": "מורידים"
   },
+  "nbReading": {
+    "message": "קוראים את התיקייה"
+  },
+  "nbZipping": {
+    "message": "שומרים את קובץ ה-ZIP…"
+  },
+  "nbStayZip": {
+    "message": "צריך להשאיר את הדף פתוח. עצירה לא תשמור כלום."
+  },
   "nbOutOf": {
     "message": "מתוך"
+  },
+  "nbAskEach": {
+    "message": "נפתח חלון שמירה לכל קובץ? אפשר לכבות את השאלה בהגדרות של Chrome, תחת \"הורדות\"."
   },
   "nbStop": {
     "message": "עצירה"
@@ -2012,6 +2036,42 @@
   "nbNoneDown": {
     "message": "לא ירד אף קובץ."
   },
+  "nbZipOne": {
+    "message": "קובץ ZIP עם קובץ אחד ירד למחשב."
+  },
+  "nbZipMany": {
+    "message": "קובץ ZIP עם"
+  },
+  "nbZipManyEnd": {
+    "message": "קבצים ירד למחשב."
+  },
+  "nbZipMissOne": {
+    "message": "קובץ ה-ZIP ירד, אבל חסר בו פריט אחד."
+  },
+  "nbZipMiss": {
+    "message": "קובץ ה-ZIP ירד, אבל חסרים בו"
+  },
+  "nbZipMissEnd": {
+    "message": "פריטים."
+  },
+  "nbZipStopped": {
+    "message": "ההורדה נעצרה. לא נשמר כלום."
+  },
+  "nbZipNotSaved": {
+    "message": "קובץ ה-ZIP לא נשמר: Chrome לא הצליח, או שחלון השמירה נסגר."
+  },
+  "nbOnlyEmpty": {
+    "message": "אין קבצים במה שנבחר. לא ירד כלום."
+  },
+  "nbEmpty": {
+    "message": "תיקיות ריקות:"
+  },
+  "nbFileCalled": {
+    "message": "שם הקובץ:"
+  },
+  "nbNoZip": {
+    "message": "NotebookLM לא מקבל ZIP. צריך לחלץ אותו קודם, או להוריד כקבצים נפרדים."
+  },
   "nbWhereMany": {
     "message": "הם בתיקיית ההורדות, בתוך Moodle Helper, בתיקייה"
   },
@@ -2029,6 +2089,12 @@
   },
   "nbShow": {
     "message": "הצגת התיקייה"
+  },
+  "nbShowFile": {
+    "message": "הצגת הקובץ"
+  },
+  "nbRetry": {
+    "message": "ניסיון נוסף"
   },
   "nbOpen": {
     "message": "פתיחת NotebookLM"
@@ -2060,6 +2126,12 @@
   "nbNo_download": {
     "message": "לא ניתן היה להוריד מ-Moodle."
   },
+  "nbNo_folder": {
+    "message": "לא ניתן היה לקרוא את התיקייה."
+  },
+  "nbNo_full": {
+    "message": "לא נכנס: קובץ ZIP מוגבל ל-‎4 GB."
+  },
   "nbNo_save": {
     "message": "הקובץ לא נשמר: Chrome לא הצליח, או שחלון השמירה נסגר."
   },
@@ -2079,70 +2151,28 @@
     "message": "עזרה: NotebookLM"
   },
   "helpTitle": {
-    "message": "איך לומדים עם NotebookLM"
+    "message": "מהקורס אל NotebookLM"
   },
-  "helpWhy": {
-    "message": "למה זה טוב"
+  "helpStart": {
+    "message": "ב\"חומרי לימוד\" פותחים קורס ולוחצים \"הורדת קבצים\"."
   },
-  "helpWhyText": {
-    "message": "NotebookLM של Google (השם החדש: Gemini Notebook) עונה על שאלות לפי הקבצים שמוסיפים אליו. לכל קורס כדאי לפתוח נוטבוק משלו."
+  "helpStep1": {
+    "message": "בוחרים \"קבצים נפרדים\" ומורידים"
   },
-  "helpAsk": {
-    "message": "אפשר לשאול למשל:"
+  "helpStep1Note": {
+    "message": "NotebookLM לא מקבל ZIP או Excel."
   },
-  "helpAsk1": {
-    "message": "מה הנושאים העיקריים במצגות 1 עד 4?"
+  "helpStep2": {
+    "message": "לוחצים על \"הצגת התיקייה\""
   },
-  "helpAsk2": {
-    "message": "מה ההבדל בין שני המושגים האלה, ובאיזו מצגת זה מוסבר?"
+  "helpStep3": {
+    "message": "פותחים נוטבוק ב-"
   },
-  "helpAsk3": {
-    "message": "אפשר לכתוב לי 10 שאלות תרגול למבחן, עם תשובות?"
+  "helpStep3b": {
+    "message": "ולוחצים \"הוספת מקורות\""
   },
-  "helpAsk4": {
-    "message": "אפשר להסביר את הנושא הזה במילים פשוטות, עם דוגמה?"
-  },
-  "helpGet": {
-    "message": "שלב ראשון: מורידים מכאן"
-  },
-  "helpGet1": {
-    "message": "פותחים את הקורס בלשונית \"חומרי לימוד\"."
-  },
-  "helpGet2": {
-    "message": "לוחצים על \"הורדת קבצים לשימוש ב-NotebookLM\"."
-  },
-  "helpGet3": {
-    "message": "מסמנים קבצים ולוחצים על ההורדה."
-  },
-  "helpGet4": {
-    "message": "בסוף לוחצים על \"הצגת התיקייה\"."
-  },
-  "helpAskEach": {
-    "message": "נפתח חלון שמירה לכל קובץ? אפשר לכבות את השאלה בהגדרות של Chrome, תחת \"הורדות\"."
-  },
-  "helpAdd": {
-    "message": "שלב שני: מוסיפים לנוטבוק"
-  },
-  "helpAdd1": {
-    "message": "פותחים את"
-  },
-  "helpAdd1b": {
-    "message": "ונכנסים לנוטבוק, או יוצרים חדש."
-  },
-  "helpAdd2": {
-    "message": "לוחצים על \"הוספת מקורות\"."
-  },
-  "helpAdd3": {
-    "message": "מניחים את חלון התיקייה ליד חלון הדפדפן."
-  },
-  "helpAdd4": {
-    "message": "מסמנים את הקבצים בתיקייה וגוררים אותם לחלון של NotebookLM."
-  },
-  "helpNoDrag": {
-    "message": "בלי גרירה"
-  },
-  "helpNoDragText": {
-    "message": "לוחצים על \"הוספת מקורות\", אחר כך על \"העלאת מקור\", ובוחרים את הקבצים בתיקיית ההורדות, בתוך Moodle Helper."
+  "helpStep4": {
+    "message": "גוררים את הקבצים מהתיקייה לנוטבוק"
   },
   "helpPlay": {
     "message": "הפעלת ההדגמה"
@@ -2150,47 +2180,35 @@
   "helpPause": {
     "message": "עצירת ההדגמה"
   },
-  "helpDemoAlt": {
-    "message": "הדגמה: מסמנים קבצים בקורס, מורידים אותם, וגוררים אותם מהתיקייה לנוטבוק. אותם שלבים כתובים כאן."
+  "helpNoDrag": {
+    "message": "בלי גרירה: \"העלאת מקור\", ובוחרים מהתיקייה Moodle Helper."
   },
-  "helpDrawing": {
-    "message": "החלון של NotebookLM הוא איור. במציאות הוא נראה אחרת."
+  "helpBefore": {
+    "message": "לפני שמעלים"
   },
-  "helpKinds": {
-    "message": "מה אפשר להוסיף"
+  "helpBefore1": {
+    "message": "התשובות יכולות להיות שגויות. בודקים במצגת."
   },
-  "helpKinds1": {
-    "message": "PDF, Word, PowerPoint, טקסט, תמונות וקול."
+  "helpBefore2": {
+    "message": "מעלים רק מה שמותר ולא משתפים את הנוטבוק: הקבצים של המרצים, ובהקלטות נשמעים סטודנטים אחרים."
   },
-  "helpKinds2": {
-    "message": "עד ‎200 MB או 500,000 מילים לקובץ."
-  },
-  "helpKinds3": {
-    "message": "בחשבון חינמי: עד 50 מקורות בנוטבוק."
-  },
-  "helpKinds4": {
-    "message": "קובצי Excel לא מתקבלים."
+  "helpBefore3": {
+    "message": "הקבצים נשמרים אצל Google."
   },
   "helpRecordings": {
-    "message": "הקלטות של שיעורים"
+    "message": "גם הקלטה מתאימה: \"הקלטות\", \"הורדה\", \"רק קול\"."
   },
-  "helpRecordingsText": {
-    "message": "בלשונית \"הקלטות\" לוחצים על \"הורדה\" ובוחרים \"רק קול\". הקובץ נשמר בתיקיית ההורדות, ומוסיפים אותו כמו כל קובץ. בהקלטה נשמעים גם סטודנטים אחרים, ולכן לא משתפים את הנוטבוק."
+  "helpAlt1": {
+    "message": "בחלון ההורדה בוחרים \"קבצים נפרדים\" ולוחצים על כפתור ההורדה."
   },
-  "helpKnow": {
-    "message": "חשוב לדעת"
+  "helpAlt2": {
+    "message": "בסוף ההורדה לוחצים על \"הצגת התיקייה\"."
   },
-  "helpKnow1": {
-    "message": "התשובות יכולות להיות שגויות. כדאי לבדוק אותן במצגת או מול המרצה."
+  "helpAlt3": {
+    "message": "איור: בנוטבוק לוחצים על \"הוספת מקורות\"."
   },
-  "helpKnow2": {
-    "message": "הקבצים שמעלים נשמרים אצל Google."
-  },
-  "helpKnow3": {
-    "message": "הקבצים הם של המרצים. מעלים רק מה שמותר, ולא משתפים את הנוטבוק."
-  },
-  "helpKnow4": {
-    "message": "התוסף לא מתחבר ל-NotebookLM ולא יודע מה הוספת אליו."
+  "helpAlt4": {
+    "message": "איור: מסמנים את הקבצים בתיקייה וגוררים אותם לחלון של NotebookLM שלידה."
   },
   "releasesPageTitle": {
     "message": "עוזר Moodle: מה נוסף בכל גרסה"

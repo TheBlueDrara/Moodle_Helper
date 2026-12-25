@@ -1,91 +1,74 @@
-/** How to get class files into NotebookLM (docs/NOTEBOOK.md). */
+/** How to get class files into NotebookLM, in four pictures (docs/DOWNLOADS.md). */
+import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { t } from '../../lib/page';
 import { NOTEBOOK_URL } from '../dashboard/Notebook';
 
-const Items = ({ k }: { k: string }) => (
-  <>
-    {[1, 2, 3, 4].map((n) => (
-      <li key={n}>{t(`${k}${n}`)}</li>
-    ))}
-  </>
-);
+/** The pictures are in public/help/. Steps 3 and 4 are drawings until there are real ones. */
+function Picture({ file, alt }: { file: string; alt: string }) {
+  return <img class="demo" src={`/help/${file}`} width={612} height={540} alt={t(alt)} />;
+}
 
-/** A still picture until the press: a GIF alone can't be stopped. */
-function Demo() {
-  const [playing, setPlaying] = useState(false);
+function Step(props: { n: number; title: ComponentChildren; children: ComponentChildren }) {
   return (
-    <>
-      <img
-        class="demo"
-        src={playing ? '/help/notebook.gif' : '/help/notebook.png'}
-        width={480}
-        height={400}
-        alt={t('helpDemoAlt')}
-      />
-      <p>
-        <button type="button" onClick={() => setPlaying(!playing)}>
-          {t(playing ? 'helpPause' : 'helpPlay')}
-        </button>
-      </p>
-      <p class="muted">{t('helpDrawing')}</p>
-    </>
+    <li class="card">
+      <h2>
+        <span aria-hidden="true">{props.n}. </span>
+        {props.title}
+      </h2>
+      {props.children}
+    </li>
   );
 }
 
 export function Help() {
+  // A still picture until the press: a GIF alone can't be stopped.
+  const [playing, setPlaying] = useState(false);
   return (
-    <main>
+    <main class="help">
       <h1>{t('helpTitle')}</h1>
+      <p>{t('helpStart')}</p>
+      <ol class="steps">
+        <Step n={1} title={t('helpStep1')}>
+          <p class="muted">{t('helpStep1Note')}</p>
+          <Picture file="step1.png" alt="helpAlt1" />
+        </Step>
+        <Step n={2} title={t('helpStep2')}>
+          <Picture file="step2.png" alt="helpAlt2" />
+        </Step>
+        <Step
+          n={3}
+          title={
+            <>
+              {t('helpStep3')}
+              <a href={NOTEBOOK_URL} target="_blank" rel="noreferrer">
+                NotebookLM
+              </a>{' '}
+              {t('helpStep3b')}
+            </>
+          }
+        >
+          <Picture file="step3.png" alt="helpAlt3" />
+        </Step>
+        <Step n={4} title={t('helpStep4')}>
+          <Picture file={playing ? 'step4.gif' : 'step4.png'} alt="helpAlt4" />
+          <p>
+            <button type="button" onClick={() => setPlaying(!playing)}>
+              {t(playing ? 'helpPause' : 'helpPlay')}
+            </button>
+          </p>
+          <p class="muted">{t('helpNoDrag')}</p>
+        </Step>
+      </ol>
       <section class="card">
-        <h2>{t('helpWhy')}</h2>
-        <p>{t('helpWhyText')}</p>
-        <p>{t('helpAsk')}</p>
+        <h2>{t('helpBefore')}</h2>
         <ul>
-          <Items k="helpAsk" />
+          {[1, 2, 3].map((n) => (
+            <li key={n}>{t(`helpBefore${n}`)}</li>
+          ))}
         </ul>
       </section>
-      <section class="card">
-        <h2>{t('helpGet')}</h2>
-        <ol>
-          <Items k="helpGet" />
-        </ol>
-        <p class="muted">{t('helpAskEach')}</p>
-      </section>
-      <section class="card">
-        <h2>{t('helpAdd')}</h2>
-        <ol>
-          <li>
-            {t('helpAdd1')}{' '}
-            <a href={NOTEBOOK_URL} target="_blank" rel="noreferrer">
-              NotebookLM
-            </a>{' '}
-            {t('helpAdd1b')}
-          </li>
-          <li>{t('helpAdd2')}</li>
-          <li>{t('helpAdd3')}</li>
-          <li>{t('helpAdd4')}</li>
-        </ol>
-        <Demo />
-        <h3>{t('helpNoDrag')}</h3>
-        <p>{t('helpNoDragText')}</p>
-      </section>
-      <section class="card">
-        <h2>{t('helpKinds')}</h2>
-        <ul>
-          <Items k="helpKinds" />
-        </ul>
-      </section>
-      <section class="card">
-        <h2>{t('helpRecordings')}</h2>
-        <p>{t('helpRecordingsText')}</p>
-      </section>
-      <section class="card">
-        <h2>{t('helpKnow')}</h2>
-        <ul>
-          <Items k="helpKnow" />
-        </ul>
-      </section>
+      <p>{t('helpRecordings')}</p>
     </main>
   );
 }

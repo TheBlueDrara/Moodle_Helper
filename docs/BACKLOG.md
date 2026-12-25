@@ -4,7 +4,7 @@ The one list of what is being done and what comes next, kept by the `project-man
 
 ## Now
 
-- **0.35.0** (user, 2026-12-25): several class files as one ZIP, folders too, and a short visual help page with real NotebookLM pictures. Plan: [DOWNLOADS.md](DOWNLOADS.md)
+- **0.35.0** (user, 2026-12-25): several class files as one ZIP, folders too, and a short visual help page with real NotebookLM pictures. Plan: [DOWNLOADS.md](DOWNLOADS.md). **Done 2026-12-25;** left: the user's screenshots of NotebookLM for steps 3 and 4.
 
 ## Next (approved by the user, in this order)
 

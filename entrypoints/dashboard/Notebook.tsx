@@ -1,4 +1,4 @@
-/** Downloading a course's class files for NotebookLM (docs/NOTEBOOK.md): the button and its panel. */
+/** Downloading a course's class files (docs/DOWNLOADS.md, docs/NOTEBOOK.md): the button and its panel. */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import {
@@ -6,6 +6,9 @@ import {
   fileNames,
   MAX_SOURCES,
   safeName,
+  shownName,
+  type Download,
+  type Outcome,
   type Result,
 } from '../../lib/notebook/download';
 import { t } from '../../lib/page';
@@ -14,8 +17,8 @@ import { Notice } from './parts';
 
 export const NOTEBOOK_URL = 'https://notebook.google.com/';
 const ACCESS = { permissions: ['downloads' as const] };
-/** Reasons that may not happen again. */
-const AGAIN = ['download', 'save', 'stopped'];
+/** Reasons that may not happen again, and what did not fit with the rest. */
+const AGAIN = ['download', 'folder', 'full', 'save', 'stopped'];
 
 type Listed = FileEntry & { section?: string; saveAs: string };
 
@@ -24,29 +27,37 @@ interface Panel {
   step: 'choose' | 'downloading' | 'result';
   /** What the user ticked or cleared; the rest follows the stars. */
   ticks: ReadonlyMap<number, boolean>;
+  /** Loose files for NotebookLM, not one ZIP. Not saved. */
+  loose?: boolean;
   /** Chrome already allows downloads. */
   allowed?: boolean;
   refused?: boolean;
   none?: boolean;
   busy?: boolean;
-  progress?: { at: number; total: number; name: string };
+  /** Set when a downloading starts. */
+  mode?: Download['mode'];
+  progress?: { folder: string } | { at: number; total: number; name: string } | { zipping: true };
   paused?: boolean;
-  result?: { files: Listed[]; results: Result[]; folder: string };
+  result?: Outcome & { items: Listed[]; course: string };
 }
 
 const courseName = (block: Block<Files>) => block.course?.name ?? block.name;
 
 function listed(block: Block<Files>): Listed[] {
   const files = block.sections.flatMap((s) => s.files.map((f) => ({ ...f, section: s.name })));
-  const names = fileNames(files.filter((f) => f.module === 'resource'));
+  const names = new Map(
+    ['resource', 'folder'].flatMap((module) => [
+      ...fileNames(files.filter((f) => f.module === module)),
+    ]),
+  );
   return files.filter((f) => !f.hidden).map((f) => ({ ...f, saveAs: names.get(f.id) ?? f.name }));
 }
 
 function cantReason(file: Listed, baseUrl: string): string | undefined {
   if (file.url.startsWith(`${baseUrl}/course/view.php`)) return 'nbCant_locked';
-  if (file.module === 'resource') return undefined;
+  if (file.module === 'resource' || file.module === 'folder') return undefined;
   if (!file.module) return 'nbCant_unknown';
-  return ['url', 'page', 'folder'].includes(file.module) ? `nbCant_${file.module}` : 'nbCant_other';
+  return ['url', 'page'].includes(file.module) ? `nbCant_${file.module}` : 'nbCant_other';
 }
 
 const sizeMb = (bytes: number) => Math.ceil(bytes / 1_048_576);
@@ -59,14 +70,28 @@ function reason(result: Result): string {
   return t(`nbNo_${result.kind}`);
 }
 
-const came = (results: Result[]) => results.filter((r) => r.kind === 'done').length;
+const came = (rows: Outcome['rows']) => rows.filter((r) => r.result.kind === 'done').length;
 
-function summary(results: Result[]) {
-  const done = came(results);
-  if (!done) return t('nbNoneDown');
-  if (done < results.length) {
-    return `${t('nbSomeDown')} ${done} ${t('nbOutOf')} ${results.length} ${t('nbFilesEnd')}`;
+/** `stopped`: the user pressed "עצירה", or left the pause. */
+function summary({ rows, empty }: Outcome, mode: Download['mode']) {
+  const done = came(rows);
+  const missing = rows.length - done;
+  if (!rows.length && empty.length) return t('nbOnlyEmpty');
+  if (mode === 'zip') {
+    if (done && !missing) {
+      return done === 1 ? `✓ ${t('nbZipOne')}` : `✓ ${t('nbZipMany')} ${done} ${t('nbZipManyEnd')}`;
+    }
+    if (done) {
+      return missing === 1
+        ? t('nbZipMissOne')
+        : `${t('nbZipMiss')} ${missing} ${t('nbZipMissEnd')}`;
+    }
+    if (rows.some((r) => r.result.kind === 'stopped')) return t('nbZipStopped');
+    if (rows.some((r) => r.result.kind === 'save')) return t('nbZipNotSaved');
   }
+  if (!done) return t('nbNoneDown');
+  if (missing)
+    return `${t('nbSomeDown')} ${done} ${t('nbOutOf')} ${rows.length} ${t('nbFilesEnd')}`;
   return done === 1 ? `✓ ${t('nbOneDown')}` : `✓ ${done} ${t('nbAllDown')}`;
 }
 
@@ -124,29 +149,37 @@ export function useNotebook(baseUrl: string) {
     focus(`nb-${key}`);
   }
 
-  async function start(block: Block<Files>, files: Listed[]) {
+  async function start(block: Block<Files>, items: Listed[]) {
     // First: nothing may be awaited before it, or Chrome refuses to ask.
     const asked = browser.permissions.request(ACCESS);
     if (busy.current) return;
     busy.current = true;
     update({ refused: false, busy: false, none: false });
-    const folder = safeName(courseName(block), t('nbCourseName'));
-    let results: Result[] | 'busy';
+    const course = safeName(courseName(block), t('nbCourseName'));
+    const mode =
+      items.length === 1 && items[0]!.module !== 'folder'
+        ? 'single'
+        : panel!.loose
+          ? 'loose'
+          : 'zip';
+    let outcome: Outcome | 'busy';
     try {
       if (!(await asked.catch(() => false))) return void update({ refused: true });
       const mine: NonNullable<typeof run.current> = { stop: new AbortController() };
       run.current = mine;
-      update({ step: 'downloading', allowed: true, progress: undefined, result: undefined });
+      update({ step: 'downloading', mode, allowed: true, progress: undefined, result: undefined });
       setStatus(t('nbStarting'));
       focus('nb-progress');
-      results = await download({
+      outcome = await download({
         baseUrl,
-        files: files.map((f) => ({ url: f.url, name: f.saveAs })),
-        folder: `Moodle Helper/${folder}`,
+        items: items.map((f) => ({ url: f.url, name: f.saveAs, folder: f.module === 'folder' })),
+        mode,
+        course,
         fallback: t('nbFileName'),
         stop: mine.stop.signal,
-        onFile: (at) =>
-          update({ progress: { at, total: files.length, name: files[at]!.name }, paused: false }),
+        onFolder: (folder) => update({ progress: { folder }, paused: false }),
+        onFile: (at, total, name) => update({ progress: { at, total, name }, paused: false }),
+        onZip: () => update({ progress: { zipping: true }, paused: false }),
         onPause: () =>
           new Promise<boolean>((resolve) => {
             mine.resume = (go) => {
@@ -161,18 +194,26 @@ export function useNotebook(baseUrl: string) {
       });
     } catch (error) {
       console.warn('Download failed', error instanceof Error ? error.name : '');
-      results = files.map(() => ({ kind: 'download' }));
+      outcome = {
+        rows: items.map((f, item) => ({
+          item,
+          name: f.saveAs,
+          url: f.url,
+          result: { kind: 'download' },
+        })),
+        empty: [],
+      };
     } finally {
       busy.current = false;
     }
     const idle = { paused: false, progress: undefined };
-    if (results === 'busy') {
+    if (outcome === 'busy') {
       update({ ...idle, step: 'choose', busy: true });
       setStatus(t('nbBusy'));
       return void focus('nb-title');
     }
-    update({ ...idle, step: 'result', result: { files, results, folder } });
-    setStatus(summary(results));
+    update({ ...idle, step: 'result', result: { ...outcome, items, course } });
+    setStatus(summary(outcome, mode));
     focus('nb-summary');
   }
 
@@ -188,12 +229,14 @@ export function useNotebook(baseUrl: string) {
 
   /** Back to choosing, with only what can still work ticked. */
   function goOn(block: Block<Files>) {
-    const { files, results } = panel!.result!;
+    const { items, rows } = panel!.result!;
     const ticks = new Map(listed(block).map((f) => [f.id, false]));
-    files.forEach((file, i) => AGAIN.includes(results[i]!.kind) && ticks.set(file.id, true));
+    for (const { item, result } of rows) {
+      if (AGAIN.includes(result.kind)) ticks.set(items[item]!.id, true);
+    }
     setStatus('');
     focus('nb-title');
-    setPanel(fresh(block.key, ticks));
+    setPanel({ ...fresh(block.key, ticks), loose: panel!.loose });
     void checkAllowed();
   }
 
@@ -214,25 +257,27 @@ export function useNotebook(baseUrl: string) {
   );
 
   function chooseBox(block: Block<Files>) {
-    const { ticks, none, refused, allowed, busy: elsewhere } = panel!;
+    const { ticks, loose, none, refused, allowed, busy: elsewhere } = panel!;
     const all = listed(block);
     const sendable = all.filter((f) => !cantReason(f, baseUrl));
     const cant = all.filter((f) => cantReason(f, baseUrl));
     const ticked = (f: Listed) => ticks.get(f.id) ?? !!f.packed;
     const chosen = sendable.filter(ticked);
     const tracked = chosen.filter((f) => f.tracked).length;
+    const folders = chosen.filter((f) => f.module === 'folder').length;
+    const files = chosen.length - folders;
+    // A single file is saved as it is.
+    const choice = chosen.length > 1 || folders > 0;
+    const notebook = choice && !!loose;
     const tick = (changes: [number, boolean][]) =>
       update({ ticks: new Map([...ticks, ...changes]), none: false });
     const sections = [...new Set(sendable.map((f) => f.section))];
     return (
       <>
         {title}
-        <p>
-          {t('nbIntro')} {help('nbHowLink')}
-        </p>
         {elsewhere && <Notice text="nbBusy" />}
         <fieldset>
-          <legend>{t('nbFiles')}</legend>
+          <legend>{t('nbWhat')}</legend>
           {sendable.length > 0 && (
             <label class="nb-tick">
               <input
@@ -272,6 +317,7 @@ export function useNotebook(baseUrl: string) {
                           </>
                         )}
                         <bdi>{file.name}</bdi>
+                        {file.module === 'folder' && <span class="muted"> · {t('nbFolder')}</span>}
                       </span>
                     </label>
                   ))}
@@ -294,25 +340,44 @@ export function useNotebook(baseUrl: string) {
             </ul>
           </details>
         )}
-        <p class="muted">{t('nbKinds')}</p>
+        {choice && (
+          <fieldset class="nb-how">
+            <legend>{t('nbHow')}</legend>
+            {[false, true].map((value) => (
+              <label key={String(value)} class="nb-tick">
+                <input
+                  type="radio"
+                  name={`nb-how-${block.key}`}
+                  checked={!!loose === value}
+                  onChange={() => update({ loose: value })}
+                />
+                <span>{t(value ? 'nbLoose' : 'nbZip')}</span>
+              </label>
+            ))}
+            {notebook && (
+              <p class="muted">
+                {t('nbKinds')} {help('nbHowAdd')}
+              </p>
+            )}
+          </fieldset>
+        )}
         {tracked > 0 && (
           <Notice>
-            {t('nbTracked')}{' '}
             {tracked === 1 ? (
               t('nbTrackedOne')
             ) : (
               <>
-                <bdi>{tracked}</bdi> {t('nbTrackedMany')}
+                {t('nbTracked')} <bdi>{tracked}</bdi> {t('nbTrackedMany')}
               </>
             )}
           </Notice>
         )}
-        {chosen.length > MAX_SOURCES && (
+        {notebook && files > MAX_SOURCES && (
           <Notice>
-            {t('nbChosen')} <bdi>{chosen.length}</bdi> {t('nbOverLimit')}
+            {t('nbChosen')} <bdi>{files}</bdi> {t('nbOverLimit')}
           </Notice>
         )}
-        <p class="muted">{t('nbRights')}</p>
+        {notebook && <p class="muted">{t('nbRights')}</p>}
         {none && (
           <p class="field-error" role="alert">
             {t('nbNone')}
@@ -338,10 +403,10 @@ export function useNotebook(baseUrl: string) {
             {!chosen.length ? (
               t('nbGet')
             ) : chosen.length === 1 ? (
-              t('nbGetOne')
+              t(folders ? 'nbGetFolder' : 'nbGetOne')
             ) : (
               <>
-                {t('nbGetMany')} <bdi>{chosen.length}</bdi> {t('nbFiles')}
+                {t('nbGetMany')} <bdi>{chosen.length}</bdi> {t(folders ? 'nbItems' : 'nbFiles')}
               </>
             )}
           </button>
@@ -352,7 +417,8 @@ export function useNotebook(baseUrl: string) {
   }
 
   function downloadingBox() {
-    const { progress, paused } = panel!;
+    const { progress, paused, mode } = panel!;
+    const file = progress && 'at' in progress ? progress : undefined;
     return (
       <>
         {title}
@@ -362,20 +428,26 @@ export function useNotebook(baseUrl: string) {
           </div>
         ) : (
           <div data-at="nb-progress" tabIndex={-1}>
-            <progress value={progress?.at} max={progress?.total} aria-label={t('nbDownloading')} />
+            <progress value={file?.at} max={file?.total} aria-label={t('nbDownloading')} />
             <p>
-              {progress ? (
+              {file ? (
                 <>
-                  {t('nbDownloading')} <bdi>{progress.at + 1}</bdi> {t('nbOutOf')}{' '}
-                  <bdi>{progress.total}</bdi>: <bdi>{progress.name}</bdi>
+                  {t('nbDownloading')} <bdi>{file.at + 1}</bdi> {t('nbOutOf')}{' '}
+                  <bdi>{file.total}</bdi>: <bdi>{shownName(file.name)}</bdi>
+                </>
+              ) : progress && 'folder' in progress ? (
+                <>
+                  {t('nbReading')} <bdi>{progress.folder}</bdi>…
                 </>
               ) : (
-                t('nbStarting')
+                t(progress ? 'nbZipping' : 'nbStarting')
               )}
             </p>
           </div>
         )}
-        <p class="muted">{t('handStay')}</p>
+        <p class="muted">{t(mode === 'zip' ? 'nbStayZip' : 'handStay')}</p>
+        {/* Chrome's "ask where to save" opens a window for every loose file. */}
+        {mode === 'loose' && file && file.total > 1 && <p class="muted">{t('nbAskEach')}</p>}
         <div class="ask-acts">
           {paused && (
             <>
@@ -392,46 +464,99 @@ export function useNotebook(baseUrl: string) {
   }
 
   function resultBox(block: Block<Files>) {
-    const { files, results, folder } = panel!.result!;
-    const rows = files.map((file, i) => ({ file, result: results[i]! }));
+    const mode = panel!.mode!;
+    const outcome = panel!.result!;
+    const { rows, empty, saved, course } = outcome;
     const done = rows.filter((r) => r.result.kind === 'done');
     const rest = rows.filter((r) => r.result.kind !== 'done');
+    // A ZIP that was stopped or not saved says so once, not for every file.
+    const unsaved = (r: (typeof rows)[number]) => ['stopped', 'save'].includes(r.result.kind);
+    const noZip = mode === 'zip' && !done.length && rest.some(unsaved);
+    const listedRest = noZip ? rest.filter((r) => !unsaved(r)) : rest;
     const last = done.at(-1)?.result;
     const one = done.length === 1;
     const again = rest.some((r) => AGAIN.includes(r.result.kind));
+    const loose = mode === 'loose';
+    const show =
+      last?.kind === 'done' &&
+      press(
+        t(loose ? 'nbShow' : 'nbShowFile'),
+        () => void browser.downloads.show(last.id),
+        'primary',
+      );
+    const after = (
+      <>
+        {again &&
+          press(
+            t(loose ? 'nbGoOn' : 'nbRetry'),
+            () => goOn(block),
+            done.length ? undefined : 'primary',
+          )}
+        {press(t('close'), close)}
+      </>
+    );
     return (
       <>
         {title}
         <div data-at="nb-summary" tabIndex={-1}>
-          {rest.length ? (
-            <Notice>{summary(results)}</Notice>
+          {rest.length || !done.length ? (
+            <Notice>{summary(outcome, mode)}</Notice>
           ) : (
             <p>
-              <strong>{summary(results)}</strong>
+              <strong>{summary(outcome, mode)}</strong>
             </p>
           )}
         </div>
-        {done.length > 0 && (
+        {!noZip && empty.length > 0 && (
+          <p class="muted">
+            {t('nbEmpty')}{' '}
+            {empty.map((name, i) => (
+              <span key={i}>
+                {i > 0 && ', '}
+                <bdi>{name}</bdi>
+              </span>
+            ))}
+            .
+          </p>
+        )}
+        {saved && (
+          <p>
+            {mode === 'zip' ? (
+              <>
+                {t('nbFileCalled')} <bdi>{shownName(saved)}</bdi>
+              </>
+            ) : (
+              <bdi>{shownName(saved)}</bdi>
+            )}
+          </p>
+        )}
+        {saved && mode === 'zip' && <p class="muted">{t('nbNoZip')}</p>}
+        {loose && done.length > 0 && (
           <>
             <p>
-              {t(one ? 'nbWhereOne' : 'nbWhereMany')} <bdi>{folder}</bdi>.{' '}
+              {t(one ? 'nbWhereOne' : 'nbWhereMany')} <bdi>{course}</bdi>.{' '}
               {t(one ? 'nbNotYetOne' : 'nbNotYetMany')}
             </p>
             <p class="muted">{t('nbOldToo')}</p>
+            {done.length > MAX_SOURCES && (
+              <Notice>
+                {t('nbSomeDown')} <bdi>{done.length}</bdi> {t('nbOverLimit')}
+              </Notice>
+            )}
           </>
         )}
-        {rest.length > 0 && (
+        {listedRest.length > 0 && (
           <>
             <p>
               <strong>
-                {t('nbRestList')} (<bdi>{rest.length}</bdi>)
+                {t('nbRestList')} (<bdi>{listedRest.length}</bdi>)
               </strong>
             </p>
             <ul>
-              {rest.map(({ file, result }) => (
-                <li key={file.id}>
-                  <a href={file.url} target="_blank" rel="noreferrer">
-                    <bdi>{file.name}</bdi>
+              {listedRest.map(({ name, url, result }) => (
+                <li key={url}>
+                  <a href={url} target="_blank" rel="noreferrer">
+                    <bdi>{shownName(name)}</bdi>
                   </a>
                   <span class="muted nb-why">{reason(result)}</span>
                 </li>
@@ -439,32 +564,37 @@ export function useNotebook(baseUrl: string) {
             </ul>
           </>
         )}
-        {done.length > 0 && (
+        {loose && done.length > 0 && (
           <details>
             <summary>
               {t('nbDoneList')} (<bdi>{done.length}</bdi>)
             </summary>
             <ul>
-              {done.map(({ file }) => (
-                <li key={file.id}>
-                  <bdi>{file.name}</bdi>
+              {done.map(({ name, url }) => (
+                <li key={url}>
+                  <bdi>{shownName(name)}</bdi>
                 </li>
               ))}
             </ul>
           </details>
         )}
-        <div class="ask-acts">
-          {last?.kind === 'done' &&
-            press(t('nbShow'), () => void browser.downloads.show(last.id), 'primary')}
-          <a class="button" href={NOTEBOOK_URL} target="_blank" rel="noreferrer">
-            {t('nbOpen')}
-          </a>
-          {help('nbHowAdd')}
-        </div>
-        <div class="ask-acts nb-after">
-          {again && press(t('nbGoOn'), () => goOn(block), done.length ? undefined : 'primary')}
-          {press(t('close'), close)}
-        </div>
+        {loose ? (
+          <>
+            <div class="ask-acts">
+              {show}
+              <a class="button" href={NOTEBOOK_URL} target="_blank" rel="noreferrer">
+                {t('nbOpen')}
+              </a>
+              {help('nbHowAdd')}
+            </div>
+            <div class="ask-acts nb-after">{after}</div>
+          </>
+        ) : (
+          <div class="ask-acts">
+            {show}
+            {after}
+          </div>
+        )}
       </>
     );
   }
@@ -480,7 +610,9 @@ export function useNotebook(baseUrl: string) {
       const mine = panel?.key === block.key ? panel : undefined;
       // An open panel stays, whatever a refresh says about the files.
       const offered =
-        !!block.course && !block.courseGone && listed(block).some((f) => f.module === 'resource');
+        !!block.course &&
+        !block.courseGone &&
+        listed(block).some((f) => f.module === 'resource' || f.module === 'folder');
       if (!mine && !offered) return null;
       // Called, not rendered: a new component on every render would lose the focus.
       return (

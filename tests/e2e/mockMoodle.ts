@@ -242,6 +242,11 @@ export async function startMoodle() {
     files: ['סיכום הרצאה 1'],
     /** What /mod/resource/view.php leads to, by module ID. */
     resources: {} as Record<number, { file: string; type: string; body: string }>,
+    /** Course 101's folders, by module ID: what is inside, by its path. */
+    folders: {} as Record<
+      number,
+      { name: string; broken?: boolean; files: Record<string, { type: string; body: string }> }
+    >,
     /** A module with a completion setting. */
     tracked: 0,
     /** The login ran out for the files and for /my/. */
@@ -320,8 +325,24 @@ export async function startMoodle() {
       const found = state.resources[id];
       if (!found) return res.writeHead(404).end();
       res.writeHead(303, { Location: `/pluginfile.php/${id}/mod_resource/${found.file}` }).end();
+    } else if (url.pathname === '/mod/folder/view.php') {
+      if (!loggedIn || state.expired)
+        return res.writeHead(303, { Location: 'https://sso.test/login' }).end();
+      const id = url.searchParams.get('id')!;
+      const found = state.folders[Number(id)];
+      if (!found || found.broken) return res.writeHead(500).end();
+      const links = Object.keys(found.files).map((path) => {
+        const address = path.split('/').map(encodeURIComponent).join('/');
+        return `<li><a href="/pluginfile.php/${id}/mod_folder/content/1/${address}?forcedownload=1">x</a></li>`;
+      });
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.end(`<div id="folder_tree0" class="filemanager"><ul>${links.join('')}</ul></div>`);
     } else if (url.pathname.startsWith('/pluginfile.php/')) {
-      const found = state.resources[Number(url.pathname.split('/')[2])];
+      const [, , context, component, , , ...path] = url.pathname.split('/');
+      const found =
+        component === 'mod_folder'
+          ? state.folders[Number(context)]?.files[path.map(decodeURIComponent).join('/')]
+          : state.resources[Number(context)];
       if (!loggedIn || !found) return res.writeHead(404).end();
       res.setHeader('Content-Type', found.type);
       void Promise.resolve(state.holdFile).then(() => res.end(found.body));
@@ -470,6 +491,9 @@ export async function startMoodle() {
                   ...module(950 + i, name, 'resource'),
                   ...(state.tracked === 950 + i && { completionstate: 0 }),
                 })),
+                ...Object.entries(state.folders).map(([id, f]) =>
+                  module(Number(id), f.name, 'folder', '2'),
+                ),
                 module(970, 'תווית עם המטלה', 'label'),
                 { ...module(971, 'פתרון המטלה', 'resource', '2'), url: null, uservisible: false },
               ];

@@ -4,13 +4,13 @@ The one list of what is being done and what comes next, kept by the `project-man
 
 ## Now
 
-- **0.31.0** One scale of sizes (0.30.0, handing in homework, is done: [SUBMIT.md](SUBMIT.md); its AI question waits for the user)
+- **0.31.0** Download recordings: full quality first, then a copy under 200 MB and sound only, in one drop-down (user, 2026-12-25). Plan: [VIDEO.md](VIDEO.md)
 
 ## Next (approved by the user, in this order)
 
-1. **0.32.0** Send class files to a chosen NotebookLM notebook, only on a press (user, 2026-12-25). Recordings wait for the college. Plan: [NOTEBOOK.md](NOTEBOOK.md)
-2. **1.0.0** After a restart of the user's Chrome, one calendar import and one real request, and `ponytail:ponytail-audit`
-3. **After 1.0.0** Prepare for the Chrome Web Store: privacy policy, texts, pictures with invented data, a new name (user, 2026-12-25). Nothing is uploaded or published by Claude. Plan: [STORE.md](STORE.md)
+1. **0.32.0** One scale of text sizes and spacings (idea 18)
+2. **0.33.0** Send class files to a chosen NotebookLM notebook, only on a press (user, 2026-12-25). Recordings wait for the college. Plan: [NOTEBOOK.md](NOTEBOOK.md)
+3. **1.0.0** After a restart of the user's Chrome, one calendar import and one real request, and `ponytail:ponytail-audit`
 
 Exact values for the look: [LOOK-VALUES.md](LOOK-VALUES.md).
 
@@ -18,7 +18,6 @@ All 18 ideas were approved on 2026-12-24 ("yes, build all the ideas"). For idea 
 Idea 14 replaces the thin top line.
 
 ## Waiting for the user
-- Downloads of recordings: the video server only serves Moodle's own page. May students download? Ask the college; until then the tab has links only ([VIDEO.md](VIDEO.md))
 - The first real שעת קבלה request. With the newest version, so that it also tests "שליחה"
 - A restart of their own Chrome: does everything still work?
 - "טעינת מועדי המבחנים" in their own Chrome (0.18.0), also when not logged in to מידע-נט
@@ -26,7 +25,7 @@ Idea 14 replaces the thin top line.
 - A look at the side panel: is the name shown above it?
 - Seen by itself in their Chrome: the notification for a new grade, the homework reminder, the late homework mark, the icon number, the exam reminder of 2 January
 - For 0.32.0, later and with help: a free Google Cloud project with a personal Google account. And ask the college whether class files may be put in NotebookLM
-- For the store, not urgent: ask the college whether other students may use the extension ([STORE.md](STORE.md))
+- Dropped: the Chrome Web Store (user, 2026-12-25: "we wont place the moodle hlper on the store"). [STORE.md](STORE.md) stays as a record
 
 ## Waiting for something else
 - Final grades: until מידע-נט shows the first number. Look again after the January exams

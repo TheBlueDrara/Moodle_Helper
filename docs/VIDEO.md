@@ -4,15 +4,26 @@ The user on 2026-12-25: "add to the plan video download helper extension feature
 
 And a few minutes later: "also add an option to go to the zoom recording of a specific class. I want a new tab for all the recordings".
 
-## Open: downloads are on hold (2026-12-25, 09:31)
+## Downloads: decided and planned (user, 2026-12-25, 11:48)
 
-**The video server refuses requests that do not come from Moodle's page** (403 without Moodle's `Referer`, also with another site's). So `chrome.downloads.download(address)` and reading the file for the sound both fail, unlike what "Consequences" below assumes.
-They would work only if the extension sent a header that says it is Moodle's page. That gets around a limit the college or its video company set, so it is not built unless they allow it. One test of 16 bytes sent that header; not to be repeated.
+The user: "i want you to do it as im a inrolled student and allowed to do so, we wont place the moodle hlper on the store than". And: "a drop down option to download full qualiy or compressed for under 200MB file". So downloads are built, for the user's own studying, and the extension does not go to the store. This replaces what "Limits", "Consequences" and the design below say about how a file is saved.
 
-- **Build now:** the tab, the lessons, both views as links to Moodle's page. No `וידאו` or `רק קול`, no `downloads` permission, no access to `colmanstreaming.openapp.co.il`.
-- **Needs the user:** ask the college (Moodle support) whether students may download the recordings, or whether they can switch on downloading. With a yes, the design below stands.
+**How, without faking anything.** The video server answers only requests that come from Moodle's page. So Moodle's own video page (`viewvideo.php`, in a background tab) makes the request, with its real address. The extension changes only the answer's headers, for that one address and that one tab (`declarativeNetRequestWithHostAccess`, session rules):
 
-Also seen: each video page has one file, so there is no quality to choose; the two views of a lesson have the same length; opening both pages showed no completion mark. Whether their sound is the same was not checked.
+- `content-disposition: attachment; filename*=…` on the page's own click on the file: Chrome saves it, with progress and cancel in its downloads.
+- `access-control-allow-origin` on reading parts of the file, for the sound and the smaller copy.
+
+Tried on a local server that refuses strangers: 3 MB saved with a Hebrew name, and parts read (206). On the real page (one recording, not played): MP4, 442 MB, `206` for the player. Never set or change a request header such as `Referer`.
+
+**Choices**, in one drop-down per lesson, only on a press:
+
+| Choice | How |
+| --- | --- |
+| `איכות מלאה` | Saved by Chrome as it is. Built first |
+| `מוקטן, עד 200 MB` | Mediabunny (WebCodecs) in the Moodle tab: smaller picture and bit rate, counted from the length so that the file stays under 200 MB. How long a lesson takes is to be measured |
+| `רק קול` | The sound track copied without re-encoding, `.m4a` |
+
+Access to `https://colmanstreaming.openapp.co.il/*` is optional and asked at the first press.
 
 ## What is meant
 

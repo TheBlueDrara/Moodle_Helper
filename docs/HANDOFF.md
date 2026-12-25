@@ -8,7 +8,9 @@ State on 2026-12-24. Rules for working here are in [CLAUDE.md](../CLAUDE.md); th
 - **Not checked:** a real upload and save. The first real hand-in is the user's, on a task where the file can still be replaced.
 - **Open:** the AI question and the name field. Not found on the real forms looked at; the user is asked which task shows it, and whether before or after "שמירת שינויים" (docs/SUBMIT.md).
 
-**Next:** 0.31.0 one scale of sizes, then 0.32.0 class files to NotebookLM (docs/BACKLOG.md).
+**Now, 11:48: 0.31.0, downloading recordings.** The user decided: build it, for own studying, and the extension does not go to the store. Method tried and plan written: docs/VIDEO.md, "Downloads: decided and planned". `coder` builds full quality first (a working step to load), then the copy under 200 MB and sound only. No production build before the review, so 0.30.0 stays loadable.
+
+**Next:** 0.32.0 one scale of sizes, then 0.33.0 class files to NotebookLM (docs/BACKLOG.md).
 
 ## What it is
 A Chrome extension for Colman's Moodle (https://moodle.colman.ac.il). It uses the browser's normal login and never sees the password.

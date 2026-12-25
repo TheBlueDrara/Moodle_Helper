@@ -295,6 +295,32 @@ test('fewer days announce a deadline again when it comes that close, once', asyn
   expect(sentKeys()).toEqual(['1', '1']);
 });
 
+test('a task with an old and a new date is not late, and is announced for the new one', async () => {
+  const url = item(1, 0).url;
+  await save(item(1, -200), item(2, 40, { url }));
+  await updateAlerts();
+  expect(badge).toHaveBeenLastCalledWith({ text: '1' });
+  expect(browser.action.setBadgeBackgroundColor).toHaveBeenLastCalledWith({ color: '#1d4e89' });
+  expect(notify).toHaveBeenCalledOnce();
+});
+
+test('a script in a page of the site cannot ask the worker for anything of ours', async () => {
+  const listen = vi.spyOn(browser.runtime.onMessage, 'addListener');
+  background.main();
+  const listener = listen.mock.calls[0]![0] as (
+    m: unknown,
+    from: object,
+    to: () => void,
+  ) => unknown;
+  const ask = { ask: { courseId: 1, courseName: 'x' } };
+  for (const message of ['refresh', 'tracker', 'index', ask]) {
+    for (const url of ['https://wwwi.colman.ac.il/yedion/', undefined]) {
+      expect(listener(message, { url }, () => {})).toBeUndefined();
+    }
+  }
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
 test('a homework list that cannot be read for a moment repeats nothing', async () => {
   await save(item(1, 10));
   await updateAlerts();

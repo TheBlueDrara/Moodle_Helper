@@ -61,6 +61,8 @@ test('tells no lessons, another page and a changed table apart', () => {
   expect(readLessons(lessons([], ['אחר', 'כותרת', 'כיתה']))).toBe('unreadable');
   for (const when of ['25/12/2026', '31/02/2027 08:00 - 10:00', '25/12/2026 08:00 - 25:00'])
     expect(readLessons(lessons([[when, 'x', 'y']]))).toBe('unreadable');
+  // Another way of writing dates must not look like "no lessons".
+  expect(readLessons(lessons([['25.12.2026 08:00 - 10:00', 'x', 'y']]))).toBe('unreadable');
 });
 
 const EXAM_HEADERS = [
@@ -122,6 +124,12 @@ test('tells the exams form, another page and a changed table apart', () => {
   const renamed = EXAM_HEADERS.map((h) => (h === 'תאריך' ? 'אחר' : h));
   expect(readExams(exams([], renamed))).toBe('unreadable');
   expect(readExams(exams([exam('31/02/2027', '16:00')]))).toBe('unreadable');
+  // Another way of writing dates, or one more wrapper, must not look like "no exams".
+  expect(readExams(exams([exam('05.01.2027', '16:00')]))).toBe('unreadable');
+  const wrapped = exams([exam('05/01/2027', '16:00')]);
+  const row = wrapped.querySelector('.Father')!;
+  row.replaceWith(Object.assign(wrapped.createElement('div'), { innerHTML: row.outerHTML }));
+  expect(readExams(wrapped)).toBe('unreadable');
 });
 
 test('rooms are said once only from two exams with none known', () => {

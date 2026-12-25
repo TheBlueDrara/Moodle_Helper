@@ -968,6 +968,17 @@ details .row {
   margin-block-start: var(--s3);
 }
 
+/* Grades of courses that Moodle does not have, under the cards. */
+.more-grades {
+  margin-block-start: var(--s5);
+  padding-inline: var(--s2);
+  border-block-start: 1px solid var(--line);
+}
+
+.more-grades summary {
+  font-weight: 600;
+}
+
 .foot {
   margin-block-start: var(--s5);
 }
@@ -1143,6 +1154,79 @@ details .row {
   margin-block: 0;
 }
 
+/* Moodle's own questions in the hand-in panel. */
+.hand-in h4 {
+  margin-block-end: 0;
+  font-size: var(--fs-m);
+}
+
+.hand-in fieldset {
+  margin-inline: 0;
+  padding: 0;
+  border: 0;
+}
+
+.hand-in legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.hand-in .opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s5);
+}
+
+.panelbox.hand-in .opts label,
+.panelbox.hand-in label.tick {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-block-size: 32px;
+  font-weight: 400;
+}
+
+.panelbox.hand-in label.tick {
+  align-items: flex-start;
+}
+
+.panelbox.hand-in input:is([type='radio'], [type='checkbox']) {
+  flex: none;
+  display: inline-block;
+  inline-size: 20px;
+  min-block-size: 20px;
+  margin: 0;
+  padding: 0;
+}
+
+.panelbox.hand-in :is(input[type='text'], select) {
+  display: block;
+  box-sizing: border-box;
+  inline-size: min(100%, 24rem);
+  min-block-size: 34px;
+  margin-block-start: var(--s2);
+  border: 1px solid var(--control);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-weight: 400;
+}
+
+.panelbox.hand-in :is(input[type='text'], select, textarea) ~ p,
+.hand-in .opts ~ p {
+  margin-block-start: var(--s2);
+}
+
+.panelbox.hand-in :is(input, select, textarea)[aria-invalid='true'] {
+  border: 2px solid var(--bad);
+}
+
+.hand-in fieldset:has([aria-invalid='true']) {
+  padding-inline-start: var(--s3);
+  border-inline-start: 2px solid var(--bad);
+}
+
 .panelbox {
   margin-block: var(--s3);
   padding: var(--s4) var(--s5);
@@ -1198,6 +1282,7 @@ details .row {
 
 .ask-acts {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: var(--s3);
 }
@@ -2215,6 +2300,8 @@ summary:hover:not(:where(.cards summary)) {
 
 /* The open course stays in sight under the column titles, and closes from there. */
 .cards [open] > summary {
+  /* Above the file box, whose input is positioned. */
+  z-index: 1;
   /* Never the scroll anchor: it stays put while what is under it moves. */
   overflow-anchor: none;
   position: sticky;

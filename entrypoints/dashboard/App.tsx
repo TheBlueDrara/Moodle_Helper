@@ -24,6 +24,7 @@ import { useYedion } from '../../lib/useYedion';
 import type { Asked } from '../../lib/yedion/ask';
 import {
   examMark,
+  type CourseGrade,
   type Exam,
   type Lesson,
   type Saved,
@@ -89,6 +90,7 @@ function address(): {
 function useAddress() {
   // `moved`: the tab was changed here, so the next one opens softly.
   const [nav, setNav] = useState({ ...address(), focus: false, moved: false });
+  const drawn = useRef(location.hash).current;
   useEffect(() => {
     let tab = address().tab;
     const changed = () => {
@@ -101,6 +103,8 @@ function useAddress() {
       scrollTo(0, 0);
     };
     addEventListener('hashchange', changed);
+    // The address may have changed since the first drawing, before anyone listened.
+    if (location.hash !== drawn) changed();
     return () => removeEventListener('hashchange', changed);
   }, []);
   useLayoutEffect(() => {
@@ -120,6 +124,7 @@ async function readSaved(baseUrl: string) {
     'lessons',
     'exams',
     'semesters',
+    'courseGrades',
     'tests',
     'askSent',
   ])) as {
@@ -127,6 +132,7 @@ async function readSaved(baseUrl: string) {
     exams?: Saved<Exam>;
     semesters?: Saved<SemesterLesson>;
     tests?: TestsData;
+    courseGrades?: Saved<CourseGrade>;
     askSent?: Asked;
   };
   return {
@@ -493,6 +499,7 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
       lessons: yedion?.lessons,
       exams: yedion?.exams,
       tests: yedion?.tests,
+      courseGrades: yedion?.courseGrades,
       scores: saved?.scores,
       files: files.list && fileCourses,
       filesAt: files.list?.at,
@@ -751,6 +758,7 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
             access={saved?.access}
             tests={yedion?.tests}
             exams={yedion?.exams}
+            courseGrades={yedion?.courseGrades}
             shown={tab === 'tests'}
             ready={!!tracker && !!saved}
           />,

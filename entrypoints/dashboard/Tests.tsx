@@ -14,6 +14,7 @@ import {
   type Direction,
   type ExamEntry,
   type Graded,
+  type GradeRow,
   type Result,
   type Tab,
   type Tests as Content,
@@ -24,6 +25,7 @@ import {
   examSoon,
   knownRoom,
   noRoomsYet,
+  type CourseGrade,
   type Exam,
   type Saved,
 } from '../../lib/yedion/schedule';
@@ -43,6 +45,7 @@ import {
   dayAndTime,
   ExamNotices,
   examState,
+  Notice,
   fullDate,
   mediumDay,
   NewCount,
@@ -79,6 +82,7 @@ const EXAM_LINES: Lines = {
 
 /** Where an exam button is: by the box and notices, or at the bottom. Test keys have a "|". */
 type ExamPlace = 'exams-main' | 'exams-foot';
+type GradesPlace = 'grades-main' | 'grades-foot';
 
 /** A grade out of its maximum, or the site's own word for it. */
 function Grade({ grade, max }: { grade: string; max?: string | null }) {
@@ -121,30 +125,37 @@ const DATE_LINES: Record<TestsView, [label: string, direction: Direction]> = {
   exams: ['examsDate', 'ahead'],
 };
 
-type AnyRow = ExamEntry | Result | Graded;
+type AnyRow = ExamEntry | GradeRow | Result | Graded;
 
-const rowsOf = ({ exams, tests, tasks }: ReturnType<typeof testsView>[number]): AnyRow[] => [
-  ...exams,
-  ...tests,
-  ...tasks,
-];
+const rowsOf = ({
+  grades,
+  exams,
+  tests,
+  tasks,
+}: ReturnType<typeof testsView>[number]): AnyRow[] => [...grades, ...exams, ...tests, ...tasks];
 
 function datedRow(row: AnyRow, now: number, wasNew: (entry: { key: string }) => boolean): Dated {
   if ('exam' in row) return datedExam(row.exam, now);
   const isNew = wasNew(row);
-  if ('test' in row) {
+  if ('test' in row || 'appealBy' in row) {
     // Of מידע-נט: no date. The last day to appeal is not the test's day.
-    const open = !appealPassed(row.test.appealBy, now);
+    const open = !appealPassed('test' in row ? row.test.appealBy : row.appealBy, now);
     return { isNew, keep: open, why: [open && 'whyAppeal'] };
   }
   return { at: 'work' in row ? row.work.due : row.due, isNew };
 }
 
-const rowCount = (blocks: ReturnType<typeof testsView>) =>
-  blocks.reduce(
-    (sum, { exams, tests, tasks }) => sum + exams.length + tests.length + tasks.length,
-    0,
-  );
+const rowCount = (blocks: ReturnType<typeof testsView>) => blocks.flatMap(rowsOf).length;
+
+/** The grades list loads like the exam dates do. */
+const GRADE_LINES: Lines = {
+  working: 'courseGradesWorking',
+  login: 'courseGradesLogin',
+  done: 'courseGradesDone',
+  failed: 'courseGradesFailed',
+};
+
+const OLD_GRADES = 30 * 86_400_000;
 
 /** Tells apart buttons with the same text for a screen reader, two sittings included. */
 const spoken = (course: string, { name, sitting }: Test) =>
@@ -269,7 +280,25 @@ function useTestTools() {
 
   const examLine = (at: ExamPlace) => line(at, EXAM_LINES, 'nextExamsHint');
 
-  return { buttons, under, examButton, examLine, last: file?.key };
+  const gradesButton = (at: GradesPlace, read: boolean) =>
+    button(
+      at,
+      (report, signal) => loadList('courseGrades', report, signal),
+      read ? 'courseGradesUpdate' : 'courseGradesLoad',
+      read ? 'quiet' : 'primary',
+    );
+  const gradesLine = (at: GradesPlace) => line(at, GRADE_LINES);
+
+  return {
+    buttons,
+    under,
+    examButton,
+    examLine,
+    gradesButton,
+    gradesLine,
+    pressed: !!file,
+    last: file?.key,
+  };
 }
 type Tools = ReturnType<typeof useTestTools>;
 
@@ -410,6 +439,67 @@ function ResultRow({ result, course, tools }: ResultProps) {
   );
 }
 
+/** `course`: its name, outside a course's card. */
+function GradeRowItem(props: { row: GradeRow; course?: boolean; semester?: boolean }) {
+  const { row, course, semester } = props;
+  const kind = (
+    <>
+      <bdi>{row.kind}</bdi>
+      {sitting(row.sitting)}
+    </>
+  );
+  return (
+    <Row
+      title={
+        <>
+          <span class="title">{course ? <bdi>{row.course}</bdi> : kind}</span>
+          {course && <span class="sub">{kind}</span>}
+          {semester && (
+            <span class="sub">
+              <bdi>{row.semester}</bdi>
+            </span>
+          )}
+        </>
+      }
+      middle={
+        !!row.appealBy && (
+          <>
+            <span class="sub">{t('columnAppealBy')}</span>
+            <bdi>{row.appealBy}</bdi>
+          </>
+        )
+      }
+      end={<Grade grade={row.grade} />}
+    />
+  );
+}
+
+/** The rows of courses that Moodle does not have, in one closed fold, by semester. */
+function ExtraGrades({ rows }: { rows: GradeRow[] }) {
+  if (!rows.length) return null;
+  return (
+    <details class="more-grades">
+      <summary>
+        {t('courseGradesExtra')} (<bdi>{new Set(rows.map((r) => r.course)).size}</bdi>)
+      </summary>
+      {[...new Set(rows.map((r) => r.semester))].map((semester) => (
+        <section key={semester} class="part">
+          <h3>
+            <bdi>{semester}</bdi>
+          </h3>
+          <ul>
+            {rows
+              .filter((r) => r.semester === semester)
+              .map((r) => (
+                <GradeRowItem key={r.key} row={r} course />
+              ))}
+          </ul>
+        </section>
+      ))}
+    </details>
+  );
+}
+
 /** What is wrong with the saved tests and exams. */
 function Problems(props: {
   tests?: TestsData;
@@ -489,6 +579,26 @@ function examLines({ exams }: Block, view: TestsView, now: number, noRooms: bool
   );
 }
 
+/** What the closed card says about the course grades: one as it is, or how many numbers. */
+function courseGradeLine({ grades }: Block) {
+  const numbers = grades.filter((g) => isOfficial(g.grade));
+  const one = numbers[0] ?? grades[0];
+  if (!one) return null;
+  return (
+    <span class="card-line shut">
+      {numbers.length < 2 ? (
+        <>
+          {t('courseGradeOne')} <bdi>{one.grade}</bdi>
+        </>
+      ) : (
+        <>
+          <bdi>{numbers.length}</bdi> {t('courseGradesTitle')}
+        </>
+      )}
+    </span>
+  );
+}
+
 /** The grades of a course: how many, the new ones by name, and a last day to appeal that is near. */
 function gradeLines(block: Block, now: number) {
   const { tests: results, tasks: works } = block;
@@ -503,12 +613,18 @@ function gradeLines(block: Block, now: number) {
   ];
   const onExams = block.exams.flatMap((e) => (e.test ? [e.test] : []));
   // Only numbers are grades: "טרם" and "עבר" are not.
-  const numbers =
+  const own =
     graded.filter((g) => isOfficial(g.grade)).length +
     onExams.filter((test) => isOfficial(test.grade)).length;
   const without = graded.filter((g) => !isOfficial(g.grade)).length;
+  // Course grades alone have their own line.
+  const numbers = own || without ? own + block.grades.filter((g) => isOfficial(g.grade)).length : 0;
   const fresh = graded.filter((g) => g.isNew);
-  const tests = [...results.flatMap((r) => ('test' in r ? [r.test] : [])), ...onExams];
+  const tests = [
+    ...results.flatMap((r) => ('test' in r ? [r.test] : [])),
+    ...onExams,
+    ...block.grades,
+  ];
   const appeal = Math.min(
     ...tests.flatMap((test) => {
       const date = appealDate(test.appealBy);
@@ -553,11 +669,13 @@ function lines(block: Block, view: TestsView, now: number, noRooms: boolean) {
   return (
     <>
       {view !== 'grades' && examLines(block, view, now, noRooms)}
-      {grades?.count || (
-        <span class="card-line ajar muted">
-          {exams === 1 ? t('examsCountOne') : `${exams} ${t('calExams')}`}
-        </span>
-      )}
+      {view !== 'exams' && courseGradeLine(block)}
+      {grades?.count ||
+        (exams > 0 && (
+          <span class="card-line ajar muted">
+            {exams === 1 ? t('examsCountOne') : `${exams} ${t('calExams')}`}
+          </span>
+        ))}
       {grades?.urgent}
     </>
   );
@@ -565,7 +683,7 @@ function lines(block: Block, view: TestsView, now: number, noRooms: boolean) {
 
 interface Props {
   look: Look;
-  tab: Tab<Content>;
+  tab: Tab<Content> & { extra: GradeRow[] };
   view: TestsView;
   now: number;
   /** The tracker loaded. */
@@ -575,6 +693,7 @@ interface Props {
   access?: boolean;
   tests?: TestsData;
   exams?: Saved<Exam>;
+  courseGrades?: Saved<CourseGrade>;
   /** This tab is the one on screen. */
   shown: boolean;
   /** The courses and the saved מידע-נט data are both in: the order may be fixed. */
@@ -582,7 +701,7 @@ interface Props {
 }
 
 export function Tests(props: Props) {
-  const { look, tab, view, now, loaded, courses, access, tests, exams } = props;
+  const { look, tab, view, now, loaded, courses, access, tests, exams, courseGrades } = props;
   const tools = useTestTools();
   const opened = useRef(new Set<string>()).current;
   const readAt = Math.min(
@@ -594,7 +713,9 @@ export function Tests(props: Props) {
   const allChecked = loaded && courses > 0 && tab.empty.length === courses;
   const noRooms = noRoomsYet(tab.blocks.flatMap((b) => b.exams.map((e) => e.exam)));
   const viewed = testsView(tab.blocks, view);
-  const all = viewed.flatMap(rowsOf);
+  // Courses that Moodle does not have.
+  const extraOf = (id: TestsView) => (id === 'exams' ? [] : tab.extra);
+  const all = [...viewed.flatMap(rowsOf), ...extraOf(view)];
   const wasNew = useHeld(tab.blocks.flatMap((b) => [...b.tests, ...b.tasks]));
   // One choice for the three views, never saved.
   const [range, setRange] = useState(ALL_DATES);
@@ -605,11 +726,13 @@ export function Tests(props: Props) {
   const { filtering } = result;
   const inRange = new Set<AnyRow>(result.shown);
   const fit = <T extends AnyRow>(rows: T[]) => rows.filter((row) => inRange.has(row));
+  const extra = fit(extraOf(view));
   const found = !filtering
     ? viewed
     : viewed
         .map((b) => ({
           ...b,
+          grades: fit(b.grades),
           exams: fit(b.exams),
           tests: fit(b.tests),
           tasks: fit(b.tasks),
@@ -626,6 +749,14 @@ export function Tests(props: Props) {
   const checked =
     loaded &&
     (view === 'grades' ? tests && !tests.unreadable : exams && !exams.unreadable && !past);
+  const gradeItems = courseGrades?.items ?? [];
+  const gradesRead = gradeItems.length > 0 && !courseGrades!.unreadable;
+  const without = gradeItems.filter((g) => !g.grade || g.grade === 'טרם').length;
+  // Saved course grades are on screen: under "ציונים" always, under "הכול" when there are rows.
+  const gradesOnScreen =
+    gradeItems.length > 0 &&
+    (view === 'grades' ||
+      (view === 'all' && (tab.extra.length > 0 || blocks.some((b) => b.grades.length))));
   const files =
     view !== 'exams' || viewed.some((b) => b.exams.some((entry) => entry.test !== undefined));
   return (
@@ -640,6 +771,11 @@ export function Tests(props: Props) {
           button={tools.examButton('exams-main', true)}
         />
       )}
+      {access && gradesOnScreen && courseGrades!.unreadable && <Notice text="nextUnreadable" />}
+      {access &&
+        gradesOnScreen &&
+        !courseGrades!.unreadable &&
+        now - courseGrades!.readAt > OLD_GRADES && <Notice text="courseGradesOld" />}
       {access && (needTests || needExams) && (
         <div class="box">
           {needExams && (
@@ -653,10 +789,24 @@ export function Tests(props: Props) {
         </div>
       )}
       {tools.examLine('exams-main')}
+      {access && view === 'grades' && !gradeItems.length && (
+        <div class="box">
+          {/* The line below says it right after a press; this is for the next visit. */}
+          <p>
+            {t(
+              courseGrades?.unreadable && !tools.pressed
+                ? 'courseGradesFailed'
+                : 'courseGradesMissing',
+            )}
+          </p>
+          {tools.gradesButton('grades-main', false)}
+        </div>
+      )}
+      {view === 'grades' && tools.gradesLine('grades-main')}
       <div class="viewbar">
         <nav class="bar" aria-label={t('testsFilter')}>
           {TESTS_VIEWS.map((id) => {
-            const rows = testsView(tab.blocks, id).flatMap(rowsOf);
+            const rows = [...testsView(tab.blocks, id).flatMap(rowsOf), ...extraOf(id)];
             const n = byDate(rows, DATE_LINES[id][1]).shown.length;
             return (
               <a
@@ -682,7 +832,7 @@ export function Tests(props: Props) {
         )}
       </div>
       <p class="sr" role="status">
-        {t('searchCount')} {rowCount(blocks)}
+        {t('searchCount')} {rowCount(blocks) + extra.length}
       </p>
       {noRooms && view !== 'grades' && <p class="rooms">{t('examNoRooms')}</p>}
       {blocks.length > 0 && <ColHead titles={['colName', 'colDate', files ? 'colGrade' : '']} />}
@@ -719,6 +869,21 @@ export function Tests(props: Props) {
                 opened={opened}
                 lines={lines(block, view, now, noRooms)}
               >
+                {block.grades.length > 0 && (
+                  <div class="part tests-part">
+                    <h3>{t('courseGradesTitle')}</h3>
+                    <ul>
+                      {block.grades.map((row) => (
+                        <GradeRowItem
+                          key={row.key}
+                          row={row}
+                          // Identical names in different years: say which is which.
+                          semester={new Set(block.grades.map((g) => g.semester)).size > 1}
+                        />
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 {(rows.length > 0 || block.tests.length > 0) && (
                   <div class="part tests-part">
                     {view !== 'exams' && <h3>{t('partTests')}</h3>}
@@ -743,16 +908,38 @@ export function Tests(props: Props) {
             );
           })}
           {view === 'all' && !filtering && (
-            <CalmCards look={look} courses={tab.empty} text="testsNone" />
+            <CalmCards
+              look={look}
+              courses={tab.empty}
+              text={gradesRead ? 'testsNone' : 'testsNoneYet'}
+            />
           )}
         </div>
       )}
-      {all.length > 0 && !blocks.length && <Box text="datesEmpty" />}
-      {view === 'all' && !viewed.length && allChecked && <Box text="testsEmpty" />}
-      {view !== 'all' && !viewed.length && checked && (
-        <Box text={view === 'grades' ? 'gradesEmpty' : 'examsEmpty'} />
+      <ExtraGrades rows={extra} />
+      {all.length > 0 && !blocks.length && !extra.length && <Box text="datesEmpty" />}
+      {view === 'all' && !viewed.length && allChecked && gradesRead && !tab.extra.length && (
+        <Box text="testsEmpty" />
       )}
+      {view === 'grades' && !all.length && checked && gradesRead && <Box text="gradesEmpty" />}
+      {view === 'exams' && !viewed.length && checked && <Box text="examsEmpty" />}
       <div class="foot">
+        {view === 'grades' && access && gradeItems.length > 0 && (
+          <>
+            {without > 0 && (
+              <p class="muted">
+                {t('courseGradesInList')} <bdi>{without}</bdi> {t('courseGradesWithout')}
+              </p>
+            )}
+            <p class="muted">
+              {t('courseGradesReadAt')} <bdi>{fullDate(courseGrades!.readAt)}</bdi>
+            </p>
+            <div class="exams-again">
+              {tools.gradesButton('grades-foot', true)}
+              {tools.gradesLine('grades-foot')}
+            </div>
+          </>
+        )}
         {(view !== 'all' && viewed.length > 0) || (access && Number.isFinite(shownAt)) ? (
           <p class="muted">
             {view !== 'all' && viewed.length > 0 && (

@@ -45,7 +45,7 @@ A failure in step 3 before the form is saved leaves only a private draft that Mo
 
 One new submission with files. In every other case the button leads to Moodle and says why:
 
-- the task takes typed text (alone or with a file), or has a statement to accept, a time limit, or a group submission;
+- the task takes typed text (alone or with a file), or has a time limit or a group submission (since 1.1.0 a statement and simple questions are answered in the panel, [MVP-REST.md](MVP-REST.md));
 - something is already handed in or in the draft: replacing it is done in Moodle;
 - the form has a required field, or anything else that the extension does not know.
 

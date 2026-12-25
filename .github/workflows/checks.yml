@@ -16,6 +16,8 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci
+      # What the extension itself includes, not the build tools.
+      - run: npm audit --omit=dev
       - run: npm run compile
       - run: npm run lint
       - run: npm run format:check

@@ -29,6 +29,7 @@ export interface TestsData {
 const HEADING = 'הצגת מחברות - בחינה';
 export const EXAMS_HEADING = 'תוכנית בחינות והגשות';
 export const SEMESTERS_HEADING = 'רשימת מערכת שעות';
+export const GRADES_HEADING = 'רשימת ציונים';
 
 // The starts of the header texts. The appeal column is left out on purpose.
 const COLUMNS = {
@@ -72,8 +73,10 @@ function readRows(document: Document) {
     const at = (column: Column) => headers.findIndex((h) => h.startsWith(COLUMNS[column]));
     if (REQUIRED.some((column) => at(column) < 0)) continue;
 
+    const rows = [...table.querySelectorAll(':scope > .Tr:not(.Th)')];
+    if (!rows.length && table.querySelector('.Tr:not(.Th)')) return 'unreadable';
     const seen = new Map<string, number>();
-    return [...table.querySelectorAll(':scope > .Tr:not(.Th)')].map((row) => {
+    return rows.map((row) => {
       const cell = (column: Column) => row.children[at(column)];
       const text = (column: Column) => cellText(cell(column));
       const buttons = {
@@ -102,10 +105,15 @@ function readRows(document: Document) {
 
 export type Step = 'menu' | 'run';
 
-const PAGES = { tests: HEADING, exams: EXAMS_HEADING, semesters: SEMESTERS_HEADING };
+const PAGES = {
+  tests: HEADING,
+  exams: EXAMS_HEADING,
+  semesters: SEMESTERS_HEADING,
+  courseGrades: GRADES_HEADING,
+};
 
 /**
- * The button that leads on to the table of the tests, the exam plan or the timetable list: the
+ * The button that leads on to the tests, the exam plan, the timetable list or the grades list: the
  * menu's, then "run" on the page it opens. Never on the contact form, whose "run" sends a message.
  */
 export function findStep(

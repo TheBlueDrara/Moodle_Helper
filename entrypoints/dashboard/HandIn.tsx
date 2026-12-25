@@ -12,6 +12,12 @@ import {
   type Step,
   type Why,
 } from '../../lib/moodle/handIn';
+import {
+  keptAnswers,
+  missingAnswers,
+  type Answers,
+  type Question,
+} from '../../lib/moodle/handInQuestions';
 import { MoodleError } from '../../lib/moodle/moodleClient';
 import { t } from '../../lib/page';
 import type { Block, Task, Tasks } from '../../lib/tabs';
@@ -26,6 +32,12 @@ interface Panel {
   course: string;
   form?: HandForm;
   file?: File;
+  /** To Moodle's questions. Only in this panel: never saved. */
+  answers: Answers;
+  /** The message of each missing answer, after a press. */
+  errors?: Record<string, string>;
+  /** Moodle's questions were not the ones answered. */
+  changed?: boolean;
   /** `pressed`: found only after the press on the sending button. */
   problem?: { kind: FileProblem; file: File; pressed?: boolean };
   /** It became late between choosing and pressing. */
@@ -51,7 +63,6 @@ interface Held {
 const WHY: Record<Why, string> = {
   textOnly: 'handTextOnly',
   textFile: 'handTextFile',
-  statement: 'handStatement',
   timeLimit: 'handTimeLimit',
   group: 'handGroup',
   handedIn: 'handAlready',
@@ -97,6 +108,8 @@ function resultText(out: Outcome, pressed?: boolean, file?: File) {
       return t('handBusy');
     case 'late':
       return t('handLate');
+    case 'questions':
+      return t('handQuestionsChanged');
     case 'cancelled':
       return t('handCancelled');
     case 'login':
@@ -109,6 +122,142 @@ function resultText(out: Outcome, pressed?: boolean, file?: File) {
       return '';
   }
 }
+
+/** One of Moodle's questions, with Moodle's own words. `at`: what the focus is sent to. */
+function Asked(props: {
+  q: Question;
+  at: string;
+  value?: string;
+  error?: string;
+  set: (value: string) => void;
+}) {
+  const { q, at, value, error, set } = props;
+  const id = `hand-${at}`;
+  const described = [q.help && `${id}-help`, q.named && `${id}-named`, error && `${id}-error`];
+  const field = {
+    'aria-invalid': !!error,
+    'aria-describedby': described.filter(Boolean).join(' ') || undefined,
+  };
+  const optional = !q.required && <span class="muted"> {t('handOptional')}</span>;
+  const under = (
+    <>
+      {q.help && (
+        <p class="muted" id={`${id}-help`} dir="auto">
+          {q.help}
+        </p>
+      )}
+      {q.named && (
+        <p class="muted" id={`${id}-named`}>
+          {t('handNamed')}
+        </p>
+      )}
+      {error && (
+        <p class="field-error" id={`${id}-error`}>
+          {t(error)}
+        </p>
+      )}
+    </>
+  );
+  if (q.kind === 'radio') {
+    return (
+      <fieldset>
+        <legend dir="auto">{q.label}</legend>
+        <div class="opts">
+          {q.options!.map((option, i) => (
+            <label key={option.value}>
+              <input
+                type="radio"
+                name={id}
+                data-at={i ? undefined : at}
+                checked={value === option.value}
+                onChange={() => set(option.value)}
+                {...field}
+              />
+              <span dir="auto">{option.label}</span>
+            </label>
+          ))}
+        </div>
+        {under}
+      </fieldset>
+    );
+  }
+  if (q.kind === 'tick') {
+    return (
+      <div>
+        {q.label && (
+          <p dir="auto">
+            <strong>{q.label}</strong>
+          </p>
+        )}
+        <label class="tick">
+          <input
+            type="checkbox"
+            data-at={at}
+            checked={!!value}
+            onChange={(e) => set(e.currentTarget.checked ? q.on! : '')}
+            {...field}
+          />
+          <span dir="auto">
+            {q.text!.map((piece, i) =>
+              piece.href ? (
+                <a key={i} href={piece.href} target="_blank" rel="noreferrer">
+                  {piece.text}
+                </a>
+              ) : (
+                piece.text
+              ),
+            )}
+            {optional}
+          </span>
+        </label>
+        {under}
+      </div>
+    );
+  }
+  const typed = {
+    id,
+    'aria-required': q.required,
+    'data-at': at,
+    value: value ?? '',
+    maxLength: q.maxlength,
+    dir: 'auto' as const,
+    onInput: (e: Event) => set((e.currentTarget as HTMLInputElement).value),
+    ...field,
+  };
+  return (
+    <div>
+      <label for={id}>
+        <span dir="auto">{q.label}</span>
+        {optional}
+      </label>
+      {q.kind === 'select' ? (
+        <select
+          id={id}
+          data-at={at}
+          value={value ?? ''}
+          onChange={(e) => set(e.currentTarget.value)}
+          {...field}
+        >
+          <option value="">{t('handChoose')}</option>
+          {q.options!.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      ) : q.kind === 'long' ? (
+        <textarea rows={4} {...typed} />
+      ) : (
+        <input type="text" {...typed} />
+      )}
+      {under}
+    </div>
+  );
+}
+
+/** Whether the student answered anything; the filled-in name does not count. */
+const answered = ({ form, answers }: Panel) =>
+  !!form?.questions.some((q) => (answers[q.name] ?? '') !== (q.initial ?? ''));
 
 interface Props {
   baseUrl: string;
@@ -190,7 +339,10 @@ export function useHandIn({ baseUrl, shown, onHandedIn }: Props) {
     mine.busy = false;
     // The list is older than what Moodle just said.
     if (out?.kind === 'case' && out.why === 'handedIn') onHandedIn();
-    setPanel({ ...target, reading: false, form, out });
+    const answers = form
+      ? keptAnswers(target.form?.questions ?? [], target.answers, form.questions)
+      : target.answers;
+    setPanel({ ...target, reading: false, form, out, answers });
     setStatus(out ? resultText(out) : '');
     const from = `hand-${target.cmid}`;
     focusNext.current = () => {
@@ -202,8 +354,9 @@ export function useHandIn({ baseUrl, shown, onHandedIn }: Props) {
 
   function open(target: Panel, where: Omit<Held, 'task'>) {
     const final = ['done', 'draft', 'unknown', 'case'].includes(panel?.out?.kind ?? '');
-    if (panel && panel.cmid === target.cmid && !panel.file) return close();
-    if (panel && (panel.step || (panel.file && !final))) {
+    const kept = !!panel && (!!panel.file || answered(panel));
+    if (panel && panel.cmid === target.cmid && !kept) return close();
+    if (panel && (panel.step || (kept && !final))) {
       const title = find('[data-at="hand-title"]');
       const details = title?.closest('details');
       if (details) details.open = true;
@@ -257,6 +410,12 @@ export function useHandIn({ baseUrl, shown, onHandedIn }: Props) {
       setStatus(resultText(out));
       return focus('hand-late');
     }
+    if (out.kind === 'questions') {
+      const answers = keptAnswers(panel!.form!.questions, panel!.answers, out.form.questions);
+      update({ ...back, form: out.form, answers, changed: true });
+      setStatus(resultText(out));
+      return focus('hand-changed');
+    }
     if (out.kind === 'file') {
       const problem = { kind: out.problem, file: panel!.file!, pressed };
       update({ ...back, form: out.form, file: undefined, problem });
@@ -271,9 +430,15 @@ export function useHandIn({ baseUrl, shown, onHandedIn }: Props) {
   /** `toldLate`: the late notice was on screen at the press. */
   async function send(toldLate: boolean) {
     if (run.current.busy) return;
-    const { cmid, task, form, file } = panel!;
+    const { cmid, task, form, file, answers } = panel!;
+    const errors = missingAnswers(form!.questions, answers);
+    const first = form!.questions.findIndex((q) => q.name in errors);
+    if (first >= 0) {
+      update({ errors, cancelled: false });
+      return focus(`q${first}`);
+    }
     const mine = begin();
-    update({ step: 'check', cancelled: false, lateNow: false });
+    update({ step: 'check', cancelled: false, lateNow: false, changed: false, errors });
     setStatus(t('handChecking'));
     focus('hand-progress');
     const out = await handIn({
@@ -282,6 +447,8 @@ export function useHandIn({ baseUrl, shown, onHandedIn }: Props) {
       title: task.title,
       userId: form!.userId,
       file: file!,
+      questions: form!.questions,
+      answers,
       signal: mine.controller.signal,
       newlyLate: () => !toldLate && task.due !== undefined && task.due < Date.now(),
       onStep(step) {
@@ -329,6 +496,42 @@ export function useHandIn({ baseUrl, shown, onHandedIn }: Props) {
     focus('hand-file');
   }
 
+  function setAnswer(name: string, value: string) {
+    setPanel((old) => {
+      if (!old) return old;
+      const answers = { ...old.answers, [name]: value };
+      if (!value) delete answers[name];
+      const errors = { ...old.errors };
+      delete errors[name];
+      return { ...old, answers, errors };
+    });
+  }
+
+  function questions() {
+    const { form, answers, errors, changed } = panel!;
+    if (!form!.questions.length && !changed) return null;
+    return (
+      <>
+        {changed && (
+          <div class="notice" data-at="hand-changed" tabIndex={-1}>
+            <p>{t('handQuestionsChanged')}</p>
+          </div>
+        )}
+        {form!.questions.length > 0 && <h4>{t('handQuestions')}</h4>}
+        {form!.questions.map((q, i) => (
+          <Asked
+            key={q.name}
+            q={q}
+            at={`q${i}`}
+            value={answers[q.name]}
+            error={errors?.[q.name]}
+            set={(value) => setAnswer(q.name, value)}
+          />
+        ))}
+      </>
+    );
+  }
+
   const taskUrl = () => `${baseUrl}/mod/assign/view.php?id=${panel!.cmid}`;
   const link = (primary?: boolean) => (
     <a
@@ -360,7 +563,8 @@ export function useHandIn({ baseUrl, shown, onHandedIn }: Props) {
   }
 
   function fileBox() {
-    const { form, file, problem, task, course, cancelled } = panel!;
+    const { form, file, problem, task, course, cancelled, errors } = panel!;
+    const asks = form!.questions.length > 0;
     const { max, types, many } = form!.limits;
     const late = task.due !== undefined && task.due < Date.now();
     const names = types.map((type) => type.slice(1).toUpperCase()).join(', ');
@@ -435,6 +639,7 @@ export function useHandIn({ baseUrl, shown, onHandedIn }: Props) {
             </a>
           </p>
         )}
+        {questions()}
         {cancelled && <p>{t('handCancelled')}</p>}
         {file && (
           <>
@@ -444,6 +649,12 @@ export function useHandIn({ baseUrl, shown, onHandedIn }: Props) {
               </strong>
               <br />
               {t('handChange')}
+              {asks && (
+                <>
+                  <br />
+                  {t('handAnswersSent')}
+                </>
+              )}
             </p>
             <div class="ask-acts">
               <button
@@ -455,6 +666,9 @@ export function useHandIn({ baseUrl, shown, onHandedIn }: Props) {
                 {t('handSend')}
               </button>
               {button('cancel', close)}
+              {asks && (
+                <span role="status">{!!Object.keys(errors ?? {}).length && t('handMissing')}</span>
+              )}
             </div>
           </>
         )}
@@ -608,7 +822,7 @@ export function useHandIn({ baseUrl, shown, onHandedIn }: Props) {
       <div
         class="panelbox hand-in"
         onKeyDown={(e) => {
-          if (e.key === 'Escape' && !file && !step) close();
+          if (e.key === 'Escape' && !file && !step && !answered(panel!)) close();
         }}
       >
         {title && (
@@ -718,7 +932,7 @@ export function useHandIn({ baseUrl, shown, onHandedIn }: Props) {
                 aria-label={`${t('handButton')}: ${task.title}`}
                 aria-expanded={!!under}
                 onClick={(e) =>
-                  e.detail > 1 || open({ task, cmid, course }, { block, list, index })
+                  e.detail > 1 || open({ task, cmid, course, answers: {} }, { block, list, index })
                 }
               >
                 {t('handButton')}

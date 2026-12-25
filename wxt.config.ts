@@ -5,7 +5,7 @@ export default defineConfig({
   vite: () => ({ plugins: [preact()] }),
   // The user opens their own Chrome and loads .output/chrome-mv3-dev unpacked (WSL has no browser).
   webExt: { disabled: true },
-  manifest: ({ mode }) => ({
+  manifest: ({ mode, command }) => ({
     name: '__MSG_extName__',
     description: '__MSG_extDescription__',
     default_locale: 'he',
@@ -28,6 +28,21 @@ export default defineConfig({
       'https://*.colman.ac.il/*',
       'https://colmanstreaming.openapp.co.il/*',
     ],
+    // Chrome itself refuses any other address, so nothing can be sent elsewhere, even by a mistake in
+    // the code. `npm run dev` needs its own server.
+    ...(command === 'build' && {
+      content_security_policy: {
+        extension_pages: [
+          "default-src 'self'",
+          "connect-src 'self' https://*.colman.ac.il:*",
+          // The contact form of מידע-נט.
+          'form-action https://wwwi.colman.ac.il',
+          "object-src 'none'",
+          "base-uri 'none'",
+          "frame-ancestors 'none'",
+        ].join('; '),
+      },
+    }),
     // Tests can't click Chrome's permission prompt, so the test build already has access.
     ...(mode === 'e2e' && {
       host_permissions: [

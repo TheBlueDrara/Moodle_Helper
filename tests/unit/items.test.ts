@@ -12,8 +12,10 @@ import timeline from '../fixtures/timesort-60d.json';
 const BASE = 'https://moodle.example.ac.il';
 const NOW = Date.parse('2027-01-19T18:41:43Z'); // when the fixtures were captured, after date shifting
 const items = timeline[0]!.data.events.map((e) => toItem(e, BASE));
-const homework = (at: string, actionable = true) =>
-  ({ ...items[0]!, kind: 'homework', at: Date.parse(at), actionable }) as Item;
+let id = 0;
+/** Each its own activity, unless `url` says otherwise. */
+const homework = (at: string, actionable = true, url = `${BASE}/mod/assign/view.php?id=${++id}`) =>
+  ({ ...items[0]!, id: ++id, kind: 'homework', at: Date.parse(at), actionable, url }) as Item;
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -30,6 +32,23 @@ test('overdue work that can still be submitted is separate from closed work', ()
     NOW,
   );
   expect([groups.overdue.length, groups.closed.length]).toEqual([1, 1]);
+});
+
+test('one activity with two dates counts once: the nearest ahead, else the latest', () => {
+  const url = `${BASE}/mod/assign/view.php?id=57715`;
+  const dates = (...at: string[]) => {
+    const list = at.map((day) => homework(`${day}T10:00Z`, true, url));
+    const groups = [list, [...list].reverse()].map((l) => groupHomework(l, NOW));
+    return groups.map((g) =>
+      Object.entries(g).flatMap(([name, found]) =>
+        found.map((i) => `${name} ${new Date(i.at).toISOString().slice(0, 10)}`),
+      ),
+    );
+  };
+  for (const found of dates('2027-01-05', '2027-01-22')) expect(found).toEqual(['week 2027-01-22']);
+  for (const found of dates('2027-01-22', '2027-01-24')) expect(found).toEqual(['week 2027-01-22']);
+  for (const found of dates('2027-01-05', '2027-01-08'))
+    expect(found).toEqual(['overdue 2027-01-08']);
 });
 
 test('day boundaries follow the calendar in Israel, also abroad and across the clock change', () => {

@@ -106,6 +106,31 @@ export interface EditPage {
   settings?: Record<string, unknown>;
 }
 
+/** One field of a Moodle form, as Moodle 4 writes it. */
+export const fitem = (name: string, label: string, field: string, more = '') =>
+  `<div id="fitem_id_${name}" class="mb-3 row fitem"><div class="col-md-3 col-form-label"><label for="id_${name}">${label}</label><div class="form-label-addon">${more}</div></div><div class="col-md-9 felement">${field}</div></div>`;
+
+/** A group of radios, as Moodle 4 writes it. `checked`: Moodle's preselected one. */
+export const fgroup = (name: string, label: string, options: [string, string][], checked = '') =>
+  `<div id="fgroup_id_${name}" class="mb-3 row fitem" data-groupname="${name}"><div class="col-md-3 col-form-label"><p aria-hidden="true">${label}</p></div><div class="col-md-9 felement" data-fieldtype="group"><fieldset><legend class="sr-only">${label}</legend>${options
+    .map(
+      ([value, text]) =>
+        `<label class="form-check-inline fitem"><input type="radio" name="${name}" value="${value}"${value === checked ? ' checked' : ''}> ${text}</label>`,
+    )
+    .join('')}</fieldset></div></div>`;
+
+/** The questions of the mock's college: did you use AI (Moodle preselects yes), and your name. */
+export const QUESTIONS =
+  fgroup(
+    'aiused',
+    'האם נעשה שימוש בכלי AI?',
+    [
+      ['1', 'כן'],
+      ['0', 'לא'],
+    ],
+    '1',
+  ) + fitem('fullname', 'שם מלא', '<input type="text" name="fullname" id="id_fullname" value="">');
+
 export function assignEdit(page: EditPage = {}) {
   const { cmid = HAND_CMID, title = 'מטלה להגשה', sesskey = 'key1', itemid = 111 } = page;
   const hidden = (name: string, value: string | number) =>

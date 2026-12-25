@@ -1,0 +1,48 @@
+# Security and privacy check (2026-12-25, 1.1.0)
+
+User: "do a run to check cyber security and data security that everything is safe, and data does not leak somehow, and the security standards are applied".
+
+## How it was checked
+
+Read in full: the Moodle client, handing in, the contact form, class file and recording downloads, the worker, the injected scripts, settings. Searched the whole code, the built files and all of git's history. A browser test tries to send data out.
+
+## Where data goes
+
+| Data | Where |
+|---|---|
+| Homework, messages' titles, files, grades, lessons, exams, own tasks, settings | This computer only, in Chrome's extension storage (`storage.local`) |
+| Moodle's session key | Memory only (`storage.session`), gone when Chrome closes. Content scripts can't read it |
+| Password | Never seen, asked for or stored |
+| A file handed in, the answers, the text to a lecturer | Only to the college, only after the student's press. Never saved or logged |
+| The code in the contact form (can hold an ID number) | Passed straight on to the college's form. Never saved or logged |
+
+Requests go to `*.colman.ac.il` only. Recordings come from `colmanstreaming.openapp.co.il`, asked for by Moodle's own page. No telemetry, no third party, no remote code.
+
+## What holds
+
+- **Permissions:** each site is asked for only when the student connects it. No access to other sites, history or tabs' addresses.
+- **Text from the sites** is always shown as text. No `innerHTML` writing, no `eval`. Links are accepted only under the Moodle address.
+- **Files:** names are cleaned, so a ZIP can't write outside its folder.
+- **Sending:** once, after a press, and only if the form is still the one shown. The student's identity is compared before a hand-in.
+- **Outside access:** no page or other extension can load our files or send messages to the extension.
+- **Packages:** `npm audit --omit=dev` finds nothing in what is shipped. Versions are locked.
+- **Git:** no password, key, session or raw capture in any commit.
+
+## Fixed in 1.1.0
+
+1. **Chrome enforces where data may go.** A content security policy: pages and the worker connect only to `*.colman.ac.il`, forms go only to מידע-נט, no outside scripts, no framing. A browser test proves the refusal from a page and from the worker.
+2. **The worker answers only the extension's own pages.** Before, the script inside a מידע-נט page could also ask it to fetch, and get the contact form's code. Only the one message that script needs is left.
+3. **Disconnecting מידע-נט** now also deletes the names of exams and tests in the list of sent reminders.
+4. CI fails on a known hole in a shipped package.
+
+## Open, for 1.2.0
+
+- **S8: one button that deletes everything** the extension saved. Today only מידע-נט has one; otherwise it takes removing the extension.
+- **S9: another student on the same Chrome profile.** Saved data belongs to the Moodle address, not to the student. When Moodle answers for another user, the old student's data must go before anything is shown.
+- **S10: build tools.** `npm audit` lists holes in `@preact/preset-vite` and WXT's helpers (`domutils`, `css-what`). They only read our own files while building and are not shipped. See if the Preact plugin can be dropped.
+
+## Known and accepted
+
+- Saved data is not encrypted: whoever can use this Chrome profile can read it, as with any browser data. Lock the computer.
+- `tools/browser.mjs` (for development only) opens a control port that programs on the same computer can use. Close that window after a check.
+- Before a push to GitHub: commits carry the author's e-mail address, and an old commit (`c48db9d`) a lecturer's name.

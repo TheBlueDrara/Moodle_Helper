@@ -2397,6 +2397,12 @@ test.each([
 ] as const)('tests filter %s with nothing in it', async (name, key) => {
   location.hash = `tests/${name}`;
   const exams = saved(name === 'grades' ? [examAt(TODAY + 240 * hour)] : []);
+  // "No grades" is said only once the grades list was read too.
+  const courseGrades = {
+    items: [{ semester: 'א', course: 'x', kind: 'שעור', sitting: '1', grade: 'טרם', appealBy: '' }],
+    readAt: TODAY,
+  };
+  await browser.storage.local.set({ courseGrades });
   const tracker = { baseUrl: 'https://moodle.example.ac.il', fetchedAt: 1, courses: [] };
   await next({ tracker, exams, tests: { readAt: TODAY, tests: [] } });
   await says('tests', key);
@@ -4027,5 +4033,90 @@ test('semester view: an unreadable or old list keeps the week, with a notice', a
   await says('week', 'nextOld');
   silent('week', 'nextUnreadable');
   expect(columns()).toHaveLength(1);
+  vi.mocked(Date.now).mockRestore();
+});
+
+const rowOf = (course: string, grade: string, more: object = {}) => ({
+  semester: 'שנה א',
+  course,
+  kind: 'שעור',
+  sitting: '1',
+  grade,
+  appealBy: '',
+  ...more,
+});
+const gradesSaved = (items: object[], more: object = {}) => ({
+  courseGrades: { items, readAt: TODAY, ...more },
+  tracker: {
+    baseUrl: 'https://moodle.example.ac.il',
+    fetchedAt: TODAY,
+    courses: [{ id: 1, name: 'אלגברה', fullName: '2027 א אלגברה', activities: [] }],
+  },
+});
+const gradesBox = () =>
+  [...panelOf('tests').querySelectorAll('.box .primary')].map((b) => b.textContent);
+
+test('course grades: never loaded, then a failed first reading; not repeated under all', async () => {
+  location.hash = 'tests/grades';
+  await next({});
+  await says('tests', 'courseGradesMissing');
+  expect(gradesBox()).toContain(he.courseGradesLoad.message);
+  silent('tests', 'gradesEmpty', 'courseGradesReadAt');
+  await browser.storage.local.set({
+    courseGrades: { items: [], readAt: TODAY, unreadable: true },
+  });
+  await says('tests', 'courseGradesFailed');
+  silent('tests', 'gradesEmpty', 'nextUnreadable');
+  await view('');
+  silent('tests', 'courseGradesFailed', 'courseGradesMissing', 'testsEmpty');
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('course grades: all "not yet" are only counted, and then "no grades" may be said', async () => {
+  location.hash = 'tests/grades';
+  await next({
+    ...gradesSaved([rowOf('אלגברה', 'טרם'), rowOf('אלגברה', '')]),
+    tests: { tests: [], readAt: TODAY },
+  });
+  await vi.waitFor(() =>
+    expect(textOf('tests')).toContain(
+      `${he.courseGradesInList.message} 2 ${he.courseGradesWithout.message}`,
+    ),
+  );
+  expect(panelOf('tests').querySelector('.more-grades, .tests-part')).toBeNull();
+  expect(panelOf('tests').querySelector('.exams-again button')!.textContent).toBe(
+    he.courseGradesUpdate.message,
+  );
+  vi.mocked(Date.now).mockRestore();
+});
+
+test.each([
+  ['old', { readAt: TODAY - 31 * 24 * hour }, 'courseGradesOld'],
+  ['unreadable', { unreadable: true }, 'nextUnreadable'],
+] as const)('course grades: %s data, in the card and in the fold', async (_, more, notice) => {
+  location.hash = 'tests';
+  await next(
+    gradesSaved(
+      [
+        rowOf('אלגברה', '88'),
+        rowOf('אלגברה', 'זכוי', { semester: 'שנה ב' }),
+        rowOf('לא ב-Moodle', '70'),
+      ],
+      more,
+    ),
+  );
+  await says('tests', notice);
+  const card = panelOf('tests').querySelector('[data-course="1"]')!;
+  expect(card.querySelector('summary')!.textContent).toContain(`${he.courseGradeOne.message} 88`);
+  expect(card.querySelector('.part h3')!.textContent).toBe(he.courseGradesTitle.message);
+  // Rows of two semesters say which is which.
+  expect(card.querySelector('.part')!.textContent).toContain('שנה ב');
+  // The fold is in both views, so their numbers agree.
+  expect(panelOf('tests').querySelectorAll('.more-grades')).toHaveLength(1);
+  await view('grades');
+  const fold = await element('#panel-tests .more-grades');
+  expect(fold.hasAttribute('open')).toBe(false);
+  expect(fold.querySelector('summary')!.textContent).toBe(`${he.courseGradesExtra.message} (1)`);
+  await says('tests', notice);
   vi.mocked(Date.now).mockRestore();
 });

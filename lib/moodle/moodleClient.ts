@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import { plainText } from './items';
 
+// Zod would try to build code from text, which Chrome refuses and reports as an error.
+z.config({ jitless: true });
+
 export type MoodleErrorCode = 'NOT_LOGGED_IN' | 'NO_PERMISSION' | 'NETWORK' | 'UNEXPECTED_SHAPE';
 
 export class MoodleError extends Error {

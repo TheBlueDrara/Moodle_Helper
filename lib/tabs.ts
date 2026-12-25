@@ -6,14 +6,14 @@ import { findCourse, shortCourseName } from './courseName';
 import { israelDay, israelTime } from './israelTime';
 import type { Row } from './moodle/changes';
 import { changeOn, type Change } from './moodle/lessonChange';
-import { normalize, safeUrl, type Item } from './moodle/items';
+import { MODULE, normalize, oneEach, safeUrl, type Item } from './moodle/items';
 import { isMarathon, marathonDate } from './moodle/marathons';
 import { courseUrl, directUrl, type SearchItem, type SearchList } from './moodle/search';
 import { ownHash, type OwnTask } from './ownTasks';
 import type { PackFile } from './pack';
 import { topicOf, type Topic } from './moodle/topics';
 import { isOpen, statusLabel, type Activity, type Tracker } from './moodle/tracker';
-import type { Exam, Lesson, Saved } from './yedion/schedule';
+import type { CourseGrade, Exam, Lesson, Saved } from './yedion/schedule';
 import type { Score } from './yedion/score';
 import type { Test, TestsData } from './yedion/yedion';
 import { byZoom, isVirtual, zoomLink } from './zoomLink';
@@ -29,6 +29,7 @@ export interface Input {
   lessons?: Saved<Lesson>;
   exams?: Saved<Exam>;
   tests?: TestsData;
+  courseGrades?: Saved<CourseGrade>;
   scores?: Record<string, Score>;
   files?: SearchList['courses'];
   /** When that list was loaded. */
@@ -92,6 +93,9 @@ export interface ExamEntry {
   test?: Test;
   score?: Score;
 }
+
+/** A row of the grades list that says more than "not yet". */
+export type GradeRow = Entry & CourseGrade;
 
 export interface Post extends Entry {
   /** Missing: a new post that is only known by its board. */
@@ -159,6 +163,7 @@ export interface Posts {
   posts: Post[];
 }
 export interface Tests {
+  grades: GradeRow[];
   /** The next exam first. */
   exams: ExamEntry[];
   tests: Result[];
@@ -192,7 +197,6 @@ const RECENT_DAYS = 14;
 const RECENT_SHOWN = 3;
 const NEW_RECENT_SHOWN = 5;
 const NOT_FILES = ['assign', 'quiz', 'forum', 'label', 'zoom'];
-const MODULE = /\/mod\/(\w+)\/[^?]*\?(?:.*&)?id=(\d+)/;
 
 export const isOfficial = (grade: string) => /^\d+([.,]\d+)?$/.test(grade);
 
@@ -364,8 +368,10 @@ const newestOf = (tests: Result[], tasks: Graded[]) =>
 const newestIn = ({ tests, tasks }: Tests) => newestOf(tests, tasks);
 
 /** A grade from Moodle or מידע-נט. Not a calculated score: saving one must not move its course. */
-const hasGrade = ({ tests, tasks }: Tests) =>
-  tasks.length > 0 || tests.some((r) => 'work' in r || isOfficial(r.test.grade));
+const hasGrade = ({ grades, tests, tasks }: Tests) =>
+  grades.some((g) => isOfficial(g.grade)) ||
+  tasks.length > 0 ||
+  tests.some((r) => 'work' in r || isOfficial(r.test.grade));
 
 export const TESTS_VIEWS = ['all', 'grades', 'exams'] as const;
 export type TestsView = (typeof TESTS_VIEWS)[number];
@@ -375,7 +381,7 @@ export function testsView(blocks: Block<Tests>[], view: TestsView): Block<Tests>
   if (view === 'exams') {
     return blocks
       .filter((b) => b.exams.length)
-      .map((b) => ({ ...b, tests: [], tasks: [] }))
+      .map((b) => ({ ...b, grades: [], tests: [], tasks: [] }))
       .sort((a, b) => a.exams[0]!.exam.start - b.exams[0]!.exam.start);
   }
   if (view === 'grades') {
@@ -387,7 +393,7 @@ export function testsView(blocks: Block<Tests>[], view: TestsView): Block<Tests>
         );
         return { ...b, exams: [], tests: [...ahead, ...b.tests] };
       })
-      .filter((b) => b.tests.length || b.tasks.length)
+      .filter((b) => b.grades.length || b.tests.length || b.tasks.length)
       .sort((a, b) => Number(hasGrade(b)) - Number(hasGrade(a)) || newestIn(b) - newestIn(a));
   }
   return blocks;
@@ -464,7 +470,7 @@ export function buildTabs(input: Input, now: number) {
   // The homework list, by module: two events of one activity make one entry.
   const listed = new Map<string, { item: Item; module?: string; id?: number }>();
   const meetings: Item[] = [];
-  for (const item of items ?? []) {
+  for (const item of oneEach(items ?? [], now)) {
     if (item.kind === 'meeting') {
       meetings.push(item);
       continue;
@@ -472,14 +478,7 @@ export function buildTabs(input: Input, now: number) {
     const match = MODULE.exec(item.url);
     const id = match ? Number(match[2]) : undefined;
     const key = id === undefined ? `event-${item.id}` : `mod-${id}`;
-    const other = listed.get(key)?.item;
-    // The nearest date still ahead, else the latest.
-    const better =
-      !other ||
-      (item.at >= now
-        ? other.at < now || item.at < other.at
-        : other.at < now && item.at > other.at);
-    if (better) listed.set(key, { item, module: match?.[1], id });
+    listed.set(key, { item, module: match?.[1], id });
   }
   const listKnown = !!items && !input.listFailed;
 
@@ -503,7 +502,8 @@ export function buildTabs(input: Input, now: number) {
     other: [],
     ownDone: [],
   }));
-  const results = grouper<{ exams: ExamEntry[]; tests: Result[]; tasks: Graded[] }>(() => ({
+  const results = grouper<Tests>(() => ({
+    grades: [],
     exams: [],
     tests: [],
     tasks: [],
@@ -588,6 +588,15 @@ export function buildTabs(input: Input, now: number) {
     if (onExam.has(test)) continue;
     const score = input.scores?.[test.key];
     results.at(...match(test.course)).tests.push({ key: test.key, isNew: false, test, score });
+  }
+  // The course grades. What no Moodle course matches is listed apart.
+  const extra: GradeRow[] = [];
+  for (const [i, grade] of (input.courseGrades?.items ?? []).entries()) {
+    if (!grade.grade || grade.grade === 'טרם') continue;
+    const row = { key: `grade-${i}`, isNew: false, ...grade };
+    const [course] = match(grade.course);
+    if (course) results.at(course).grades.push(row);
+    else extra.push(row);
   }
   // Tests keep their order; graded quizzes follow, newest first.
   for (const { tests } of results.all()) {
@@ -914,10 +923,10 @@ export function buildTabs(input: Input, now: number) {
       courses.filter((c) => c.posts && !c.postsFailed),
       (b) => b.posts,
     ),
-    tests: tab(testBlocks, read(tests) && read(exams) ? loaded : [], (b) => [
-      ...b.tests,
-      ...b.tasks,
-    ]),
+    tests: {
+      ...tab(testBlocks, read(tests) && read(exams) ? loaded : [], (b) => [...b.tests, ...b.tasks]),
+      extra,
+    },
     files: tab(
       fileBlocks,
       loaded.filter((c) => listedCourses.has(c.id)),

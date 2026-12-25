@@ -797,8 +797,11 @@
   "partTests": {
     "message": "מבחנים ובחנים"
   },
+  "testsNoneYet": {
+    "message": "לא נמצאו מבחנים"
+  },
   "testsNone": {
-    "message": "אין מבחנים או ציונים כרגע"
+    "message": "לא נמצאו מבחנים או ציונים"
   },
   "testsEmpty": {
     "message": "עדיין אין מבחנים או ציונים. הם יופיעו כאן אחרי שיפורסמו."
@@ -843,7 +846,7 @@
     "message": "מידע-נט מחובר."
   },
   "yedionDeletes": {
-    "message": "הניתוק מוחק מהתוסף את המבחנים, השיעורים, חישובי הציון ותאריכי הבקשות לשעת קבלה. במידע-נט עצמו לא נמחק דבר."
+    "message": "הניתוק מוחק מהתוסף את המבחנים, ציוני הקורס, השיעורים, חישובי הציון ותאריכי הבקשות לשעת קבלה. במידע-נט עצמו לא נמחק דבר."
   },
   "fileChoose": {
     "message": "בחירת קובץ"
@@ -1841,9 +1844,6 @@
   "handTextFile": {
     "message": "במטלה הזו יש גם טקסט וגם קובץ. מגישים אותה ב-Moodle."
   },
-  "handStatement": {
-    "message": "לפני ההגשה צריך לאשר הצהרה. מגישים את המטלה ב-Moodle."
-  },
   "handTimeLimit": {
     "message": "למטלה הזו יש זמן מוגבל. מתחילים ומגישים אותה ב-Moodle."
   },
@@ -2605,5 +2605,77 @@
   },
   "semNoHours": {
     "message": "בלי שעות"
+  },
+  "courseGradesTitle": {
+    "message": "ציוני קורס"
+  },
+  "courseGradeOne": {
+    "message": "ציון קורס:"
+  },
+  "courseGradesExtra": {
+    "message": "קורסים נוספים"
+  },
+  "courseGradesInList": {
+    "message": "ברשימת הציונים במידע-נט:"
+  },
+  "courseGradesWithout": {
+    "message": "עוד בלי ציון."
+  },
+  "courseGradesReadAt": {
+    "message": "ציוני הקורס נקראו:"
+  },
+  "courseGradesUpdate": {
+    "message": "עדכון ציוני הקורס"
+  },
+  "courseGradesLoad": {
+    "message": "טעינת ציוני הקורס"
+  },
+  "courseGradesMissing": {
+    "message": "ציוני הקורס יופיעו כאן אחרי טעינה ממידע-נט."
+  },
+  "courseGradesWorking": {
+    "message": "קוראים את ציוני הקורס ממידע-נט. זה לוקח עד 10 שניות."
+  },
+  "courseGradesLogin": {
+    "message": "צריך להתחבר למידע-נט בלשונית שנפתחה. הטעינה תמשיך לבד אחרי ההתחברות."
+  },
+  "courseGradesDone": {
+    "message": "ציוני הקורס עודכנו."
+  },
+  "courseGradesFailed": {
+    "message": "לא הצלחנו לטעון את ציוני הקורס. אפשר לנסות שוב."
+  },
+  "courseGradesOld": {
+    "message": "ציוני הקורס לא עודכנו לאחרונה. ייתכן שפורסם ציון חדש."
+  },
+  "handQuestions": {
+    "message": "שאלות של Moodle"
+  },
+  "handChoose": {
+    "message": "בחירה…"
+  },
+  "handOptional": {
+    "message": "(לא חובה)"
+  },
+  "handNamed": {
+    "message": "מולא לפי השם שלך ב-Moodle. אפשר לשנות."
+  },
+  "handAnswersSent": {
+    "message": "התשובות שלמעלה יישלחו ל-Moodle בשמך."
+  },
+  "handPickAnswer": {
+    "message": "צריך לבחור תשובה."
+  },
+  "handFill": {
+    "message": "צריך למלא את השדה."
+  },
+  "handTickIt": {
+    "message": "צריך לסמן כדי להגיש."
+  },
+  "handMissing": {
+    "message": "לא נשלח כלום. חסרות תשובות."
+  },
+  "handQuestionsChanged": {
+    "message": "השאלות ב-Moodle השתנו. לא הוגש כלום, וצריך לענות שוב."
   }
 }

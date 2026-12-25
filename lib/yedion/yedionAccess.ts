@@ -39,8 +39,23 @@ export function connectYedion(): Promise<void> {
 export async function disconnectYedion() {
   await browser.scripting.unregisterContentScripts({ ids: [ID] }).catch(() => {});
   // Delete before giving up the access, so a failure there cannot keep the data.
-  const saved = ['tests', 'scores', 'lessons', 'exams', 'semesters', 'asked', 'askSent'];
+  const saved = [
+    'tests',
+    'scores',
+    'lessons',
+    'exams',
+    'semesters',
+    'courseGrades',
+    'asked',
+    'askSent',
+  ];
   await browser.storage.local.remove(saved);
+  // The names of exams and tests that were announced.
+  const { reminded } = await browser.storage.local.get('reminded');
+  if (Array.isArray(reminded)) {
+    const kept = (reminded as string[]).filter((key) => !/^(exam|appeal):/.test(key));
+    await browser.storage.local.set({ reminded: kept });
+  }
   await browser.storage.session.remove('askPending');
   await browser.permissions.remove({ origins: [YEDION_ORIGIN] });
 }

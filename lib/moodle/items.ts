@@ -54,13 +54,36 @@ export function toItem(event: MoodleEvent, baseUrl: string): Item {
   };
 }
 
+/** The kind and the number of a Moodle activity, from its address. */
+export const MODULE = /\/mod\/(\w+)\/[^?]*\?(?:.*&)?id=(\d+)/;
+
+/** Moodle may list one activity with two dates: the nearest still ahead stays, else the latest. */
+export function oneEach(items: Item[], now: number): Item[] {
+  const kept = new Map<string, Item>();
+  for (const item of items) {
+    const id = MODULE.exec(item.url)?.[2];
+    const key = item.kind === 'meeting' || !id ? `event-${item.id}-${item.own}` : `mod-${id}`;
+    const other = kept.get(key);
+    const better =
+      !other ||
+      (item.at >= now
+        ? other.at < now || item.at < other.at
+        : other.at < now && item.at > other.at);
+    if (better) kept.set(key, item);
+  }
+  return [...kept.values()];
+}
+
 export type Group = 'overdue' | 'today' | 'week' | 'later' | 'closed';
 
 export function groupHomework(items: Item[], now: number): Record<Group, Item[]> {
   // Calendar days in Israel, like the dashboard, wherever the computer is.
   const days = (at: number) => israelDay(at) - israelDay(now);
   const groups: Record<Group, Item[]> = { overdue: [], today: [], week: [], later: [], closed: [] };
-  const homework = items.filter((i) => i.kind === 'homework').sort((a, b) => a.at - b.at);
+  const homework = oneEach(
+    items.filter((i) => i.kind === 'homework'),
+    now,
+  ).sort((a, b) => a.at - b.at);
   for (const item of homework) {
     if (item.at < now) groups[item.actionable ? 'overdue' : 'closed'].push(item);
     else if (days(item.at) === 0) groups.today.push(item);

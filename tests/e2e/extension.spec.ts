@@ -24,6 +24,8 @@ import {
   assignment,
   COURSE_CODE,
   HAND_CMID,
+  QUESTIONS,
+  fitem,
   startMoodle,
   startVideos,
   VIDEO_SIZE,
@@ -242,6 +244,33 @@ test('an English Chrome still gets a Hebrew, right to left interface', async ({ 
   await expect(dashboard.locator('html')).toHaveAttribute('lang', 'he');
   await expect(dashboard.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(dashboard.locator('.tabs a[aria-current]')).toContainText('מטלות');
+});
+
+test('Chrome refuses to send anything to another site, from a page and from the worker', async ({
+  moodle,
+}, info) => {
+  const extension = await start(info.outputPath('profile'));
+  await login(extension.context, moodle.url);
+  const page = await openPage(extension, 'options');
+  /** Which rule stopped the request; undefined when none did. */
+  const blocked = async (url: string) => {
+    let rule: string | undefined;
+    addEventListener('securitypolicyviolation', (e) => (rule = e.effectiveDirective), {
+      once: true,
+    });
+    await fetch(url, { mode: 'no-cors' }).catch(() => {});
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    return rule;
+  };
+  const inPage = (url: string) => page.evaluate(blocked, url);
+  const inWorker = (url: string) => extension.worker.evaluate(blocked, url);
+  for (const place of [inPage, inWorker]) {
+    // The second is a site that the extension may open, and still may not send to.
+    for (const url of ['https://example.com/', 'https://colmanstreaming.openapp.co.il/x']) {
+      expect(await place(url), url).toBe('connect-src');
+    }
+    expect(await place(`${moodle.url}/my/`)).toBeUndefined();
+  }
 });
 
 test('session expiry keeps the list; a new login recovers', async ({ moodle }, info) => {
@@ -1624,6 +1653,11 @@ test(`dashboard tabs`, async ({ moodle }, info) => {
     lessons: { items: [], readAt: Date.now() },
     exams: { items: [], readAt: Date.now() },
     tests: { tests: [], readAt: Date.now() },
+    // Without this, "no tests or grades" may not be said.
+    courseGrades: {
+      items: [{ semester: 'א', course: 'x', kind: 'x', sitting: '1', grade: 'טרם', appealBy: '' }],
+      readAt: Date.now(),
+    },
   });
   await page.reload();
   await expect(page.locator('#panel-tasks')).toContainText('אין מטלות פתוחות');
@@ -2707,6 +2741,35 @@ test('the timetable of both semesters loads with one press', async ({ moodle }, 
   await panel.getByRole('button', { name: 'סמסטר ב׳' }).click();
   await dashboard.setViewportSize({ width: 400, height: 700 });
   await expect.poll(() => fitsWidth(dashboard)).toBe(true);
+  yedion.close();
+});
+
+test('the course grades of every year load with one press', async ({ moodle }, info) => {
+  test.slow();
+  const yedion = await startYedion();
+  const extension = await start(info.outputPath('profile'), yedion.port);
+  const { context } = extension;
+  await login(context, moodle.url);
+  await configure(extension, moodle.url);
+  const dashboard = await context.newPage();
+  await dashboard.setViewportSize({ width: 1440, height: 800 });
+  await dashboard.goto(`chrome-extension://${extension.id}/dashboard.html#tests/grades`);
+  const panel = dashboard.locator('#panel-tests');
+  const before = context.pages().length;
+
+  await panel.getByRole('button', { name: 'טעינת ציוני הקורס' }).click();
+  await expect(panel.locator('[data-line="grades-main"]')).toHaveText('ציוני הקורס עודכנו.');
+  // All years, the whole year.
+  expect(yedion.state.grades).toEqual(['-1 0']);
+  await expect.poll(() => context.pages().length).toBe(before);
+  await expect(panel).toContainText('ברשימת הציונים במידע-נט: 2 עוד בלי ציון.');
+  await expect(panel.getByRole('button', { name: 'עדכון ציוני הקורס' })).toBeVisible();
+  // A course that the mock Moodle does not have.
+  const extra = panel.locator('.more-grades');
+  await expect(extra.locator('summary')).toHaveText('קורסים נוספים (1)');
+  await extra.locator('summary').click();
+  await expect(extra).toContainText('זכוי');
+  expect(yedion.sent).toEqual([]);
   yedion.close();
 });
 
@@ -3840,6 +3903,53 @@ test('handing in: what is not a plain file task leads to Moodle', async ({ moodl
   await expect(panel).toContainText('במטלה הזו כותבים טקסט, בלי קובץ.');
   await expect(file).toHaveCount(0);
   expect(hand.uploads + hand.saves.length).toBe(0);
+});
+
+test("handing in: Moodle's questions are answered here, and its own choice is ignored", async ({
+  moodle,
+}, info) => {
+  const { hand } = moodle.state;
+  hand.edit = { extra: QUESTIONS };
+  const { panel, button, file, send } = await handInPage(moodle, info);
+  await button.click();
+  // Seen before a file is chosen, and nothing chosen in them.
+  const ai = panel.getByRole('group', { name: 'האם נעשה שימוש בכלי AI?' });
+  await expect(ai).toBeVisible();
+  await expect(ai.locator('input:checked')).toHaveCount(0);
+  await expect(panel.getByLabel('שם מלא')).toHaveValue('סטודנט {לדוגמה} "x" \\');
+  await file.setInputFiles(report);
+  await expect(panel).toContainText('התשובות שלמעלה יישלחו ל-Moodle בשמך.');
+
+  await send.click();
+  await expect(panel.getByRole('status')).toHaveText('לא נשלח כלום. חסרות תשובות.');
+  await expect(panel).toContainText('צריך לבחור תשובה.');
+  await expect(ai.getByLabel('כן')).toBeFocused();
+  expect(hand.uploads + hand.saves.length).toBe(0);
+  expect(hand.reads).toEqual(['view', 'edit']);
+
+  await ai.getByLabel('לא').check();
+  await expect(panel).not.toContainText('צריך לבחור תשובה.');
+  // With an answer, Escape does not throw the panel away.
+  await ai.getByLabel('לא').press('Escape');
+  await expect(panel).toBeVisible();
+  // Another question at the second reading: nothing is uploaded, and the same answers stay.
+  hand.edit = {
+    extra: QUESTIONS + fitem('note', 'הערה', '<input type="text" name="note" id="id_note">'),
+  };
+  await send.click();
+  await expect(panel).toContainText('השאלות ב-Moodle השתנו. לא הוגש כלום, וצריך לענות שוב.');
+  expect(hand.uploads + hand.saves.length).toBe(0);
+  await expect(ai.getByLabel('לא')).toBeChecked();
+  await expect(panel.getByLabel('הערה')).toBeVisible();
+  hand.edit = { extra: QUESTIONS };
+  await send.click();
+  await expect(panel).toContainText('השאלות ב-Moodle השתנו.');
+  await send.click();
+  await expect(panel).toContainText('✓ הוגש לפי Moodle');
+  expect(hand.saves).toHaveLength(1);
+  const sent = new URLSearchParams(hand.saves[0]);
+  expect(sent.getAll('aiused')).toEqual(['0']);
+  expect(sent.getAll('fullname')).toEqual(['סטודנט {לדוגמה} "x" \\']);
 });
 
 // Chrome keeps the connection of a redirect that is not followed, and it has six for a site.

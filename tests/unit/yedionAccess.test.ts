@@ -26,7 +26,13 @@ test.each([
 test('disconnecting deletes what was read, the timetable list too', async () => {
   Object.assign(browser, { scripting: { unregisterContentScripts: vi.fn().mockResolvedValue(0) } });
   Object.assign(browser.permissions, { remove: vi.fn().mockResolvedValue(true) });
-  await browser.storage.local.set({ semesters: { items: [] }, lessons: {}, baseUrl: 'x' });
+  await browser.storage.local.set({
+    semesters: { items: [] },
+    courseGrades: {},
+    lessons: {},
+    baseUrl: 'x',
+    reminded: ['exam:5:אלגברה|מבחן|א', 'appeal:5:אלגברה|מבחן', '7:5'],
+  });
   await disconnectYedion();
-  expect(await browser.storage.local.get(null)).toEqual({ baseUrl: 'x' });
+  expect(await browser.storage.local.get(null)).toEqual({ baseUrl: 'x', reminded: ['7:5'] });
 });

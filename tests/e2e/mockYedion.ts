@@ -1,6 +1,6 @@
 import { createServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
-import { semestersPage, yedionPage } from '../fixtures/yedionPage';
+import { gradesForm, gradesPage, semestersPage, yedionPage } from '../fixtures/yedionPage';
 import { certificate } from './mockMoodle';
 
 /** A copy of how the real site submits its form when a file button is clicked. */
@@ -62,11 +62,14 @@ const HEADING = 'הצגת מחברות - בחינה';
 
 const LIST = 'רשימת מערכת שעות';
 
+const GRADES = 'רשימת ציונים';
+
 /** On every page of the real site, hidden in its menu. */
 const MENU = `<form method="post" action="/yedion/fireflyweb.aspx" hidden>
 <button name="go" value="menu">${HEADING}</button>
 <button name="go" value="exams">${EXAMS}</button>
-<button name="go" value="semesters">${LIST}</button></form>`;
+<button name="go" value="semesters">${LIST}</button>
+<button name="go" value="grades">${GRADES}</button></form>`;
 
 /** The timetable list before "run": the present semester is chosen. */
 const semestersForm = () => `<meta charset="utf-8"><body dir="rtl"><h2>${LIST}</h2>${MENU}
@@ -81,6 +84,9 @@ const examsForm = () => `<meta charset="utf-8"><body dir="rtl"><h2>${EXAMS}</h2>
 <select name="year"><option value="2027" selected>2027</option><option value="2026">2026</option></select>
 <select name="term"><option value="1" selected>א</option><option value="2">ב</option></select>
 <button name="go" value="exams-run">ביצוע</button></form>`;
+
+const gradesStart = () => `<meta charset="utf-8"><body dir="rtl">${MENU}
+<form method="post" action="/yedion/fireflyweb.aspx">${gradesForm()}</form>`;
 
 const startPage = () => `<meta charset="utf-8"><body dir="rtl"><h2>דף הבית</h2>${MENU}`;
 
@@ -152,6 +158,8 @@ export async function startYedion() {
     plan: [] as string[],
     /** The semester choice of every run of the timetable list. */
     semesters: [] as string[],
+    /** The year and semester of every run of the grades list. */
+    grades: [] as string[],
   };
   /** The button argument of every POST. */
   const posts: string[] = [];
@@ -186,6 +194,11 @@ export async function startYedion() {
         if (go === 'semesters-run') {
           state.semesters.push(fields.get('R1C2')!);
           return res.end(semestersPage());
+        }
+        if (go === 'grades') return res.end(gradesStart());
+        if (go === 'grades-run') {
+          state.grades.push(`${fields.get('R1C1')} ${fields.get('R1C2')}`);
+          return res.end(gradesPage());
         }
         const argument = fields.get('ARGUMENTS')!.split(',')[0]!;
         posts.push(argument);

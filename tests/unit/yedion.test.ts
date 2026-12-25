@@ -58,6 +58,11 @@ test('tells a changed tests page from another page', () => {
   expect(readTests(parse(yedionPage({ headers })))).toBe('unreadable');
   expect(readTests(parse('<h2>הצגת מחברות - בחינה</h2>'))).toBe('unreadable');
   expect(readTests(parse(yedionPage({ heading: 'מערכת שעות' })))).toBeUndefined();
+  const wrapped = parse(yedionPage());
+  const box = wrapped.createElement('div');
+  box.append(...wrapped.querySelectorAll('.Table > .Tr:not(.Th)'));
+  wrapped.querySelector('.Table')!.append(box);
+  expect(readTests(wrapped)).toBe('unreadable');
 });
 
 test('gives duplicate rows their own keys and buttons', () => {

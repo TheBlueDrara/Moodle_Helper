@@ -1,6 +1,6 @@
 import { findCourse, knownCourses } from './courseName';
 import { dayWords, israelDate, israelTime, israelDay } from './israelTime';
-import { groupHomework, type Item } from './moodle/items';
+import { groupHomework, oneEach, type Item } from './moodle/items';
 import { ownHash, ownItems, readOwn, type OwnTask } from './ownTasks';
 import { t } from './page';
 import { readCache } from './moodle/refresh';
@@ -38,8 +38,11 @@ async function homework(now: number, until: number): Promise<Reminder[]> {
   const { text, color } = badgeFor([...items, ...ownItems(own)], now);
   await browser.action.setBadgeBackgroundColor({ color });
   await browser.action.setBadgeText({ text });
-  const listed = items
-    .filter((i) => i.kind === 'homework' && i.at > now && i.at <= until)
+  const listed = oneEach(
+    items.filter((i) => i.kind === 'homework'),
+    now,
+  )
+    .filter((i) => i.at > now && i.at <= until)
     .map((item) => {
       const { day, date } = dayWords(item.at, now, t('locale'));
       return {

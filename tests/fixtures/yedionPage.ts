@@ -108,3 +108,46 @@ export function semestersPage(rows: SemesterRow[] = SEMESTER_ROWS, headers = SEM
 <div class="row Th">${headers.map((h) => `<div class="col">${h} </div>`).join('')}</div>
 ${rows.map(row).join('')}</div>`;
 }
+
+export interface GradeCard {
+  semester: string;
+  /** The code and the name, as the site writes them. */
+  title: string;
+  kind: string;
+  sitting?: string;
+  grade: string;
+  appealBy?: string;
+}
+
+const YEAR = 'שנה תשפ``ז סמסטר';
+
+export const GRADE_CARDS: GradeCard[] = [
+  { semester: `${YEAR} א`, title: '900001 מבוא לדוגמאות', kind: 'שעור', grade: 'טרם' },
+  { semester: `${YEAR} א`, title: '900002 ניתוח בדיות', kind: 'תירגול', grade: 'טרם' },
+  { semester: `${YEAR} ב`, title: '900003 סדנה לדוגמה', kind: 'שעור', grade: 'זכוי' },
+];
+
+/** The grades list: a fold per semester, a card per course row. */
+export function gradesPage(cards: GradeCard[] = GRADE_CARDS) {
+  const card = (c: GradeCard) => `<div class="col-md-4 Father"><div class="Box_ph card">
+<h2 class="pagetitle InRange"> ${c.title} </h2>
+<div class="InRange"> נקודות זכות 3.00 / שעות סמסטריאליות 3.00 / מועד ${c.sitting ?? '1'} </div>
+<div class="InRange"> ${c.kind} </div><div> ד\`\`ר פלונית </div><div class="TopLeft pagetitle"></div>
+<div><strong>ציון: ${c.grade} </strong></div>
+<div><button class="go btn">פתיחת מחברות סריקה</button></div><div></div>
+<div> תאריך אחרון לערעור: ${c.appealBy ?? ''}</div></div></div>`;
+  const semesters = [...new Set(cards.map((c) => c.semester))].map(
+    (semester) => `<div><details><summary><h3> ${semester} </h3></summary>
+<div class="row Box_ph_wrap">${cards
+      .filter((c) => c.semester === semester)
+      .map(card)
+      .join('')}<div class="col-md-4 Father"></div></div></details></div>`,
+  );
+  return `<!doctype html><meta charset="utf-8"><h2>רשימת ציונים</h2><div class="row">${semesters.join('')}</div>`;
+}
+
+/** The grades list before "run": one year and one semester are chosen. */
+export const gradesForm = (all = '<option value="-1">הכל</option>') => `<h2>רשימת ציונים</h2>
+<select id="R1C1" name="R1C1"><option value="2027" selected>2027</option>${all}</select>
+<select id="R1C2" name="R1C2"><option value="1" selected>1</option><option value="0">שנתי</option></select>
+<button name="go" value="grades-run">ביצוע</button>`;

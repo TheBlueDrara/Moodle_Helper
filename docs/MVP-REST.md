@@ -41,7 +41,7 @@ The user: "when we send a file it also asks if we used AI we need to choose no, 
 | Short / long text | input / `textarea rows=4` |
 
 - Labels word for word, `dir="auto"`, Moodle's help text under them. Only optional ones are marked: muted `(לא חובה)`.
-- **Moodle's own preselection is ignored.** Every radio or select needs an answer, even an optional one, or its default would be sent as the student's declaration.
+- **Moodle's own preselection is ignored.** Every radio needs an answer, and so does a select, unless Moodle itself lets it stay empty.
 - The name is filled in only when the label clearly means the student's name (`שם`, `שם מלא`, `שם הסטודנט`), never "שם הקובץ". It comes from the form's own `author` setting. Under it: `מולא לפי השם שלך ב-Moodle. אפשר לשנות.`
 - **Leads to Moodle, as before:** questions that depend on another answer, rich text editors, extra file fields, lists with several answers, date pickers, passwords, unknown hidden fields, and anything not in the table.
 - Answers are never saved or logged.

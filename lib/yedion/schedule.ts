@@ -1,6 +1,6 @@
-/** Reading the lessons table, the exams page and the timetable list of מידע-נט. */
+/** Reading the lessons table, the exams page, the timetable list and the grades list of מידע-נט. */
 import { israelTime, israelDay } from '../israelTime';
-import { cellText, EXAMS_HEADING, SEMESTERS_HEADING } from './yedion';
+import { cellText, EXAMS_HEADING, GRADES_HEADING, SEMESTERS_HEADING } from './yedion';
 
 export interface Lesson {
   /** ms */
@@ -136,7 +136,11 @@ export function readLessons(document: Document): Lesson[] | 'unreadable' | undef
   for (const cells of rows) {
     const text = cells[when] ?? '';
     const date = text.match(DATE);
-    if (!date) continue;
+    if (!date) {
+      // Never a lesson that is silently missing. A shorter row is only the site's own button.
+      if (cells !== header && text && cells.length >= header.length) return 'unreadable';
+      continue;
+    }
     const hours = text.slice(date[0].length).match(HOURS);
     const start = hours && at(date, [hours[1], hours[2]]);
     const end = hours && at(date, [hours[3], hours[4]]);
@@ -163,10 +167,16 @@ export function readExams(document: Document): Exam[] | 'unreadable' | undefined
     if ((Object.keys(EXAM_COLUMNS) as ExamColumn[]).some((column) => index(column) < 0)) continue;
 
     const exams: Exam[] = [];
-    for (const row of table.querySelectorAll(':scope > .Father.Tr')) {
+    const rows = table.querySelectorAll(':scope > .Father.Tr');
+    if (!rows.length && table.querySelector('.Father.Tr')) return 'unreadable';
+    for (const row of rows) {
       const text = (column: ExamColumn) => cellText(row.children[index(column)]);
       const date = text('date').match(DATE);
-      if (!date) continue;
+      if (!date) {
+        // No date yet is skipped; one written in another way is never silently missing.
+        if (text('date')) return 'unreadable';
+        continue;
+      }
       const time = text('time').match(TIME);
       const start = at(date, time?.slice(1));
       if (start === undefined) return 'unreadable';
@@ -262,4 +272,55 @@ export function readSemesters(document: Document): SemesterLesson[] | 'unreadabl
     return lessons.length ? lessons : 'unreadable';
   }
   return tables.length ? 'unreadable' : undefined;
+}
+
+/** A course's row in the grades list. The code, the lecturer and the credits are left out. */
+export interface CourseGrade {
+  /** "שנה תשפ"ז סמסטר א" */
+  semester: string;
+  course: string;
+  kind: string;
+  /** The number of the מועד. */
+  sitting: string;
+  /** As the college wrote it: "טרם", a number or another word. */
+  grade: string;
+  /** A date, or empty. */
+  appealBy: string;
+}
+
+const GRADE = /^ציון:/;
+const APPEAL_BY = /^תאריך אחרון לערעור:/;
+
+/** Undefined when this is not the grades list, or has no cards yet. */
+export function readCourseGrades(document: Document): CourseGrade[] | 'unreadable' | undefined {
+  const headings = [...document.querySelectorAll('h1, h2, h3')];
+  if (!headings.some((h) => cellText(h).includes(GRADES_HEADING))) return undefined;
+  const cards = [...document.querySelectorAll('.Box_ph.card')];
+  if (!cards.length) return undefined;
+
+  const grades: CourseGrade[] = [];
+  for (const card of cards) {
+    const copy = card.cloneNode(true) as Element;
+    copy.querySelectorAll('button').forEach((button) => button.remove());
+    const course = cellText(copy.querySelector('h2.pagetitle') ?? undefined).replace(
+      /^\d+(\s+|$)/,
+      '',
+    );
+    const grade = [...copy.querySelectorAll('strong')].map(cellText).find((s) => GRADE.test(s));
+    // Never a course that is silently missing.
+    if (!course || grade === undefined) return 'unreadable';
+    const [info, kind] = [...copy.querySelectorAll(':scope > div.InRange')].map(cellText);
+    const appeal = [...copy.querySelectorAll(':scope > div')]
+      .map(cellText)
+      .find((s) => APPEAL_BY.test(s));
+    grades.push({
+      semester: cellText(card.closest('details')?.querySelector('summary h3') ?? undefined),
+      course,
+      kind: kind ?? '',
+      sitting: /מועד\s*([^\s/]+)/.exec(info ?? '')?.[1] ?? '',
+      grade: grade.replace(GRADE, '').trim(),
+      appealBy: appeal?.replace(APPEAL_BY, '').trim() ?? '',
+    });
+  }
+  return grades;
 }

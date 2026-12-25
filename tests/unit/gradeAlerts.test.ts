@@ -194,7 +194,11 @@ test('the alarm checks, switching on starts silently, and the dashboard load los
   await fakeBrowser.alarms.onAlarm.trigger(alarm);
   await vi.waitFor(() => expect(asked('overview_information')).toBeGreaterThan(0));
   const listed = asked('enrolled_courses');
-  void fakeBrowser.runtime.onMessage.trigger('tracker', {}, () => {});
+  void fakeBrowser.runtime.onMessage.trigger(
+    'tracker',
+    { url: fakeBrowser.runtime.getURL('/dashboard.html') },
+    () => {},
+  );
   await new Promise((resolve) => setTimeout(resolve, 20));
   // The dashboard load waits its turn.
   expect(asked('enrolled_courses')).toBe(listed);

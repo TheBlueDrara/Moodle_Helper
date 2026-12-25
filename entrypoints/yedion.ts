@@ -5,6 +5,7 @@
 import type { AskShown } from '../lib/yedion/ask';
 import { fillAsked, isAsked, pressAsk } from '../lib/yedion/askNote';
 import {
+  readCourseGrades,
   readExams,
   readLessons,
   readSemesters,
@@ -49,14 +50,34 @@ function waitForLessons() {
   observer.observe(table, { childList: true });
 }
 
-/** Both semesters in one list: "שנתי" in the timetable list's form. False when it is not offered. */
-function wholeYear() {
-  const select = document.querySelector<HTMLSelectElement>('select#R1C2');
-  if (!select || ![...select.options].some((option) => option.value === '0')) return false;
-  select.value = '0';
-  select.dispatchEvent(new Event('change', { bubbles: true }));
+/**
+ * What the forms of two lists are set to before "run": "שנתי" for both semesters in one list, and all
+ * years for the grades. False, and nothing pressed, when a choice is not offered.
+ */
+const FORMS = {
+  exams: [],
+  semesters: [['R1C2', '0']],
+  courseGrades: [
+    ['R1C1', '-1'],
+    ['R1C2', '0'],
+  ],
+};
+
+function choose(choices: string[][]) {
+  const found = choices.flatMap(([id, value]) => {
+    const select = document.querySelector<HTMLSelectElement>(`select#${id}`);
+    const offered = select && [...select.options].some((option) => option.value === value);
+    return offered ? [[select, value!] as const] : [];
+  });
+  if (found.length < choices.length) return false;
+  for (const [select, value] of found) {
+    select.value = value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  }
   return true;
 }
+
+const READERS = { exams: readExams, semesters: readSemesters, courseGrades: readCourseGrades };
 
 export default defineUnlistedScript(() => {
   void save();
@@ -78,7 +99,7 @@ export default defineUnlistedScript(() => {
       | 'yedionPing'
       | 'yedionPressed'
       | {
-          load?: 'exams' | 'semesters';
+          load?: keyof typeof READERS;
           press?: FileKind;
           key: string;
           steps?: Step[];
@@ -97,13 +118,13 @@ export default defineUnlistedScript(() => {
       sendResponse(isAsked(request.askThere));
     } else if (request?.load) {
       const { load, steps } = request;
-      // The timetable list is read only here, never in save(): on the user's own screen it may hold
-      // another year or one semester, and would replace the full list.
-      const found = load === 'exams' ? readExams(document) : readSemesters(document);
+      // The timetable and grades lists are read only here, never in save(): on the user's own screen
+      // they may hold another year or one semester, and would replace the full list.
+      const found = READERS[load](document);
       if (!found) {
         const next = findStep(document, load);
-        if (load === 'semesters' && next?.step === 'run' && steps?.includes('run') && !stepping) {
-          if (!wholeYear()) return sendResponse('unreadable');
+        if (next?.step === 'run' && steps?.includes('run') && !stepping) {
+          if (!choose(FORMS[load])) return sendResponse('unreadable');
         }
         return sendResponse(stepOn(next, steps));
       }

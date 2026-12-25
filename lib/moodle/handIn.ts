@@ -3,6 +3,14 @@
  * judging what Moodle then shows. The file, its name and the form's values are never saved or logged.
  */
 import { z } from 'zod';
+import {
+  answerFields,
+  cutObject,
+  readQuestions,
+  sameQuestions,
+  type Answers,
+  type Question,
+} from './handInQuestions';
 import { normalize, plainText } from './items';
 import { MoodleError, request } from './moodleClient';
 
@@ -10,7 +18,6 @@ import { MoodleError, request } from './moodleClient';
 export type Why =
   | 'textOnly'
   | 'textFile'
-  | 'statement'
   | 'timeLimit'
   | 'group'
   | 'handedIn'
@@ -31,6 +38,8 @@ export interface HandForm {
   userId: string;
   /** The form's hidden fields and its save button, exactly as read. */
   fields: [string, string][];
+  /** Moodle's own questions, which the student answers. */
+  questions: Question[];
   /** What the upload is sent with. */
   upload: Record<string, string>;
   limits: Limits;
@@ -93,22 +102,6 @@ export function judgeView(html: string, cmid: number, title: string): Why | 'for
   return sure ? 'form' : 'unknown';
 }
 
-/** The JSON object that starts at the first brace, braces inside strings not counted. */
-function cutObject(text: string): string | undefined {
-  const start = text.indexOf('{');
-  let depth = 0;
-  let quoted = false;
-  for (let i = start; i >= 0 && i < text.length; i++) {
-    const c = text[i];
-    if (quoted) {
-      if (c === '\\') i++;
-      else if (c === '"') quoted = false;
-    } else if (c === '"') quoted = true;
-    else if (c === '{') depth++;
-    else if (c === '}' && --depth === 0) return text.slice(start, i + 1);
-  }
-}
-
 const id = z.union([z.number(), z.string()]);
 // The college's Moodle writes some of its numbers as text.
 const count = z.union([
@@ -151,7 +144,7 @@ function settings(doc: Document, itemid: string) {
 const ALLOWED =
   /^(id|action|lastmodified|userid|sesskey|_qf__mod_assign_submission_form|mform_isexpanded_id_\w+|files_filemanager|submitbutton|cancel)$/;
 
-/** The submission form. Only the known one with one file field is ever filled in. */
+/** The submission form. Only one with one file field and plain standard questions is filled in. */
 export function parseForm(
   html: string,
   baseUrl: string,
@@ -168,8 +161,7 @@ export function parseForm(
   if (names.some((n) => n.startsWith('onlinetext_editor'))) {
     return names.includes('files_filemanager') ? 'textFile' : 'textOnly';
   }
-  if (names.includes('submissionstatement')) return 'statement';
-  if (names.some((n) => !ALLOWED.test(n))) return 'unknown';
+  const asked = [...new Set(names.filter((n) => !ALLOWED.test(n)))];
 
   const named = (name: string) => all.find((field) => field.getAttribute('name') === name);
   const itemid = value(named('files_filemanager'));
@@ -200,11 +192,21 @@ export function parseForm(
   if (types.some((type) => !type.startsWith('.'))) return 'unknown';
   const sizes = [s.maxbytes, s.areamaxbytes].filter((n) => n > 0);
 
+  const questions = readQuestions(form, asked, s.author, baseUrl);
+  if (!questions) return 'unknown';
+
   return {
     userId: value(named('userid')),
+    questions,
     fields: [
       ...all
-        .filter((field) => field.getAttribute('type') === 'hidden' && field.getAttribute('name'))
+        .filter(
+          (field) =>
+            field.getAttribute('type') === 'hidden' &&
+            field.getAttribute('name') &&
+            // An advanced checkbox's hidden field goes with its answer.
+            !asked.includes(field.getAttribute('name')!),
+        )
         .map((field): [string, string] => [field.getAttribute('name')!, value(field)]),
       ['submitbutton', value(save)],
     ],
@@ -315,6 +317,7 @@ export type Outcome =
   | Judged
   | { kind: 'case'; why: Why }
   | { kind: 'file'; problem: FileProblem; form: HandForm }
+  | { kind: 'questions'; form: HandForm }
   | { kind: 'refused'; text?: string }
   | { kind: 'late' | 'login' | 'load' | 'cut' | 'cancelled' | 'busy' };
 
@@ -369,6 +372,9 @@ interface Send {
   /** Who the form was read for when the file was chosen. */
   userId: string;
   file: File;
+  /** As the student saw them, and what they answered. */
+  questions: Question[];
+  answers: Answers;
   /** Aborted before the save: nothing more is sent. */
   signal: AbortSignal;
   /** It became late, and the student has not been told. */
@@ -388,6 +394,8 @@ async function send(to: Send): Promise<Outcome> {
     if (typeof read === 'string') return { kind: 'case', why: read };
     if (read.userId !== to.userId) return { kind: 'case', why: 'unknown' };
     form = read;
+    // The student answered other questions than these.
+    if (!sameQuestions(to.questions, form.questions)) return { kind: 'questions', form };
     if (to.newlyLate()) return { kind: 'late' };
     const problem = await checkFile(file, form.limits);
     if (problem) return { kind: 'file', problem, form };
@@ -406,7 +414,7 @@ async function send(to: Send): Promise<Outcome> {
   to.onStep('save');
   await request(`${baseUrl}/mod/assign/view.php`, {
     method: 'POST',
-    body: new URLSearchParams(form.fields),
+    body: new URLSearchParams([...form.fields, ...answerFields(form.questions, to.answers)]),
     signal: AbortSignal.timeout(60_000),
   }).catch(() => undefined);
   to.onStep('result');

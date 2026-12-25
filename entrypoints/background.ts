@@ -122,13 +122,15 @@ export default defineBackground(() => {
       ask?: { courseId: number; courseName: string; id?: string };
       takeAsk?: { hasBox: boolean };
     };
+    if (asking?.takeAsk) {
+      void handOut(sender, asking.takeAsk.hasBox).then(sendResponse);
+      return true;
+    }
+    // The rest is for our own pages only, never for a script inside a site's page.
+    if (!sender.url?.startsWith(browser.runtime.getURL('/'))) return;
     if (asking?.ask) {
       const { courseId, courseName, id } = asking.ask;
       void prepareAsk(courseId, courseName, id).then(sendResponse);
-      return true;
-    }
-    if (asking?.takeAsk) {
-      void handOut(sender, asking.takeAsk.hasBox).then(sendResponse);
       return true;
     }
     if (message !== 'refresh' && message !== 'tracker' && message !== 'index') return;

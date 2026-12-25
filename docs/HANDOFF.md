@@ -1,6 +1,13 @@
 # Handoff: Moodle Helper
 
-State on 2026-12-25. Rules for working here are in [CLAUDE.md](../CLAUDE.md); the full plan is in [MILESTONES.md](MILESTONES.md).
+State on 2026-12-25. **Newest first: read the next block, then the older ones.** Rules for working here are in [CLAUDE.md](../CLAUDE.md); the full plan is in [MILESTONES.md](MILESTONES.md).
+
+**1.1.0 is ready (19:39): course grades, Moodle's questions at hand-in, a security check.** Built, committed, in `.output/chrome-mv3`; the user reloads.
+- **In it:** docs/MVP-REST.md A and B, the wrong "late" (S7) and changed page formats (S1) of docs/STURDY.md, and the security fixes of docs/SECURITY.md (content security policy, worker answers only our own pages).
+- **Checked:** 914 unit and 51 browser tests, `ux-expert`, clean install. Real site: a full refresh with the policy on, every tab, only Moodle was contacted, the popup and the icon no longer say late.
+- **Also fixed:** an address that changes in the moment the dashboard starts was missed (a browser test failed about one time in 30; 60 of 60 pass now).
+- **Not checked:** a real form with the AI question; pressing "טעינת ציוני הקורס" again after the policy (it worked before it, 28 rows).
+- **Next: 1.2.0, sturdy and easy:** S2 to S6 and U1 to U11 of docs/STURDY.md, S8 to S10 of docs/SECURITY.md. Then the one "all is in" message to the user. The NotebookLM pictures wait for the user ("keep this one for later").
 
 **0.30.0 is ready, 25 December, 11:41: handing in a file.** Built, committed, in `.output/chrome-mv3`; the user reloads. State:
 - **In it:** "הגשה" beside a Moodle task, choose a file, "הגשת הקובץ" (docs/SUBMIT.md). One homework list per card in tests and grades, and one message list per course (user: "this is twice the same"). Requests no longer hang after six redirects (`keepalive: true` in `request()`; its limit is 64 KB of sent data at a time).
@@ -85,6 +92,8 @@ State on 2026-12-25. Rules for working here are in [CLAUDE.md](../CLAUDE.md); th
 - **Waits for the user:** a screenshot of the AI question at hand-in, three NotebookLM screenshots.
 - **Now (19:14): 1.1.0 completes the MVP** (user: "this should be part of mvp"): final grades, extra questions at hand-in, real NotebookLM pictures. See docs/BACKLOG.md.
 - **Grades list, seen 19:14:** מידע-נט, "רשימת ציונים": `#R1C1` year (`-1` = all), `#R1C2` semester (`0` = whole year), then "ביצוע". Per semester a `details` with `h3` "שנה תשפ"ז סמסטר א", inside it `.Father > .Box_ph.card`: `h2.pagetitle` (code, name), `.InRange` (credits / hours / "מועד 1"), `.InRange` (kind), lecturer, `strong` "ציון: טרם", a button "התפלגות ציונים", "תאריך אחרון לערעור:". 28 cards, no number yet.
+- **NotebookLM pictures: later** (user, 19:19). Google refuses a login in Claude's window ("not secure"), so the user takes them in their own Chrome; the three shots are listed in docs/DOWNLOADS.md.
+- **Whole-MVP check** (user, 19:19: "check if all features are built sturdy and wont bug out in the small changes and that the UI is built for easy usage"): running, results go to docs/STURDY.md.
 - **The AI question:** not in any of the forms and tasks looked at. Task 26331 is not linked in the course sections 8 to 13 and was not opened.
 
 **AI question at hand-in, still not found.** Looked at four more handed-in tasks (20888, 54813, 20711, 57713): nothing about it. 26331 is not linked on its course's main page and was not opened. The user is asked for a screenshot at their next hand-in.

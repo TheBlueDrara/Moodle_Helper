@@ -5,7 +5,8 @@ import { calendarEvents, fileName, icsText, type CalEvent } from '../../lib/cale
 import type { Item } from '../../lib/moodle/items';
 import type { MoodleErrorCode } from '../../lib/moodle/moodleClient';
 import type { Tracker } from '../../lib/moodle/tracker';
-import { israelDay } from '../../lib/israelTime';
+import { ownDay, type OwnTask } from '../../lib/ownTasks';
+import { dayWords, israelDay } from '../../lib/israelTime';
 import { t } from '../../lib/page';
 import { examSoon, noRoomsYet, type Exam, type Saved } from '../../lib/yedion/schedule';
 import { savedState } from '../../lib/tabs';
@@ -16,6 +17,8 @@ interface Props {
   items?: Item[];
   courses?: Tracker['courses'];
   tasksFetchedAt?: number;
+  own?: OwnTask[];
+  known?: string[];
   tasksLoading: boolean;
   tasksError?: MoodleErrorCode;
 }
@@ -53,10 +56,19 @@ function Row({
         onChange={(e) => onTick(e.currentTarget.checked)}
       />
       <label for={id}>
-        <When at={event.at} time={event.allDay ? undefined : clock(event.at)} />
+        {event.own ? (
+          // With the year when it is another one.
+          <>
+            <strong>{dayWords(event.at, Date.now(), t('locale')).day}</strong>
+            {' · '}
+            <bdi>{ownDay(event.at, Date.now())}</bdi>
+          </>
+        ) : (
+          <When at={event.at} time={event.allDay ? undefined : clock(event.at)} />
+        )}
         <span class="cal-title">
           {/* The same text as in the file; isolated, so one part cannot reorder the next. */}
-          {event.parts.map(([label, text], i) => (
+          {(event.shown ?? event.parts).map(([label, text], i) => (
             <Fragment key={i}>
               {i > 0 && ' · '}
               {label && `${label} `}
@@ -75,7 +87,7 @@ function Row({
             )}
           </span>
         )}
-        {event.allDay && <span class="muted">{t('calAllDay')}</span>}
+        {event.allDay && !event.own && <span class="muted">{t('calAllDay')}</span>}
       </label>
     </li>
   );
@@ -187,6 +199,8 @@ export function Calendar(props: Props) {
       items,
       courses: props.courses,
       tasksFetchedAt,
+      own: props.own,
+      known: props.known,
       exams: yedion?.exams,
       // Never from a disconnected מידע-נט.
       upcoming: yedion?.access ? ahead : [],
@@ -199,6 +213,9 @@ export function Calendar(props: Props) {
   const chosen = { tasks: ticked(events.tasks), exams: ticked(events.exams) };
   const count = chosen.tasks.length + chosen.exams.length;
   const any = events.tasks.length + events.exams.length > 0;
+  const mine = events.tasks.length - events.fromMoodle;
+  const tasksName = t(props.own?.some((task) => !task.done) ? 'calTasksOwn' : 'calTasks');
+  const noTasks = t(mine ? 'calNoMoodleTasks' : 'calNoTasks');
   // Saving now could save data that is about to be replaced.
   const busy = tasksLoading || !yedion;
 
@@ -221,22 +238,23 @@ export function Calendar(props: Props) {
           <div class="two">
             <div>
               <h3 id="cal-tasks">
-                {t('calTasks')}
-                {items && (
+                {tasksName}
+                {(items || mine > 0) && (
                   <>
                     {' '}
                     (<bdi>{events.tasks.length}</bdi>)
                   </>
                 )}
               </h3>
-              {events.tasks.length > 0 && <p class="muted">{t('calTasksHint')}</p>}
+              {events.fromMoodle > 0 && <p class="muted">{t('calTasksHint')}</p>}
               {events.overdue && <p class="muted">{t('calOverdue')}</p>}
+              {mine > 0 && <p class="muted">{t('calOwnAllDay')}</p>}
               {!items && tasksLoading ? (
                 <p>{t('loading')}</p>
               ) : (
                 tasksError && (
                   <Notice>
-                    {!items && <strong>{t('calNoTasks')}</strong>} {t('nextTaskFailed')}
+                    {!items && <strong>{noTasks}</strong>} {t('nextTaskFailed')}
                     {items && tasksFetchedAt !== undefined && (
                       <>
                         {' '}
@@ -246,10 +264,10 @@ export function Calendar(props: Props) {
                   </Notice>
                 )
               )}
-              {items && !events.tasks.length && <p>{t('calNoTasks')}</p>}
+              {items && !events.fromMoodle && <p>{noTasks}</p>}
               <Rows
                 labelledBy="cal-tasks"
-                name={t('calTasks')}
+                name={tasksName}
                 events={events.tasks}
                 unticked={unticked}
                 onTick={tick}
@@ -310,7 +328,7 @@ export function Calendar(props: Props) {
             {done && any && (
               <>
                 <p>
-                  {t('calDone')} {t('calTasks')}: <bdi>{done.tasks}</bdi> · {t('calExams')}:{' '}
+                  {t('calDone')} {tasksName}: <bdi>{done.tasks}</bdi> · {t('calExams')}:{' '}
                   <bdi>{done.exams}</bdi>
                 </p>
                 <p>

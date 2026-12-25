@@ -23,7 +23,7 @@ Working today:
 | D7: ask a lecturer for a שעת קבלה | Done with sending (0.20.0). One real request by the user is open |
 | D8: five tabs, one colour per course | Done. Waits for the user's opinion |
 | M7: manual checks | A few left, see "Waiting for the user" |
-| M8: README, zip, CI | README and zip done (0.28.0). The CI file is written and waits until the repo is on GitHub |
+| M8: README, zip, CI | README and zip done (0.29.0). The CI file is written and waits until the repo is on GitHub |
 
 The DoD checklist with proof is in [DOD.md](DOD.md).
 
@@ -142,6 +142,18 @@ After the `ux-expert` review: the menu no longer moves when a choice is made, th
 675 unit and 33 browser tests, types, lint, format, zip and a clean install are fine. Every choice was tried on the real courses in all tabs: no errors, tab numbers and saved data unchanged. In the files tab almost everything is hidden by any choice, because only files found since the installation have a day; the line says so.
 Not checked: a screen reader, Chrome 123.
 
+**0.29.0, own tasks, done (25 December, 10:50).** מטלות, "הוספת משימה": a title, a course and a date. They are listed, counted on the icon, announced and put in the calendar file with the homework, always marked "✎ משימה שלי". Saved only in the browser. Plan: [OWN-TASKS.md](OWN-TASKS.md).
+
+- 746 unit and 37 browser tests, types, lint, format, zip and a clean install are fine. `ux-expert`: 2 must, 6 should, 3 nice, all fixed; the new pictures were checked by the main session.
+- Real window: one test task added beside the real homework, counted, seen in the popup, ticked and deleted; no overflow at 780 and 400 px, saved data as before.
+- Not checked: a screen reader, a real reminder for an own task, Chrome 123. The same task edited in two tabs: the last save wins.
+
+**Now (10:50):** `coder` starts 0.30.0, handing in homework, with `brief-300.md` in the scratchpad (its content follows [SUBMIT.md](SUBMIT.md)). No production build before the review.
+
+**New request (25 December, 10:39): prepare for the Chrome Web Store, after 1.0.0.** Plan: [STORE.md](STORE.md). Only preparation: the account, the upload and the submission are the user's. Not started.
+
+**New request (25 December, 10:06): hand in homework from the extension**, by choosing a file beside the task: [SUBMIT.md](SUBMIT.md). 10:09: the real forms were looked at without submitting, and the plan is written: no new permission is needed; some tasks take only typed text, and those lead to Moodle. Now `ux-expert`, then `coder` after 0.29.0. 10:38: `ux-expert` had hung on a request and was restarted; its design goes into SUBMIT.md. **10:40:** the design is in SUBMIT.md (its "Corrections to the plan" win). 10:41: looked at a handed-in task on the real site, only reading: Moodle marks the state with a class, not only words, so "הוגש" can be told safely. The brief for `coder` is written; it starts after 0.29.0 is committed.
+
 **0.28.0, the recordings tab, links only, done (25 December, 10:02).** הקלטות: a card per course, a line per lesson with its date and length, links to the shared screen and the speaker in Moodle. Read only when the tab is opened, one request at a time, nothing saved. Plan and findings: [VIDEO.md](VIDEO.md).
 
 - 723 unit and 36 browser tests, types, lint, format, zip and a clean install are fine. Real courses: 93 lessons in six courses, 6 seconds, no overflow at 780 and 400 px, saved data as before.
@@ -159,7 +171,7 @@ Not checked: a screen reader, Chrome 123.
 - `ux-expert`: no musts; all seven small points are in (days that passed have no fill, three lines for a name at 780 px, bold dates in the phone list, its own text when מידע-נט is not connected, no "none found" beside "all passed").
 - Not checked: a screen reader, Chrome 123.
 
-Designs of own tasks and one course at a time are decided and in their plans. One question for the user, not urgent: is one course at a time still wanted, now that courses are cards?
+The design of own tasks is in its plan. **10:45: the user dropped one course at a time** ("yes, drop one course at a time"): it is not built. One scale of sizes becomes 0.31.0, then 1.0.0.
 
 **The user (25 December, 09:18): "tell me when all the things i asked are implemented".** So: keep going through 0.26.0 to 0.31.0 and send one clear message when all of it is in, with what only the user can do.
 

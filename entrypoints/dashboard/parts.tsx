@@ -170,8 +170,10 @@ export function CourseCard(props: {
   /** Outside the summary, always in sight. */
   after?: ComponentChildren;
   class?: string;
+  /** Not in Moodle's course list any more: no colour and no link there. */
+  gone?: boolean;
 }) {
-  const { look, course, name, id, opened, lines, children, after } = props;
+  const { look, course, name, id, opened, lines, children, after, gone } = props;
   const head = (
     <>
       <h2 title={course?.fullName}>
@@ -181,7 +183,8 @@ export function CourseCard(props: {
       {lines}
     </>
   );
-  const classes = ['item course-card', colorClass(look, course), !children && 'flat', props.class];
+  const color = gone ? 'none' : colorClass(look, course);
+  const classes = ['item course-card', color, !children && 'flat', props.class];
   return (
     <div class={classes.filter(Boolean).join(' ')} data-course={course?.id}>
       {children ? (
@@ -191,7 +194,7 @@ export function CourseCard(props: {
         >
           <Summary at={`fold-${id}`}>{head}</Summary>
           <div class="inside">
-            {course && (
+            {course && !gone && (
               <p class="line">
                 <a href={courseUrl(look.baseUrl, course.id)} target="_blank" rel="noreferrer">
                   {t('filesOpenCourse')}

@@ -1,4 +1,6 @@
-# One course at a time (0.30.0)
+# One course at a time (dropped)
+
+**Dropped by the user on 2026-12-25: do not build.** Course cards that open on a press do most of it. Kept only as a record.
 
 Feature 5 in [BACKLOG.md](BACKLOG.md), approved by the user on 2026-12-24: all tabs show one course until "כל הקורסים". No new data, permission or request. Built after 0.25.0.
 

@@ -103,6 +103,12 @@ export default defineBackground(() => {
     if (area === 'local' && (changes.baseUrl || changes.reminders || changes.reminderDays))
       void updateAfterChange();
   });
+  // Own tasks are no reason to ask Moodle for anything.
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes.ownTasks) {
+      void updateAlerts().catch((error) => console.error('Alerts failed', error));
+    }
+  });
   browser.storage.onChanged.addListener((changes, area) => {
     // Switched on: what was graded meanwhile is not news.
     if (area === 'local' && changes.gradeAlerts?.newValue === true) {

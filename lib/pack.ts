@@ -26,26 +26,36 @@ export const readPack = async (baseUrl: string): Promise<PackFile[]> =>
   (await readAll())[baseUrl] ?? [];
 
 /**
- * Changes one file in the newest saved pack; `undefined` removes it. One change at a time, so that
- * two dashboard tabs don't overwrite each other.
+ * Changes one entry of a list that is saved by Moodle address; `undefined` removes it. It reads the
+ * newest list inside a lock, so that two dashboard tabs don't overwrite each other.
  */
-export async function changePack(
+export async function changeSaved<T extends { id: number }>(
+  key: string,
+  baseUrl: string,
+  id: number,
+  change: (old?: T) => T | undefined,
+): Promise<void> {
+  await navigator.locks.request(key, async () => {
+    const all = ((await browser.storage.local.get(key))[key] ?? {}) as Record<string, T[]>;
+    const list = all[baseUrl] ?? [];
+    const at = list.findIndex((entry) => entry.id === id);
+    const next = change(list[at]);
+    if (next) list.splice(at < 0 ? list.length : at, 1, next);
+    else if (at >= 0) list.splice(at, 1);
+    await browser.storage.local.set({ [key]: { ...all, [baseUrl]: list } });
+  });
+}
+
+export const changePack = (
   baseUrl: string,
   id: number,
   change: (old?: PackFile) => PackFile | undefined,
-): Promise<void> {
-  await navigator.locks.request('pack', async () => {
-    const packs = await readAll();
-    const files = packs[baseUrl] ?? [];
-    const at = files.findIndex((file) => file.id === id);
-    const next = change(files[at]);
-    if (next) {
-      const note = next.note?.trim() ? next.note.slice(0, NOTE_MAX) : undefined;
-      files.splice(at < 0 ? files.length : at, 1, { ...next, note });
-    } else if (at >= 0) files.splice(at, 1);
-    await browser.storage.local.set({ packs: { ...packs, [baseUrl]: files } });
+) =>
+  changeSaved<PackFile>('packs', baseUrl, id, (old) => {
+    const next = change(old);
+    const note = next?.note?.trim() ? next.note.slice(0, NOTE_MAX) : undefined;
+    return next && { ...next, note };
   });
-}
 
 /** Module IDs of the files the user hid from the files tab, by Moodle address. */
 async function readAllHidden() {

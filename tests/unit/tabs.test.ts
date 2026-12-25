@@ -234,7 +234,7 @@ test('each source alone, neither, and a course that failed', () => {
   expect([nothing.tasks, nothing.posts, nothing.tests, nothing.files, nothing.week]).toMatchObject(
     Array(5).fill({ blocks: [], empty: [], count: 0 }),
   );
-  expect(nothing.line).toEqual({ late: 0 });
+  expect(nothing.line).toEqual({ late: 0, lateOwn: 0 });
 
   const failed = course(1, 'אלגברה', { failed: true, posts: undefined, postsFailed: true });
   const tabs = build({ courses: [failed], items: [item(2)] });

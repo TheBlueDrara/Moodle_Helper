@@ -12,6 +12,8 @@ export interface Item {
   /** Whether Moodle still accepts a submission. */
   actionable: boolean;
   url: string;
+  /** The student wrote it (lib/ownTasks.ts): it is not in Moodle. */
+  own?: true;
 }
 
 const ENTITIES: Record<string, string> = {

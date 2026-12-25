@@ -6,9 +6,10 @@ import { findCourse, shortCourseName } from './courseName';
 import { israelDay, israelTime } from './israelTime';
 import type { Row } from './moodle/changes';
 import { changeOn, type Change } from './moodle/lessonChange';
-import { safeUrl, type Item } from './moodle/items';
+import { normalize, safeUrl, type Item } from './moodle/items';
 import { isMarathon, marathonDate } from './moodle/marathons';
 import { directUrl, type SearchItem, type SearchList } from './moodle/search';
+import { ownHash, type OwnTask } from './ownTasks';
 import type { PackFile } from './pack';
 import { topicOf, type Topic } from './moodle/topics';
 import { isOpen, statusLabel, type Activity, type Tracker } from './moodle/tracker';
@@ -32,6 +33,9 @@ export interface Input {
   /** When that list was loaded. */
   filesAt?: number;
   pack?: PackFile[];
+  own?: OwnTask[];
+  /** Own tasks marked as done just now: they stay where they are. */
+  keepOwn?: ReadonlySet<number>;
   /** Module IDs the user hid from the files tab. */
   hidden?: number[];
   /** `whatsNew` of the shown courses. */
@@ -64,6 +68,10 @@ export interface Task extends Entry {
   moved?: { was?: number };
   /** Late tasks only. Missing: we don't know whether Moodle still accepts it. */
   accepted?: true;
+  /** The student wrote it: none of Moodle's states is said about it. */
+  own?: OwnTask;
+  /** A Moodle task that looks like the same homework. */
+  twin?: string;
 }
 
 export interface Graded extends Entry {
@@ -139,6 +147,9 @@ export interface Tasks {
   closed: Task[];
   submitted: Task[];
   other: Task[];
+  ownDone: Task[];
+  /** Only own tasks know this course, and the course list does not have it. */
+  gone?: true;
 }
 export interface Posts {
   posts: Post[];
@@ -516,6 +527,7 @@ export function buildTabs(input: Input, now: number) {
     closed: [],
     submitted: [],
     other: [],
+    ownDone: [],
   }));
   const results = grouper<{ exams: ExamEntry[]; tests: Result[]; tasks: Graded[] }>(() => ({
     exams: [],
@@ -768,6 +780,37 @@ export function buildTabs(input: Input, now: number) {
     if (entry && !entry.packed) entry.hidden = true;
   }
 
+  for (const own of input.own ?? []) {
+    const course = byId.get(own.course.id) ?? {
+      id: own.course.id,
+      name: shortCourseName(own.course.name, known),
+      fullName: own.course.name,
+    };
+    const block = tasks.at(course);
+    const done = own.done !== undefined;
+    const title = normalize(own.title);
+    const twin =
+      !done &&
+      [...block.late, ...block.open, ...block.closed, ...block.submitted, ...block.other].find(
+        (t) =>
+          !t.own &&
+          ((t.due !== undefined && israelDay(t.due) === israelDay(own.at)) ||
+            (!!title && normalize(t.title) === title)),
+      );
+    const task: Task = {
+      key: `own-${own.id}`,
+      title: own.title,
+      url: ownHash(own),
+      due: own.at,
+      isNew: false,
+      own,
+      ...(twin && { twin: twin.title }),
+    };
+    if (done && !input.keepOwn?.has(own.id)) block.ownDone.push(task);
+    else if (own.at < now) block.late.push(task);
+    else block.open.push(task);
+  }
+
   // Order, folds, and the courses with nothing.
   const loaded = courses.filter((c) => !c.failed);
   const read = (saved?: { unreadable?: true }) => !!saved && !saved.unreadable;
@@ -776,7 +819,15 @@ export function buildTabs(input: Input, now: number) {
   for (const block of taskBlocks) {
     block.late.sort(soonest);
     block.open.sort(soonest);
-    for (const folded of [block.closed, block.submitted, block.other]) folded.sort(newest);
+    for (const folded of [block.closed, block.submitted, block.other, block.ownDone]) {
+      folded.sort(newest);
+    }
+    const all = [...block.late, ...block.open, ...block.closed, ...block.submitted, ...block.other];
+    const gone =
+      input.courses &&
+      !byId.has(block.course!.id) &&
+      [...all, ...block.ownDone].every((t) => t.own);
+    if (gone) block.gone = true;
   }
   const nextOpen = (b: Block<Tasks>) =>
     min([...b.open.map((t) => t.due ?? Number.MAX_VALUE), ...(b.failed ? [Number.MAX_VALUE] : [])]);
@@ -849,10 +900,17 @@ export function buildTabs(input: Input, now: number) {
     line: {
       task: first(
         taskBlocks,
-        (b) => b.open.filter((t) => t.due !== undefined && t.due >= now),
+        (b) => b.open.filter((t) => t.due !== undefined && t.due >= now && !t.own?.done),
         (t) => t.due!,
       ),
-      late: taskBlocks.reduce((sum, b) => sum + b.late.length, 0),
+      late: taskBlocks.reduce((sum, b) => sum + b.late.filter((t) => !t.own?.done).length, 0),
+      /** How many of them are the student's own. */
+      lateOwn: taskBlocks.reduce(
+        (sum, b) => sum + b.late.filter((t) => t.own && !t.own.done).length,
+        0,
+      ),
+      /** The first course with late work. */
+      lateIn: taskBlocks.find((b) => b.late.some((t) => !t.own?.done))?.course?.id,
       lesson: first(
         weekBlocks,
         (b) => [...b.lessons, ...b.later],
@@ -870,6 +928,7 @@ export function buildTabs(input: Input, now: number) {
       ...b.closed,
       ...b.submitted,
       ...b.other,
+      ...b.ownDone,
     ]),
     posts: tab(
       postBlocks,

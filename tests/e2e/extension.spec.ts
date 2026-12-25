@@ -3416,3 +3416,68 @@ test('recordings: read only in their tab, one request at a time, links only', as
   await expect(card(101)).toContainText('4 הקלטות');
   expect(moodle.state.videoViews).toBe(0);
 });
+
+test('own tasks: add, edit, tick and delete, with no request to Moodle', async ({
+  moodle,
+}, info) => {
+  test.slow();
+  const extension = await start(info.outputPath('profile'));
+  await login(extension.context, moodle.url);
+  await configure(extension, moodle.url);
+  const page = await extension.context.newPage();
+  await page.goto(`chrome-extension://${extension.id}/dashboard.html`);
+  const tasks = page.locator('#panel-tasks');
+  await expect(page.locator('header .refresh')).toHaveAttribute('aria-disabled', 'false');
+  await expect(tasks.locator('.course-card').first()).toBeVisible();
+  await expect.poll(() => badge(extension)).not.toBeUndefined();
+  const before = Number(await badge(extension));
+
+  const soon = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+  await tasks.getByRole('button', { name: 'הוספת משימה' }).click();
+  const form = tasks.locator('.own-form');
+  await form.getByLabel('מה צריך לעשות').fill('לקרוא פרק 3');
+  await form.getByLabel('קורס').selectOption({ index: 1 });
+  await form.getByLabel('תאריך').fill(soon);
+  await form.getByRole('button', { name: 'שמירה' }).click();
+  const row = tasks.locator('.row').filter({ hasText: 'לקרוא פרק 3' });
+  await expect(row.getByRole('button', { name: /^עריכה/ })).toBeFocused();
+  await expect(row).toContainText('משימה שלי');
+  await expect.poll(async () => Number(await badge(extension))).toBe(before + 1);
+  const popup = await openPage(extension, 'popup');
+  await expect(popup.locator('.item').filter({ hasText: 'לקרוא פרק 3' })).toContainText(
+    'משימה שלי',
+  );
+  await popup.close();
+
+  await page.reload();
+  await expect(page.locator('header .refresh')).toHaveAttribute('aria-disabled', 'false');
+  await openCards(page);
+  await expect(row).toBeVisible();
+  // Nothing from here asks Moodle: each page load above did its own refresh.
+  const calls = moodle.state.calls.length;
+  await row.getByRole('button', { name: /^עריכה/ }).click();
+  await form.getByLabel('מה צריך לעשות').fill('לקרוא פרק 4');
+  await form.getByRole('button', { name: 'שמירה' }).click();
+  const edited = tasks.locator('.row').filter({ hasText: 'לקרוא פרק 4' });
+  await expect(edited).toBeVisible();
+  await edited.getByRole('checkbox').check();
+  await expect(edited).toContainText('בוצעה');
+  await expect.poll(async () => Number(await badge(extension))).toBe(before);
+  await edited.getByRole('checkbox').uncheck();
+  await expect.poll(async () => Number(await badge(extension))).toBe(before + 1);
+  expect(moodle.state.calls.length).toBe(calls);
+
+  // A refresh keeps the task and what is being typed.
+  await edited.getByRole('button', { name: /^עריכה/ }).click();
+  await form.getByLabel('מה צריך לעשות').fill('טקסט שלא נשמר');
+  await page.getByRole('button', { name: 'רענון' }).click();
+  await expect.poll(() => moodle.state.calls.length).toBeGreaterThan(calls);
+  await expect(page.locator('header .refresh')).toHaveAttribute('aria-disabled', 'false');
+  await expect(form.getByLabel('מה צריך לעשות')).toHaveValue('טקסט שלא נשמר');
+  await form.getByRole('button', { name: 'מחיקה' }).click();
+  await expect(form.getByRole('button', { name: 'ביטול' })).toBeFocused();
+  await form.getByRole('button', { name: 'מחיקה' }).click();
+  await expect(edited).toHaveCount(0);
+  await expect(tasks.getByRole('button', { name: 'הוספת משימה' })).toBeFocused();
+  await expect.poll(async () => Number(await badge(extension))).toBe(before);
+});

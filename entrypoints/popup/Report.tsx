@@ -4,11 +4,17 @@ import {
   ErrorNotice,
   Header,
   OpenSettings,
+  OwnMark,
   useMoodleData,
 } from '../../components/Page';
 import { colorClass, readCourseColors } from '../../lib/courseColor';
-import { knownCourses, onlyNamesCourse, withShortNames } from '../../lib/courseName';
-import { israelDate, israelDay } from '../../lib/israelTime';
+import {
+  knownCourses,
+  onlyNamesCourse,
+  shortCourseName,
+  withShortNames,
+} from '../../lib/courseName';
+import { dayWords, israelDate, israelDay } from '../../lib/israelTime';
 import {
   dueSoon,
   groupHomework,
@@ -18,6 +24,7 @@ import {
 } from '../../lib/moodle/items';
 import { changeOn } from '../../lib/moodle/lessonChange';
 import { readTracker } from '../../lib/moodle/tracker';
+import { ownDay, ownItems, readOwn } from '../../lib/ownTasks';
 import { t } from '../../lib/page';
 import { useYedion } from '../../lib/useYedion';
 import type { Exam, Lesson, Saved } from '../../lib/yedion/schedule';
@@ -30,7 +37,11 @@ type Colors = Record<number, number>;
 
 /** How long is left, or how late it is. */
 function TimeLeft({ item, now }: { item: Item; now: number }) {
-  const left = <bdi>{relativeTime(item.at, now, t('locale'))}</bdi>;
+  // An own task has no hour: days only.
+  const words = item.own
+    ? dayWords(item.at, now, t('locale')).day
+    : relativeTime(item.at, now, t('locale'));
+  const left = <bdi>{words}</bdi>;
   if (item.kind === 'meeting') {
     if (item.at <= now) return <span class="pill now-on">{t('meetingNow')}</span>;
   } else if (item.at < now) {
@@ -42,13 +53,15 @@ function TimeLeft({ item, now }: { item: Item; now: number }) {
 /** `course`: its short name. The full one is the tooltip. */
 function Row(props: { item: Item; course: string; colors: Colors; now: number }) {
   const { item, course, colors, now } = props;
-  const date = israelDate(item.at, t('locale'), {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const date = item.own
+    ? ownDay(item.at, now)
+    : israelDate(item.at, t('locale'), {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
   const short = item.kind === 'meeting' && onlyNamesCourse(item.title, course);
   return (
     <li>
@@ -64,6 +77,11 @@ function Row(props: { item: Item; course: string; colors: Colors; now: number })
         </b>
         <TimeLeft item={item} now={now} />
         <span class="muted">
+          {item.own && (
+            <>
+              <OwnMark /> ·{' '}
+            </>
+          )}
           {!short && (
             <>
               <bdi>{course}</bdi> ·{' '}
@@ -122,6 +140,7 @@ export function Report({ baseUrl, panel }: { baseUrl: string; panel?: boolean })
       return {
         ...yedion,
         tracker: await readTracker(baseUrl),
+        own: await readOwn(baseUrl),
         colors: await readCourseColors(baseUrl),
         known: await knownCourses(),
       };
@@ -145,14 +164,21 @@ export function Report({ baseUrl, panel }: { baseUrl: string; panel?: boolean })
       ))}
     </ul>
   );
-  const all = cache && groupHomework(cache.items, now);
+  const mine = ownItems(saved?.own ?? []);
+  for (const { course } of mine) {
+    if (!names.has(course.id)) names.set(course.id, shortCourseName(course.name, look.known));
+  }
+  // Own tasks are listed also with no saved homework.
+  const items = (cache || mine.length > 0) && [...(cache?.items ?? []), ...mine];
+  const all = items ? groupHomework(items, now) : undefined;
   const filter = useCourseFilter(
     all ? [...all.overdue, ...all.today, ...all.week, ...all.later] : [],
     names,
     now,
   );
   const groups = all && {
-    overdue: all.overdue.filter(filter.shown),
+    overdue: all.overdue.filter((item) => !item.own && filter.shown(item)),
+    ownLate: all.overdue.filter((item) => item.own && filter.shown(item)),
     today: all.today.filter(filter.shown),
     week: all.week.filter(filter.shown),
     later: all.later.filter(filter.shown),
@@ -167,7 +193,8 @@ export function Report({ baseUrl, panel }: { baseUrl: string; panel?: boolean })
       baseUrl,
     );
   const open =
-    groups && (['overdue', 'today', 'week', 'later'] as const).filter((g) => groups[g].length);
+    groups &&
+    (['overdue', 'ownLate', 'today', 'week', 'later'] as const).filter((g) => groups[g].length);
 
   return (
     <>
@@ -179,7 +206,9 @@ export function Report({ baseUrl, panel }: { baseUrl: string; panel?: boolean })
       {groups &&
         open?.map((group) => (
           <section key={group} class={group}>
-            <h2 class={group === 'overdue' ? 'late' : undefined}>{t(`group_${group}`)}</h2>
+            <h2 class={group === 'overdue' || group === 'ownLate' ? 'late' : undefined}>
+              {t(`group_${group}`)}
+            </h2>
             {rows(groups[group])}
           </section>
         ))}

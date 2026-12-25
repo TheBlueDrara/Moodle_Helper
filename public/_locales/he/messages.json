@@ -129,7 +129,7 @@
     "message": "מועד הגשה"
   },
   "remindersLabel": {
-    "message": "תזכורת לפני מועד הגשה, מבחן או סוף הזמן לערעור"
+    "message": "תזכורת לפני מועד הגשה, משימה שלי, מבחן או סוף הזמן לערעור"
   },
   "openDashboard": {
     "message": "כל המטלות, ההודעות והציונים"
@@ -663,10 +663,10 @@
     "message": "מבחנים"
   },
   "calTasksHint": {
-    "message": "מטלות להגשה ב-60 הימים הקרובים."
+    "message": "מ-Moodle נכנסות מטלות ל-60 הימים הקרובים."
   },
   "calOverdue": {
-    "message": "מטלות שהמועד שלהן עבר לא נכנסות לקובץ."
+    "message": "מה שהמועד שלו עבר לא נכנס לקובץ."
   },
   "calAll": {
     "message": "בחירת הכול"
@@ -1182,7 +1182,7 @@
     "message": "מטלה חדשה תופיע כאן אחרי שתפורסם ב-Moodle."
   },
   "tasksUnknown": {
-    "message": "לא ניתן לדעת אם יש מטלות: הרשימה לא עודכנה."
+    "message": "לא ניתן לדעת אם יש מטלות ב-Moodle: הרשימה לא עודכנה."
   },
   "savedMark": {
     "message": "נשמר"
@@ -1197,13 +1197,13 @@
     "message": "ייתכן שחסר מידע"
   },
   "tasksPartial": {
-    "message": "לא נמצאו מטלות פתוחות, אבל לא הכול נבדק."
+    "message": "לא נמצאו ב-Moodle מטלות פתוחות, אבל לא הכול נבדק."
   },
   "lineNextTask": {
     "message": "המטלה הבאה"
   },
   "tasksDate": {
-    "message": "מועד הגשה:"
+    "message": "מועד:"
   },
   "examsDate": {
     "message": "מועד המבחן:"
@@ -1260,10 +1260,10 @@
     "message": "פריטים בלי תאריך"
   },
   "whyLate": {
-    "message": "מטלות באיחור"
+    "message": "מטלות או משימות באיחור"
   },
   "whySoon": {
-    "message": "מטלות להגשה בקרוב"
+    "message": "מטלות או משימות לתאריך קרוב"
   },
   "whyEvents": {
     "message": "אירועים קרובים"
@@ -1281,7 +1281,7 @@
     "message": "שיעורים עם הודעה על שינוי"
   },
   "tasksDatesEmpty": {
-    "message": "לא נמצאו מטלות בתאריכים האלה."
+    "message": "לא נמצאו מטלות או משימות בתאריכים האלה."
   },
   "examsDatesEmpty": {
     "message": "לא נמצאו מבחנים בתאריכים האלה."
@@ -1459,5 +1459,128 @@
   },
   "recNoLink": {
     "message": "אין קישור"
+  },
+  "ownMark": {
+    "message": "משימה שלי"
+  },
+  "ownPrefix": {
+    "message": "משימה שלי:"
+  },
+  "ownNotMoodle": {
+    "message": "נרשמה בתוסף, לא ב-Moodle."
+  },
+  "ownReminderHint": {
+    "message": "אם התאריך כבר קרוב כשרושמים משימה, לא תישלח עליה תזכורת."
+  },
+  "calOwnAbout": {
+    "message": "נרשמה בתוסף עוזר Moodle. היא לא מופיעה ב-Moodle."
+  },
+  "calTasksOwn": {
+    "message": "מטלות ומשימות"
+  },
+  "calNoMoodleTasks": {
+    "message": "בקובץ לא יהיו מטלות מ-Moodle."
+  },
+  "colDue": {
+    "message": "מועד"
+  },
+  "ownDate": {
+    "message": "תאריך"
+  },
+  "ownAdd": {
+    "message": "הוספת משימה"
+  },
+  "ownEdit": {
+    "message": "עריכת משימה"
+  },
+  "ownEditButton": {
+    "message": "עריכה"
+  },
+  "ownWhat": {
+    "message": "מה צריך לעשות"
+  },
+  "ownPickCourse": {
+    "message": "בחירת קורס"
+  },
+  "ownDelete": {
+    "message": "מחיקה"
+  },
+  "ownAsk": {
+    "message": "למחוק את המשימה? אי אפשר לשחזר אותה."
+  },
+  "ownNoTitle": {
+    "message": "צריך לכתוב מה צריך לעשות."
+  },
+  "ownNoCourse": {
+    "message": "צריך לבחור קורס."
+  },
+  "ownNoDate": {
+    "message": "צריך לבחור תאריך."
+  },
+  "ownPastDate": {
+    "message": "התאריך כבר עבר. אפשר לבחור מהיום והלאה."
+  },
+  "ownFarDate": {
+    "message": "אפשר לבחור תאריך עד 31 בדצמבר"
+  },
+  "ownSaved": {
+    "message": "המשימה נשמרה."
+  },
+  "ownChanged": {
+    "message": "השינויים נשמרו."
+  },
+  "ownDeleted": {
+    "message": "המשימה נמחקה."
+  },
+  "ownOutside": {
+    "message": "המשימה נשמרה, אבל היא מחוץ לתאריכים שנבחרו."
+  },
+  "ownTicked": {
+    "message": "סומנה כבוצעה:"
+  },
+  "ownUnticked": {
+    "message": "חזרה לרשימה:"
+  },
+  "ownDoneBox": {
+    "message": "בוצע"
+  },
+  "ownIsDone": {
+    "message": "בוצעה"
+  },
+  "ownAbout": {
+    "message": "המשימה נשמרת רק בדפדפן הזה. היא לא מופיעה ב-Moodle, וסימון \"בוצע\" לא משנה שם כלום."
+  },
+  "ownTwin": {
+    "message": "ב-Moodle יש מטלה דומה:"
+  },
+  "ownTwinEnd": {
+    "message": "אם זו אותה מטלה, אפשר למחוק את המשימה שלי."
+  },
+  "ownGone": {
+    "message": "הקורס לא מופיע ברשימת הקורסים שלך. המשימה נשמרה."
+  },
+  "ownCountOne": {
+    "message": "משימה אחת שלי"
+  },
+  "ownCount": {
+    "message": "משימות שלי"
+  },
+  "ownLateOne": {
+    "message": "משימה שלי באיחור"
+  },
+  "ownLateMany": {
+    "message": "משימות שלי באיחור"
+  },
+  "ownDoneTitle": {
+    "message": "משימות שלי שבוצעו"
+  },
+  "lineNextOwn": {
+    "message": "המשימה הבאה שלי"
+  },
+  "group_ownLate": {
+    "message": "משימות שלי באיחור"
+  },
+  "calOwnAllDay": {
+    "message": "משימות שלי נכנסות כאירוע של יום שלם."
   }
 }

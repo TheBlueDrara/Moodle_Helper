@@ -1192,12 +1192,6 @@ details .row {
   gap: 4px 10px;
 }
 
-.pill.plain {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: inset 0 0 0 1px var(--control);
-}
-
 /* The old hour alone on a line would read as a current one. */
 .before bdi {
   display: inline-block;
@@ -2036,5 +2030,84 @@ summary:hover:not(:where(.cards summary)) {
 
   .course-card {
     scroll-margin-block-start: 132px;
+  }
+}
+
+/* The student's own tasks (docs/OWN-TASKS.md). */
+.own-form .fields {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 10rem;
+  gap: 8px 12px;
+  align-items: start;
+}
+
+.panelbox.own-form .fields :is(input, select) {
+  display: block;
+  font-weight: 400;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 34px;
+  margin-block-start: 4px;
+  border: 1px solid var(--control);
+  border-radius: 6px;
+  background: var(--bg);
+}
+
+.panelbox.own-form .fields [aria-invalid='true'] {
+  border: 2px solid var(--bad);
+}
+
+.own-form .words,
+.own-form .field-error {
+  display: block;
+  margin-block-start: 4px;
+  font-weight: 400;
+}
+
+.own-form .field-error {
+  color: var(--bad);
+}
+
+/* Beside save and cancel, at the far end; in the question it stays beside cancel. */
+.own-form .danger:last-child {
+  margin-inline-start: auto;
+}
+
+.own-done .title {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.own-end {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  align-items: center;
+  gap: 2px 8px;
+}
+
+.own-end .quiet {
+  padding-inline: 4px;
+}
+
+/* Before the time left, so that it lines up with that of Moodle's rows. */
+@media (min-width: 48.01rem) {
+  .own-end .quiet {
+    order: -1;
+  }
+}
+
+.own-outside {
+  margin-block-start: 8px;
+}
+
+/* A mark that wraps starts where the title does. */
+#panel-tasks .starred .pill {
+  margin-inline-start: 0;
+}
+
+@media (max-width: 48rem) {
+  .own-form .fields {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

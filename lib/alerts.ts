@@ -1,6 +1,7 @@
 import { findCourse, knownCourses } from './courseName';
 import { dayWords, israelDate, israelTime, israelDay } from './israelTime';
 import { groupHomework, type Item } from './moodle/items';
+import { ownHash, ownItems, readOwn, type OwnTask } from './ownTasks';
 import { t } from './page';
 import { readCache } from './moodle/refresh';
 import { readTracker } from './moodle/tracker';
@@ -30,12 +31,14 @@ interface Reminder {
 /** Also puts the badge up to date: both come from the same saved homework. */
 async function homework(now: number, until: number): Promise<Reminder[]> {
   const baseUrl = await getBaseUrl();
-  const cache = baseUrl && (await hasAccess(baseUrl)) ? await readCache(baseUrl) : undefined;
+  const access = !!baseUrl && (await hasAccess(baseUrl));
+  const cache = access ? await readCache(baseUrl) : undefined;
+  const own = access ? await readOwn(baseUrl) : [];
   const items = cache?.items ?? [];
-  const { text, color } = badgeFor(items, now);
+  const { text, color } = badgeFor([...items, ...ownItems(own)], now);
   await browser.action.setBadgeBackgroundColor({ color });
   await browser.action.setBadgeText({ text });
-  return items
+  const listed = items
     .filter((i) => i.kind === 'homework' && i.at > now && i.at <= until)
     .map((item) => {
       const { day, date } = dayWords(item.at, now, t('locale'));
@@ -45,6 +48,20 @@ async function homework(now: number, until: number): Promise<Reminder[]> {
         message: `${item.title}\n${item.course.name}\n${t('examTime')} ${clock(item.at)}`,
       };
     });
+  // None when the date was already that close as it was chosen: the student has just typed it.
+  const mine = own.filter(
+    (task) => !task.done && task.at > now && task.at <= until && task.at - task.dated > until - now,
+  );
+  return [...listed, ...mine.map((task) => ownReminder(task, now))];
+}
+
+function ownReminder(task: OwnTask, now: number): Reminder {
+  const { day, date } = dayWords(task.at, now, t('locale'));
+  return {
+    key: `own:${task.at}:${task.id}`,
+    title: `${t('ownPrefix')} ${day} · ${date}`,
+    message: [isolate(task.title), isolate(task.course.name), t('ownNotMoodle')].join('\n'),
+  };
 }
 
 const clock = (at: number) => israelDate(at, t('locale'), { hour: '2-digit', minute: '2-digit' });
@@ -148,8 +165,17 @@ async function sendReminders(due: Reminder[], now: number, until: number) {
   if (failures.length) throw failures[0];
 }
 
+let queue: Promise<unknown> = Promise.resolve();
+
+/** One run at a time: each writes `reminded`, so two together would announce twice. */
+export function updateAlerts() {
+  const run = queue.then(runAlerts);
+  queue = run.catch(() => {});
+  return run;
+}
+
 /** Works from saved data, so the badge and reminders stay right while logged out. */
-export async function updateAlerts() {
+async function runAlerts() {
   const now = Date.now();
   const until = now + (await reminderDays()) * 24 * HOUR;
   const kinds = await Promise.allSettled([
@@ -195,6 +221,11 @@ export async function openReminder(key: string) {
     // The tab opens also when the course cannot be looked up.
     const course = await courseOf(key).catch(() => undefined);
     url = `${browser.runtime.getURL('/dashboard.html')}#tests/${filter}${course === undefined ? '' : `/${course}`}`;
+  } else if (key.startsWith('own:')) {
+    const baseUrl = await getBaseUrl();
+    const id = Number(key.split(':')[2]);
+    const task = baseUrl ? (await readOwn(baseUrl)).find((own) => own.id === id) : undefined;
+    url = `${browser.runtime.getURL('/dashboard.html')}${ownHash(task)}`;
   } else {
     const baseUrl = await getBaseUrl();
     if (!baseUrl) return;

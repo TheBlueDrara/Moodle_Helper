@@ -1,7 +1,13 @@
 import { useRef, useState } from 'preact/hooks';
 import { dueSoon, relativeTime } from '../../lib/moodle/items';
 import { t } from '../../lib/page';
-import { filterByDate, type Tab, type Task, type Tasks as Groups } from '../../lib/tabs';
+import {
+  filterByDate,
+  type Course,
+  type Tab,
+  type Task,
+  type Tasks as Groups,
+} from '../../lib/tabs';
 import { ALL_DATES, DateLine, DateStatus, useHeld } from './DateFilter';
 import {
   Box,
@@ -17,6 +23,7 @@ import {
   useKeptOrder,
   type Look,
 } from './parts';
+import { ownLeft, useOwnTasks } from './OwnTasks';
 
 type RowProps = {
   task: Task;
@@ -74,22 +81,43 @@ const DONE = [
   ['closed', 'group_closed', undefined],
   ['submitted', 'tasksSubmitted', 'statusSubmitted'],
   ['other', 'tasksOther', undefined],
+  ['ownDone', 'ownDoneTitle', undefined],
 ] as const;
 
-const tasksIn = (b: Block) => [...b.late, ...b.open, ...b.closed, ...b.submitted, ...b.other];
+const tasksIn = (b: Block) => [
+  ...b.late,
+  ...b.open,
+  ...b.closed,
+  ...b.submitted,
+  ...b.other,
+  ...b.ownDone,
+];
+
+/** Marked as done and still in its old place. */
+const ticked = (task: Task) => task.own?.done !== undefined;
+const waiting = (task: Task) => !ticked(task);
 
 /** What the closed card says: late work, the next deadline and how many more are open. */
 function lines(block: Block, now: number) {
-  const { late, open, failed } = block;
+  const { failed } = block;
+  const late = block.late.filter(waiting);
+  const open = block.open.filter(waiting);
+  const lateOwn = late.filter((task) => task.own).length;
+  const lateMoodle = late.length - lateOwn;
   const all = tasksIn(block);
+  const own = all.filter((task) => task.own).length;
+  const moodle = all.length - own;
+  const count = [
+    moodle > 0 && (moodle === 1 ? t('tasksCountOne') : `${moodle} ${t('tabTasks')}`),
+    own > 0 && (own === 1 ? t('ownCountOne') : `${own} ${t('ownCount')}`),
+  ];
   const fresh = all.filter((task) => task.isNew).length;
   const next = open[0];
   const more = open.length - 1;
+  const justDone = [...block.late, ...block.open].filter(ticked).length;
   return (
     <>
-      <span class="card-line ajar muted">
-        {all.length === 1 ? t('tasksCountOne') : `${all.length} ${t('tabTasks')}`}
-      </span>
+      <span class="card-line ajar muted">{count.filter(Boolean).join(' · ')}</span>
       {failed && (
         <span class="card-line">
           <span class="pill warn">{t('courseNotLoaded')}</span>
@@ -100,32 +128,49 @@ function lines(block: Block, now: number) {
       )}
       {late.length > 0 && (
         <span class="card-line shut">
-          <span class="pill bad">
-            ! <bdi>{late.length}</bdi> {t('lineOverdue')}
-          </span>
+          {lateMoodle > 0 && (
+            <span class="pill bad">
+              ! <bdi>{lateMoodle}</bdi> {t('lineOverdue')}
+            </span>
+          )}{' '}
+          {lateOwn > 0 && (
+            <span class="pill bad">
+              !{' '}
+              {lateOwn === 1 ? (
+                t('ownLateOne')
+              ) : (
+                <>
+                  <bdi>{lateOwn}</bdi> {t('ownLateMany')}
+                </>
+              )}
+            </span>
+          )}
         </span>
       )}
       {next && (
         <span class="card-next shut">
           {next.due !== undefined && (
             <>
-              {timeLeft(next.due, now)}
+              {next.own ? ownLeft(next.due, now) : timeLeft(next.due, now)}
               {' · '}
             </>
           )}
+          {next.own && `${t('ownPrefix')} `}
           <bdi>{next.title}</bdi>
         </span>
       )}
       {!late.length &&
         !next &&
-        DONE.map(
-          ([state, label]) =>
-            block[state].length > 0 && (
+        DONE.map(([state, label]) => {
+          const n = block[state].length + (state === 'ownDone' ? justDone : 0);
+          return (
+            n > 0 && (
               <span key={state} class="card-line shut">
-                {t(label)}: <bdi>{block[state].length}</bdi>
+                {t(label)}: <bdi>{n}</bdi>
               </span>
-            ),
-        )}
+            )
+          );
+        })}
       {!failed && (more > 0 || fresh > 0) && (
         <span class="card-line shut muted">
           {more === 1 && t('tasksMoreOne')}
@@ -142,7 +187,9 @@ interface Props {
   tab: Tab<Groups>;
   now: number;
   /** The tracker's courses, when it loaded. */
-  courses?: number;
+  courses?: Course[];
+  /** An own task was marked as done. */
+  onDone: (id: number) => void;
   /** Nothing is waiting, and the homework list is good enough to say so. */
   done: boolean;
   /** The homework list was read, its last load worked and it is not old. */
@@ -162,7 +209,8 @@ export function Tasks({
   tab,
   now,
   courses,
-  done,
+  onDone,
+  done: allDone,
   listed,
   unknown,
   partial,
@@ -176,6 +224,10 @@ export function Tasks({
     </>
   );
   const all = tab.blocks.flatMap(tasksIn);
+  // The box would push a just-ticked row down, away from the mouse.
+  const done =
+    allDone &&
+    !all.some((task) => ticked(task) && !tab.blocks.some((b) => b.ownDone.includes(task)));
   const wasNew = useHeld(all);
   // Never saved: a forgotten filter must not hide anything after a reload.
   const [range, setRange] = useState(ALL_DATES);
@@ -183,12 +235,12 @@ export function Tasks({
   const open = new Set(tab.blocks.flatMap((b) => b.open));
   const result = filterByDate(all, range, now, 'ahead', (task) => {
     const { due } = task;
-    const soon = open.has(task) && due !== undefined && dueSoon(due, now);
+    const soon = open.has(task) && waiting(task) && due !== undefined && dueSoon(due, now);
     return {
       at: due,
       isNew: wasNew(task),
       keep: late.has(task),
-      why: [late.has(task) && 'whyLate', soon && 'whySoon'],
+      why: [late.has(task) && waiting(task) && 'whyLate', soon && 'whySoon'],
     };
   });
   const { filtering } = result;
@@ -204,14 +256,43 @@ export function Tasks({
           closed: fit(b.closed),
           submitted: fit(b.submitted),
           other: fit(b.other),
+          ownDone: fit(b.ownDone),
         }))
         // A course that did not load still says so.
         .filter((b) => b.failed || tasksIn(b).length);
   const blocks = useKeptOrder(found, shown, ready, JSON.stringify(range));
+  const own = useOwnTasks({
+    baseUrl: look.baseUrl,
+    now,
+    courses,
+    blocks: tab.blocks,
+    onScreen: blocks.flatMap(tasksIn),
+    inDates: (at) => filterByDate([at], range, now, 'ahead', () => ({ at })).shown.length > 0,
+    onDone,
+  });
+  const taskRow = (task: Task, end?: preact.ComponentChildren) =>
+    task.own ? own.row(task) : <TaskRow key={task.key} task={task} end={end} dated={filtering} />;
   return (
     <>
       {courses === undefined && <Box text="coursesNotLoaded" />}
-      {courses === 0 && <Box text="noCourses" />}
+      {courses?.length === 0 && <Box text="noCourses" />}
+      {(own.button || all.length > 0) && (
+        <div class="viewbar">
+          {own.button}
+          {all.length > 0 && (
+            <DateLine
+              label="tasksDate"
+              direction="ahead"
+              range={range}
+              onChange={setRange}
+              result={result}
+            />
+          )}
+        </div>
+      )}
+      <DateStatus filtering={filtering} count={result.shown.length} />
+      {own.status}
+      {own.top}
       {done && (
         <div class="box done">
           <p class="tick" aria-hidden="true">
@@ -224,19 +305,7 @@ export function Tasks({
       )}
       {unknown && courses !== undefined && <Box text="tasksUnknown" />}
       {partial && courses !== undefined && <Box text="tasksPartial" />}
-      {all.length > 0 && (
-        <DateLine
-          label="tasksDate"
-          direction="ahead"
-          range={range}
-          onChange={setRange}
-          result={result}
-        />
-      )}
-      <DateStatus filtering={filtering} count={result.shown.length} />
-      {!done && blocks.length > 0 && (
-        <ColHead titles={['type_assign', 'reminderTitle', 'colState']} />
-      )}
+      {!done && blocks.length > 0 && <ColHead titles={['type_assign', 'colDue', 'colState']} />}
       {filtering && result.hidden.length > 0 && !result.shown.length && (
         <Box text="tasksDatesEmpty" />
       )}
@@ -248,23 +317,16 @@ export function Tasks({
               look={look}
               course={block.course}
               name={block.name}
+              gone={block.gone}
               id={block.key}
               opened={opened}
               lines={lines(block, now)}
             >
               {block.failed && <p class="muted line">{t('courseFailed')}</p>}
+              {block.gone && <p class="muted line">{t('ownGone')}</p>}
               <ul>
-                {block.late.map((task) => (
-                  <TaskRow key={task.key} task={task} end={lateMark(task)} dated={filtering} />
-                ))}
-                {block.open.map((task) => (
-                  <TaskRow
-                    key={task.key}
-                    task={task}
-                    end={timeLeft(task.due, now)}
-                    dated={filtering}
-                  />
-                ))}
+                {block.late.map((task) => taskRow(task, lateMark(task)))}
+                {block.open.map((task) => taskRow(task, timeLeft(task.due, now)))}
               </ul>
               {DONE.map(
                 ([state, label, end]) =>
@@ -275,9 +337,7 @@ export function Tasks({
                       count={block[state].length}
                       fresh={block[state].filter((task) => task.isNew).length}
                     >
-                      {block[state].map((task) => (
-                        <TaskRow key={task.key} task={task} end={end && t(end)} dated={filtering} />
-                      ))}
+                      {block[state].map((task) => taskRow(task, end && t(end)))}
                     </Part>
                   ),
               )}

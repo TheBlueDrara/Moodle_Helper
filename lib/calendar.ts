@@ -1,6 +1,8 @@
 /** The calendar (.ics) file: its events from saved data, and its text. */
+import { shortCourseName } from './courseName';
 import { israelDate, israelDay } from './israelTime';
 import { groupHomework, type Item } from './moodle/items';
+import type { OwnTask } from './ownTasks';
 import { knownRoom, type Exam, type Saved } from './yedion/schedule';
 
 export interface CalEvent {
@@ -13,12 +15,19 @@ export interface CalEvent {
   /** Exams only; empty when the room is not set. */
   location?: string;
   description: string;
+  /** The student's own task. */
+  own?: true;
+  /** What the preview says instead of `parts`: an ended course by its short name. */
+  shown?: CalEvent['parts'];
 }
 
 interface Sources {
   items?: Item[];
   courses?: { id: number; name: string }[];
   tasksFetchedAt?: number;
+  own?: OwnTask[];
+  /** `knownCourses()` */
+  known?: string[];
   /** The whole saved exam plan: passed exams still count when numbering duplicates. */
   exams?: Saved<Exam>;
   /** Those of them that go in the file. */
@@ -27,24 +36,26 @@ interface Sources {
 }
 
 /** Text from the sites, on one line and without invisible direction characters. */
-const clean = (text: string) =>
+export const clean = (text: string) =>
   text
     .replace(/\p{Bidi_Control}/gu, '')
     .replace(/[\s\p{Cc}]+/gu, ' ')
     .trim();
 
 export function calendarEvents(sources: Sources, t: (key: string) => string) {
-  const { items, courses, tasksFetchedAt, exams, upcoming, now } = sources;
+  const { items, courses, tasksFetchedAt, own = [], known = [], exams, upcoming, now } = sources;
+  const courseName = (course: { id: number; name: string }) =>
+    clean((courses?.find((c) => c.id === course.id) ?? course).name);
   const date = (at: number) =>
     israelDate(at, t('locale'), { dateStyle: 'medium', timeStyle: 'short' });
   const filled = (parts: CalEvent['parts']) => parts.filter(([, text], i) => !i || text);
 
   const groups = groupHomework(items ?? [], now);
-  const tasks: CalEvent[] = [...groups.today, ...groups.week, ...groups.later].map((item) => ({
+  const listed: CalEvent[] = [...groups.today, ...groups.week, ...groups.later].map((item) => ({
     uid: `moodle-${item.id}@moodle-helper`,
     parts: filled([
       [t('calDue'), clean(item.title)],
-      ['', clean((courses?.find((c) => c.id === item.course.id) ?? item.course).name)],
+      ['', courseName(item.course)],
     ]),
     at: item.at,
     allDay: false,
@@ -54,6 +65,26 @@ export function calendarEvents(sources: Sources, t: (key: string) => string) {
       item.url,
     ].join('\n'),
   }));
+
+  const mine = own.filter((task) => !task.done);
+  // Without the date, so a moved task keeps its ID.
+  const written: CalEvent[] = mine
+    .filter((task) => task.at >= now)
+    .map((task) => {
+      const label: CalEvent['parts'][number] = [t('ownPrefix'), clean(task.title)];
+      const ended = !courses?.some((c) => c.id === task.course.id);
+      return {
+        uid: `own-${task.id}@moodle-helper`,
+        parts: filled([label, ['', courseName(task.course)]]),
+        ...(ended && {
+          shown: filled([label, ['', clean(shortCourseName(task.course.name, known))]]),
+        }),
+        at: task.at,
+        allDay: true,
+        own: true,
+        description: t('calOwnAbout'),
+      };
+    });
 
   // Without the date, so a moved exam keeps its ID.
   const uids = new Map<Exam, string>();
@@ -66,8 +97,10 @@ export function calendarEvents(sources: Sources, t: (key: string) => string) {
   }
 
   return {
-    tasks,
-    overdue: groups.overdue.length > 0,
+    tasks: [...listed, ...written].sort((a, b) => a.at - b.at),
+    /** How many of them are Moodle's. */
+    fromMoodle: listed.length,
+    overdue: groups.overdue.length > 0 || mine.some((task) => task.at < now),
     exams: upcoming.map((exam): CalEvent => {
       const location = knownRoom(clean(exam.room));
       return {

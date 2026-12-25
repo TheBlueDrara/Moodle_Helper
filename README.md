@@ -11,6 +11,7 @@ It is a personal project and is not connected to the college. The screens are in
 - **Dashboard with six tabs:** homework, messages by topic, tests and grades (with filters for each), course files with search and what was added lately, lesson recordings with links to Moodle, and the timetable with a calendar of the exams. Courses are cards that open on a press, each in its own colour.
 - **Changes you can't miss:** a lesson is marked "יש הודעה על שינוי" when a message's title says something about its day (only the title is read), and an exam says when its date, hour or room changed in מידע-נט.
 - **Reminders:** before a homework deadline, an exam or the last day to appeal a test (you choose 1, 2, 3, 5 or 7 days; 3 at first), and when a new grade is published in Moodle. Both can be turned off.
+- **Your own tasks:** a title, a course and a date, listed, counted and announced with the homework, and always marked as yours.
 - **Study pack:** star course files to keep them at the top of their course, each with a short note.
 - **Calendar file:** deadlines and exams as an `.ics` file for any calendar.
 - **שעת קבלה:** fills in the college's own form for asking a lecturer for a session, and shows the lecturer, your email and phones, and the message to edit. It is sent only when you press "שליחה" (or send it on the form yourself). "פניה למרצה" opens the same form empty.
@@ -46,11 +47,11 @@ The extension can only ever ask for addresses that end in `colman.ac.il`, and Ch
 ## Privacy
 - **Your data stays in your browser.** There is no server, no analytics and no tracking. The extension talks only to Moodle and מידע-נט.
 - **It never sees your password.** It uses the login you already have in Chrome, and it does not keep that login alive.
-- **What is saved on this computer:** course names, homework, grades, message titles, file names, your study packs and notes, lessons, exams and tests. The data is not encrypted, so anyone who
+- **What is saved on this computer:** course names, homework, grades, message titles, file names, your study packs and notes, lessons, exams and tests, and the tasks you write yourself. The data is not encrypted, so anyone who
   uses your Chrome profile can see it.
 - **Messages are never opened,** because lecturers sometimes post other students' grades in them. Only their titles are read.
 - **The answer sheet of a test** is read on your computer. Only your own result is saved.
-- **To delete it:** "ניתוק ומחיקה" in the settings deletes the מידע-נט data. Removing the extension deletes everything, your notes too.
+- **To delete it:** "ניתוק ומחיקה" in the settings deletes the מידע-נט data. Removing the extension deletes everything, your notes and your own tasks too.
 
 ## Good to know
 - Dates from מידע-נט are as old as your last visit to that page. Always check exam times on the official site.

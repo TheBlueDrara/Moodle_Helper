@@ -180,7 +180,8 @@ popup (+ optional side panel) ── reads cache instantly, asks SW to refresh
 
 ### M8: Packaging (½ day)
 - [x] README (setup, permissions explained, privacy). 2026-12-24.
-- [x] `npm run zip`, version 0.9.0, tried as a fresh install. 1.0.0 comes after the last manual checks (M7). Personal use: load unpacked. Optional: Chrome Web Store unlisted ($5 fee, privacy policy).
+- [x] `npm run zip`, version 0.9.0, tried as a fresh install. 1.0.0 comes after the last manual checks (M7). Personal use: load unpacked.
+- [ ] After 1.0.0: prepare for the Chrome Web Store (approved 2026-12-25), see [STORE.md](STORE.md). The user uploads, not Claude.
 - [ ] CI with GitHub Actions: `.github/workflows/checks.yml` is written (2026-12-24). It can only be tried once the repo is on GitHub.
 
 ### Recon: what does the site offer? (before choosing new features)

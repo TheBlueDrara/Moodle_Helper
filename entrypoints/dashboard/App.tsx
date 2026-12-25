@@ -11,6 +11,7 @@ import { readCourseColors } from '../../lib/courseColor';
 import { readHidden, readPack } from '../../lib/pack';
 import { knownCourses, withShortNames } from '../../lib/courseName';
 import { dayWords, israelDay } from '../../lib/israelTime';
+import { readOwn } from '../../lib/ownTasks';
 import { isChecked } from '../../lib/moodle/changes';
 import { relativeTime } from '../../lib/moodle/items';
 import { readCache, type RefreshResult } from '../../lib/moodle/refresh';
@@ -107,6 +108,7 @@ async function readSaved(baseUrl: string) {
     known: await knownCourses(),
     colors: await readCourseColors(baseUrl),
     pack: await readPack(baseUrl),
+    own: await readOwn(baseUrl),
     hidden: await readHidden(baseUrl),
   };
 }
@@ -136,7 +138,7 @@ function Tile({
 }: {
   look: Look;
   kind: string;
-  label: string;
+  label: preact.ComponentChildren;
   card: Card;
 }) {
   const { course, href, out, time, what, title, state, marks } = card;
@@ -172,13 +174,14 @@ function Cards(props: {
   loading: boolean;
   /** Lessons are saved and may be shown. */
   lessons: boolean;
-  /** The first course with late work. */
-  lateIn?: number;
+  /** The homework list is good, or on its way: nothing to warn about. */
+  listed: boolean;
   /** What a card says when it has nothing to show. No words for the lesson or the exam: no card. */
   nothing: { task: string; lesson?: string; exam?: string };
 }) {
-  const { look, line, now, loading, lessons, lateIn, nothing } = props;
-  const { task, late, lesson, exam } = line;
+  const { look, line, now, loading, lessons, listed, nothing } = props;
+  const { task, late, lateOwn, lateIn, lesson, exam } = line;
+  const own = !!task?.entry.own;
   // From three days ahead the large words are the days alone, and the date goes under them.
   const far = (at: number) => israelDay(at) - israelDay(now) >= 3;
   const when = (at: number, timed = true) =>
@@ -200,15 +203,17 @@ function Cards(props: {
   const cards: [kind: 'task' | 'lesson' | 'exam', label: string, card: Card | undefined][] = [
     [
       'task',
-      task ? 'lineNextTask' : 'type_assign',
+      own ? 'lineNextOwn' : task ? 'lineNextTask' : 'type_assign',
       {
         ...(task
           ? {
               course: task.course,
               href: task.entry.url,
-              out: true,
+              out: !own,
               title: task.entry.title,
-              time: relativeTime(task.entry.due!, now, t('locale')),
+              time: own
+                ? dayWords(task.entry.due!, now, t('locale')).day
+                : relativeTime(task.entry.due!, now, t('locale')),
               what: (
                 <>
                   {named(task)}
@@ -217,12 +222,29 @@ function Cards(props: {
               ),
             }
           : { href: '#tasks', state: nothing.task }),
-        marks: late > 0 && (
-          <a href={lateIn === undefined ? '#tasks' : `#tasks/${lateIn}`} class="late">
-            <span class="pill bad">
-              ! <bdi>{late}</bdi> {t('lineOverdue')}
-            </span>
-          </a>
+        marks: (
+          <>
+            {/* Or it looks as if Moodle has nothing sooner. */}
+            {own && !listed && <span class="pill warn">{t('lineStale')}</span>}
+            {late > 0 && (
+              <a href={lateIn === undefined ? '#tasks' : `#tasks/${lateIn}`} class="late">
+                <span class="pill bad">
+                  !{' '}
+                  {lateOwn < late ? (
+                    <>
+                      <bdi>{late}</bdi> {t('lineOverdue')}
+                    </>
+                  ) : late === 1 ? (
+                    t('ownLateOne')
+                  ) : (
+                    <>
+                      <bdi>{late}</bdi> {t('ownLateMany')}
+                    </>
+                  )}
+                </span>
+              </a>
+            )}
+          </>
         ),
       },
     ],
@@ -286,7 +308,24 @@ function Cards(props: {
             </span>
           </div>
         ) : (
-          card && <Tile key={kind} look={look} kind={kind} label={t(label)} card={card} />
+          card && (
+            <Tile
+              key={kind}
+              look={look}
+              kind={kind}
+              label={
+                label === 'lineNextOwn' ? (
+                  <>
+                    <span aria-hidden="true">✎ </span>
+                    {t(label)}
+                  </>
+                ) : (
+                  t(label)
+                )
+              }
+              card={card}
+            />
+          )
         ),
       )}
     </nav>
@@ -320,6 +359,11 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
   const files = useSearchList(baseUrl);
   const nav = useAddress();
   const { tab, topic, view, moved } = nav;
+  // Marked as done since the tasks tab was opened: they stay where they are.
+  const [keepOwn, setKeepOwn] = useState<ReadonlySet<number>>(new Set<number>());
+  useEffect(() => {
+    if (tab !== 'tasks') setKeepOwn(new Set());
+  }, [tab]);
   // A tab left open overnight must not still say "tomorrow".
   const [, setShown] = useState(0);
   useEffect(() => {
@@ -398,6 +442,8 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
       filesAt: files.list?.at,
       pack: saved?.pack,
       hidden: saved?.hidden,
+      own: saved?.own,
+      keepOwn,
       news: news.rows,
       known,
     },
@@ -412,12 +458,16 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
     : (courses ?? []).filter((c) => !isChecked(c) || c.postsFailed || !c.posts);
   // May anything be said to be missing from the homework list? Not once it failed or grew old.
   const listed = !!tasks.data && !tasks.error && now - tasks.data.fetchedAt < DAY;
-  const waiting = tabs.tasks.blocks.some((b) => b.late.length || b.open.length);
+  const pending = tabs.tasks.blocks
+    .flatMap((b) => [...b.late, ...b.open])
+    .filter((task) => task.own?.done === undefined);
+  // An own task must not silence a warning about Moodle's list.
+  const waiting = pending.some((task) => !task.own);
   // The one rule for "no open homework", on the card and in the tab.
   const done =
     listed &&
     courses !== undefined &&
-    !waiting &&
+    !pending.length &&
     !unchecked.length &&
     !tabs.tasks.blocks.some((b) => b.failed);
   // A link to a course's card: open it once it is there, or give up once everything is in.
@@ -483,7 +533,7 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
         now={now}
         loading={firstLoad}
         lessons={!!yedion?.lessons}
-        lateIn={tabs.tasks.blocks.find((b) => b.late.length)?.course?.id}
+        listed={listed || tasks.loading}
         nothing={{
           task: !(listed && courses !== undefined)
             ? tasks.loading
@@ -582,13 +632,14 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
             look={look}
             tab={tabs.tasks}
             now={now}
-            courses={courses?.length}
+            courses={courses}
+            onDone={(id) => setKeepOwn((ids) => new Set([...ids, id]))}
             done={done}
             listed={listed}
             unknown={!listed && !waiting && !tasks.loading}
             partial={listed && !waiting && unchecked.length > 0}
             shown={tab === 'tasks'}
-            ready={!!tracker && (!!tasks.data || !tasks.loading)}
+            ready={!!tracker && !!saved && (!!tasks.data || !tasks.loading)}
           />,
         )}
         {content(
@@ -660,6 +711,8 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
             <Calendar
               yedion={saved}
               items={tasks.data?.items}
+              own={saved?.own}
+              known={known}
               courses={courses}
               tasksFetchedAt={tasks.data?.fetchedAt}
               tasksLoading={tasks.loading}

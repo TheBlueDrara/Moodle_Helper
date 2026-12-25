@@ -31,6 +31,14 @@ export function ChangeLink({ change, short }: { change: Change; short?: boolean 
   );
 }
 
+/** On every screen where an own task is shown, so it never looks like Moodle's. */
+export const OwnMark = () => (
+  <span class="pill plain">
+    <span aria-hidden="true">✎ </span>
+    {t('ownMark')}
+  </span>
+);
+
 /** `quiet`: the small way there on a page that is already set up. */
 export function OpenSettings({ primary, quiet }: { primary?: boolean; quiet?: boolean }) {
   return (

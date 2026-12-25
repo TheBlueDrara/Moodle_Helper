@@ -112,7 +112,7 @@ function Reminders() {
         {lead.mark}
       </div>
       <p id="exam-hint" class="muted">
-        {t('examReminderHint')} {t('appealReminderHint')}
+        {t('examReminderHint')} {t('appealReminderHint')} {t('ownReminderHint')}
       </p>
     </>
   );

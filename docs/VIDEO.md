@@ -25,6 +25,91 @@ Tried on a local server that refuses strangers: 3 MB saved with a Hebrew name, a
 
 Access to `https://colmanstreaming.openapp.co.il/*` is optional and asked at the first press.
 
+**Full quality works (user, 25 December: "it works well").** Next, 0.32.0: the drop-down with the copy under 200 MB and the sound.
+
+**Measured on a real recording (12:10, in memory only, nothing kept):** 2:35 hours, 442 MB, H.264 1280 x 720 at 25 frames per second, AAC 63 kbps. Mediabunny in the page, 8 cores and no graphics card:
+
+- Same picture size, 5 to 10 frames per second: 27 to 46 times faster than real time, so a few minutes for the whole lesson, plus reading the file. Making the picture smaller too was only 4 times faster: not done.
+- Slides and handwriting stayed readable at the rate that this length needs.
+- **The encoder overshoots:** aimed at 185 MB, one minute of it pointed to 211 MB for the lesson. So: a trial piece first, correct the rate by what came out, aim well below 200 MB, and check the real size at the end.
+
+### The drop-down: design by `ux-expert`, 2026-12-25 (0.32.0)
+
+Decided from it: one bar for a long job, in `App`, the same in all tabs; full downloads of other lessons do not wait; 1 MB = 1,000,000 bytes everywhere; "נשמר" only when it is known; too long to fit is said before starting; the names end with `מוקטן`. The aim stays 170 MB, because the encoder overshot by 14% in the measurement. With `רק קול` the view select stays: that both views have the same sound was never checked.
+
+#### The panel under the row
+
+- **Order:** `איכות`, its hint, `תצוגה` (only with two views), the buttons. The default is always `איכות מלאה` and `מסך משותף`.
+- **With `רק קול`,** hide `תצוגה` and use `מסך משותף`, as in the earlier design. That both views have the same sound is still not confirmed; if you can't confirm it, keep the select.
+- **Buttons:** `התחלת ההורדה` (primary) and `ביטול`. Not a second `הורדה`: the row's button already has that name.
+- The row's button gets `aria-expanded`. One panel at a time.
+- `<label>` around each select. The hint has an id, and the `איכות` select points to it with `aria-describedby`.
+- At 400 px the selects are one under the other, full width.
+
+| Choice | Hint |
+| --- | --- |
+| `איכות מלאה` | `הקובץ המקורי. הגודל לא ידוע מראש.` |
+| `מוקטן, עד 200 MB` | `התנועה בתמונה פחות חלקה. בשיעור ארוך זה לוקח בערך 5 עד 10 דקות.` |
+| `רק קול` | `קובץ קול בלי תמונה. לוקח עד 2 דקות בערך.` |
+| Smaller copy or sound, while another runs | `אפשר להתחיל רק אחרי שהפעולה הנוכחית תסתיים.` The start button is `aria-disabled` and points to this line |
+
+The full download keeps its present texts under the row.
+
+#### The bar
+
+```css
+.job-bar {
+  position: sticky; inset-block-end: 0; z-index: 2;
+  display: grid; gap: var(--s2);
+  padding: var(--s3) var(--s4);
+  border-block-start: 1px solid var(--control);
+  background: var(--surface);
+}
+.job-bar progress { inline-size: 100%; accent-color: var(--ink); }
+html:has(.job-bar) { scroll-padding-block-end: 8rem; }
+```
+
+Check that its `z-index` is below any menu and that it covers no focused button.
+
+First line, bold, always: the course and the lesson, `מבוא לניהול · יום ג׳, 22 בדצמ׳`. Under it:
+
+| State | Text | Buttons |
+| --- | --- | --- |
+| Opening and reading | `קוראים את הסרטון…` | `ביטול` |
+| Shrinking, time not known yet | `מקטינים את הסרטון: 2%. עוד לא ידוע כמה זמן נשאר.` | `ביטול` |
+| Shrinking | `מקטינים את הסרטון: 34%. נשארו בערך 6 דקות.` | `ביטול` |
+| Last minutes | `נשארה בערך דקה.`, then `נשארה פחות מדקה.` | `ביטול` |
+| Sound | `שומרים את הקול: 34%.` | `ביטול` |
+| Quiet line in all of these (must) | `צריך להשאיר פתוחים את הדף הזה ואת לשונית Moodle שנפתחה.` | |
+| Done, known to be saved | `✓ הסרטון המוקטן נשמר: 143 MB. הקובץ נמצא בהורדות של Chrome.` | `סגירה` |
+| Done, saving not confirmed | `הסרטון המוקטן מוכן: 143 MB. הוא אמור להופיע בהורדות של Chrome.` | `סגירה` |
+| Sound done | the same two, with `קובץ הקול נשמר` or `קובץ הקול מוכן` | `סגירה` |
+| Already small | `ההקלטה כבר קטנה מ-200 MB: 143 MB. לכן היא יורדת כמו שהיא, בלי הקטנה. ההתקדמות נמצאת בהורדות של Chrome.` | `סגירה` |
+| Came out over 200 MB (amber) | `הסרטון הוקטן, אבל הקובץ עדיין גדול מ-200 MB: 212 MB. הוא נשמר בכל זאת.` If saving is not confirmed, end with `הוא אמור להופיע בהורדות של Chrome.` | `סגירה` |
+| Too long to fit, before starting (amber) | `ההקלטה ארוכה מדי להקטנה עד 200 MB. אפשר להוריד באיכות מלאה או רק את הקול.` | `סגירה` |
+| Cancelled | `הפעולה בוטלה. לא נשמר קובץ.` | `סגירה` |
+| Failed (amber) | `ההקטנה נכשלה. לא נשמר קובץ. אפשר לנסות שוב או להוריד באיכות מלאה.` Sound: `שמירת הקול נכשלה. לא נשמר קובץ.` | `ניסיון נוסף`, `סגירה` |
+| The Moodle tab was closed (amber) | `לשונית Moodle נסגרה, ולכן הפעולה נעצרה. לא נשמר קובץ.` | `ניסיון נוסף`, `סגירה` |
+| Logged out or page didn't open | the present `recNoPage` | `ניסיון נוסף`, `סגירה` |
+| This browser can't do it | `הדפדפן הזה לא יכול להקטין את הסרטון. אפשר להוריד באיכות מלאה.` | `סגירה` |
+
+- **Numbers:** isolate `143 MB` and `34%`, as in the hand-in errors. Whole MB, rounded up. Show the same unit the limit uses (1 MB = 1,000,000 bytes), or a file of 205,000,000 bytes would read "over 200 MB: 196 MB".
+- **Time left:** whole minutes, changed at most every 10 seconds, and only once the speed is steady.
+- **A result stays until `סגירה`,** or until a new job replaces it. It never disappears by itself: the student may come back after ten minutes.
+
+#### Leaving the dashboard
+
+- **Must:** `beforeunload` from the start until the result. The browser shows its own question; its text can't be changed.
+- **Must:** if the student leaves anyway, the job stops, the Moodle tab closes and no partial file is left. Nothing is said on the next visit.
+- Changing tabs in the dashboard, closing the card, the days filter and `עדכון הרשימה` stop nothing.
+
+#### Focus and screen reader
+
+- **Must:** the panel opens with focus on `איכות`. Escape and `ביטול` return to the row's button.
+- **Must:** after `התחלת ההורדה` the panel closes and the focus goes to the bar's text (`tabIndex=-1`).
+- **Should:** on `ביטול` in the bar the focus stays in the bar, on the result. On `סגירה` it goes to the row's button if it is on screen, else to the open tab's link.
+- **Should:** `role="status"` hears only the start and the result, never the percent. `<progress>` carries that, with an `aria-label` of `מקטינים את הסרטון` or `שומרים את הקול`.
+
 ## What is meant
 
 A sixth tab, הקלטות: the courses as cards (0.26.0), and in each its recordings, newest first, one per line: date, name, length. A press goes to the Zoom recording of that lesson. Moodle's own course videos are in the same list.

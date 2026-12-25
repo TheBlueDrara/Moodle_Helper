@@ -4,12 +4,12 @@ The one list of what is being done and what comes next, kept by the `project-man
 
 ## Now
 
-- **0.31.0** Download recordings: full quality is built and waits for the user's try; then a copy under 200 MB and sound only, in one drop-down (user, 2026-12-25). Plan: [VIDEO.md](VIDEO.md)
+- **0.32.0** Recordings: a drop-down with full quality (done in 0.31.0, the user: "it works well"), a copy under 200 MB and sound only. Plan: [VIDEO.md](VIDEO.md)
 
 ## Next (approved by the user, in this order)
 
-1. **0.32.0** One scale of text sizes and spacings (idea 18)
-2. **0.33.0** Send class files to a chosen NotebookLM notebook, only on a press (user, 2026-12-25). Recordings wait for the college. Plan: [NOTEBOOK.md](NOTEBOOK.md)
+1. **0.33.0** One scale of text sizes and spacings (idea 18)
+2. **0.34.0** Send class files to a chosen NotebookLM notebook, only on a press (user, 2026-12-25). Recordings wait for the college. Plan: [NOTEBOOK.md](NOTEBOOK.md)
 3. **1.0.0** After a restart of the user's Chrome, one calendar import and one real request, and `ponytail:ponytail-audit`
 
 Exact values for the look: [LOOK-VALUES.md](LOOK-VALUES.md).
@@ -24,7 +24,7 @@ Idea 14 replaces the thin top line.
 - One real import of the calendar file
 - A look at the side panel: is the name shown above it?
 - Seen by itself in their Chrome: the notification for a new grade, the homework reminder, the late homework mark, the icon number, the exam reminder of 2 January
-- For 0.32.0, later and with help: a free Google Cloud project with a personal Google account. And ask the college whether class files may be put in NotebookLM
+- For 0.34.0, later and with help: a free Google Cloud project with a personal Google account. And ask the college whether class files may be put in NotebookLM
 - Dropped: the Chrome Web Store (user, 2026-12-25: "we wont place the moodle hlper on the store"). [STORE.md](STORE.md) stays as a record
 
 ## Waiting for something else

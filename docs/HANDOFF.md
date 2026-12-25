@@ -13,9 +13,11 @@ State on 2026-12-24. Rules for working here are in [CLAUDE.md](../CLAUDE.md); th
 - **Not checked:** the finished button on the real site from press to saved file (Chrome's own access prompt has to be answered by the user).
 - **Known limit:** the extension cannot see Chrome's downloads, so it says "Chrome אמור להתחיל להוריד". If the server answers with an error, a small error file could be saved.
 
-**Then, step B:** a drop-down with `איכות מלאה`, `מוקטן, עד 200 MB`, `רק קול` (docs/VIDEO.md). First measure how long a real lesson takes.
+**The user, 12:10: "it works well".** So the finished button is confirmed on the real site.
 
-**Next:** 0.32.0 one scale of sizes, then 0.33.0 class files to NotebookLM (docs/BACKLOG.md).
+**Now: 0.32.0**, a drop-down with `איכות מלאה`, `מוקטן, עד 200 MB`, `רק קול`. Measured and planned in docs/VIDEO.md; `ux-expert` gives the texts, then `coder`. No production build before the review: 0.31.0 stays loaded.
+
+**Next:** 0.33.0 one scale of sizes, then 0.34.0 class files to NotebookLM (docs/BACKLOG.md).
 
 ## What it is
 A Chrome extension for Colman's Moodle (https://moodle.colman.ac.il). It uses the browser's normal login and never sees the password.

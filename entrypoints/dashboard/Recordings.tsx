@@ -1,12 +1,14 @@
-/** The recordings tab (docs/VIDEO.md): links only, read when the tab is opened, nothing saved. */
-import { useEffect, useRef, useState } from 'preact/hooks';
+/** The recordings tab (docs/VIDEO.md): read when the tab is opened, nothing saved. */
+import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { ErrorNotice } from '../../components/Page';
 import { israelDate } from '../../lib/israelTime';
 import type { MoodleErrorCode } from '../../lib/moodle/moodleClient';
 import { listUrl, readCourse, type Problem, type Recording } from '../../lib/moodle/recordings';
+import { VIDEO_ORIGIN, videoName } from '../../lib/moodle/videoFile';
 import { t } from '../../lib/page';
 import { filterByDate, type Course } from '../../lib/tabs';
 import { ALL_DATES, DateLine, DateStatus } from './DateFilter';
+import { getVideo, type VideoEnd } from './getVideo';
 import { Box, Cap, ColHead, CourseCard, fullDate, Notice, Row, Title, type Look } from './parts';
 
 /** `tried`: an update failed, and this is what was read before it. */
@@ -86,8 +88,144 @@ function minutes(seconds?: number) {
 
 const titleOf = (r: Recording) => (r.day === undefined ? r.name : day(r.day, 'short'));
 
-function row(r: Recording, i: number) {
+const viewWords = (view: Recording['links'][number]['view']) =>
+  t(view === 'shared' ? 'recShared' : view === 'active' ? 'recActive' : 'recVideo');
+
+type Link = Recording['links'][number] & { url: string };
+const linksOf = (r: Recording) => r.links.filter((l): l is Link => !!l.url);
+
+/** The one download that was asked for: its lesson, by the first link, and where it stands. */
+interface Job {
+  key: string;
+  step: 'access' | 'which' | 'working' | 'refused' | VideoEnd;
+  /** The video page that was tried. */
+  page?: string;
+}
+
+function useDownload() {
+  const [job, setJob] = useState<Job>();
+  const running = useRef(false);
+  const trigger = useRef<HTMLElement | undefined>(undefined);
+
+  async function run(r: Recording, course: Course, link: Link) {
+    if (running.current) return;
+    running.current = true;
+    const key = linksOf(r)[0]!.url;
+    setJob({ key, step: 'working' });
+    trigger.current?.focus();
+    const name = videoName([
+      course.name,
+      // Noon in Israel, so the same date in UTC.
+      r.day === undefined ? r.name : new Date(r.day).toISOString().slice(0, 10),
+      link.view && viewWords(link.view),
+    ]);
+    const step = await getVideo(link.url, name);
+    setJob({ key, step, page: link.url });
+    running.current = false;
+  }
+
+  /** Asks which view, when there are two. */
+  function choose(r: Recording, course: Course) {
+    const links = linksOf(r);
+    if (links.length > 1) setJob({ key: links[0]!.url, step: 'which' });
+    else void run(r, course, links[0]!);
+  }
+
+  return {
+    job,
+    run,
+    async press(r: Recording, course: Course, button: HTMLElement) {
+      if (running.current) return;
+      trigger.current = button;
+      if (await browser.permissions.contains({ origins: [VIDEO_ORIGIN] })) choose(r, course);
+      else setJob({ key: linksOf(r)[0]!.url, step: 'access' });
+    },
+    async allow(r: Recording, course: Course) {
+      // Straight from the press, or Chrome refuses to ask.
+      const ok = await browser.permissions.request({ origins: [VIDEO_ORIGIN] }).catch(() => false);
+      if (ok) choose(r, course);
+      else setJob({ key: linksOf(r)[0]!.url, step: 'refused' });
+    },
+    cancel() {
+      setJob(undefined);
+      trigger.current?.focus();
+    },
+  };
+}
+
+const SAID = {
+  working: 'recWorking',
+  started: 'recStarted',
+  refused: 'recRefused',
+  page: 'recNoPage',
+  noVideo: 'recNoVideo',
+  failed: 'recFailed',
+  access: 'recAccess',
+  which: 'recWhich',
+};
+
+/** Under the lesson's row: the question, or what became of the press. */
+function Download(props: {
+  r: Recording;
+  course: Course;
+  job: Job;
+  download: ReturnType<typeof useDownload>;
+}) {
+  const { r, course, job, download } = props;
+  const { step } = job;
+  const said = useId();
+  const asks = step === 'access' || step === 'which';
+  const focus = (button: HTMLButtonElement | null) => button?.focus();
+  const link = step === 'refused' ? linksOf(r)[0]!.url : job.page;
+  return (
+    <div class="video-job" onKeyDown={(e) => e.key === 'Escape' && asks && download.cancel()}>
+      <p id={said} role="status">
+        {t(SAID[step])}
+      </p>
+      {asks && (
+        <div class="ask-acts">
+          {step === 'access' ? (
+            <button
+              key="go"
+              type="button"
+              class="primary"
+              ref={focus}
+              aria-describedby={said}
+              onClick={() => void download.allow(r, course)}
+            >
+              {t('handContinue')}
+            </button>
+          ) : (
+            linksOf(r).map((l, i) => (
+              <button
+                key={l.url}
+                type="button"
+                ref={i ? undefined : focus}
+                aria-describedby={i ? undefined : said}
+                onClick={() => void download.run(r, course, l)}
+              >
+                {viewWords(l.view)}
+              </button>
+            ))
+          )}
+          <button type="button" onClick={download.cancel}>
+            {t('cancel')}
+          </button>
+        </div>
+      )}
+      {link && step !== 'started' && (
+        <a href={link} target="_blank" rel="noreferrer">
+          {t('recOpenVideo')}
+        </a>
+      )}
+    </div>
+  );
+}
+
+function row(r: Recording, i: number, course: Course, download: ReturnType<typeof useDownload>) {
   const title = titleOf(r);
+  const first = linksOf(r)[0]?.url;
+  const job = first && download.job?.key === first ? download.job : undefined;
   const under = [
     r.day === undefined && r.at !== undefined && `${t('recUploaded')} ${day(r.at)}`,
     minutes(r.length),
@@ -101,9 +239,7 @@ function row(r: Recording, i: number) {
         <>
           <Cap k="colWatch" />
           {r.links.map(({ view, url }, j) => {
-            const words = t(
-              view === 'shared' ? 'recShared' : view === 'active' ? 'recActive' : 'recVideo',
-            );
+            const words = viewWords(view);
             return url ? (
               <a
                 key={j}
@@ -123,6 +259,23 @@ function row(r: Recording, i: number) {
           })}
         </>
       }
+      end={
+        first && (
+          <>
+            <button
+              type="button"
+              aria-disabled={download.job?.step === 'working'}
+              aria-label={[`${t('recDownload')}: ${title}`, minutes(r.length)]
+                .filter(Boolean)
+                .join(', ')}
+              onClick={(e) => void download.press(r, course, e.currentTarget)}
+            >
+              {t('recDownload')}
+            </button>
+          </>
+        )
+      }
+      under={job && <Download r={r} course={course} job={job} download={download} />}
     />
   );
 }
@@ -141,6 +294,7 @@ export function Recordings(props: {
   const ids = courses.map((c) => c.id);
   const { results, progress, at, update } = useRecordings(look.baseUrl, open, ids);
   const opened = useRef(new Set<string>()).current;
+  const download = useDownload();
   // Never saved: a forgotten filter must not hide anything after a reload.
   const [range, setRange] = useState(ALL_DATES);
 
@@ -208,7 +362,7 @@ export function Recordings(props: {
           )
         }
       >
-        {rows.length > 0 && <ul>{rows.map(row)}</ul>}
+        {rows.length > 0 && <ul>{rows.map((r, i) => row(r, i, course, download))}</ul>}
       </CourseCard>
     );
   }
@@ -275,11 +429,12 @@ export function Recordings(props: {
       ) : (
         <>
           {filtering && complete && !result.shown.length && <Box text="recDatesEmpty" />}
-          <ColHead titles={['colRecording', 'colWatch']} />
+          <ColHead titles={['colRecording', 'colWatch', 'colDownload']} />
           <div class="cards">{courses.map(card)}</div>
           {all.length > 0 && (
             <div class="foot">
               <p class="muted">{t('recAbout')}</p>
+              <p class="muted">{t('recStudy')}</p>
             </div>
           )}
         </>

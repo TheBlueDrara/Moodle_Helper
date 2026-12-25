@@ -235,6 +235,8 @@ export async function startMoodle() {
     videoMost: 0,
     /** Requests for a video page, which is only linked to. */
     videoViews: 0,
+    /** The `<video>` source on the video page; empty: the page has no video. */
+    videoSrc: 'https://colmanstreaming.openapp.co.il/videos/lesson.mp4',
     /** When course 101's board and files last changed (seconds). */
     changedAt: Math.floor(Date.now() / 1000) - 3600,
     files: ['סיכום הרצאה 1'],
@@ -260,9 +262,17 @@ export async function startMoodle() {
     // The extension must never read a post: it can list every student's grade.
     if (url.pathname === '/mod/forum/discuss.php') state.postReads++;
 
-    if (url.pathname === '/blocks/video/viewvideo.php') state.videoViews++;
-
-    if (url.pathname === '/blocks/video/videoslist.php') {
+    if (url.pathname === '/blocks/video/viewvideo.php') {
+      state.videoViews++;
+      if (!loggedIn) return res.writeHead(303, { Location: 'https://sso.test/login' }).end();
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      // No preload: the test counts the requests for the file itself.
+      res.end(
+        state.videoSrc
+          ? `<video preload="none" controls><source src="${state.videoSrc}" type="video/mp4"></video>`
+          : '<p>x</p>',
+      );
+    } else if (url.pathname === '/blocks/video/videoslist.php') {
       if (!loggedIn) return res.writeHead(303, { Location: 'https://sso.test/login' }).end();
       const course = Number(url.searchParams.get('courseid'));
       const page = Number(url.searchParams.get('page'));
@@ -460,6 +470,47 @@ export async function startMoodle() {
   return {
     state,
     url: `https://mock.colman.ac.il:${(server.address() as AddressInfo).port}`,
+    close: () => {
+      server.closeAllConnections();
+      server.close();
+    },
+  };
+}
+
+export const VIDEO_SIZE = 3_000_000;
+
+/** The college's video server: it answers only requests that come from Moodle's page. */
+export async function startVideos() {
+  const state = {
+    requests: [] as { path: string; referer?: string; origin?: string }[],
+    /** Answers late, and sends the file over a few seconds. */
+    slow: false,
+    /** The connection drops before any answer. */
+    cut: false,
+  };
+  const server = createServer(certificate(), (req, res) => {
+    const { referer, origin } = req.headers;
+    state.requests.push({ path: req.url!, referer, origin });
+    if (state.cut) return req.socket.destroy();
+    if (!referer?.startsWith('https://mock.colman.ac.il')) return res.writeHead(403).end('no');
+    const headers = { 'Content-Type': 'video/mp4', 'Content-Length': VIDEO_SIZE };
+    if (!state.slow) return res.writeHead(200, headers).end(Buffer.alloc(VIDEO_SIZE));
+    setTimeout(() => {
+      res.writeHead(200, headers).flushHeaders();
+      let sent = 0;
+      const timer = setInterval(() => {
+        res.write(Buffer.alloc(VIDEO_SIZE / 30));
+        if (++sent < 30) return;
+        clearInterval(timer);
+        res.end();
+      }, 100);
+      res.on('close', () => clearInterval(timer));
+    }, 2000);
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return {
+    state,
+    port: (server.address() as AddressInfo).port,
     close: () => {
       server.closeAllConnections();
       server.close();

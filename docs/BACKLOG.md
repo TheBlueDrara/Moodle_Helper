@@ -4,7 +4,7 @@ The one list of what is being done and what comes next, kept by the `project-man
 
 ## Now
 
-- **0.31.0** Download recordings: full quality first, then a copy under 200 MB and sound only, in one drop-down (user, 2026-12-25). Plan: [VIDEO.md](VIDEO.md)
+- **0.31.0** Download recordings: full quality is built and waits for the user's try; then a copy under 200 MB and sound only, in one drop-down (user, 2026-12-25). Plan: [VIDEO.md](VIDEO.md)
 
 ## Next (approved by the user, in this order)
 

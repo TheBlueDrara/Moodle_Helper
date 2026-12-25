@@ -37,13 +37,15 @@ You need Google Chrome 123 or newer on a computer.
 |---|---|
 | Access to your Moodle address | Reads your courses, homework, grades and message titles with your normal login. Asked for on the settings page |
 | Access to `wwwi.colman.ac.il` (optional) | Reads tests, exams and lessons on the מידע-נט pages you open. Asked for only when you connect it |
+| Access to `colmanstreaming.openapp.co.il` (optional) | Saves a lesson's video with Chrome's downloads, only after a press. Asked for at the first download |
+| `declarativeNetRequestWithHostAccess` | Gives a downloaded video its name, by changing the headers of that one answer |
 | `storage` | Keeps your settings and the last loaded data on this computer |
 | `alarms` | Checks Moodle every 30 minutes, or as often as you choose |
 | `notifications` | Shows the reminders |
 | `sidePanel` | Shows the homework list in Chrome's side panel |
 | `scripting` | Reads the מידע-נט pages and fills in the message to a lecturer |
 
-The extension can only ever ask for addresses that end in `colman.ac.il`, and Chrome gives it only the ones you approve.
+The extension can only ever ask for addresses that end in `colman.ac.il`, and for the college's video server, and Chrome gives it only the ones you approve.
 
 ## Privacy
 - **Your data stays in your browser.** There is no server, no analytics and no tracking. The extension talks only to Moodle and מידע-נט.

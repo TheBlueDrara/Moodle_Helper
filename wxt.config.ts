@@ -11,12 +11,27 @@ export default defineConfig({
     default_locale: 'he',
     // The first with light-dark(), which the CSS uses.
     minimum_chrome_version: '123',
-    permissions: ['storage', 'alarms', 'notifications', 'scripting'],
-    // Moodle and מידע-נט, each requested only when the user connects it.
-    optional_host_permissions: ['https://*.colman.ac.il/*'],
+    permissions: [
+      'storage',
+      'alarms',
+      'notifications',
+      'scripting',
+      // Names a downloaded video: changes the headers of that one answer.
+      'declarativeNetRequestWithHostAccess',
+    ],
+    // Moodle and מידע-נט, each requested only when the user connects it, and the college's video
+    // server, at the first download.
+    optional_host_permissions: [
+      'https://*.colman.ac.il/*',
+      'https://colmanstreaming.openapp.co.il/*',
+    ],
     // Tests can't click Chrome's permission prompt, so the test build already has access.
     ...(mode === 'e2e' && {
-      host_permissions: ['https://mock.colman.ac.il/*', 'https://wwwi.colman.ac.il/*'],
+      host_permissions: [
+        'https://mock.colman.ac.il/*',
+        'https://wwwi.colman.ac.il/*',
+        'https://colmanstreaming.openapp.co.il/*',
+      ],
     }),
   }),
 });

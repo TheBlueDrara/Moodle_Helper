@@ -8,7 +8,12 @@ State on 2026-12-24. Rules for working here are in [CLAUDE.md](../CLAUDE.md); th
 - **Not checked:** a real upload and save. The first real hand-in is the user's, on a task where the file can still be replaced.
 - **Open:** the AI question and the name field. Not found on the real forms looked at; the user is asked which task shows it, and whether before or after "שמירת שינויים" (docs/SUBMIT.md).
 
-**Now, 11:48: 0.31.0, downloading recordings.** The user decided: build it, for own studying, and the extension does not go to the store. Method tried and plan written: docs/VIDEO.md, "Downloads: decided and planned". `coder` builds full quality first (a working step to load), then the copy under 200 MB and sound only. No production build before the review, so 0.30.0 stays loadable.
+**0.31.0, step A, is ready (12:04): downloading a recording in full quality.** Built, committed, in `.output/chrome-mv3`; the user reloads and tries it, and nothing more is built before their answer (their wish).
+- **Checked:** 783 unit and 44 browser tests, clean install. Real site: 93 recordings, 93 buttons, the access question shows; and apart from the button, the method itself: a click of Moodle's page got 200, the download of 442 MB began and was cancelled.
+- **Not checked:** the finished button on the real site from press to saved file (Chrome's own access prompt has to be answered by the user).
+- **Known limit:** the extension cannot see Chrome's downloads, so it says "Chrome אמור להתחיל להוריד". If the server answers with an error, a small error file could be saved.
+
+**Then, step B:** a drop-down with `איכות מלאה`, `מוקטן, עד 200 MB`, `רק קול` (docs/VIDEO.md). First measure how long a real lesson takes.
 
 **Next:** 0.32.0 one scale of sizes, then 0.33.0 class files to NotebookLM (docs/BACKLOG.md).
 

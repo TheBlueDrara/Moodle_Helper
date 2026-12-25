@@ -1361,6 +1361,42 @@
   "tabRecordings": {
     "message": "הקלטות"
   },
+  "colDownload": {
+    "message": "הורדה"
+  },
+  "recDownload": {
+    "message": "הורדה"
+  },
+  "recAccess": {
+    "message": "כדי לשמור את הסרטון, התוסף צריך גישה לאתר שבו הוא נשמר: colmanstreaming.openapp.co.il\u200f. Chrome ישאל עכשיו אם לאפשר. התוסף ישתמש בה רק אחרי לחיצה על הורדה."
+  },
+  "recRefused": {
+    "message": "ההרשאה לא אושרה, ולכן הסרטון לא הורד. אפשר לצפות בו ב-Moodle."
+  },
+  "recWhich": {
+    "message": "איזו תצוגה להוריד?"
+  },
+  "recWorking": {
+    "message": "מכינים את ההורדה… לשונית של Moodle נפתחת ברקע ותיסגר לבד."
+  },
+  "recStarted": {
+    "message": "Chrome אמור להתחיל להוריד. ההתקדמות והביטול נמצאים בהורדות של Chrome."
+  },
+  "recNoPage": {
+    "message": "דף הסרטון לא נפתח. ייתכן שצריך להתחבר ל-Moodle מחדש."
+  },
+  "recNoVideo": {
+    "message": "לא נמצא בדף קובץ וידאו שאפשר להוריד."
+  },
+  "recFailed": {
+    "message": "ההורדה לא התחילה. אפשר לנסות שוב או לפתוח את הסרטון ב-Moodle."
+  },
+  "recOpenVideo": {
+    "message": "פתיחת הסרטון ב-Moodle"
+  },
+  "recStudy": {
+    "message": "ההורדה מיועדת ללימוד האישי שלך."
+  },
   "recCount": {
     "message": "הקלטות"
   },

@@ -7,10 +7,17 @@ import {
   type Page,
   type TestInfo,
 } from '@playwright/test';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser } from 'wxt/browser';
-import { assignment, COURSE_CODE, HAND_CMID, startMoodle } from './mockMoodle';
+import {
+  assignment,
+  COURSE_CODE,
+  HAND_CMID,
+  startMoodle,
+  startVideos,
+  VIDEO_SIZE,
+} from './mockMoodle';
 import { newContact, startYedion } from './mockYedion';
 import { sheet } from '../fixtures/xlsx';
 
@@ -25,6 +32,8 @@ async function launch(
   yedionPort = 1,
   extraArgs: string[] = [],
   language = 'he',
+  // As above: no test can reach the real video server.
+  videoPort = 1,
 ) {
   const context = await chromium.launchPersistentContext(profile, {
     channel: 'chromium',
@@ -35,7 +44,7 @@ async function launch(
     args: [
       `--disable-extensions-except=${EXTENSION}`,
       `--load-extension=${EXTENSION}`,
-      `--host-resolver-rules=MAP mock.colman.ac.il 127.0.0.1, MAP wwwi.colman.ac.il 127.0.0.1:${yedionPort}`,
+      `--host-resolver-rules=MAP mock.colman.ac.il 127.0.0.1, MAP wwwi.colman.ac.il 127.0.0.1:${yedionPort}, MAP colmanstreaming.openapp.co.il 127.0.0.1:${videoPort}`,
       // A proxy would do its own name lookups.
       '--no-proxy-server',
       '--ignore-certificate-errors',
@@ -3394,7 +3403,7 @@ test('recordings: read only in their tab, one request at a time, links only', as
   await expect(card(103)).toContainText('לא נטען');
   await expect(card(103)).not.toContainText('אין הקלטות');
   await expect(panel.locator('.notice')).toContainText('דף ההקלטות ב-Moodle השתנה');
-  await expect(panel).not.toContainText(/הורדה|הורדת|רק קול|OWNER-NAME/);
+  await expect(panel).not.toContainText(/רק קול|OWNER-NAME/);
   expect(moodle.state.videoReads.filter((r) => r.startsWith('101:'))).toEqual(['101:0', '101:1']);
   const asked = moodle.state.videoReads.length;
   expect(moodle.state.videoMost).toBe(1);
@@ -3768,4 +3777,125 @@ test('redirected requests do not use up the connections to Moodle', async ({ moo
   hand.loggedOut = false;
   await panel.getByRole('button', { name: 'המשך' }).click();
   await expect(panel.locator('h3')).toContainText('עדיין לא הוגש');
+});
+
+test('a recording is saved through the video page, with its name', async ({ moodle }, info) => {
+  test.slow();
+  const videos = await startVideos();
+  const extension = await start(info.outputPath('profile'), 1, [], 'he', videos.port);
+  const { context, worker } = extension;
+  await login(context, moodle.url);
+  await configure(extension, moodle.url);
+  const downloads: { name: string; size: Promise<number> }[] = [];
+  context.on('page', (page) =>
+    page.on('download', (download) =>
+      downloads.push({
+        name: download.suggestedFilename(),
+        size: download.path().then((path) => statSync(path).size),
+      }),
+    ),
+  );
+
+  const dashboard = await context.newPage();
+  await dashboard.setViewportSize({ width: 1440, height: 900 });
+  await dashboard.goto(`chrome-extension://${extension.id}/dashboard.html#recordings`);
+  const card = dashboard.locator('#panel-recordings [data-course="101"]');
+  await card.locator('summary').click();
+  const rows = card.locator('.row');
+  const pair = rows.first().getByRole('button', { name: /^הורדה/ });
+  const status = card.locator('.video-job [role="status"]');
+  const clean = async () => {
+    await expect
+      .poll(() => worker.evaluate(() => chrome.declarativeNetRequest.getSessionRules()))
+      .toEqual([]);
+    await expect
+      .poll(() => context.pages().filter((p) => p.url().includes('viewvideo')))
+      .toEqual([]);
+  };
+  const shot = async (name: string) => {
+    for (const [width, scheme] of [
+      [1440, 'light'],
+      [1440, 'dark'],
+      [400, 'light'],
+    ] as const) {
+      await dashboard.setViewportSize({ width, height: 900 });
+      await dashboard.emulateMedia({ colorScheme: scheme });
+      await rows.first().evaluate((r) => r.scrollIntoView({ block: 'center' }));
+      expect(await fitsWidth(dashboard)).toBe(true);
+      await dashboard.screenshot({ path: info.outputPath(`video-${name}-${width}-${scheme}.png`) });
+    }
+    await dashboard.setViewportSize({ width: 1440, height: 900 });
+    await dashboard.emulateMedia({ colorScheme: 'light' });
+  };
+  await expect(pair).toBeVisible();
+  await shot('card');
+
+  // Access that is not there yet, and refused. The test build has it, so Chrome is pretended.
+  await dashboard.evaluate(() => {
+    const { contains, request } = chrome.permissions;
+    Object.assign(window, { real: { contains, request } });
+    chrome.permissions.contains = (async () => false) as typeof contains;
+    chrome.permissions.request = (async () => false) as typeof request;
+  });
+  await pair.click();
+  await expect(card.locator('.video-job')).toContainText('colmanstreaming.openapp.co.il');
+  await shot('access');
+  await card.getByRole('button', { name: 'המשך' }).click();
+  await expect(status).toContainText('ההרשאה לא אושרה');
+  expect(moodle.state.videoViews).toBe(0);
+  await dashboard.evaluate(() =>
+    Object.assign(chrome.permissions, (window as unknown as { real: object }).real),
+  );
+
+  // Two views: a question, then a slow file, pressed twice.
+  await pair.click();
+  await expect(status).toHaveText('איזו תצוגה להוריד?');
+  await shot('which');
+  videos.state.slow = true;
+  // In one go: the second press comes while the first still runs.
+  await card.evaluate((el) => {
+    el.querySelector<HTMLButtonElement>('.video-job button')!.click();
+    el.querySelector<HTMLButtonElement>('.row button')!.click();
+  });
+  await expect(status).toContainText('Chrome אמור להתחיל להוריד');
+  // The tab is gone while the file is still coming.
+  await clean();
+  await shot('started');
+  expect(moodle.state.videoViews).toBe(1);
+  await expect.poll(() => downloads.length).toBe(1);
+  expect(downloads[0]!.name).toMatch(/^.+ - \d{4}-\d\d-\d\d - מסך משותף\.mp4$/);
+  expect(await downloads[0]!.size).toBe(VIDEO_SIZE);
+  // The page's own request: Moodle's referer, and no origin added.
+  expect(videos.state.requests).toEqual([
+    {
+      path: '/videos/lesson.mp4',
+      referer: `${moodle.url.replace(/:\d+$/, '')}:${new URL(moodle.url).port}/`,
+      origin: undefined,
+    },
+  ]);
+  videos.state.slow = false;
+
+  // One view starts at once.
+  const press = async (words: string) => {
+    await rows
+      .nth(1)
+      .getByRole('button', { name: /^הורדה/ })
+      .click();
+    await expect(card.locator('.video-job [role="status"]')).toContainText(words);
+    await clean();
+  };
+  moodle.state.videoSrc = '';
+  await press('לא נמצא בדף קובץ וידאו');
+  moodle.state.videoSrc = 'https://mock.colman.ac.il/lesson.mp4';
+  await press('לא נמצא בדף קובץ וידאו');
+  moodle.state.videoSrc = 'https://colmanstreaming.openapp.co.il/videos/lesson.mp4';
+  videos.state.cut = true;
+  await press('ההורדה לא התחילה');
+  await rows.nth(1).evaluate((r) => r.scrollIntoView({ block: 'center' }));
+  await shot('failed');
+  videos.state.cut = false;
+  await context.clearCookies();
+  await press('דף הסרטון לא נפתח');
+  expect(downloads).toHaveLength(1);
+  videos.close();
 });

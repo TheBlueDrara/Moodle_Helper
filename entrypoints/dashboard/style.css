@@ -1529,16 +1529,37 @@ ul.days.has-today::before {
   font-weight: 600;
 }
 
+#panel-recordings .row a:only-child {
+  margin-inline-end: 0;
+}
+
+/* Watching and downloading, each on its own line. */
+@media (max-width: 48rem) {
+  #panel-recordings .row > :is(:nth-child(2), :nth-child(3)) {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+
+.video-job {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s2);
+}
+
 .read-line > .muted:empty {
   margin-inline-end: -16px;
 }
 
 @media (min-width: 48.01rem) {
   #panel-recordings :is(.row, .cols) {
-    grid-template-columns: minmax(0, 24rem) minmax(13rem, 1fr);
+    grid-template-columns: minmax(0, 24rem) minmax(13rem, 1fr) 6rem;
   }
 
-  #panel-recordings .cols > :last-child {
+  #panel-recordings .cols > :not(:first-child),
+  #panel-recordings .row > :nth-child(3) {
+    justify-self: start;
     text-align: start;
   }
 

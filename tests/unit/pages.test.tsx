@@ -3774,7 +3774,7 @@ const videos = (count = 1, total = count) =>
 const NONE = '<body id="page-blocks-video-videoslist"></body>';
 const settled = () => inTab('recordings', he.recReadAt.message);
 
-test('recordings: none, a count that does not match, and no word about downloading', async () => {
+test('recordings: none, a count that does not match, and downloading only where there is a link', async () => {
   const { card } = await recordings((id) => (id === 1 ? videos(1, 3) : NONE));
   await settled();
   expect(card(1)!.textContent).toContain(he.recCountOne.message);
@@ -3783,7 +3783,29 @@ test('recordings: none, a count that does not match, and no word about downloadi
   expect(card(2)!.querySelector('details')).toBeNull();
   const link = card(1)!.querySelector('.row a')!;
   expect(link.getAttribute('aria-label')).toMatch(`${he.recShared.message}: `);
-  expect(textOf('recordings')).not.toMatch(/הורד|רק קול/);
+  // Only the lessons that have a link can be downloaded.
+  expect(card(1)!.querySelectorAll('.row button')).toHaveLength(1);
+  vi.unstubAllGlobals();
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('recordings: a refused access to the video server says so, and nothing is opened', async () => {
+  const { card } = await recordings((id) => (id === 1 ? videos() : NONE));
+  await settled();
+  contains.mockResolvedValue(false);
+  request.mockResolvedValue(false);
+  const create = vi.spyOn(browser.tabs, 'create');
+  const press = (name: string) =>
+    [...card(1)!.querySelectorAll('button')].find((b) => b.textContent === name)!.click();
+  press(he.recDownload.message);
+  await inTab('recordings', he.recAccess.message);
+  expect(request).not.toHaveBeenCalled();
+  press(he.handContinue.message);
+  expect(request).toHaveBeenCalledWith({
+    origins: ['https://colmanstreaming.openapp.co.il/*'],
+  });
+  await inTab('recordings', he.recRefused.message);
+  expect(create).not.toHaveBeenCalled();
   vi.unstubAllGlobals();
   vi.mocked(Date.now).mockRestore();
 });

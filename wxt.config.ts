@@ -35,8 +35,8 @@ export default defineConfig({
         extension_pages: [
           "default-src 'self'",
           "connect-src 'self' https://*.colman.ac.il:*",
-          // The contact form of מידע-נט.
-          'form-action https://wwwi.colman.ac.il',
+          // The contact form of מידע-נט, which the college passes on to other addresses of its own.
+          'form-action https://*.colman.ac.il:*',
           "object-src 'none'",
           "base-uri 'none'",
           "frame-ancestors 'none'",

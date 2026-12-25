@@ -2,6 +2,10 @@
 
 State on 2026-12-25. **Newest first: read the next block, then the older ones.** Rules for working here are in [CLAUDE.md](../CLAUDE.md); the full plan is in [MILESTONES.md](MILESTONES.md).
 
+**1.3.1 is ready (23:39): the contact form opens again.** Built, committed, in `.output/chrome-mv3`; the user reloads.
+- **The bug** (user's first real try, 23:37: an empty tab, nothing sent): the policy from 1.1.0 had `form-action https://wwwi.colman.ac.il`, and Chrome applies it to redirects too. The real form goes `login.aspx` → `is.colman.ac.il/nidp`. Now `https://*.colman.ac.il:*`; the mock redirects the same way.
+- **Checked on the real site:** the form's tab gets through to the college's login page. **Not checked:** the filled-in form itself after this fix (my window is logged out of מידע-נט), and a real "שליחה".
+
 **1.3.0 is ready (23:24): lessons by day.** Built, committed, in `.output/chrome-mv3`; the user reloads. The user saw a picture and wrote "continue work", taken as a yes. **Nothing is being built.**
 - **In it:** docs/BY-DAY.md. The lessons view has a section per day with coloured cards; later lessons are under "בהמשך"; courses not found in Moodle are named once at the bottom.
 - **Checked:** 932 unit and 51 browser tests, clean install, `ux-expert` twice (nothing had to change), the real timetable at three widths. One help picture that shows the timetable was taken again.

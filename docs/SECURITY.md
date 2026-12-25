@@ -30,7 +30,7 @@ Requests go to `*.colman.ac.il` only. Recordings come from `colmanstreaming.open
 
 ## Fixed in 1.1.0
 
-1. **Chrome enforces where data may go.** A content security policy: pages and the worker connect only to `*.colman.ac.il`, forms go only to מידע-נט, no outside scripts, no framing. A browser test proves the refusal from a page and from the worker.
+1. **Chrome enforces where data may go.** A content security policy: pages and the worker connect only to `*.colman.ac.il`, forms go only to `*.colman.ac.il` too (until 1.3.1 to one address, which broke the contact form: the college redirects it through its login server), no outside scripts, no framing. A browser test proves the refusal from a page and from the worker.
 2. **The worker answers only the extension's own pages.** Before, the script inside a מידע-נט page could also ask it to fetch, and get the contact form's code. Only the one message that script needs is left.
 3. **Disconnecting מידע-נט** now also deletes the names of exams and tests in the list of sent reminders.
 4. CI fails on a known hole in a shipped package.

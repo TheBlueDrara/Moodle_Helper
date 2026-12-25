@@ -174,8 +174,8 @@ export async function startYedion() {
       req.on('end', () => {
         if (req.url === '/yedion/login.aspx') {
           contacts.push(Object.fromEntries(new URLSearchParams(body)));
-          // The real address stays on fireflyweb.aspx.
-          return res.writeHead(303, { Location: '/yedion/fireflyweb.aspx?form' }).end();
+          // Like the real site, by way of the college's login server: the policy must let that pass.
+          return res.writeHead(303, { Location: 'https://is.colman.ac.il/nidp' }).end();
         }
         if (req.url === '/yedion/send') {
           sent.push(Object.fromEntries(new URLSearchParams(body)));
@@ -209,6 +209,10 @@ export async function startYedion() {
       });
     } else if (req.url!.endsWith('?probe')) {
       res.end(`<script>document.title = window.open('about:blank') ? 'open' : 'blocked'</script>`);
+    } else if (req.url === '/nidp') {
+      // The real address stays on fireflyweb.aspx.
+      const Location = 'https://wwwi.colman.ac.il/yedion/fireflyweb.aspx?form';
+      res.writeHead(303, { Location }).end();
     } else if (req.url === '/yedion/fireflyweb.aspx?form') {
       res.end(state.loggedOut ? loginPage : contactPage(form));
     } else if (req.url === '/yedion/login.aspx') {

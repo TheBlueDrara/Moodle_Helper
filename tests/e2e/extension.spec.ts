@@ -57,7 +57,7 @@ async function launch(
     args: [
       `--disable-extensions-except=${EXTENSION}`,
       `--load-extension=${EXTENSION}`,
-      `--host-resolver-rules=MAP mock.colman.ac.il 127.0.0.1, MAP wwwi.colman.ac.il 127.0.0.1:${yedionPort}, MAP colmanstreaming.openapp.co.il 127.0.0.1:${videoPort}`,
+      `--host-resolver-rules=MAP mock.colman.ac.il 127.0.0.1, MAP wwwi.colman.ac.il 127.0.0.1:${yedionPort}, MAP is.colman.ac.il 127.0.0.1:${yedionPort}, MAP colmanstreaming.openapp.co.il 127.0.0.1:${videoPort}`,
       // A proxy would do its own name lookups.
       '--no-proxy-server',
       '--ignore-certificate-errors',

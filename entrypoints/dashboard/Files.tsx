@@ -10,6 +10,7 @@ import {
   type Tab,
 } from '../../lib/tabs';
 import { ALL_DATES, DateLine, DateStatus, useHeld } from './DateFilter';
+import { useNotebook } from './Notebook';
 import { Star, usePack } from './Pack';
 import {
   Box,
@@ -40,6 +41,7 @@ interface Props {
 
 export function Files({ look, tab, files, courses, loaded, total, open }: Props) {
   const pack = usePack(look.baseUrl);
+  const notebook = useNotebook(look.baseUrl);
   const opened = useRef(new Set<string>()).current;
   const [ticked, setTicked] = useState(false);
   // Never saved: a forgotten filter must not hide anything after a reload.
@@ -297,6 +299,7 @@ export function Files({ look, tab, files, courses, loaded, total, open }: Props)
         {openable && (
           <>
             {block.courseGone && <p class="muted line">{t('packCourseGone')}</p>}
+            {notebook.card(block)}
             {recentPart(course)}
             {pack.part(block, type, inSection)}
             {allFiles(course)}
@@ -311,6 +314,7 @@ export function Files({ look, tab, files, courses, loaded, total, open }: Props)
       <p class="sr" role="status">
         {pack.status}
       </p>
+      {notebook.status}
       {pack.failed && (
         <p class="notice pack-failed" role="alert">
           {t('saveFailed')}

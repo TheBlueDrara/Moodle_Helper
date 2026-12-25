@@ -107,6 +107,7 @@ export interface FileEntry extends Entry {
   module?: string;
   url: string;
   seen?: number;
+  tracked?: true;
   /** It is in the study pack. */
   packed?: true;
   /** The user hid it. A file in the study pack is never hidden. */
@@ -703,10 +704,10 @@ export function buildTabs(input: Input, now: number) {
   for (const course of input.files ?? []) {
     for (const item of course.items) {
       if (NOT_FILES.includes(item.module ?? '')) continue;
-      const { id, name, module, section, url, seen }: SearchItem = item;
+      const { id, name, module, section, url, seen, tracked }: SearchItem = item;
       const isNew = takeFile(id);
       const shown = byId.get(course.id) ?? brief(course);
-      addFile(shown, { id, name, module, section, url, seen, isNew });
+      addFile(shown, { id, name, module, section, url, seen, tracked, isNew });
     }
   }
   for (const [id, row] of newFiles) {

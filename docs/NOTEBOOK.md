@@ -1,4 +1,160 @@
-# Send class files to NotebookLM (0.34.0)
+# Class files to NotebookLM (0.34.0): download together, then drag
+
+**Decided by the user, 2026-12-25:** "build the download and drag version … its more simple we will add a small help page and add a how to use notebooklm and how to drag resources there, create a gif from screenshots and add it". No Google project, no sign-in, no Google API: everyone uses the NotebookLM they are already logged in to. The first plan, with Google's API, is kept at the end as a record and is **not built**.
+
+## Plan (main session)
+
+1. **A button in the open course card** of חומרי לימוד opens a panel: choose files, one press, they are downloaded. Choosing works as in "3. Choosing", b and c, of the old design, without a notebook.
+2. **Where:** the browser's downloads folder, in `Moodle Helper/<course>/`, so that all of them lie together for one drag. This needs Chrome's `downloads` permission: optional, asked for in the press on the download button. A file with the same name is never overwritten (Chrome adds a number).
+3. **File name:** the name in Moodle plus the real file's ending; `<section> – <name>` when two files of the course have the same name. Characters that Windows forbids are replaced.
+4. **Reading from Moodle:** one at a time, by our own request, and only then given to Chrome to save. It is a file only when the final address is on Moodle's own origin under `/pluginfile.php/`; otherwise a login page would be saved as a file. No login: paused, with the rest kept.
+5. **Only what NotebookLM takes** ([its help](https://support.google.com/notebooklm/answer/16215270), read 2026-12-25): pdf, docx, pptx, txt, md, csv, epub, images (avif, bmp, gif, heic, heif, ico, jp2, jpe, jpeg, jpg, png, tif, tiff, webp), sound (3g2, 3gp, aac, aif, aifc, aiff, amr, au, avi, cda, m4a, mid, mp3, mp4, mpeg, ogg, opus, ra, ram, snd, wav, wma). Up to 200 MB and 500,000 words each, 50 sources in a free notebook. Others are not downloaded, with the reason.
+6. **At the end:** what was downloaded and what was not, `הצגת התיקייה` (Chrome shows the folder), a link to `https://notebook.google.com/`, a link to the help page. "Downloaded" only when Chrome says the download is complete. We never say that anything reached NotebookLM: we cannot know.
+7. **Nothing is saved** about what was downloaded.
+8. **Help page** (`help.html`, Hebrew, short): what NotebookLM is good for, how to download from here, how to add the files there by dragging or by choosing them, what it accepts, the "רק קול" copy of a recording, and that its answers can be wrong. With a GIF made of screenshots. NotebookLM's own Hebrew words: `נוטבוק`, `הוספת מקורות`, `העלאת מקור`. Dragging is not mentioned in Google's help, so choosing the files is always given too.
+9. **The GIF:** pictures of the real extension with invented courses. The NotebookLM part is a plain drawing, marked as one, until there are pictures from a real account.
+
+## Design by `ux-expert` for this version
+
+Must, unless marked. What it does not mention stays as in the old design below.
+
+### 1. Name
+- Button and panel heading: `הורדת קבצים לשימוש ב-NotebookLM`. Accessible name adds `: <course>`.
+- "שליחה ל-" and "הורדה ל-NotebookLM" both sound as if the files arrive there.
+- First line in the panel: `הקבצים יורדים למחשב, ומשם מוסיפים אותם לנוטבוק.` Then the link `איך עושים את זה?` to the help page, in a new tab.
+- Say `נוטבוק` everywhere, never `מחברת`.
+
+### 2. Choosing
+**Stays:** place in the card, sections, stars ticked at the start, `בחירת כל הקבצים (12)`, the scrolling list, the completion notice, over 50.
+**Goes:** notebook select, "already sent" lines, `nbAllUnsent`.
+
+| Where | Text |
+|---|---|
+| Closed fold | `אי אפשר להוריד מכאן (4)`, same reasons |
+| Limits, muted | `יורדים PDF, Word, PowerPoint, טקסט, תמונות וקול, עד 200 MB לקובץ. קובץ מסוג אחר לא יורד, ויופיע בסוף עם הסיבה.` |
+| Reminder, muted | `הקבצים הם של המרצים. מעלים רק מה שמותר, ולא משתפים את הנוטבוק.` |
+| Completion | `ההורדה פותחת את הקבצים ב-Moodle.` + today's second sentence |
+| Over 50 | `נבחרו 62 קבצים. בחשבון חינמי יש מקום ל-50 מקורות בנוטבוק.` |
+| No permission yet, muted, above the buttons | `Chrome ישאל עכשיו אם לאפשר לתוסף לנהל הורדות. זה נחוץ כדי לשמור את הקבצים יחד.` |
+| Main button | `הורדת 3 קבצים` / `הורדת קובץ אחד` / `הורדה` with none ticked |
+
+### 3. Downloading
+- Ask for the permission directly in the click, before any `await`.
+- Refused: stay on choosing, keep every tick, focus stays on the main button. `role="alert"`: `ההרשאה לא אושרה, ולכן לא ירד כלום. אפשר ללחוץ שוב על ההורדה ולאשר.`
+- Pass `saveAs: false`, or a student whose Chrome asks where to save may get a window for every file. Test with that setting on.
+- Progress: `<progress>` and `מורידים 3 מתוך 12: <file>`, then `צריך להשאיר את הדף פתוח.`
+- `עצירה` works **at once**: cancel the current file and leave no partial one. No "finishing the current file" text. Finished files stay.
+- Moodle logged out: `צריך להתחבר ל-Moodle ואז ללחוץ על "המשך". הקבצים שנותרו מחכים.` Buttons `פתיחת Moodle והתחברות`, `המשך`, `עצירה`.
+- **Should**, another dashboard tab is downloading: `הורדה אחרת מתבצעת בלשונית אחרת. מכאן לא ירד כלום.`
+
+### 4. Result
+Summary line, gets the focus:
+- All: `✓ 12 קבצים ירדו למחשב.` / `✓ הקובץ ירד למחשב.`
+- Some, amber: `ירדו 9 מתוך 12 קבצים.`
+- None, amber: `לא ירד אף קובץ.`
+
+If any came down: `הם בתיקיית ההורדות, בתוך Moodle Helper, בתיקייה <course>. עדיין לא נוספו ל-NotebookLM.` For one file: `הוא בתיקיית ההורדות, בתוך Moodle Helper, בתיקייה <course>. עדיין לא נוסף ל-NotebookLM.` Use the real folder name if characters were replaced, in `<bdi>`.
+Muted: `אם כבר הורדת קבצים של הקורס, גם הם בתיקייה. כדאי לגרור רק את החדשים.` Without it, a second download puts doubles in the notebook.
+
+Buttons, in this order:
+1. `הצגת התיקייה` (primary)
+2. `פתיחת NotebookLM` (normal, new tab)
+3. `איך מוסיפים לנוטבוק?` (link)
+
+Below, apart: `המשך עם הקבצים שלא ירדו` (only when some can still work) and `סגירה`. With nothing downloaded there is no folder button, and `המשך…` is primary.
+
+Files that did not come down are open, above the closed fold `ירדו (9)`. **Should:** link each name to the file in Moodle, so an Excel file is still one press away.
+
+| Case | Reason |
+|---|---|
+| Type | `NotebookLM לא מקבל קבצים מסוג XLSX.` |
+| Size | `גדול מדי: 240 MB. אפשר עד 200 MB.` |
+| Web page | `נפתח כדף ולא כקובץ.` |
+| Moodle | `לא ניתן היה להוריד מ-Moodle.` |
+| Chrome | `Chrome לא הצליח לשמור את הקובץ.` |
+| Stopped | `לא ירד: ההורדה נעצרה.` |
+
+**Focus:** open: heading. Start: progress area. Pause: its text. End: summary. Close: the card's button. Escape closes only when nothing is running and no tick was changed.
+**Status:** one `role="status"` outside the card says start, pause and summary, not every file.
+**400 px:** one column, buttons wrap, reason under the name, names in `<bdi>` with `overflow-wrap: anywhere`.
+
+### 5. Help page
+Look: import `options/style.css`; `h1`, then a `.card` per section. Steps are real `<ol>`, questions a `<ul>`. Tab title: `עזרה: NotebookLM`.
+Links to it: the panel and the result. **Should:** one quiet line at the end of settings, `עזרה: שימוש ב-NotebookLM`. No NotebookLM card in settings.
+
+**h1** `איך לומדים עם NotebookLM`
+
+**1. `למה זה טוב`**
+> NotebookLM של Google (השם החדש: Gemini Notebook) עונה על שאלות לפי הקבצים שמוסיפים אליו. לכל קורס כדאי לפתוח נוטבוק משלו.
+
+`אפשר לשאול למשל:`
+- `מה הנושאים העיקריים במצגות 1 עד 4?`
+- `מה ההבדל בין שני המושגים האלה, ובאיזו מצגת זה מוסבר?`
+- `אפשר לכתוב לי 10 שאלות תרגול למבחן, עם תשובות?`
+- `אפשר להסביר את הנושא הזה במילים פשוטות, עם דוגמה?`
+
+**2. `שלב ראשון: מורידים מכאן`**
+1. `פותחים את הקורס בלשונית "חומרי לימוד".`
+2. `לוחצים על "הורדת קבצים לשימוש ב-NotebookLM".`
+3. `מסמנים קבצים ולוחצים על ההורדה.`
+4. `בסוף לוחצים על "הצגת התיקייה".`
+
+**3. `שלב שני: מוסיפים לנוטבוק`**, with the GIF
+1. `פותחים את NotebookLM ונכנסים לנוטבוק, או יוצרים חדש.` (`NotebookLM` is the link)
+2. `לוחצים על "הוספת מקורות".`
+3. `מניחים את חלון התיקייה ליד חלון הדפדפן.`
+4. `מסמנים את הקבצים בתיקייה וגוררים אותם לחלון של NotebookLM.`
+
+h3 `בלי גרירה`: `לוחצים על "הוספת מקורות", אחר כך על "העלאת מקור", ובוחרים את הקבצים בתיקיית ההורדות, בתוך Moodle Helper.`
+
+**4. `מה אפשר להוסיף`**
+- `PDF, Word, PowerPoint, טקסט, תמונות וקול.`
+- `עד 200 MB או 500,000 מילים לקובץ.`
+- `בחשבון חינמי: עד 50 מקורות בנוטבוק.`
+- `קובצי Excel לא מתקבלים.`
+
+**5. `הקלטות של שיעורים`**
+> בלשונית "הקלטות" לוחצים על "הורדה" ובוחרים "רק קול". הקובץ נשמר בתיקיית ההורדות, ומוסיפים אותו כמו כל קובץ. בהקלטה נשמעים גם סטודנטים אחרים, ולכן לא משתפים את הנוטבוק.
+
+**6. `חשוב לדעת`** (normal text, not muted)
+- `התשובות יכולות להיות שגויות. כדאי לבדוק אותן במצגת או מול המרצה.`
+- `הקבצים שמעלים נשמרים אצל Google.`
+- `הקבצים הם של המרצים. מעלים רק מה שמותר, ולא משתפים את הנוטבוק.`
+- `התוסף לא מתחבר ל-NotebookLM ולא יודע מה הוספת אליו.`
+
+### 6. The GIF
+**A GIF alone isn't right:** it can't be paused, and this one runs longer than 5 seconds. Simplest correct way: show a still PNG with a button that swaps the `src` to the GIF and back. Nothing moves until the press, so `prefers-reduced-motion` needs no extra code, and the written steps carry the same content.
+
+- Button under the picture: `הפעלת ההדגמה` / `עצירת ההדגמה`. It loops until stopped.
+- The still is frame 5, the drag: it explains most without a press.
+- 480×400 px, `max-inline-size: 100%; block-size: auto`, with `width` and `height` set so nothing jumps. **Should:** under 500 KB.
+- Caption strip on top of each frame: 56 px, 20 px/600, dark on white. That stays about 14 px at 400 px. Take the extension pictures in a narrow window, cropped, so their text is readable.
+- Hard cuts, no fades.
+
+| # | Picture | Caption | Seconds |
+|---|---|---|---|
+| 1 | Open course card, button marked | `1. פותחים קורס ולוחצים` | 3 |
+| 2 | Files ticked, main button | `2. מסמנים קבצים ומורידים` | 3 |
+| 3 | Result, `הצגת התיקייה` marked | `3. מציגים את התיקייה` | 3 |
+| 4 | Drawing: folder beside a notebook window | `4. שני חלונות זה ליד זה` | 3 |
+| 5 | Drawing: three files under the pointer, dashed target | `5. גוררים את הקבצים לנוטבוק` | 4 |
+| 6 | Drawing: three files listed under `מקורות` | `6. הקבצים בנוטבוק` | 3 |
+
+- Frames 4 to 6 are plain grey boxes: no Google logo, colours or layout. Each carries `איור להמחשה` in its corner (at least 16 px). Under the picture, muted: `החלון של NotebookLM הוא איור. במציאות הוא נראה אחרת.`
+- Alt, same for both files: `הדגמה: מסמנים קבצים בקורס, מורידים אותם, וגוררים אותם מהתיקייה לנוטבוק. אותם שלבים כתובים כאן.`
+- Dark mode: one light version, `1px solid var(--control)`, radius 6 px. No second GIF.
+
+### Not checked
+- Dragging into NotebookLM, and its Hebrew button names, are taken from your notes. Try one real drag before release; if it fails, make `העלאת מקור` the main way and redraw frames 4 to 6.
+- I read the texts, the CSS diff and an outline of `Notebook.tsx`, not all of its code. I looked at no new pictures.
+- `saveAs: false` is from memory.
+- Every `nb*` text about Google sign-in, sending or `מחברת` should be deleted, not left unused.
+
+---
+
+# Record: the first plan, with Google's API (not built)
+
+The user did not want a Google project of their own (2026-12-25), and the API cannot be used without one.
 
 Asked by the user on 2026-12-25: after downloading a video, pass it to a chosen notebook in their NotebookLM, "so we can pass all the classes sources straight to NotebookLM".
 

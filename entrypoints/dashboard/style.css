@@ -2247,3 +2247,70 @@ summary:hover:not(:where(.cards summary)) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Downloading class files for NotebookLM. */
+.nb {
+  overflow-wrap: anywhere;
+}
+
+.nb fieldset {
+  min-inline-size: 0;
+  margin-inline: 0;
+  padding: 0;
+  border: 0;
+}
+
+.nb legend,
+.nb h4 {
+  padding: 0;
+  font-size: var(--fs-m);
+  font-weight: 600;
+}
+
+.nb h4 {
+  margin-block: var(--s3) var(--s2);
+}
+
+.nb-files {
+  max-block-size: 24rem;
+  overflow-y: auto;
+  padding-inline-start: var(--s2);
+}
+
+.panelbox.nb .nb-tick {
+  display: flex;
+  align-items: start;
+  gap: var(--s3);
+  padding-block: var(--s2);
+  font-weight: 400;
+}
+
+.panelbox.nb .nb-tick input {
+  inline-size: 20px;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.nb ul {
+  margin-block: var(--s3) 0;
+  padding-inline-start: var(--s6);
+  list-style: disc;
+}
+
+.nb li + li {
+  margin-block-start: var(--s2);
+}
+
+.nb-why {
+  display: block;
+}
+
+/* Going on and closing, apart from what to do with the files. */
+.ask-acts.nb-after {
+  margin-block-start: var(--s6);
+}
+
+.nb .ask-acts {
+  align-items: center;
+}

@@ -32,6 +32,14 @@ You need Google Chrome 123 or newer on a computer.
 
 **To update:** replace the files in the same folder and press the reload arrow on the extension's card. Your settings stay.
 
+## NotebookLM
+1. In the course files tab, open a course and press **הורדת קבצים לשימוש ב-NotebookLM**.
+2. Tick the files and press the download button. Chrome asks once to let the extension manage downloads.
+3. Press **הצגת התיקייה**: the files are in your downloads folder, in `Moodle Helper/<course>/`.
+4. In [NotebookLM](https://notebook.google.com/), open a notebook, press **הוספת מקורות** and drag the files in, or choose them with **העלאת מקור**.
+
+The extension does not connect to NotebookLM or to Google, and does not know what you added. There is a short help page in the extension (`help.html`), linked from the panel and the settings. If Chrome's "Ask where to save each file" is on, Chrome may ask for every file.
+
 ## Permissions
 | Chrome permission | Why |
 |---|---|
@@ -39,6 +47,7 @@ You need Google Chrome 123 or newer on a computer.
 | Access to `wwwi.colman.ac.il` (optional) | Reads tests, exams and lessons on the מידע-נט pages you open. Asked for only when you connect it |
 | Access to `colmanstreaming.openapp.co.il` (optional) | Saves a lesson's video, a smaller copy of it (under 200 MB) or only its sound, only after a press. Asked for at the first download |
 | `declarativeNetRequestWithHostAccess` | Gives a downloaded video its name, or lets Moodle's own video page read it for the smaller copy and the sound, by changing the headers of the video server's answer |
+| `downloads` (optional) | Saves the class files you tick together in one folder, and shows that folder. Asked for at the first such download |
 | `storage` | Keeps your settings and the last loaded data on this computer |
 | `alarms` | Checks Moodle every 30 minutes, or as often as you choose |
 | `notifications` | Shows the reminders |
@@ -55,6 +64,7 @@ The smaller copy and the sound are made on this computer with [Mediabunny](https
 - **What is saved on this computer:** course names, homework, grades, message titles, file names, your study packs and notes, lessons, exams and tests, and the tasks you write yourself. The data is not encrypted, so anyone who
   uses your Chrome profile can see it.
 - **Messages are never opened,** because lecturers sometimes post other students' grades in them. Only their titles are read.
+- **Class files for NotebookLM** are only saved to your computer. The extension sends them nowhere; adding them to NotebookLM is your own step, and Google then keeps them.
 - **A file you hand in** goes only to your Moodle, only after your press, and is not saved by the extension.
 - **The answer sheet of a test** is read on your computer. Only your own result is saved.
 - **To delete it:** "ניתוק ומחיקה" in the settings deletes the מידע-נט data. Removing the extension deletes everything, your notes and your own tasks too.
@@ -77,3 +87,8 @@ npm run test:e2e     # real Chromium against a mock Moodle (first: npx playwrigh
 ```
 
 Built with [WXT](https://wxt.dev), TypeScript and Preact. Start with [docs/HANDOFF.md](docs/HANDOFF.md).
+
+What each version added: [docs/CHANGELOG.md](docs/CHANGELOG.md).
+
+## License
+Open source under the [MIT license](LICENSE). It includes Preact and zod (MIT) and Mediabunny (MPL-2.0); their notices are in [public/licenses.txt](public/licenses.txt).

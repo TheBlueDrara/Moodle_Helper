@@ -4,12 +4,11 @@ The one list of what is being done and what comes next, kept by the `project-man
 
 ## Now
 
-- **0.34.0**, below. Being built against a pretend Google; the real one needs the user's client ID. The audit for 1.0.0 is done (0.33.1)
+- Nothing is being built. 1.0.0 waits for the user's checks below
 
 ## Next (approved by the user, in this order)
 
-1. **0.34.0** Send class files to a chosen NotebookLM notebook, only on a press (user, 2026-12-25). Recordings wait for the college. Plan: [NOTEBOOK.md](NOTEBOOK.md)
-2. **1.0.0** After a restart of the user's Chrome, one calendar import and one real request. The audit is done (0.33.1); 0.34.0 gets its own review
+1. **1.0.0** After a restart of the user's Chrome, one calendar import, one real request, and one real download of class files dragged into NotebookLM (0.34.0)
 
 Exact values for the look: [LOOK-VALUES.md](LOOK-VALUES.md).
 
@@ -23,7 +22,7 @@ Idea 14 replaces the thin top line.
 - One real import of the calendar file
 - A look at the side panel: is the name shown above it?
 - Seen by itself in their Chrome: the notification for a new grade, the homework reminder, the late homework mark, the icon number, the exam reminder of 2 January
-- For 0.34.0, later and with help: a free Google Cloud project with a personal Google account. And ask the college whether class files may be put in NotebookLM
+- Ask the college whether class files may be put in NotebookLM
 - Dropped: the Chrome Web Store (user, 2026-12-25: "we wont place the moodle hlper on the store"). [STORE.md](STORE.md) stays as a record
 
 ## Waiting for something else

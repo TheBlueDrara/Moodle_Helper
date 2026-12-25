@@ -47,10 +47,11 @@ Chrome MV3 extension for **https://moodle.colman.ac.il** that:
     into notes, code or chat. The extension itself must still never fetch or save grade posts.
   - If a site shows a block page or a captcha, stop and tell the user. Don't try to get around it.
 - **Commits:** only when the user says so.
-- **Keep the folder tidy** (user, 2026-12-23): the project root holds only config files and CLAUDE.md. Notes go in `docs/`, raw captures
+- **Keep the folder tidy** (user, 2026-12-23): the project root holds only config files, CLAUDE.md, README and LICENSE. Notes go in `docs/`, raw captures
   from the real sites in `private/` (git-ignored, personal data), console scripts in `tools/`, code in `lib/`, `components/` and
   `entrypoints/`. Put new files in the matching folder, and leave no temporary files behind.
 - Keep docs/HANDOFF.md, docs/MILESTONES.md and the status below up to date after each milestone.
+- **Every new version** gets an entry in `lib/releases.ts` (Hebrew, shown in the extension) and docs/CHANGELOG.md (English).
 
 ## Status
 - [x] Research + docs/MILESTONES.md
@@ -68,7 +69,7 @@ Chrome MV3 extension for **https://moodle.colman.ac.il** that:
 - [x] **מידע-נט recon:** grades, timetable and board mapped (docs/FEATURES.md). The exam plan result is still missing; needed only for D4.
 - [x] **Deep Moodle recon:** done 2026-12-22, results in docs/FEATURES.md.
 - [ ] **v2 dashboard:** D1, D2 (What's new, tests, test score from the files, grade posts) and D3 (What's next, with marathons) are done, 2026-12-23. D4 (exam reminders, calculator) is done except final grades, which wait for the first number in מידע-נט. D7 (שעת קבלה) sends with one press on "שליחה" (0.20.0, docs/D7-SEND.md); the first real request is the user's. The dashboard has four big tabs (2026-12-23). Open gaps are in docs/DOD.md. D5 (search, new grade alert) is built, 2026-12-24; search is checked on the real courses, the grade alert waits for a new grade. D8 (five tabs, one colour per course) is approved ; done 2026-12-24, waits for the user's opinion: docs/D8-TABS.md. D6: the calendar file is built (docs/D6-CALENDAR.md), one real import by the user is open. The study pack is built (docs/D6-STUDY-PACK.md), 2026-12-24. The plan is in docs/MILESTONES.md.
-- [ ] **After v2** (user, 2026-12-25; order in docs/BACKLOG.md): days filter 0.25.0, course cards in four tabs 0.26.0, the exam calendar 0.27.0, the recordings tab 0.28.0 (links only), own tasks 0.29.0 and handing in homework 0.30.0 (the first real one is the user's; its AI question is open, docs/SUBMIT.md) are done. Downloading recordings 0.31.0: full quality works (user). 0.32.0: a drop-down with a copy under 200 MB and sound only is built (docs/VIDEO.md); the first real one by the button is the user's. One scale of sizes 0.33.0 and the audit before 1.0.0 (0.33.1) are done. Next: class files to NotebookLM 0.34.0 (docs/NOTEBOOK.md), then 1.0.0. The Chrome Web Store is dropped (user, 2026-12-25). Tell the user once when all of it is in.
+- [ ] **After v2** (user, 2026-12-25; order in docs/BACKLOG.md): days filter 0.25.0, course cards in four tabs 0.26.0, the exam calendar 0.27.0, the recordings tab 0.28.0 (links only), own tasks 0.29.0 and handing in homework 0.30.0 (the first real one is the user's; its AI question is open, docs/SUBMIT.md) are done. Downloading recordings 0.31.0: full quality works (user). 0.32.0: a drop-down with a copy under 200 MB and sound only is built (docs/VIDEO.md); the first real one by the button is the user's. One scale of sizes 0.33.0 and the audit before 1.0.0 (0.33.1) are done. Class files for NotebookLM 0.34.0 are done, by download and drag, never with Google's API (user: no Google project; docs/NOTEBOOK.md), with a help page, a versions page and the MIT license. Next: 1.0.0. The Chrome Web Store is dropped (user, 2026-12-25). Tell the user once when all of it is in.
 - [ ] **M8:** README and zip (`npm run zip`, 0.29.0) done, 2026-12-25. The CI file is written and runs once the repo is on GitHub. Left: 1.0.0 after the M7 checks.
 - No Grades link (user's decision, 2026-12-22): Colman keeps grades in מידע-נט, and the Moodle grades page is empty.
 - Commands: `npm run dev`, `npm run build`, `npm test`, `npm run lint`, `npm run compile`, `npm run format`.

@@ -240,6 +240,14 @@ export async function startMoodle() {
     /** When course 101's board and files last changed (seconds). */
     changedAt: Math.floor(Date.now() / 1000) - 3600,
     files: ['סיכום הרצאה 1'],
+    /** What /mod/resource/view.php leads to, by module ID. */
+    resources: {} as Record<number, { file: string; type: string; body: string }>,
+    /** A module with a completion setting. */
+    tracked: 0,
+    /** The login ran out for the files and for /my/. */
+    expired: false,
+    /** Delays a file until it resolves. */
+    holdFile: undefined as Promise<void> | undefined,
     /** A long English name for course 102, for the screenshots. */
     longName: '',
     /** A course page without the "פניה למרצה" button. */
@@ -302,8 +310,21 @@ export async function startMoodle() {
     } else if (url.pathname === '/login') {
       res.setHeader('Set-Cookie', 'MoodleSession=valid; Path=/; Secure; HttpOnly').end('ok');
     } else if (url.pathname === '/my/') {
-      if (!loggedIn) return res.writeHead(303, { Location: 'https://sso.test/login' }).end();
+      if (!loggedIn || state.expired)
+        return res.writeHead(303, { Location: 'https://sso.test/login' }).end();
       res.end(`<script>M.cfg = {"sesskey":"${state.sesskey}","userId":7};</script>`);
+    } else if (url.pathname === '/mod/resource/view.php') {
+      if (!loggedIn || state.expired)
+        return res.writeHead(303, { Location: 'https://sso.test/login' }).end();
+      const id = Number(url.searchParams.get('id'));
+      const found = state.resources[id];
+      if (!found) return res.writeHead(404).end();
+      res.writeHead(303, { Location: `/pluginfile.php/${id}/mod_resource/${found.file}` }).end();
+    } else if (url.pathname.startsWith('/pluginfile.php/')) {
+      const found = state.resources[Number(url.pathname.split('/')[2])];
+      if (!loggedIn || !found) return res.writeHead(404).end();
+      res.setHeader('Content-Type', found.type);
+      void Promise.resolve(state.holdFile).then(() => res.end(found.body));
     } else if (url.pathname === '/course/view.php') {
       if (!loggedIn) return res.writeHead(303, { Location: 'https://sso.test/login' }).end();
       if (state.noContact) return res.end('<p>x</p>');
@@ -445,7 +466,10 @@ export async function startMoodle() {
             if (args.courseid === 101) {
               cm = [
                 module(900, 'הודעות', 'forum'),
-                ...state.files.map((name, i) => module(950 + i, name, 'resource')),
+                ...state.files.map((name, i) => ({
+                  ...module(950 + i, name, 'resource'),
+                  ...(state.tracked === 950 + i && { completionstate: 0 }),
+                })),
                 module(970, 'תווית עם המטלה', 'label'),
                 { ...module(971, 'פתרון המטלה', 'resource', '2'), url: null, uservisible: false },
               ];

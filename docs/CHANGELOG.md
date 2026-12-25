@@ -1,0 +1,42 @@
+# Changelog
+
+What each version added. The Hebrew list for students is in [lib/releases.ts](../lib/releases.ts) and opens in the extension from the settings. **Every new version gets an entry in both.**
+
+Built from 22 to 25 December 2026. Before 0.9.0 nothing was numbered.
+
+## 25 December 2026
+
+- **0.34.0** Download several class files of a course into one folder, to drag into NotebookLM. A help page about studying with NotebookLM. A page with what each version added, this file, and the MIT license.
+- **0.33.1** The dashboard redraws about three times faster. Two dashboards can each make a smaller recording at once. "ביטול" also stops a recording that is about to be saved.
+- **0.33.0** One scale of text sizes and spacings on every screen.
+- **0.32.0** Recordings: a smaller copy, up to 200 MB, or only the sound.
+- **0.31.0** Download a lesson recording in full quality.
+- **0.30.0** Hand in a homework file from the dashboard. One list per kind in each course, nothing twice. Fixed: requests to Moodle could hang after a few redirects.
+- **0.29.0** Own tasks beside the homework, with a reminder, the icon number and the calendar file.
+- **0.28.0** A tab with every lesson recording, by course.
+- **0.27.0** An exam calendar: every exam on its day, in weeks.
+- **0.26.0** Courses as cards in the homework, messages and tests tabs too.
+- **0.25.0** A days filter in every tab, homework and grades too.
+- **0.24.0** Class files as cards. Refresh loads the file list too.
+- **0.23.0** Three cards with what comes next. Tidier settings and a clearer icon.
+
+## 24 December 2026
+
+- **0.22.0** A new look for the dashboard, with clearer tabs.
+- **0.21.0** A mark on a lesson when a message is about a change. What changed in the exam dates. A reminder before the last day to appeal.
+- **0.20.0** Send a request for office hours (שעת קבלה) with one press. "פניה למרצה" opens an empty form.
+- **0.19.0** Filter messages by date. Ask before deleting.
+- **0.18.0** Load the exam dates from מידע-נט with one button.
+- **0.17.1** Download a test's files with one press, also when מידע-נט is not open.
+- **0.17.0** Recently added files. The popup shows the next lesson and exam.
+- **0.16.0** Today's and new messages first, search results by course, filters for grades and exams.
+- **0.15.0** Hours in the top line, plain grades, clearer list names.
+- **0.14.1** Two lessons on one day stay apart in a narrow window.
+- **0.14.0** Filter by course. Choose how often to check Moodle.
+- **0.13.0** The homework list can stay open in Chrome's side panel.
+- **0.12.0** Choose how long before a deadline the reminder comes.
+- **0.11.0** Hide files, with a tick box to show them.
+- **0.10.2** Files open directly, without Moodle's in-between page.
+- **0.10.1** Column titles and one file per line.
+- **0.10.0** A study pack per course: starred files with notes.
+- **0.9.0** The first packaged version, with everything built since 22 December: open homework with deadlines, a reminder and a number on the icon; a dashboard with tabs; test scores, exam dates and the timetable from מידע-נט; search, an alert for new grades, an exam grade calculator, a calendar file, and one colour per course.

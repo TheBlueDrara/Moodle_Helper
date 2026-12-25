@@ -259,6 +259,8 @@ const stateSchema = z.object({
       module: extra(z.string()),
       sectionid: extra(z.string()),
       uservisible: extra(z.boolean()),
+      /** Only items with a completion setting have it. */
+      completionstate: z.unknown().optional(),
     }),
   ),
 });

@@ -147,3 +147,36 @@ input[type='url'] {
 .lead + .muted {
   margin-block-start: var(--s3);
 }
+
+/* The help page's demonstration. */
+.demo {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  border: 1px solid var(--control);
+  border-radius: 6px;
+}
+
+h3 {
+  margin-block: var(--s5) var(--s2);
+  font-size: var(--fs-m);
+}
+
+ul,
+ol {
+  padding-inline-start: var(--s6);
+}
+
+/* The page with what each version added. */
+.release + .release {
+  margin-block-start: var(--s5);
+}
+
+.release h3 {
+  margin-block-start: 0;
+  font-weight: 600;
+}
+
+.release ul {
+  margin: 0;
+}

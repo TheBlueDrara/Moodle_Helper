@@ -7,7 +7,7 @@ import {
   type Page,
   type TestInfo,
 } from '@playwright/test';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser } from 'wxt/browser';
 import {
@@ -908,8 +908,7 @@ test(`grade calculator and exam reminder hint`, async ({ moodle }, info) => {
 });
 
 test(`ask for a session`, async ({ moodle }, info) => {
-  test.slow();
-  test.slow();
+  test.setTimeout(120_000);
   moodle.state.longName =
     'Introduction to Advanced Illustrative Methods in Organisational Decision Making 2027';
   const yedion = await startYedion();
@@ -4148,4 +4147,189 @@ test('the smaller copy and the sound are made in the video tab', async ({ moodle
     await shot(name, name === 'working');
   }
   videos.close();
+});
+
+const SHOTS = process.env.NOTEBOOK_SHOTS;
+
+/** Pictures for the UX review, only when a folder for them is given. */
+async function picture(page: Page, name: string) {
+  for (const width of [1440, 780, 400]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await fitsWidth(page), `${name} at ${width}`).toBe(true);
+    if (!SHOTS) continue;
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      await page.evaluate(() => scrollTo(0, 0));
+      await page.screenshot({
+        path: join(SHOTS, `${name}-${width}-${colorScheme}.png`),
+        fullPage: true,
+      });
+    }
+  }
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.setViewportSize({ width: 1440, height: 900 });
+}
+
+const PDF = 'application/pdf';
+const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+/** Chrome saves downloads by its own rules and into `folder`, not the way Playwright takes them. */
+async function startWithDownloads(info: TestInfo, folder: string) {
+  const profile = info.outputPath('profile');
+  mkdirSync(join(profile, 'Default'), { recursive: true });
+  writeFileSync(
+    join(profile, 'Default', 'Preferences'),
+    // Chrome's "ask where to save" stays off: headless has no window to answer it (docs/NOTEBOOK.md).
+    JSON.stringify({ download: { default_directory: folder, prompt_for_download: false } }),
+  );
+  const extension = await start(profile);
+  const session = await extension.context.newCDPSession(await extension.context.newPage());
+  await session.send('Browser.setDownloadBehavior', { behavior: 'default' });
+  return extension;
+}
+
+test('class files are downloaded together, for NotebookLM', async ({ moodle }, info) => {
+  test.setTimeout(90_000);
+  const folder = info.outputPath('downloads');
+  const { state } = moodle;
+  state.files = ['מצגת 1', 'דף עבודה', 'נתוני תרגיל', 'דף הנחיות'];
+  state.tracked = 950;
+  state.resources = {
+    950: { file: 'slides.pdf', type: PDF, body: '%PDF-1.7 שקפים \u0000ÿ' },
+    951: { file: 'sheet.docx', type: DOCX, body: 'PK docx' },
+    952: { file: 'data.xlsx', type: XLSX, body: 'PK xlsx' },
+    953: { file: 'page.html', type: 'text/html; charset=utf-8', body: '<p>x</p>' },
+  };
+  const extension = await startWithDownloads(info, folder);
+  await login(extension.context, moodle.url);
+  await configure(extension, moodle.url);
+  const page = await extension.context.newPage();
+  // As before the first download: no permission yet, and the first question is answered "no".
+  await page.addInitScript(() => {
+    const contains = chrome.permissions.contains.bind(chrome.permissions);
+    const request = chrome.permissions.request.bind(chrome.permissions);
+    let asked = false;
+    chrome.permissions.contains = (async (p: { permissions?: string[] }) =>
+      !p.permissions?.includes('downloads') &&
+      contains(p as Parameters<typeof contains>[0])) as typeof chrome.permissions.contains;
+    chrome.permissions.request = (async (p: Parameters<typeof request>[0]) => {
+      if (asked) return request(p);
+      asked = true;
+      return false;
+    }) as typeof chrome.permissions.request;
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`chrome-extension://${extension.id}/dashboard.html#files`);
+  const card = page.locator('#panel-files [data-course="101"]');
+  await card.locator('summary').first().click();
+  const button = card.getByRole('button', { name: /^הורדת קבצים לשימוש ב-NotebookLM:/ });
+  const panel = card.locator('.panelbox.nb');
+  const heading = panel.locator('h3');
+  const said = page.locator('#panel-files [role="status"]').filter({ hasText: /./ });
+  await picture(page, 'closed');
+
+  await button.click();
+  await expect(heading).toBeFocused();
+  await expect(panel).toContainText('Chrome ישאל עכשיו');
+  const main = panel.locator('.ask-acts .primary');
+  await expect(main).toHaveText('הורדה');
+  await main.click();
+  await expect(panel).toContainText('צריך לבחור לפחות קובץ אחד.');
+  await expect(panel.getByRole('checkbox').nth(1)).toBeFocused();
+  await panel.getByRole('checkbox', { name: 'בחירת כל הקבצים (4)' }).check();
+  await expect(main).toHaveText('הורדת 4 קבצים');
+  await expect(panel).toContainText('אחד מהם עלול להיות מסומן שם');
+  await expect(panel).toContainText('אי אפשר להוריד מכאן (1)');
+  await picture(page, 'choose');
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeVisible();
+
+  let release!: () => void;
+  state.holdFile = new Promise((resolve) => (release = resolve));
+  await main.click();
+  await expect(panel.getByRole('alert')).toContainText('ההרשאה לא אושרה');
+  await expect(main).toBeFocused();
+  await expect(main).toHaveText('הורדת 4 קבצים');
+  await main.click();
+  await expect(panel).toContainText('מורידים 1 מתוך 4: מצגת 1');
+  await expect(panel.locator('[data-at="nb-progress"]')).toBeFocused();
+  await expect(panel).toContainText('צריך להשאיר את הדף פתוח.');
+  await picture(page, 'downloading');
+
+  // "עצירה" does not wait for the file.
+  await panel.getByRole('button', { name: 'עצירה' }).click();
+  const summary = panel.locator('[data-at="nb-summary"]');
+  await expect(summary).toContainText('לא ירד אף קובץ.');
+  await expect(summary).toBeFocused();
+  await expect(panel).toContainText('לא ירד: ההורדה נעצרה.');
+  await expect(panel.getByRole('button', { name: 'הצגת התיקייה' })).toHaveCount(0);
+  expect(existsSync(join(folder, 'Moodle Helper'))).toBe(false);
+  release();
+  state.holdFile = undefined;
+
+  // The login runs out: paused, then going on.
+  await panel.getByRole('button', { name: 'המשך עם הקבצים שלא ירדו' }).click();
+  await expect(heading).toBeFocused();
+  state.expired = true;
+  await main.click();
+  await expect(panel).toContainText('צריך להתחבר ל-Moodle ואז ללחוץ על "המשך".');
+  await expect(panel.locator('[data-at="nb-paused"]')).toBeFocused();
+  await expect(said).toContainText('צריך להתחבר ל-Moodle');
+  await picture(page, 'paused');
+  state.expired = false;
+  await panel.getByRole('button', { name: 'המשך', exact: true }).click();
+
+  await expect(summary).toContainText('ירדו 2 מתוך 4 קבצים.');
+  await expect(summary).toBeFocused();
+  await expect(said).toContainText('ירדו 2 מתוך 4');
+  await expect(panel).toContainText('NotebookLM לא מקבל קבצים מסוג \u2068XLSX\u2069.');
+  await expect(panel).toContainText('נפתח כדף ולא כקובץ.');
+  await expect(panel.getByRole('link', { name: 'נתוני תרגיל' })).toHaveAttribute(
+    'href',
+    /resource\/view\.php\?id=952/,
+  );
+  // Nothing left that could still work.
+  await expect(panel.getByRole('button', { name: 'המשך עם הקבצים שלא ירדו' })).toHaveCount(0);
+  await expect(panel).toContainText('בתוך Moodle Helper, בתיקייה');
+  await picture(page, 'result-partly');
+  const [course] = readdirSync(join(folder, 'Moodle Helper'));
+  await expect(panel).toContainText(`בתיקייה ${course}.`);
+  const onDisk = () => readdirSync(join(folder, 'Moodle Helper', course!)).sort();
+  expect(onDisk()).toEqual(['דף עבודה.docx', 'מצגת 1.pdf']);
+  expect(readFileSync(join(folder, 'Moodle Helper', course!, 'מצגת 1.pdf'), 'utf8')).toBe(
+    state.resources[950]!.body,
+  );
+  await panel.getByRole('button', { name: 'הצגת התיקייה' }).click();
+  await panel.getByRole('button', { name: 'סגירה' }).click();
+  await expect(panel).toHaveCount(0);
+  await expect(button).toBeFocused();
+
+  // Again, all of it good: nothing is overwritten.
+  await button.click();
+  await panel.getByRole('checkbox', { name: 'מצגת 1' }).check();
+  await main.click();
+  await expect(summary).toContainText('✓ הקובץ ירד למחשב.');
+  await picture(page, 'result-all');
+  expect(onDisk()).toEqual(['דף עבודה.docx', 'מצגת 1 (1).pdf', 'מצגת 1.pdf']);
+
+  const [help] = await Promise.all([
+    extension.context.waitForEvent('page'),
+    panel.getByRole('link', { name: 'איך מוסיפים לנוטבוק?' }).click(),
+  ]);
+  await expect(help).toHaveTitle('עזרה: NotebookLM');
+  const demo = help.locator('img.demo');
+  await expect(demo).toHaveAttribute('src', '/help/notebook.png');
+  // Loaded, and in the shape its place was kept in.
+  const shape = () => demo.evaluate((i: HTMLImageElement) => i.naturalHeight / i.naturalWidth);
+  await expect.poll(shape).toBe(400 / 480);
+  await help.getByRole('button', { name: 'הפעלת ההדגמה' }).click();
+  await expect(demo).toHaveAttribute('src', '/help/notebook.gif');
+  await expect.poll(shape).toBe(400 / 480);
+  await help.getByRole('button', { name: 'עצירת ההדגמה' }).click();
+  await expect(demo).toHaveAttribute('src', '/help/notebook.png');
+  await picture(help, 'help');
+
+  const options = await openPage(extension, 'options');
+  await expect(options.getByRole('link', { name: 'עזרה: שימוש ב-NotebookLM' })).toBeVisible();
 });

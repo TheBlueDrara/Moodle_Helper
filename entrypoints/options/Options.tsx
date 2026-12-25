@@ -406,6 +406,16 @@ export function Options() {
       {/* What people come to change is first; a missing connection comes before it. */}
       {connected ? [reminders, moodle] : [moodle, reminders]}
       <Yedion key="yedion" />
+      <p key="help">
+        <a href="help.html" target="_blank">
+          {t('nbHelpLink')}
+        </a>
+      </p>
+      <p key="releases">
+        <a href="releases.html" target="_blank">
+          {t('releasesTitle')}
+        </a>
+      </p>
     </main>
   );
 }

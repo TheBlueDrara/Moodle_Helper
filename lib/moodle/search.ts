@@ -11,6 +11,8 @@ export interface SearchItem {
   url: string;
   /** When a load first found it in a course that was listed before (ms). */
   seen?: number;
+  /** Opening it may mark it as done in Moodle. */
+  tracked?: true;
 }
 
 export interface SearchList {
@@ -60,6 +62,7 @@ export function toSearchItems(
               m.url && m.uservisible !== false
                 ? safeUrl(m.url, baseUrl)
                 : courseUrl(baseUrl, courseId),
+            ...(m.completionstate !== undefined && { tracked: true as const }),
           },
         ],
   );

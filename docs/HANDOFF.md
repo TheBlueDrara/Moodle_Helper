@@ -32,12 +32,18 @@ State on 2026-12-24. Rules for working here are in [CLAUDE.md](../CLAUDE.md); th
 - **Read again in full:** everything in `lib/` except `moodleUrl.ts`, `marathons.ts` and `topics.ts`; the worker, the injected scripts, and of the dashboard `App`, `HandIn`, `OwnTasks`, `Recordings`, `JobBar`, `getFile`, `getVideo`, `DateFilter`. **Not read again:** the other tabs, the popup and the CSS, which were reviewed when they were built.
 - **After 0.34.0** only its own changes need a review.
 
-**Next:** 0.34.0 class files to NotebookLM (docs/NOTEBOOK.md). 13:33: checked on the real courses that reading files marks almost nothing as done (1 of 94 has a completion setting). It goes live with the user's Google Cloud project.
+**Next:** 0.34.0 class files to NotebookLM (docs/NOTEBOOK.md). 13:33: checked on the real courses that reading files marks almost nothing as done (1 of 94 has a completion setting). 
 
-**Now (16:34): 0.34.0 against a pretend Google** (user: "start NotebookLM with the pretend Google").
-- **Plan:** docs/NOTEBOOK.md, "Build plan": Google's exact formats and what differs from the design. The `coder` builds it; afterwards review, `ux-expert`, clean install, commit.
-- **Until the client ID is in** the normal build shows nothing of it. The ID needs the user's Google project (steps in docs/NOTEBOOK.md).
-- **Only a real account can answer:** whether Google's sign-in accepts the extension, what a full notebook answers, whether one notebook has its own web address, whether Hebrew files come in well.
+**0.34.0 is ready (17:07): class files for NotebookLM, a help page, a versions page, a license.** Built, committed, in `.output/chrome-mv3`; the user reloads.
+- **Class files:** "הורדת קבצים לשימוש ב-NotebookLM" in a course's card: choose, one press, all of them in `Moodle Helper/<course>/` in the downloads folder, a button that shows the folder (docs/NOTEBOOK.md). Google's API was dropped by the user, because it needs a Google project of one's own.
+- **`help.html`** with a GIF that starts on a press, and **`releases.html`** with what each version added; both open from the settings. New version: an entry in `lib/releases.ts` and docs/CHANGELOG.md (a test checks it).
+- **License:** MIT, in the name of "The Moodle Helper authors"; the user may want another name there. `public/licenses.txt` names the bundled libraries.
+- **Checked:** 822 unit and 46 browser tests (real files on disk compared in name, folder and bytes), `ux-expert`, clean install. On a busy computer a browser test can hit its time limit; alone it passes.
+- **Known:** when Chrome is set to ask where to save each file, it does so for every file, whatever we pass. The help page has a tip.
+- **Not checked:** Chrome's real permission question and the first download right after it, the folder window, a download from the real Moodle, and dragging into NotebookLM. The first real try is the user's.
+- **Needs the user's login in Claude's window:** a look at the real course files, and the AI question.
+
+**AI question at hand-in, still not found.** Looked at three more handed-in law tasks (20888, 54813, 20711): nothing about it. Still to look at: 57713 and 26331.
 
 ## What it is
 A Chrome extension for Colman's Moodle (https://moodle.colman.ac.il). It uses the browser's normal login and never sees the password.

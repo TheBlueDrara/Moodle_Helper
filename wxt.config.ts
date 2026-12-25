@@ -18,7 +18,10 @@ export default defineConfig({
       'scripting',
       // Names a downloaded video: changes the headers of that one answer.
       'declarativeNetRequestWithHostAccess',
+      ...(mode === 'e2e' ? ['downloads'] : []),
     ],
+    // Saves the chosen class files together, asked for at the first download of them.
+    optional_permissions: mode === 'e2e' ? [] : ['downloads'],
     // Moodle and מידע-נט, each requested only when the user connects it, and the college's video
     // server, at the first download.
     optional_host_permissions: [

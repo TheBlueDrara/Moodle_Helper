@@ -22,8 +22,8 @@ export default defineUnlistedScript(() => {
         sent = Date.now();
         send({ type: 'progress', done });
       };
-      // A tab that holds a lock is not frozen.
-      void navigator.locks.request(PORT, async () => {
+      // A tab that holds a lock is not frozen. Shared: the job of a second dashboard must not wait.
+      void navigator.locks.request(PORT, { mode: 'shared' }, async () => {
         try {
           const result = await convert(start, progress, stop.signal);
           if (!(result instanceof Uint8Array)) return send(result);

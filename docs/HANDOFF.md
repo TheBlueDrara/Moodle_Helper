@@ -26,6 +26,12 @@ State on 2026-12-24. Rules for working here are in [CLAUDE.md](../CLAUDE.md); th
 - **Checked:** 794 unit and 45 browser tests (now also: a two-digit count stays inside its tab at 320, 400 and 780 px), clean install, and all six tabs with the real data at 1440, 780 and 400 px: nothing scrolls sideways.
 - **Known:** at 320 px some long pages are 10 to 14% longer, because the text went from 14 to 15 px. The popup is a little longer too.
 
+**0.33.1 is ready (14:18): the audit before 1.0.0** (`ponytail-audit`, whole repo, one student's Chrome). Nothing visible changed. Built, committed, in `.output/chrome-mv3`; the user reloads.
+- **Fixed:** (1) two dashboards making a smaller copy at once: the second waited for the first's lock and was called failed after a minute; the lock is shared now, and the browser test fails with the old one. (2) The README said the extension talks only to Moodle and מידע-נט: the video server is named now. (3) Every redraw of the dashboard made about a hundred date formatters; they are kept, and on a computer four times slower a redraw went from about 130 to about 40 ms. (4) "ביטול" while an already small recording was about to be saved did not stop the save.
+- **Found nothing else to fix** in sending, handing in, reading, saving and the background job. No unused texts or styles, `npm audit` is clean.
+- **Read again in full:** everything in `lib/` except `moodleUrl.ts`, `marathons.ts` and `topics.ts`; the worker, the injected scripts, and of the dashboard `App`, `HandIn`, `OwnTasks`, `Recordings`, `JobBar`, `getFile`, `getVideo`, `DateFilter`. **Not read again:** the other tabs, the popup and the CSS, which were reviewed when they were built.
+- **After 0.34.0** only its own changes need a review.
+
 **Next:** 0.34.0 class files to NotebookLM (docs/NOTEBOOK.md). 13:33: checked on the real courses that reading files marks almost nothing as done (1 of 94 has a completion setting). It waits for the user's Google Cloud project.
 
 ## What it is

@@ -60,7 +60,12 @@ export async function closeVideo(id: number | undefined) {
   ]);
 }
 
-export async function getVideo(pageUrl: string, name: string): Promise<VideoEnd> {
+/** `stopped`: cancelled before the file was asked for. */
+export async function getVideo(
+  pageUrl: string,
+  name: string,
+  stopped = () => false,
+): Promise<VideoEnd> {
   const tab: { id?: number } = {};
   const clean = () => closeVideo(tab.id);
   // The dashboard may be closed in the middle.
@@ -89,6 +94,7 @@ export async function getVideo(pageUrl: string, name: string): Promise<VideoEnd>
         },
       ],
     });
+    if (stopped()) return 'failed';
     await browser.scripting.executeScript({
       target: { tabId: id },
       func: (href: string) => {

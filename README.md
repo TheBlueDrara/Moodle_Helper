@@ -38,7 +38,7 @@ You need Google Chrome 123 or newer on a computer.
 | Access to your Moodle address | Reads your courses, homework, grades and message titles with your normal login. Asked for on the settings page |
 | Access to `wwwi.colman.ac.il` (optional) | Reads tests, exams and lessons on the מידע-נט pages you open. Asked for only when you connect it |
 | Access to `colmanstreaming.openapp.co.il` (optional) | Saves a lesson's video, a smaller copy of it (under 200 MB) or only its sound, only after a press. Asked for at the first download |
-| `declarativeNetRequestWithHostAccess` | Gives a downloaded video its name, by changing the headers of that one answer |
+| `declarativeNetRequestWithHostAccess` | Gives a downloaded video its name, or lets Moodle's own video page read it for the smaller copy and the sound, by changing the headers of the video server's answer |
 | `storage` | Keeps your settings and the last loaded data on this computer |
 | `alarms` | Checks Moodle every 30 minutes, or as often as you choose |
 | `notifications` | Shows the reminders |
@@ -50,7 +50,7 @@ The extension can only ever ask for addresses that end in `colman.ac.il`, and fo
 The smaller copy and the sound are made on this computer with [Mediabunny](https://mediabunny.dev) (MPL-2.0), unchanged, inside the Moodle tab. Nothing is uploaded.
 
 ## Privacy
-- **Your data stays in your browser.** There is no server, no analytics and no tracking. The extension talks only to Moodle and מידע-נט.
+- **Your data stays in your browser.** There is no server, no analytics and no tracking. The extension talks only to Moodle, מידע-נט and, when you download a recording, the college's video server.
 - **It never sees your password.** It uses the login you already have in Chrome, and it does not keep that login alive.
 - **What is saved on this computer:** course names, homework, grades, message titles, file names, your study packs and notes, lessons, exams and tests, and the tasks you write yourself. The data is not encrypted, so anyone who
   uses your Chrome profile can see it.

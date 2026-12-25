@@ -148,7 +148,7 @@ export function useLongJob() {
         );
       }
       if (note.type === 'small') {
-        const end = await getVideo(pageUrl, fullName);
+        const end = await getVideo(pageUrl, fullName, () => over);
         if (end !== 'started') return { state: end };
         return { state: 'small', bytes: note.bytes };
       }

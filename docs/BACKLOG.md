@@ -4,12 +4,12 @@ The one list of what is being done and what comes next, kept by the `project-man
 
 ## Now
 
-- **0.34.0**, below. Waits for the user's Google client ID. Meanwhile: the audit for 1.0.0
+- **0.34.0**, below. Waits for the user's Google client ID. The audit for 1.0.0 is done (0.33.1)
 
 ## Next (approved by the user, in this order)
 
 1. **0.34.0** Send class files to a chosen NotebookLM notebook, only on a press (user, 2026-12-25). Recordings wait for the college. Plan: [NOTEBOOK.md](NOTEBOOK.md)
-2. **1.0.0** After a restart of the user's Chrome, one calendar import and one real request, and `ponytail:ponytail-audit`
+2. **1.0.0** After a restart of the user's Chrome, one calendar import and one real request. The audit is done (0.33.1); 0.34.0 gets its own review
 
 Exact values for the look: [LOOK-VALUES.md](LOOK-VALUES.md).
 

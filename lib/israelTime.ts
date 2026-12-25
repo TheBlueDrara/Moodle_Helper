@@ -33,9 +33,19 @@ export function israelTime(
   return same ? wall - offset(wall - offset(wall)) : undefined;
 }
 
+// Kept: making one is slow, and every redraw of the dashboard writes a hundred dates in a few forms.
+const formats = new Map<string, Intl.DateTimeFormat>();
+
 /** A date or time as Israel's clocks show it. */
-export const israelDate = (at: number, locale: string, options: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat(locale, { timeZone: 'Asia/Jerusalem', ...options }).format(at);
+export function israelDate(at: number, locale: string, options: Intl.DateTimeFormatOptions) {
+  const key = JSON.stringify([locale, options]);
+  let format = formats.get(key);
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale, { timeZone: 'Asia/Jerusalem', ...options });
+    formats.set(key, format);
+  }
+  return format.format(at);
+}
 
 /** "tomorrow" and "Thu, 24 Dec", by the calendar day in Israel. */
 export const dayWords = (at: number, now: number, locale: string) => ({

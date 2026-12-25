@@ -3936,6 +3936,10 @@ test('the smaller copy and the sound are made in the video tab', async ({ moodle
   const source = await makeVideo(maker, { seconds: 30 });
   const silent = await makeVideo(maker, { seconds: 2, silent: true });
   const original = await readVideo(maker, source);
+  // As if a second dashboard were making a copy too: that must not hold these up.
+  await maker.evaluate(
+    () => void navigator.locks.request('videoJob', { mode: 'shared' }, () => new Promise(() => {})),
+  );
   const long = padded(source, 201_000_000);
 
   const downloads: { name: string; path: Promise<string> }[] = [];

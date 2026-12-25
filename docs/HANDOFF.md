@@ -7,7 +7,9 @@ State on 2026-12-25. **Newest first: read the next block, then the older ones.**
 - **Checked:** 914 unit and 51 browser tests, `ux-expert`, clean install. Real site: a full refresh with the policy on, every tab, only Moodle was contacted, the popup and the icon no longer say late.
 - **Also fixed:** an address that changes in the moment the dashboard starts was missed (a browser test failed about one time in 30; 60 of 60 pass now).
 - **Not checked:** a real form with the AI question; pressing "טעינת ציוני הקורס" again after the policy (it worked before it, 28 rows).
-- **Next: 1.2.0, sturdy and easy:** S2 to S6 and U1 to U11 of docs/STURDY.md, S8 to S10 of docs/SECURITY.md. Then the one "all is in" message to the user. The NotebookLM pictures wait for the user ("keep this one for later").
+- **19:45: the `coder` agent is building 1.2.0.** Its brief is in the scratchpad (`brief-120.md`); the content is the two documents named here.
+- **19:49: git's history was rewritten** at the user's request, without names and e-mail addresses (docs/SECURITY.md). Commit numbers written down before that no longer exist.
+- **Next: 1.2.0, sturdy and easy:** S2 to S6 and U1 to U11 of docs/STURDY.md, S10 of docs/SECURITY.md (the user dropped S8 and S9). Then the one "all is in" message to the user. The NotebookLM pictures wait for the user ("keep this one for later").
 
 **0.30.0 is ready, 25 December, 11:41: handing in a file.** Built, committed, in `.output/chrome-mv3`; the user reloads. State:
 - **In it:** "הגשה" beside a Moodle task, choose a file, "הגשת הקובץ" (docs/SUBMIT.md). One homework list per card in tests and grades, and one message list per course (user: "this is twice the same"). Requests no longer hang after six redirects (`keepalive: true` in `request()`; its limit is 64 KB of sent data at a time).
@@ -499,8 +501,7 @@ Nothing else in the plan can be done without the user (checked again after 0.17.
 - The exam plan was read again: the same 14 rows as on 23 December, nothing added or moved.
 - The timetable button leads from the login to the page with the lessons, and all 10 were read.
 
-**Before the repo is ever shared or pushed:** commit `c48db9d` has a real lecturer's name in a browser test. It was replaced later,
-but the history still has it.
+**Before the repo is ever shared or pushed:** the real names and e-mail addresses are out of git's history since 25 December (docs/SECURITY.md); scan the new commits again.
 
 ## Run it
 ```

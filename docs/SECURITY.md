@@ -37,12 +37,21 @@ Requests go to `*.colman.ac.il` only. Recordings come from `colmanstreaming.open
 
 ## Open, for 1.2.0
 
-- **S8: one button that deletes everything** the extension saved. Today only מידע-נט has one; otherwise it takes removing the extension.
-- **S9: another student on the same Chrome profile.** Saved data belongs to the Moodle address, not to the student. When Moodle answers for another user, the old student's data must go before anything is shown.
 - **S10: build tools.** `npm audit` lists holes in `@preact/preset-vite` and WXT's helpers (`domutils`, `css-what`). They only read our own files while building and are not shipped. See if the Preact plugin can be dropped.
 
 ## Known and accepted
 
+The user, 2026-12-25: "this is ok to leave like that", about the first three.
+
+- **No single button deletes everything** (was S8). מידע-נט has its own; the rest goes when the extension is removed.
+- **Another student on the same Chrome profile** can see the saved data (was S9).
 - Saved data is not encrypted: whoever can use this Chrome profile can read it, as with any browser data. Lock the computer.
 - `tools/browser.mjs` (for development only) opens a control port that programs on the same computer can use. Close that window after a check.
-- Before a push to GitHub: commits carry the author's e-mail address, and an old commit (`c48db9d`) a lecturer's name.
+
+## No personal details in the repository
+
+User, 2026-12-25: "the repo should not hold any personal details of any kind, not my email or names of people, do remove it from history".
+
+- **Removed from all of git's history:** the author's name and e-mail on every commit, a lecturer's name in two old commits, and a computer user name in a path. Every commit got a new number; dates and titles are the same.
+- **Compared with everything git holds:** the names, phone numbers, ID numbers, e-mail addresses and course titles in the private captures and in the extension's saved data. Nothing is left. The help pictures, old ones too, show invented names only.
+- **From now on:** commits in this repository are made as "Moodle Helper authors" with an invented address (`git config --local`). Examples use invented names and `example.com`.

@@ -8,7 +8,7 @@ A Chrome extension for Colman's Moodle (https://moodle.colman.ac.il). It uses th
 Working today:
 - Popup with open homework: course, due date, time left. Groups: overdue but still open, today, next 7 days, later, and a collapsed "submissions closed" section.
 - Next Zoom meeting, quick links with unread counts, and the course list.
-- Dashboard with five tabs (homework, messages, tests and grades, files, timetable), grouped by course, and three cards with what comes next.
+- Dashboard with six tabs (homework, messages, tests and grades, files, recordings, timetable with the exam calendar), grouped by course, and three cards with what comes next.
 - Refresh every 30 minutes (or a time the user picks), a number on the icon, and one reminder before a deadline (3 days, or a time the user picks; can be turned off).
 - Always in Hebrew, whatever Chrome's language is. Light and dark mode.
 
@@ -23,7 +23,7 @@ Working today:
 | D7: ask a lecturer for a שעת קבלה | Done with sending (0.20.0). One real request by the user is open |
 | D8: five tabs, one colour per course | Done. Waits for the user's opinion |
 | M7: manual checks | A few left, see "Waiting for the user" |
-| M8: README, zip, CI | README and zip done (0.27.0). The CI file is written and waits until the repo is on GitHub |
+| M8: README, zip, CI | README and zip done (0.28.0). The CI file is written and waits until the repo is on GitHub |
 
 The DoD checklist with proof is in [DOD.md](DOD.md).
 
@@ -141,6 +141,13 @@ Two fixes after the user's report "it does not update live even after I press re
 After the `ux-expert` review: the menu no longer moves when a choice is made, the numbers on the view buttons of מבחנים follow the filter, "לא ידוע" instead of "תאריך לא ידוע".
 675 unit and 33 browser tests, types, lint, format, zip and a clean install are fine. Every choice was tried on the real courses in all tabs: no errors, tab numbers and saved data unchanged. In the files tab almost everything is hidden by any choice, because only files found since the installation have a day; the line says so.
 Not checked: a screen reader, Chrome 123.
+
+**0.28.0, the recordings tab, links only, done (25 December, 10:02).** הקלטות: a card per course, a line per lesson with its date and length, links to the shared screen and the speaker in Moodle. Read only when the tab is opened, one request at a time, nothing saved. Plan and findings: [VIDEO.md](VIDEO.md).
+
+- 723 unit and 36 browser tests, types, lint, format, zip and a clean install are fine. Real courses: 93 lessons in six courses, 6 seconds, no overflow at 780 and 400 px, saved data as before.
+- Found on the real site: Moodle remembers a search over all courses, set by the button of a Zoom activity, and then lists come back empty. The extension empties it when it sees one, and never calls such a list "אין הקלטות".
+- `ux-expert`: no musts; all its points are in. Downloads wait for the college's answer.
+- Not checked: a screen reader, Chrome 123, watching a recording through a link.
 
 **New request (25 December, 08:31): a new tab for all recordings, with a link to the Zoom recording of each lesson and a download button (quality, or sound only).** 0.28.0: [VIDEO.md](VIDEO.md). Looked at one real video: a plain 720p MP4 on `colmanstreaming.openapp.co.il`, one quality, no separate sound. Saving the video is simple; the sound needs access to that one site. **The user said yes (25 December): sound-only is in**, with that access optional and asked at the first press. `ux-expert` designed the tab; texts and states are in VIDEO.md. Before coding, three things to check on the real site are listed there.
 

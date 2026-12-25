@@ -156,9 +156,14 @@ In the strategy course the Zoom activity was not on the page that opened (probab
 
 - Second page: 8 more rows, 4 more lesson days, all in pairs, creation day = lesson's day, and **two empty rows at the end of the table**, which must be skipped. In total 18 files = 9 recordings on 8 days; `recordings.php` had 8 rows. So nothing suggests that Zoom's page holds more.
 
+**Moodle remembers a search for the whole login, over all courses (25 December, 09:58).** The "צפיה בהקלטות" button of a Zoom activity opens the list with `&name=<course>`, and from then on every course's list is filtered by that name: 0 videos elsewhere, and 2 missing in the course itself.
+An empty `name=` does not clear it. What does is the call the page makes when its search box is emptied: `block_video_search_in_table` with `tabletype` and `courseid` and no `searchtext`. The extension makes it only when it sees a filter, once per course; if a filter stays, the course says "לא נטען" or "חלק לא נטען". So a search the student typed on that Moodle page is emptied too.
+A course without videos has `0 סרטונים` and no table.
+
+**Result on the real courses (10:02):** 93 lessons in six courses, 21 requests one at a time, 6 seconds. 57 have both views, 36 only one (35 of them in one course, all `active`). None without a date or a link.
+
 Still open:
 
-- That reading `recordings.php` and a video page marks nothing as done.
 - Whether the Zoom date is the lesson's date; if not, `הועלה`.
 - How long nine courses, their extra pages and 13 Zoom pages take, one by one.
 

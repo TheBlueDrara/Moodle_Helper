@@ -1,0 +1,289 @@
+/** The recordings tab (docs/VIDEO.md): links only, read when the tab is opened, nothing saved. */
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { ErrorNotice } from '../../components/Page';
+import { israelDate } from '../../lib/israelTime';
+import type { MoodleErrorCode } from '../../lib/moodle/moodleClient';
+import { listUrl, readCourse, type Problem, type Recording } from '../../lib/moodle/recordings';
+import { t } from '../../lib/page';
+import { filterByDate, type Course } from '../../lib/tabs';
+import { ALL_DATES, DateLine, DateStatus } from './DateFilter';
+import { Box, Cap, ColHead, CourseCard, fullDate, Notice, Row, Title, type Look } from './parts';
+
+/** `tried`: an update failed, and this is what was read before it. */
+type Result = Awaited<ReturnType<typeof readCourse>> & { tried?: Problem };
+type Results = Record<number, Result>;
+
+/** Whether an update must not replace what was read before. */
+function keepOld(old: Result | undefined, next: Result) {
+  if (!old || !next.problem) return false;
+  if (old.problem) return old.rows.length > 0 && !next.rows.length;
+  // "No recordings" does not stand once the page has changed.
+  return old.rows.length > 0 || next.problem !== 'changed';
+}
+
+function useRecordings(baseUrl: string, open: boolean, ids: number[]) {
+  const [results, setResults] = useState<Results>({});
+  const [progress, setProgress] = useState<{ now: number; of: number }>();
+  const [at, setAt] = useState<number>();
+  const have = useRef<Results>({});
+  const running = useRef(false);
+  const gone = useRef(false);
+  // A new Moodle address mounts a new page: the old reading must not go on.
+  useEffect(() => () => void (gone.current = true), []);
+
+  async function read(wanted: number[]) {
+    if (running.current || !wanted.length) return;
+    running.current = true;
+    let kept = false;
+    let worked = false;
+    let out = false;
+    for (const [i, id] of wanted.entries()) {
+      setProgress({ now: i + 1, of: wanted.length });
+      const next: Result = out
+        ? { rows: [], problem: 'loggedOut' }
+        : await readCourse(baseUrl, id, () => gone.current);
+      if (gone.current) return;
+      out = next.problem === 'loggedOut';
+      if (!next.problem) worked = true;
+      const old = have.current[id];
+      const keep = keepOld(old, next);
+      kept ||= keep;
+      have.current = { ...have.current, [id]: keep ? { ...old!, tried: next.problem } : next };
+      setResults(have.current);
+    }
+    if (worked && !kept) setAt(Date.now());
+    setProgress(undefined);
+    running.current = false;
+  }
+
+  const unread = () => ids.filter((id) => !have.current[id]);
+  // `progress`: a course that was added during a reading is read after it. What is unread is asked
+  // inside the effect, which may run only after a reading has ended.
+  useEffect(() => {
+    if (open) void read(unread());
+  }, [open, ids.join(), !progress]);
+
+  return { results, progress, at, update: () => void read(ids) };
+}
+
+const sameYear = (at: number) =>
+  israelDate(at, 'en', { year: 'numeric' }) === israelDate(Date.now(), 'en', { year: 'numeric' });
+
+const day = (at: number, weekday?: 'short') =>
+  israelDate(at, t('locale'), {
+    weekday,
+    day: 'numeric',
+    month: 'short',
+    year: sameYear(at) ? undefined : 'numeric',
+  });
+
+function minutes(seconds?: number) {
+  if (seconds === undefined) return '';
+  if (seconds < 60) return t('recUnderMinute');
+  const n = Math.round(seconds / 60);
+  return n === 1 ? t('recMinuteOne') : `${n} ${t('recMinutes')}`;
+}
+
+const titleOf = (r: Recording) => (r.day === undefined ? r.name : day(r.day, 'short'));
+
+function row(r: Recording, i: number) {
+  const title = titleOf(r);
+  const under = [
+    r.day === undefined && r.at !== undefined && `${t('recUploaded')} ${day(r.at)}`,
+    minutes(r.length),
+    r.group,
+  ].filter(Boolean);
+  return (
+    <Row
+      key={i}
+      title={<Title title={title} sub={under.length > 0 && <bdi>{under.join(' · ')}</bdi>} />}
+      middle={
+        <>
+          <Cap k="colWatch" />
+          {r.links.map(({ view, url }, j) => {
+            const words = t(
+              view === 'shared' ? 'recShared' : view === 'active' ? 'recActive' : 'recVideo',
+            );
+            return url ? (
+              <a
+                key={j}
+                href={url}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={[`${words}: ${title}`, minutes(r.length)].filter(Boolean).join(', ')}
+              >
+                {words}
+              </a>
+            ) : (
+              <span key={j}>
+                {r.links.length > 1 && `${words}: `}
+                {t('recNoLink')}{' '}
+              </span>
+            );
+          })}
+        </>
+      }
+    />
+  );
+}
+
+export function Recordings(props: {
+  look: Look;
+  courses?: Course[];
+  /** The tracker loaded. */
+  loaded: boolean;
+  /** This tab is the one on screen. */
+  open: boolean;
+  /** What the notice above the tabs already says. */
+  appError?: MoodleErrorCode;
+}) {
+  const { look, courses = [], loaded, open, appError } = props;
+  const ids = courses.map((c) => c.id);
+  const { results, progress, at, update } = useRecordings(look.baseUrl, open, ids);
+  const opened = useRef(new Set<string>()).current;
+  // Never saved: a forgotten filter must not hide anything after a reload.
+  const [range, setRange] = useState(ALL_DATES);
+
+  const all = courses.flatMap((c) => results[c.id]?.rows ?? []);
+  const result = filterByDate(all, range, Date.now(), 'back', (r) => ({ at: r.at, isNew: false }));
+  const { filtering } = result;
+  const inRange = new Set(result.shown);
+  const complete = courses.every((c) => results[c.id] && !results[c.id]!.problem);
+  const hit = (problem: Problem) =>
+    courses.filter((c) => [results[c.id]?.problem, results[c.id]?.tried].includes(problem));
+  const changed = hit('changed');
+  const loggedOut = hit('loggedOut').length > 0;
+  const kept = courses.some((c) => results[c.id]?.tried);
+
+  function card(course: Course) {
+    const read = results[course.id];
+    const rows = read?.rows.filter((r) => inRange.has(r)) ?? [];
+    // Under a filter, only a course that was not read in full stays without rows.
+    if (filtering && read && !read.problem && !rows.length) return null;
+    const latest = rows[0];
+    const line = (text: string) => <span class="card-line muted">{t(text)}</span>;
+    const pill = (text: string) => (
+      <span class="card-line">
+        <span class="pill warn">{t(text)}</span>
+      </span>
+    );
+    return (
+      <CourseCard
+        key={course.id}
+        look={look}
+        course={course}
+        name={course.name}
+        id={String(course.id)}
+        opened={opened}
+        lines={
+          !read ? (
+            line('recWaiting')
+          ) : !read.rows.length ? (
+            read.problem ? (
+              pill('recNotLoaded')
+            ) : (
+              line('recNoneCourse')
+            )
+          ) : (
+            <>
+              <span class="card-line">
+                <span class="muted">
+                  {rows.length === 1 ? t('recCountOne') : `${rows.length} ${t('recCount')}`}
+                </span>
+              </span>
+              {latest && (
+                <span class="card-next shut">
+                  {t('recLast')}{' '}
+                  <bdi>
+                    {latest.day === undefined
+                      ? [latest.at !== undefined && day(latest.at), latest.name]
+                          .filter(Boolean)
+                          .join(' · ')
+                      : day(latest.day, 'short')}
+                  </bdi>
+                </span>
+              )}
+              {read.problem && pill('recPartly')}
+            </>
+          )
+        }
+      >
+        {rows.length > 0 && <ul>{rows.map(row)}</ul>}
+      </CourseCard>
+    );
+  }
+
+  if (!courses.length) return <Box text={loaded ? 'recNone' : 'coursesNotLoaded'} />;
+  return (
+    <>
+      {loggedOut && appError !== 'NOT_LOGGED_IN' && (
+        <ErrorNotice error="NOT_LOGGED_IN" baseUrl={look.baseUrl} saved={all.length > 0} />
+      )}
+      {kept && !progress && !loggedOut && <Notice text="recUpdateFailed" />}
+      {changed.length > 0 && (
+        <Notice text="recChanged">
+          {t('recOpenList')}:{' '}
+          {changed.map((c, i) => (
+            <span key={c.id}>
+              {i > 0 && ', '}
+              <a
+                href={listUrl(look.baseUrl, c.id)}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`${t('recOpenList')}: ${c.name}`}
+              >
+                <bdi>{c.name}</bdi>
+              </a>
+            </span>
+          ))}
+        </Notice>
+      )}
+      <div class="read-line">
+        {/* Only the start and the end are said, not every course. */}
+        <span class="sr" role="status">
+          {progress ? t('recWaiting') : at !== undefined && t('recDone')}
+        </span>
+        <span class="muted">
+          {progress ? (
+            <>
+              {t('recLoading')} <bdi>{progress.now}</bdi> {t('recOf')} <bdi>{progress.of}</bdi>{' '}
+              {t('recCourses')}
+            </>
+          ) : (
+            at !== undefined && (
+              <>
+                {t('recReadAt')} <bdi>{fullDate(at)}</bdi>
+              </>
+            )
+          )}
+        </span>
+        {/* Not `disabled`, which would lose the focus. */}
+        <button type="button" aria-disabled={!!progress} onClick={update}>
+          {t('recUpdate')}
+        </button>
+      </div>
+      <DateStatus filtering={filtering} count={result.shown.length} />
+      <DateLine
+        label="recDate"
+        direction="back"
+        range={range}
+        onChange={setRange}
+        result={result}
+      />
+      {complete && !all.length ? (
+        <Box text="recNone" />
+      ) : (
+        <>
+          {filtering && complete && !result.shown.length && <Box text="recDatesEmpty" />}
+          <ColHead titles={['colRecording', 'colWatch']} />
+          <div class="cards">{courses.map(card)}</div>
+          {all.length > 0 && (
+            <div class="foot">
+              <p class="muted">{t('recAbout')}</p>
+            </div>
+          )}
+        </>
+      )}
+    </>
+  );
+}

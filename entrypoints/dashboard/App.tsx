@@ -28,6 +28,7 @@ import { Calendar } from './Calendar';
 import { Files } from './Files';
 import { clock, colorClass, CourseLink, dayAndTime, fullDate, shortDay, type Look } from './parts';
 import { Posts, TOPICS, type Filter } from './Posts';
+import { Recordings } from './Recordings';
 import { useSearchList } from './Search';
 import { Tasks } from './Tasks';
 import { Tests } from './Tests';
@@ -39,6 +40,7 @@ const TABS = [
   ['posts', 'tabPosts'],
   ['tests', 'tabTests'],
   ['files', 'tabFiles'],
+  ['recordings', 'tabRecordings'],
   ['week', 'tabWeek'],
 ] as const;
 type TabId = (typeof TABS)[number][0];
@@ -506,7 +508,8 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
       />
       <nav class={`tabs ${tab}`} aria-label={t('sections')}>
         {TABS.map(([id, label]) => {
-          const count = id === 'week' ? tabs.week.count : tabs[id].count;
+          // The recordings are never checked in the background: nothing there is known to be new.
+          const count = id === 'recordings' ? 0 : tabs[id].count;
           const today =
             id === 'posts' &&
             tabs.posts.blocks.some((b) => b.posts.some((post) => eventToday(post, now)));
@@ -630,6 +633,16 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
               total={courses?.length ?? 0}
             />
           ),
+        )}
+        {content(
+          'recordings',
+          <Recordings
+            look={look}
+            courses={courses}
+            loaded={!!tracker}
+            open={tab === 'recordings'}
+            appError={error}
+          />,
         )}
         {content(
           'week',

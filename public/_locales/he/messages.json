@@ -1366,5 +1366,98 @@
   },
   "examCalLoad": {
     "message": "לטעינת המועדים"
+  },
+  "tabRecordings": {
+    "message": "הקלטות"
+  },
+  "recCount": {
+    "message": "הקלטות"
+  },
+  "recCountOne": {
+    "message": "הקלטה אחת"
+  },
+  "recLast": {
+    "message": "האחרונה:"
+  },
+  "recNoneCourse": {
+    "message": "אין הקלטות"
+  },
+  "recNone": {
+    "message": "לא נמצאו הקלטות בקורסים שלך."
+  },
+  "recNotLoaded": {
+    "message": "לא נטען"
+  },
+  "recPartly": {
+    "message": "חלק לא נטען"
+  },
+  "recReadAt": {
+    "message": "נקרא מ-Moodle:"
+  },
+  "recUpdate": {
+    "message": "עדכון הרשימה"
+  },
+  "recLoading": {
+    "message": "טוענים הקלטות:"
+  },
+  "recOf": {
+    "message": "מתוך"
+  },
+  "recCourses": {
+    "message": "קורסים"
+  },
+  "recWaiting": {
+    "message": "טוענים…"
+  },
+  "recUpdateFailed": {
+    "message": "העדכון נכשל. מוצגת הרשימה הקודמת."
+  },
+  "recChanged": {
+    "message": "דף ההקלטות ב-Moodle השתנה, והתוסף לא מצליח לקרוא אותו. ייתכן שחסרות הקלטות."
+  },
+  "recOpenList": {
+    "message": "פתיחת ההקלטות ב-Moodle"
+  },
+  "recDate": {
+    "message": "הוקלטו או הועלו:"
+  },
+  "recDatesEmpty": {
+    "message": "לא נמצאו הקלטות בתאריכים האלה."
+  },
+  "colRecording": {
+    "message": "הקלטה"
+  },
+  "colWatch": {
+    "message": "צפייה"
+  },
+  "recShared": {
+    "message": "מסך משותף"
+  },
+  "recActive": {
+    "message": "תצוגת דובר"
+  },
+  "recMinutes": {
+    "message": "דקות"
+  },
+  "recMinuteOne": {
+    "message": "דקה"
+  },
+  "recUnderMinute": {
+    "message": "פחות מדקה"
+  },
+  "recUploaded": {
+    "message": "הועלה:"
+  },
+  "recVideo": {
+    "message": "הסרטון"
+  },
+  "recDone": {
+    "message": "רשימת ההקלטות נטענה."
+  },
+  "recAbout": {
+    "message": "הקלטות השיעורים מ-Zoom נשמרות ב-Moodle. לחיצה פותחת את ההקלטה שם, בלשונית חדשה."
+  },
+  "recNoLink": {
+    "message": "אין קישור"
   }
 }

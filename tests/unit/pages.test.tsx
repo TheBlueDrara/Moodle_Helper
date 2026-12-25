@@ -10,6 +10,7 @@ import { askText } from '../../lib/yedion/ask';
 import timeline from '../fixtures/timesort-60d.json';
 import { stubLocks } from '../fixtures/locks';
 import { sheet, type Cell } from '../fixtures/xlsx';
+import { videosList } from '../e2e/mockMoodle';
 import he from '../../public/_locales/he/messages.json';
 
 const contains = vi.fn();
@@ -3736,5 +3737,100 @@ test('exam calendar: not connected shows the connect box', async () => {
   await says('week', 'examCalConnectHint');
   expect(examTiles()).toHaveLength(0);
   silent('week', 'weekConnectHint', 'examsMissing');
+  vi.mocked(Date.now).mockRestore();
+});
+
+async function recordings(answer: (course: number) => string | 'out' | 'down', count = 2) {
+  const baseUrl = 'https://moodle.example.ac.il';
+  const courses = Array.from({ length: count }, (_, i) => i + 1).map((id) => ({
+    id,
+    name: `קורס ${id}`,
+    activities: [],
+    posts: [],
+  }));
+  const fetched = vi.fn(async (url: string) => {
+    const reply = answer(Number(new URL(url).searchParams.get('courseid')));
+    if (reply === 'down') throw new Error('offline');
+    const type = reply === 'out' ? 'opaqueredirect' : 'basic';
+    return { type, ok: true, text: async () => reply } as Response;
+  });
+  vi.stubGlobal('fetch', fetched);
+  location.hash = '#recordings';
+  const tracker = { baseUrl, fetchedAt: TODAY, courses };
+  // The worker is well, so a notice about the login can only be the tab's own.
+  await next({ tracker }, { ok: true, tracker, cache: { baseUrl, items: [], fetchedAt: TODAY } });
+  const card = (id: number) => panelOf('recordings').querySelector(`[data-course="${id}"]`);
+  const update = () => panelOf('recordings').querySelector<HTMLButtonElement>('.read-line button')!;
+  return { fetched, card, update };
+}
+const videos = (count = 1, total = count) =>
+  videosList(
+    Array.from({ length: count }, () => ['C (05-01-2027) - shared', '1:00:00', 'x']),
+    total,
+    1,
+    1,
+  );
+const NONE = '<body id="page-blocks-video-videoslist"></body>';
+const settled = () => inTab('recordings', he.recReadAt.message);
+
+test('recordings: none, a count that does not match, and no word about downloading', async () => {
+  const { card } = await recordings((id) => (id === 1 ? videos(1, 3) : NONE));
+  await settled();
+  expect(card(1)!.textContent).toContain(he.recCountOne.message);
+  expect(card(1)!.textContent).toContain(he.recPartly.message);
+  expect(card(2)!.textContent).toContain(he.recNoneCourse.message);
+  expect(card(2)!.querySelector('details')).toBeNull();
+  const link = card(1)!.querySelector('.row a')!;
+  expect(link.getAttribute('aria-label')).toMatch(`${he.recShared.message}: `);
+  expect(textOf('recordings')).not.toMatch(/הורד|רק קול/);
+  vi.unstubAllGlobals();
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('recordings: a failed update keeps the list and its time, then logged out', async () => {
+  let reply: (id: number) => string = (id) => (id === 1 ? videos() : NONE);
+  const { card, update, fetched } = await recordings((id) => reply(id));
+  await settled();
+  const read = panelOf('recordings').querySelector('.read-line')!.textContent;
+  reply = () => 'down';
+  vi.mocked(Date.now).mockReturnValue(TODAY + hour);
+  update().click();
+  await inTab('recordings', he.recUpdateFailed.message);
+  expect(card(1)!.textContent).toContain(he.recCountOne.message);
+  expect(card(2)!.textContent).toContain(he.recNoneCourse.message);
+  expect(panelOf('recordings').querySelector('.read-line')!.textContent).toBe(read);
+  fetched.mockClear();
+  reply = () => 'out';
+  update().click();
+  await inTab('recordings', he.notLoggedIn.message);
+  // After the first refusal nothing more is asked.
+  expect(fetched).toHaveBeenCalledOnce();
+  expect(card(1)!.textContent).toContain(he.recCountOne.message);
+  vi.unstubAllGlobals();
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('recordings: a changed page is never "none", and a failed course stays under a filter', async () => {
+  const { card, fetched } = await recordings(
+    (id) => (id === 2 ? '<body></body>' : id === 1 ? videos() : NONE),
+    7,
+  );
+  await settled();
+  // Instant answers: a course must not be read again, and a notice not lost.
+  await new Promise((done) => setTimeout(done, 200));
+  expect(fetched).toHaveBeenCalledTimes(7);
+  expect(textOf('recordings')).toContain(he.recChanged.message);
+  expect(card(2)!.textContent).toContain(he.recNotLoaded.message);
+  expect(card(2)!.textContent).not.toContain(he.recNoneCourse.message);
+  const select = panelOf('recordings').querySelector('select')!;
+  select.value = '3';
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+  await vi.waitFor(() => expect(card(1)!.textContent).toContain(he.recCountOne.message));
+  vi.setSystemTime(TODAY);
+  select.value = 'month';
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+  await vi.waitFor(() => expect(card(2)).not.toBeNull());
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
   vi.mocked(Date.now).mockRestore();
 });

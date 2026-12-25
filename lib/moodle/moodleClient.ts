@@ -13,7 +13,7 @@ const DAY = 86_400;
 /** How far back and ahead the homework list looks. */
 export const TIMELINE_DAYS = 60;
 const PAGE_SIZE = 50; // Moodle's maximum
-const MAX_PAGES = 20;
+export const MAX_PAGES = 20;
 
 const envelopeSchema = z.tuple([
   z.union([
@@ -41,7 +41,7 @@ const eventsSchema = z.object({
 
 export type MoodleEvent = z.infer<typeof eventsSchema>['events'][number];
 
-async function request(url: string, init?: RequestInit): Promise<string> {
+export async function request(url: string, init?: RequestInit): Promise<string> {
   let response: Response;
   let text: string;
   try {

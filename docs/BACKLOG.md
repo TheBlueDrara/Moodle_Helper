@@ -4,14 +4,13 @@ The one list of what is being done and what comes next, kept by the `project-man
 
 ## Now
 
-- **0.28.0** A new tab הקלטות: every recording by course, one line per lesson, with links to the recording in Moodle (user, 2026-12-25). Downloads of video and sound wait for the college's answer. Plan: [VIDEO.md](VIDEO.md)
+- **0.29.0** Own tasks: feature 3. Plan: [OWN-TASKS.md](OWN-TASKS.md)
 
 ## Next (approved by the user, in this order)
 
-1. **0.29.0** Own tasks: feature 3. Plan: [OWN-TASKS.md](OWN-TASKS.md)
-2. **0.30.0** One course at a time: feature 5. Plan: [ONE-COURSE.md](ONE-COURSE.md)
-3. **0.31.0** One scale of text sizes and spacings: idea 18, last because every screen must be looked at again
-4. **1.0.0** After a restart of the user's Chrome, one calendar import and one real request, and `ponytail:ponytail-audit`
+1. **0.30.0** One course at a time: feature 5. Plan: [ONE-COURSE.md](ONE-COURSE.md)
+2. **0.31.0** One scale of text sizes and spacings: idea 18, last because every screen must be looked at again
+3. **1.0.0** After a restart of the user's Chrome, one calendar import and one real request, and `ponytail:ponytail-audit`
 
 The designs of own tasks and one course were decided on 2026-12-25, after the cards; they are in their plans. Exact values for the look: [LOOK-VALUES.md](LOOK-VALUES.md).
 

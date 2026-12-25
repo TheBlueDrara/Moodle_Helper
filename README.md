@@ -8,7 +8,7 @@ It is a personal project and is not connected to the college. The screens are in
 ## What it does
 - **Popup:** open homework sorted by deadline, the next lesson and exam, quick links and your courses. A long list can be filtered by course.
 - **Side panel:** a button in the popup keeps the homework list open next to any page. It updates by itself.
-- **Dashboard with five tabs:** homework, messages by topic, tests and grades (with filters for each), course files with search and what was added lately, and the timetable. Every course has its own colour.
+- **Dashboard with six tabs:** homework, messages by topic, tests and grades (with filters for each), course files with search and what was added lately, lesson recordings with links to Moodle, and the timetable with a calendar of the exams. Courses are cards that open on a press, each in its own colour.
 - **Changes you can't miss:** a lesson is marked "יש הודעה על שינוי" when a message's title says something about its day (only the title is read), and an exam says when its date, hour or room changed in מידע-נט.
 - **Reminders:** before a homework deadline, an exam or the last day to appeal a test (you choose 1, 2, 3, 5 or 7 days; 3 at first), and when a new grade is published in Moodle. Both can be turned off.
 - **Study pack:** star course files to keep them at the top of their course, each with a short note.

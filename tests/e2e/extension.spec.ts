@@ -102,7 +102,7 @@ async function shoot(page: Page, info: TestInfo, name: string) {
 const fitsWidth = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
-const TABS = ['tasks', 'posts', 'tests', 'files', 'week'] as const;
+const TABS = ['tasks', 'posts', 'tests', 'files', 'recordings', 'week'] as const;
 
 async function openTab(page: Page, tab: (typeof TABS)[number]) {
   await page.locator(`.tabs a[href="#${tab}"]`).click();
@@ -1401,7 +1401,7 @@ test(`dashboard tabs`, async ({ moodle }, info) => {
   };
   await expect(page.locator('.tabs .count').first()).toBeVisible();
   await expect(page.locator('.panel:visible')).toHaveCount(1);
-  await expect(panels).toHaveCount(5);
+  await expect(panels).toHaveCount(6);
   await expect(page.locator('#panel-week .pill.now-on')).toBeAttached();
   await expect(page.locator('.now')).toContainText('מתקיים עכשיו');
   // The meeting during the lesson is its link, not a second lesson.
@@ -1421,7 +1421,12 @@ test(`dashboard tabs`, async ({ moodle }, info) => {
           .getAttribute('class'),
       ),
     );
-  expect(await classes()).toEqual([...Array(4).fill('item course-card c1'), 'group c1']);
+  // The recordings card does not open here: this test has no Moodle login to read them with.
+  expect(await classes()).toEqual([
+    ...Array(4).fill('item course-card c1'),
+    'item course-card c1 flat',
+    'group c1',
+  ]);
 
   // Nothing overflows, with everything open.
   for (const tab of TABS) {
@@ -1535,7 +1540,7 @@ test(`dashboard tabs`, async ({ moodle }, info) => {
   await worker.evaluate(() => chrome.storage.local.remove(['tracker', 'cache', 'searchIndex']));
   await set({ mode: 'firstLoad' });
   await page.reload();
-  await expect(page.locator('.panel .box.quiet')).toHaveCount(5);
+  await expect(page.locator('.panel .box.quiet')).toHaveCount(6);
   await expect(page.locator('.count')).toHaveCount(0);
   await expect(page.locator('header .seen')).toHaveCount(0);
   await shootTabs('first-load', [1100]);
@@ -3360,4 +3365,54 @@ test(`the exam calendar: each exam on its day, and a press opens its course`, as
   await page.reload();
   await expect(tile).toBeVisible();
   await expect(page.locator('.chip[href="#week/exams"]')).toHaveAttribute('aria-current', 'true');
+});
+
+test('recordings: read only in their tab, one request at a time, links only', async ({
+  moodle,
+}, info) => {
+  const extension = await start(info.outputPath('profile'));
+  await configure(extension, moodle.url);
+  await login(extension.context, moodle.url);
+  const page = await extension.context.newPage();
+  await page.setViewportSize({ width: 1100, height: 700 });
+  const url = `chrome-extension://${extension.id}/dashboard.html`;
+  await page.goto(url);
+  await expect(page.locator('#panel-tasks .course-card').first()).toBeAttached();
+  await expect(page.locator('.tabs a')).toHaveCount(6);
+  expect(moodle.state.videoReads).toEqual([]);
+
+  await openTab(page, 'recordings');
+  const panel = page.locator('#panel-recordings');
+  const card = (id: number) => panel.locator(`.course-card[data-course="${id}"]`);
+  await expect(panel.locator('.read-line')).toContainText('נקרא מ-Moodle');
+  await expect(card(101)).toContainText('4 הקלטות');
+  await expect(card(102)).toContainText('אין הקלטות');
+  await expect(card(103)).toContainText('לא נטען');
+  await expect(card(103)).not.toContainText('אין הקלטות');
+  await expect(panel.locator('.notice')).toContainText('דף ההקלטות ב-Moodle השתנה');
+  await expect(panel).not.toContainText(/הורדה|הורדת|רק קול|OWNER-NAME/);
+  expect(moodle.state.videoReads.filter((r) => r.startsWith('101:'))).toEqual(['101:0', '101:1']);
+  const asked = moodle.state.videoReads.length;
+  expect(moodle.state.videoMost).toBe(1);
+
+  // Leaving and coming back reads nothing again.
+  await openTab(page, 'tasks');
+  await openTab(page, 'recordings');
+  expect(moodle.state.videoReads).toHaveLength(asked);
+
+  await card(101).locator('summary').click();
+  await expect(card(101).locator('.row')).toHaveCount(4);
+  const pair = card(101).locator('.row').first().locator('a');
+  await expect(pair).toHaveText(['מסך משותף', 'תצוגת דובר']);
+  await expect(pair.first()).toHaveAttribute(
+    'href',
+    `${moodle.url}/blocks/video/viewvideo.php?id=1&courseid=101&type=2`,
+  );
+  await shootWidths(page, info, 'recordings', [1100, 400, 320]);
+
+  // A reload keeps the tab, and reads the list again.
+  await page.reload();
+  await expect(page.locator('#panel-recordings')).toBeVisible();
+  await expect(card(101)).toContainText('4 הקלטות');
+  expect(moodle.state.videoViews).toBe(0);
 });

@@ -328,7 +328,7 @@ ul {
   inset-block-start: 0;
   z-index: 2;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   align-items: end;
   gap: 4px;
   padding-block-start: 4px;
@@ -403,6 +403,14 @@ ul {
   --t: #d09a78;
   --sheet: light-dark(#f5e8e1, #242021);
   --closed: light-dark(#f5e4da, #3b312e);
+}
+
+.tabs.recordings,
+.sheet.recordings,
+.tabs [href='#recordings'] {
+  --t: #b7ae7e;
+  --sheet: light-dark(#f2f0e4, #232320);
+  --closed: light-dark(#efecdc, #38372c);
 }
 
 .tabs.week,
@@ -1009,7 +1017,8 @@ details .row {
   border-block-start: 1px solid var(--line);
 }
 
-.dates {
+.dates,
+.read-line {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1450,6 +1459,39 @@ ul.days.has-today::before {
 }
 
 @media (max-width: 62rem) {
+  .tabs a {
+    font-size: 0.875rem;
+  }
+}
+
+/* Two columns, with the links beside their lesson: they are what the tab is for. */
+#panel-recordings .row a {
+  margin-inline-end: var(--s4);
+  color: var(--text);
+  font-size: var(--fs-m);
+  font-weight: 600;
+}
+
+.read-line > .muted:empty {
+  margin-inline-end: -16px;
+}
+
+@media (min-width: 48.01rem) {
+  #panel-recordings :is(.row, .cols) {
+    grid-template-columns: minmax(0, 24rem) minmax(13rem, 1fr);
+  }
+
+  #panel-recordings .cols > :last-child {
+    text-align: start;
+  }
+
+  /* A course that is still being read has the height it will have. */
+  #panel-recordings .course-card > .head {
+    min-block-size: 5.5rem;
+  }
+}
+
+@media (max-width: 62rem) {
   /* Room for the name between the course and the other two columns. */
   .panel {
     --w2: 9rem;
@@ -1622,6 +1664,10 @@ ul.days.has-today::before {
   .count {
     padding-inline: 5px;
     font-size: 0.6875rem;
+  }
+
+  .tabs {
+    gap: 3px;
   }
 
   .tabs a {
@@ -1965,5 +2011,30 @@ summary:hover:not(:where(.cards summary)) {
 @media (max-width: 48rem) {
   .cards [open] > summary {
     inset-block-start: 71px;
+  }
+
+  /* The column titles are not shown here, so nothing else keeps the distance. */
+  .colhead + .cards {
+    margin-block-start: var(--s3);
+  }
+}
+
+/* Six do not fit in one row: two rows, and what sticks under them starts lower. */
+@media (max-width: 22rem) {
+  html {
+    scroll-padding-block-start: 9rem;
+  }
+
+  .tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .pack-failed,
+  .cards [open] > summary {
+    inset-block-start: 132px;
+  }
+
+  .course-card {
+    scroll-margin-block-start: 132px;
   }
 }

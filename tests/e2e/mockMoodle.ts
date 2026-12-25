@@ -62,12 +62,67 @@ const later = new Date(Date.now() + 5 * 86_400_000);
 const marathon = `מרתון לדוגמה ${later.getDate()}/${later.getMonth() + 1}/${later.getFullYear()}`;
 
 /** Behaves like Colman's Moodle: cookie login, SSO redirect, sesskey checks and paging. */
+/** A page of the course recordings list, as Moodle writes it. Invented names. */
+export function videosList(
+  videos: [name: string, length: string, created: string, group?: string][],
+  total: number,
+  pages: number,
+  courseId: number,
+) {
+  const head = ['name', 'videogroup', 'length', 'owner', 'timecreated']
+    .map((sort, i) => `<th class="header c${i + 1}"><a data-sortby="${sort}" href="#">x</a></th>`)
+    .join('');
+  const rows = videos.map(
+    ([name, length, created, group = ''], i) =>
+      `<tr><td class="cell c0"><span class="imgurl"><a href="/blocks/video/viewvideo.php?id=${i + 1}&courseid=${courseId}&type=2">x</a></span></td><td class="cell c1">${name}</td><td class="cell c2">${group}</td><td class="cell c3">${length}</td><td class="cell c4">OWNER-NAME</td><td class="cell c5">${created}</td></tr>`,
+  );
+  const links = Array.from(
+    { length: pages },
+    (_, page) => `<li><a href="?courseid=${courseId}&sortcourse=1&page=${page}">x</a></li>`,
+  );
+  return `<body id="page-blocks-video-videoslist"><h5 class="videoscnt">${total} סרטונים</h5><table id="videoslist_table"><thead><tr><th class="header c0"></th>${head}</tr></thead><tbody>${rows.join('')}<tr class="emptyrow"><td></td></tr></tbody></table><ul class="pagination">${links.join('')}</ul></body>`;
+}
+
+const LESSON = 'קורס לדוגמה';
+const daysAgo = (days: number) => {
+  const at = new Date(Date.now() - days * 86_400_000);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${two(at.getDate())}-${two(at.getMonth() + 1)}-${at.getFullYear()}`;
+};
+const recording = (days: number, view: string, length: string, group?: string) =>
+  [
+    `${LESSON} (${daysAgo(days)}) - ${view}`,
+    length,
+    `${daysAgo(days)} 12:00:00`,
+    group,
+  ] as Parameters<typeof videosList>[0][number];
+
+/** Course 101: two pages, one pair split over them. */
+const RECORDINGS = [
+  [
+    recording(1, 'shared', '1:14:00'),
+    recording(1, 'active', '1:14:00'),
+    recording(1, 'shared', '0:03:33'),
+    recording(3, 'shared', '1:20:00', 'קבוצה 2'),
+  ],
+  [
+    recording(3, 'active', '1:20:00', 'קבוצה 2'),
+    ['סרטון הדרכה בלי תאריך', '0:00:40', `${daysAgo(40)} 09:00:00`] as const,
+  ],
+];
+
 export async function startMoodle() {
   const state = {
     events: timeline(),
     sesskey: 'key1',
     calls: [] as string[],
     postReads: 0,
+    /** Requests for the recordings list, as "course:page", and the most that ran at one time. */
+    videoReads: [] as string[],
+    videoBusy: 0,
+    videoMost: 0,
+    /** Requests for a video page, which is only linked to. */
+    videoViews: 0,
     /** When course 101's board and files last changed (seconds). */
     changedAt: Math.floor(Date.now() / 1000) - 3600,
     files: ['סיכום הרצאה 1'],
@@ -93,7 +148,36 @@ export async function startMoodle() {
     // The extension must never read a post: it can list every student's grade.
     if (url.pathname === '/mod/forum/discuss.php') state.postReads++;
 
-    if (url.pathname === '/login') {
+    if (url.pathname === '/blocks/video/viewvideo.php') state.videoViews++;
+
+    if (url.pathname === '/blocks/video/videoslist.php') {
+      if (!loggedIn) return res.writeHead(303, { Location: 'https://sso.test/login' }).end();
+      const course = Number(url.searchParams.get('courseid'));
+      const page = Number(url.searchParams.get('page'));
+      state.videoReads.push(`${course}:${page}`);
+      state.videoMost = Math.max(state.videoMost, ++state.videoBusy);
+      // Long enough for a second request to overlap, if there were one.
+      setTimeout(() => {
+        state.videoBusy--;
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        if (course === 101)
+          res.end(
+            videosList(
+              RECORDINGS[page]!.map((v) => [...v]),
+              6,
+              2,
+              101,
+            ),
+          );
+        // Course 103's page has changed; the others have no videos.
+        else if (course === 103)
+          res.end('<body id="page-blocks-video-videoslist"><h5 class="videoscnt">3</h5>');
+        else
+          res.end(
+            '<body id="page-blocks-video-videoslist"><h5 class="videoscnt">0</h5><p>x</p></body>',
+          );
+      }, 100);
+    } else if (url.pathname === '/login') {
       res.setHeader('Set-Cookie', 'MoodleSession=valid; Path=/; Secure; HttpOnly').end('ok');
     } else if (url.pathname === '/my/') {
       if (!loggedIn) return res.writeHead(303, { Location: 'https://sso.test/login' }).end();

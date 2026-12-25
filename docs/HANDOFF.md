@@ -53,7 +53,13 @@ State on 2026-12-25. Rules for working here are in [CLAUDE.md](../CLAUDE.md); th
 - **The user, 17:49:** the help page is good, without the card "לפני שמעלים" and the line about recordings. Both are removed, still 0.35.0; the user reloads.
 - **Open: steps 3 and 4 of the help page are drawings**, marked "איור". Waiting for three screenshots of the real NotebookLM by the user (what and how: docs/DOWNLOADS.md; sample files are in `private/help-files/`). Personal data is cut out. To swap one in: replace `public/help/step3.png`, or `step4.png` and `step4.gif`, in the shape 612:540, and take "איור" out of the alt text. Check then the words "הוספת מקורות" and "העלאת מקור", and where the files are dropped.
 
-**Now (17:50): 0.36.0, friendlier empty states everywhere** (docs/BACKLOG.md). `ux-expert` designs the texts, then the `coder` builds them. Never loaded, really nothing, old or failed, and not decided yet must stay four different things.
+**0.36.0 is ready (18:10): friendlier empty states, and the messages tab last** (docs/EMPTY-STATES.md). Built, committed, in `.output/chrome-mv3`; the user reloads.
+- **Texts:** an empty place says what will be there and the next step, with one wording per case. Never loaded, really nothing, old or failed, and not decided yet stay four different things.
+- **Fixed:** the popup said "אין מטלות פתוחות 🎉" also for a list that had failed or was over a day old.
+- **Checked:** 838 unit and 46 browser tests ("dashboard tabs" hit its time limit once on a busy computer, passed alone, and has more time now), `ux-expert`, clean install, and five tabs with the real data in Claude's window.
+- **Not checked:** a picture of "עדיין אין הקלטות" and of a college account without courses.
+
+**Now, 0.37.0 (17:52): 0.37.0, a help tab and the messages tab last** (docs/HELP-TAB.md). Designed (17:54): 12 guides with every step and picture, and a tab bar for seven tabs. The `coder` builds it since 18:10.
 
 **AI question at hand-in, still not found.** Looked at four more handed-in tasks (20888, 54813, 20711, 57713): nothing about it. 26331 is not linked on its course's main page and was not opened. The user is asked for a screenshot at their next hand-in.
 

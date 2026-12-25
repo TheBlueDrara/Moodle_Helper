@@ -30,11 +30,9 @@ type RowProps = {
   task: Task;
   end?: preact.ComponentChildren;
   under?: preact.ComponentChildren;
-  /** A date filter is on: a missing date is said. */
-  dated?: boolean;
 };
 
-function TaskRow({ task, end, under, dated }: RowProps) {
+function TaskRow({ task, end, under }: RowProps) {
   const { moved } = task;
   return (
     <Row
@@ -54,10 +52,10 @@ function TaskRow({ task, end, under, dated }: RowProps) {
         />
       }
       middle={
-        (task.due !== undefined || dated) && (
+        task.due !== undefined && (
           <>
             <Cap k="reminderTitle" />
-            <bdi>{task.due === undefined ? t('dateUnknown') : dayAndTime(task.due)}</bdi>
+            <bdi>{dayAndTime(task.due)}</bdi>
           </>
         )
       }
@@ -287,7 +285,7 @@ export function Tasks({
     task.own ? (
       own.row(task)
     ) : (
-      <TaskRow key={task.key} task={task} dated={filtering} {...hand.row(task, block, end)} />
+      <TaskRow key={task.key} task={task} {...hand.row(task, block, end)} />
     );
   return (
     <>
@@ -324,9 +322,7 @@ export function Tasks({
       {unknown && courses !== undefined && <Box text="tasksUnknown" />}
       {partial && courses !== undefined && <Box text="tasksPartial" />}
       {!done && blocks.length > 0 && <ColHead titles={['type_assign', 'colDue', 'colState']} />}
-      {filtering && result.hidden.length > 0 && !result.shown.length && (
-        <Box text="tasksDatesEmpty" />
-      )}
+      {filtering && result.hidden.length > 0 && !result.shown.length && <Box text="datesEmpty" />}
       {blocks.length > 0 && (
         <div class="cards">
           {blocks.map((block) => (

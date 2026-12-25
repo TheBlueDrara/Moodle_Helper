@@ -73,7 +73,7 @@ function examReminder(exam: Exam, readAt: number, now: number): Reminder {
   const locale = t('locale');
   const { day, date } = dayWords(exam.start, now, locale);
   const { course, type, sitting, room } = exam;
-  const time = exam.timed ? clock(exam.start) : t('examNotSet');
+  const time = exam.timed ? `${t('examTime')} ${clock(exam.start)}` : t('examCalNoHour');
   const where = knownRoom(room) ? `${t('nextWhere')} ${isolate(room)}` : t('examNoRoom');
   const name = [
     course && isolate(course),
@@ -87,7 +87,7 @@ function examReminder(exam: Exam, readAt: number, now: number): Reminder {
     message: [
       name.filter(Boolean).join(' · '),
       `${t('examAsOf')} ${israelDate(readAt, locale, { dateStyle: 'medium' })}. ${t('examMayChange')}`,
-      `${t('examTime')} ${time} · ${where}`,
+      `${time} · ${where}`,
     ].join('\n'),
   };
 }

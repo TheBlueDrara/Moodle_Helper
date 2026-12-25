@@ -122,7 +122,7 @@ async function shoot(page: Page, info: TestInfo, name: string) {
 const fitsWidth = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
-const TABS = ['tasks', 'posts', 'tests', 'files', 'recordings', 'week'] as const;
+const TABS = ['tasks', 'tests', 'files', 'recordings', 'week', 'posts'] as const;
 
 async function openTab(page: Page, tab: (typeof TABS)[number]) {
   await page.locator(`.tabs a[href="#${tab}"]`).click();
@@ -397,6 +397,11 @@ test(`popup states`, async ({ moodle }, info) => {
   await show('long-names', [long]);
   await show('no-colour', full, { courseColors: { baseUrl, slots: { 1: 3, 3: 2 } } });
   await show('first-load', undefined, { mode: 'firstLoad' });
+  // "None" only of a fresh list that worked.
+  await show('empty', []);
+  await expect(page.getByText('אין מטלות פתוחות 🎉')).toBeVisible();
+  await show('empty-old', [], { cache: { baseUrl, items: [], courses, fetchedAt: now - 2 * day } });
+  await expect(page.getByText('רשימת המטלות לא עדכנית')).toBeVisible();
 });
 
 test(`dashboard from the popup`, async ({ moodle }, info) => {
@@ -840,10 +845,10 @@ test(`what's next`, async ({ moodle }, info) => {
     await chrome.storage.local.remove('lessons');
     return saved;
   });
-  await expect(week.locator('.notice')).toContainText('מערכת השעות עוד לא נטענה.');
+  await expect(week.locator('.box')).toContainText('מערכת השעות תופיע כאן');
   await extension.worker.evaluate((saved) => chrome.storage.local.set(saved), lessons);
   await expect(week).toContainText('305ב בניין ב');
-  await expect(week).not.toContainText('מערכת השעות עוד לא נטענה.');
+  await expect(week).not.toContainText('מערכת השעות תופיע כאן');
 
   // Old lessons, an unreadable exams page and a task refresh that fails.
   await extension.worker.evaluate(async () => {
@@ -1409,7 +1414,8 @@ test(`two lessons on one day stay apart in a narrow window`, async ({ moodle }, 
 });
 
 test(`dashboard tabs`, async ({ moodle }, info) => {
-  test.slow();
+  // Many pictures: on a busy computer more than a minute.
+  test.setTimeout(120_000);
   const extension = await start(info.outputPath('profile'));
   const { context, worker } = extension;
   const set = (data: Record<string, unknown>) =>
@@ -1468,9 +1474,10 @@ test(`dashboard tabs`, async ({ moodle }, info) => {
     );
   // The recordings card does not open here: this test has no Moodle login to read them with.
   expect(await classes()).toEqual([
-    ...Array(4).fill('item course-card c1'),
+    ...Array(3).fill('item course-card c1'),
     'item course-card c1 flat',
     'group c1',
+    'item course-card c1',
   ]);
 
   // Nothing overflows, with everything open.
@@ -1592,7 +1599,7 @@ test(`dashboard tabs`, async ({ moodle }, info) => {
 
   await set({ mode: 'loggedOut' });
   await page.reload();
-  await expect(page.locator('#panel-tasks')).toContainText('הקורסים לא נטענו');
+  await expect(page.locator('#panel-tasks')).toContainText('הקורסים יופיעו כאן');
   await shootTabs('logged-out-nothing-saved', [1100]);
 
   // Everything checked, and nothing anywhere.
@@ -1618,8 +1625,8 @@ test(`dashboard tabs`, async ({ moodle }, info) => {
   });
   await page.reload();
   await expect(page.locator('#panel-tasks')).toContainText('אין מטלות פתוחות');
-  await expect(page.locator('#panel-posts')).toContainText('אין הודעות בלוחות של הקורסים');
-  await expect(page.locator('#panel-tests')).toContainText('אין עדיין מבחנים או ציונים');
+  await expect(page.locator('#panel-posts')).toContainText('עדיין אין הודעות');
+  await expect(page.locator('#panel-tests')).toContainText('עדיין אין מבחנים או ציונים');
   await expect(page.locator('#panel-files')).toContainText('לא נמצאו חומרים בקורסים');
   await expect(page.locator('#panel-week')).toContainText('לא מופיעים שיעורים');
   await shootTabs('empty', [1100]);
@@ -1995,7 +2002,7 @@ test(`search and the grade alert setting`, async ({ moodle }, info) => {
   await expect(results).toHaveCount(0);
   await shootBoth('empty');
   await field.fill('מטלה');
-  await expect(search.getByRole('status')).toContainText('טוען');
+  await expect(search.getByRole('status')).toContainText('טוענים');
   await shootBoth('loading');
   release();
   moodle.state.hold = undefined;
@@ -2528,7 +2535,9 @@ test('the popup shows a lesson and its Zoom once, and the open panel follows the
   const popup = await openPage(extension, 'popup');
   // No lessons were read yet: the meeting, and a line that says so.
   await expect(popup.getByRole('heading', { name: 'מפגש Zoom הבא' })).toBeVisible();
-  await expect(popup.getByRole('link', { name: 'מערכת השעות עוד לא נטענה.' })).toBeVisible();
+  await expect(
+    popup.getByRole('link', { name: 'השיעור הבא יופיע כאן אחרי כניסה למידע‑נט.' }),
+  ).toBeVisible();
 
   const course = await worker.evaluate(async () => {
     const { cache } = (await chrome.storage.local.get('cache')) as {
@@ -2675,7 +2684,7 @@ test('the exam dates load with one press', async ({ moodle }, info) => {
   await dashboard.setViewportSize({ width: 1100, height: 700 });
   await dashboard.goto(`chrome-extension://${extension.id}/dashboard.html#tests`);
   const panel = dashboard.locator('#panel-tests');
-  const box = panel.locator('.box').filter({ hasText: 'מועדי המבחנים עוד לא נטענו' });
+  const box = panel.locator('.box').filter({ hasText: 'מועדי המבחנים יופיעו כאן' });
   // Both lists are missing: one box, the exams first.
   await expect(box).toContainText('הצגת מחברות - בחינה');
   await expect(box.locator('a.button')).toHaveCount(0);
@@ -2738,7 +2747,7 @@ test('messages between two specific dates', async ({ moodle }, info) => {
   await expect(clear).toHaveCount(0);
   await panel.getByLabel('מתאריך').fill('2001-01-01');
   await panel.getByLabel('עד תאריך').fill('2001-12-31');
-  await expect(panel).toContainText('לא נמצאו הודעות בתאריכים האלה.');
+  await expect(panel).toContainText('אין מה להציג בתאריכים האלה.');
   await expect(rows).toHaveCount(0);
   await expect(panel).toContainText('מחוץ לתאריכים שנבחרו:');
   await clear.click();
@@ -2990,7 +2999,7 @@ test('narrower windows: cards, header, settings and the popup keep their places'
   const tall = () => options.evaluate(() => document.querySelector('main')!.offsetHeight);
   await expect(options.locator('input[type=checkbox]').first()).toBeEnabled();
   await expect(options.locator('select').last()).toBeEnabled();
-  await expect(options.getByText('עדיין לא נבדקו')).toBeVisible();
+  await expect(options.getByText('הבדיקה הראשונה תושלם לבד')).toBeVisible();
   const before = await tall();
   const saved = options.locator('.ok-mark', { hasText: 'נשמר' });
   await options.locator('input[type=checkbox]').first().click();
@@ -3253,7 +3262,7 @@ test('a days filter in every tab', async ({ moodle }, info) => {
   await pick('tests').selectOption('dates');
   await page.locator('#panel-tests').getByLabel('מתאריך').fill('2001-01-01');
   await page.locator('#panel-tests').getByLabel('עד תאריך').fill('2001-12-31');
-  await expect(page.locator('#panel-tests')).toContainText('לא נמצאו מבחנים בתאריכים האלה.');
+  await expect(page.locator('#panel-tests')).toContainText('אין מה להציג בתאריכים האלה.');
   await fits();
 
   await openTab(page, 'files');

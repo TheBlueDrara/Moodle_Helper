@@ -5,7 +5,8 @@ The one list of what is being done and what comes next, kept by the `project-man
 ## Now
 
 - **0.35.0** (user, 2026-12-25): several class files as one ZIP, folders too, and a short visual help page with real NotebookLM pictures. Plan: [DOWNLOADS.md](DOWNLOADS.md). **Done 2026-12-25;** left: the user's screenshots of NotebookLM for steps 3 and 4.
-- **0.36.0** (user, 2026-12-25): friendlier texts where data is empty, everywhere: "add devault values to emptry data that are nicer and more informatice than not loaded or missing". An empty place says what will be there and the next step. It never says "none" when the extension only doesn't know.
+- **0.36.0** (user, 2026-12-25): friendlier texts where data is empty, everywhere: "add devault values to emptry data that are nicer and more informatice than not loaded or missing". An empty place says what will be there and the next step. It never says "none" when the extension only doesn't know. **Done 2026-12-25.**
+- **0.37.0** (user, 2026-12-25): the messages tab goes last, with its number of new ones, and a new help tab lists all guides as blocks, with new guides for each tab and topic. Plan: [HELP-TAB.md](HELP-TAB.md).
 
 ## Next (approved by the user, in this order)
 

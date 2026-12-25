@@ -100,7 +100,7 @@ function Grade({ grade, max }: { grade: string; max?: string | null }) {
     return (
       <span class="muted">
         <Cap k="columnGrade" />
-        <bdi>{grade || '—'}</bdi>
+        <bdi>{grade || t('gradeNotYet')}</bdi>
       </span>
     );
   }
@@ -129,10 +129,10 @@ const VIEWS: Record<TestsView, string> = {
 };
 
 /** The words and the direction of the date line, by view. */
-const DATE_LINES: Record<TestsView, [label: string, direction: Direction, empty: string]> = {
-  all: ['testsDate', 'both', 'testsDatesEmpty'],
-  grades: ['gradesDate', 'back', 'gradesDatesEmpty'],
-  exams: ['examsDate', 'ahead', 'examsDatesEmpty'],
+const DATE_LINES: Record<TestsView, [label: string, direction: Direction]> = {
+  all: ['testsDate', 'both'],
+  grades: ['gradesDate', 'back'],
+  exams: ['examsDate', 'ahead'],
 };
 
 type AnyRow = ExamEntry | Result | Graded;
@@ -430,15 +430,15 @@ function ExamRow(props: {
   );
 }
 
-function WorkRow({ work, dated }: { work: Graded; dated?: boolean }) {
+function WorkRow({ work }: { work: Graded }) {
   return (
     <Row
       title={<Title title={work.title} url={work.url} isNew={work.isNew} plain />}
       middle={
-        (work.due !== undefined || dated) && (
+        work.due !== undefined && (
           <>
             <Cap k="colDate" />
-            <bdi>{work.due === undefined ? t('dateUnknown') : shortDay(work.due)}</bdi>
+            <bdi>{shortDay(work.due)}</bdi>
           </>
         )
       }
@@ -447,10 +447,10 @@ function WorkRow({ work, dated }: { work: Graded; dated?: boolean }) {
   );
 }
 
-type ResultProps = { result: Result; course: string; tools: Tools; dated: boolean };
+type ResultProps = { result: Result; course: string; tools: Tools };
 
-function ResultRow({ result, course, tools, dated }: ResultProps) {
-  if ('work' in result) return <WorkRow work={result.work} dated={dated} />;
+function ResultRow({ result, course, tools }: ResultProps) {
+  if ('work' in result) return <WorkRow work={result.work} />;
   const { test, score } = result;
   return (
     <Row
@@ -463,18 +463,11 @@ function ResultRow({ result, course, tools, dated }: ResultProps) {
         </>
       }
       middle={
-        test.appealBy ? (
+        !!test.appealBy && (
           <>
             <span class="sub">{t('columnAppealBy')}</span>
             <bdi>{test.appealBy}</bdi>
           </>
-        ) : (
-          dated && (
-            <>
-              <Cap k="colDate" />
-              <bdi>{t('dateUnknown')}</bdi>
-            </>
-          )
         )
       }
       end={
@@ -676,7 +669,7 @@ export function Tests(props: Props) {
   const wasNew = useHeld(tab.blocks.flatMap((b) => [...b.tests, ...b.tasks]));
   // One choice for the three views, never saved.
   const [range, setRange] = useState(ALL_DATES);
-  const [label, direction, empty] = DATE_LINES[view];
+  const [label, direction] = DATE_LINES[view];
   const byDate = (rows: AnyRow[], way: Direction) =>
     filterByDate(rows, range, now, way, (row) => datedRow(row, now, wasNew));
   const result = byDate(all, direction);
@@ -783,16 +776,10 @@ export function Tests(props: Props) {
               ));
             const resultList = (list: Result[]) =>
               list.map((result) => (
-                <ResultRow
-                  key={result.key}
-                  result={result}
-                  course={block.name}
-                  tools={tools}
-                  dated={filtering}
-                />
+                <ResultRow key={result.key} result={result} course={block.name} tools={tools} />
               ));
             const works = (list: Graded[]) =>
-              list.map((work) => <WorkRow key={work.key} work={work} dated={filtering} />);
+              list.map((work) => <WorkRow key={work.key} work={work} />);
             return (
               <CourseCard
                 key={block.key}
@@ -828,7 +815,7 @@ export function Tests(props: Props) {
           })}
         </div>
       )}
-      {all.length > 0 && !blocks.length && <Box text={empty} />}
+      {all.length > 0 && !blocks.length && <Box text="datesEmpty" />}
       {view === 'all' && !viewed.length && allChecked && <Box text="testsEmpty" />}
       {view !== 'all' && !viewed.length && checked && (
         <Box text={view === 'grades' ? 'gradesEmpty' : 'examsEmpty'} />

@@ -144,6 +144,11 @@ ul {
   font-weight: 600;
 }
 
+/* Calmer than real data. */
+.tile .state.wait {
+  font-weight: 400;
+}
+
 /* The exam calendar: weeks of seven days, and a list in a narrow window. */
 .cal,
 .cal-head {

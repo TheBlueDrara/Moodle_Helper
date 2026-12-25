@@ -398,10 +398,10 @@ export function Recordings(props: {
         opened={opened}
         lines={
           !read ? (
-            line('recWaiting')
+            line('loading')
           ) : !read.rows.length ? (
             read.problem ? (
-              pill('recNotLoaded')
+              pill('courseNotLoaded')
             ) : (
               line('recNoneCourse')
             )
@@ -434,7 +434,7 @@ export function Recordings(props: {
     );
   }
 
-  if (!courses.length) return <Box text={loaded ? 'recNone' : 'coursesNotLoaded'} />;
+  if (!courses.length) return <Box text={loaded ? 'noCourses' : 'coursesNotLoaded'} />;
   return (
     <>
       {loggedOut && appError !== 'NOT_LOGGED_IN' && (
@@ -462,7 +462,7 @@ export function Recordings(props: {
       <div class="read-line">
         {/* Only the start and the end are said, not every course. */}
         <span class="sr" role="status">
-          {progress ? t('recWaiting') : at !== undefined && t('recDone')}
+          {progress ? t('loading') : at !== undefined && t('recDone')}
         </span>
         <span class="muted">
           {progress ? (
@@ -495,7 +495,7 @@ export function Recordings(props: {
         <Box text="recNone" />
       ) : (
         <>
-          {filtering && complete && !result.shown.length && <Box text="recDatesEmpty" />}
+          {filtering && complete && !result.shown.length && <Box text="datesEmpty" />}
           <ColHead titles={['colRecording', 'colWatch', 'colDownload']} />
           <div class="cards">{courses.map(card)}</div>
           {all.length > 0 && (

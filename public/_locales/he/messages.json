@@ -51,7 +51,7 @@
     "message": "he-IL"
   },
   "loading": {
-    "message": "טוען…"
+    "message": "טוענים…"
   },
   "refresh": {
     "message": "רענון"
@@ -61,9 +61,6 @@
   },
   "updatedNow": {
     "message": "עודכן עכשיו"
-  },
-  "noHomework": {
-    "message": "אין מטלות פתוחות 🎉"
   },
   "group_overdue": {
     "message": "באיחור, עדיין אפשר להגיש"
@@ -242,9 +239,6 @@
   "settingsPageTitle": {
     "message": "הגדרות"
   },
-  "dateUnknown": {
-    "message": "לא ידוע"
-  },
   "scoreOpen": {
     "message": "חישוב ציון"
   },
@@ -329,9 +323,6 @@
   "nextDateInPost": {
     "message": "המועד בתוך ההודעה"
   },
-  "nextLessonsHint": {
-    "message": "צריך לפתוח פעם אחת את דף הבית של מידע-נט ולהתחבר. אחר כך כל השיעורים והחדרים יופיעו כאן."
-  },
   "nextExamsHint": {
     "message": "במידע-נט: בחינות ← תוכנית בחינות והגשות, ואז \"ביצוע\". המועדים יופיעו כאן."
   },
@@ -375,10 +366,10 @@
     "message": "שעה:"
   },
   "examNotSet": {
-    "message": "טרם נקבע"
+    "message": "עוד לא נקבע"
   },
   "examNoRoom": {
-    "message": "החדר טרם נקבע. כדאי לבדוק במידע-נט לפני המבחן."
+    "message": "החדר עוד לא נקבע. כדאי לבדוק במידע-נט לפני המבחן."
   },
   "calcTitle": {
     "message": "איזה ציון צריך במבחן?"
@@ -561,19 +552,19 @@
     "message": "לפרטים"
   },
   "courseNotLoaded": {
-    "message": "לא נטען"
+    "message": "לא נטען, כדאי לנסות שוב"
   },
   "coursesNotLoaded": {
-    "message": "הקורסים לא נטענו."
+    "message": "הקורסים יופיעו כאן אחרי עדכון מ-Moodle."
   },
   "noCourses": {
-    "message": "לא נמצאו קורסים ב-Moodle."
+    "message": "לא נמצאו קורסים ב-Moodle. קורס חדש יופיע כאן."
   },
   "searchLabel": {
     "message": "חיפוש לפי שם: פריטים בקורסים ומסכים במידע-נט"
   },
   "searchLoading": {
-    "message": "טוען את רשימת הפריטים מהקורסים…"
+    "message": "טוענים את רשימת הפריטים מהקורסים…"
   },
   "searchCount": {
     "message": "תוצאות:"
@@ -636,7 +627,7 @@
     "message": "כל הקורסים נבדקו לאחרונה:"
   },
   "gradeAlertsNever": {
-    "message": "עדיין לא נבדקו כל הקורסים."
+    "message": "הבדיקה הראשונה תושלם לבד, כש-Chrome פתוח ויש חיבור ל-Moodle."
   },
   "gradeAlertOne": {
     "message": "ציון חדש או מעודכן ב-Moodle"
@@ -792,7 +783,7 @@
     "message": "אין הודעות:"
   },
   "postsEmpty": {
-    "message": "אין הודעות בלוחות של הקורסים."
+    "message": "עדיין אין הודעות. הודעה חדשה תופיע כאן."
   },
   "marathonOn": {
     "message": "מתקיים:"
@@ -804,7 +795,7 @@
     "message": "אין מבחנים או ציונים:"
   },
   "testsEmpty": {
-    "message": "אין עדיין מבחנים או ציונים."
+    "message": "עדיין אין מבחנים או ציונים. הם יופיעו כאן אחרי שיפורסמו."
   },
   "courseUnknown": {
     "message": "לא נמצא קורס מתאים ב-Moodle"
@@ -822,10 +813,10 @@
     "message": "המבחן הבא"
   },
   "examsMissing": {
-    "message": "מועדי המבחנים עוד לא נטענו."
+    "message": "מועדי המבחנים יופיעו כאן אחרי טעינה ממידע‑נט."
   },
   "roomNotSet": {
-    "message": "החדר טרם נקבע"
+    "message": "החדר עוד לא נקבע"
   },
   "filesAll": {
     "message": "כל החומרים"
@@ -834,7 +825,7 @@
     "message": "אין חומרים:"
   },
   "filesEmpty": {
-    "message": "לא נמצאו חומרים בקורסים."
+    "message": "לא נמצאו חומרים בקורסים. קובץ חדש יופיע כאן."
   },
   "weekConnectHint": {
     "message": "מערכת השעות מגיעה ממידע-נט. אחרי החיבור יופיעו כאן כל השיעורים והחדרים."
@@ -933,7 +924,7 @@
     "message": "חומרים נוספים"
   },
   "weekMissing": {
-    "message": "מערכת השעות עוד לא נטענה."
+    "message": "מערכת השעות תופיע כאן אחרי כניסה למידע‑נט."
   },
   "weekZoomOnly": {
     "message": "בינתיים: רק מפגשי Zoom מ-Moodle"
@@ -947,8 +938,23 @@
   "lineZoom": {
     "message": "מפגש Zoom"
   },
-  "lineMissing": {
-    "message": "עוד לא נטען"
+  "lessonWaits": {
+    "message": "יופיע כאן אחרי כניסה למידע‑נט"
+  },
+  "examWaits": {
+    "message": "יופיע כאן אחרי טעינה ממידע‑נט"
+  },
+  "taskWaits": {
+    "message": "תופיע כאן אחרי עדכון מ-Moodle"
+  },
+  "lineOld": {
+    "message": "המידע לא עדכני, כדאי לעדכן"
+  },
+  "gradeNotYet": {
+    "message": "עוד אין ציון"
+  },
+  "postsAll": {
+    "message": "לכל ההודעות"
   },
   "hide": {
     "message": "הסתרה"
@@ -1062,10 +1068,10 @@
     "message": "מוצגים רק קורסים שיש להם מבחן קרוב."
   },
   "gradesEmpty": {
-    "message": "לא נמצאו ציונים."
+    "message": "לא נמצאו ציונים. ציון חדש יופיע כאן."
   },
   "examsEmpty": {
-    "message": "לא נמצאו מבחנים קרובים."
+    "message": "לא נמצאו מבחנים קרובים במידע-נט. מבחן חדש יופיע כאן אחרי עדכון."
   },
   "postsDate": {
     "message": "פורסמו:"
@@ -1104,7 +1110,7 @@
     "message": "הצגת כל התאריכים"
   },
   "datesEmpty": {
-    "message": "לא נמצאו הודעות בתאריכים האלה."
+    "message": "אין מה להציג בתאריכים האלה."
   },
   "yedionAsk": {
     "message": "לנתק ולמחוק?"
@@ -1164,16 +1170,16 @@
     "message": "אין מבחן קרוב"
   },
   "lineLessonsPast": {
-    "message": "השיעורים שנשמרו עברו"
+    "message": "השיעורים שנטענו עברו, כדאי לעדכן"
   },
   "lineExamsPast": {
-    "message": "המבחנים שנשמרו עברו"
+    "message": "המבחנים שנטענו עברו, כדאי לעדכן"
   },
   "tasksNewHint": {
     "message": "מטלה חדשה תופיע כאן אחרי שתפורסם ב-Moodle."
   },
   "tasksUnknown": {
-    "message": "לא ניתן לדעת אם יש מטלות ב-Moodle: הרשימה לא עודכנה."
+    "message": "רשימת המטלות לא עדכנית, וייתכן שיש מטלות חדשות. כדאי לרענן."
   },
   "savedMark": {
     "message": "נשמר"
@@ -1185,7 +1191,7 @@
     "message": "שינוי הכתובת"
   },
   "linePartial": {
-    "message": "ייתכן שחסר מידע"
+    "message": "לא כל הקורסים נבדקו"
   },
   "tasksPartial": {
     "message": "לא נמצאו ב-Moodle מטלות פתוחות, אבל לא הכול נבדק."
@@ -1271,24 +1277,6 @@
   "whyLessons": {
     "message": "שיעורים עם הודעה על שינוי"
   },
-  "tasksDatesEmpty": {
-    "message": "לא נמצאו מטלות או משימות בתאריכים האלה."
-  },
-  "examsDatesEmpty": {
-    "message": "לא נמצאו מבחנים בתאריכים האלה."
-  },
-  "gradesDatesEmpty": {
-    "message": "לא נמצאו ציונים בתאריכים האלה."
-  },
-  "testsDatesEmpty": {
-    "message": "לא נמצאו מבחנים או ציונים בתאריכים האלה."
-  },
-  "filesDatesEmpty": {
-    "message": "לא נמצאו קבצים בתאריכים האלה."
-  },
-  "weekDatesEmpty": {
-    "message": "לא נמצאו שיעורים בתאריכים האלה."
-  },
   "weekPast": {
     "message": "שיעורים שעברו לא מוצגים."
   },
@@ -1354,9 +1342,6 @@
   },
   "examCalNoHour": {
     "message": "עוד אין שעה"
-  },
-  "examCalLoad": {
-    "message": "לטעינת המועדים"
   },
   "tabRecordings": {
     "message": "הקלטות"
@@ -1509,16 +1494,13 @@
     "message": "האחרונה:"
   },
   "recNoneCourse": {
-    "message": "אין הקלטות"
+    "message": "עדיין אין הקלטות"
   },
   "recNone": {
-    "message": "לא נמצאו הקלטות בקורסים שלך."
-  },
-  "recNotLoaded": {
-    "message": "לא נטען"
+    "message": "עדיין אין הקלטות בקורסים שלך. הקלטה חדשה תופיע כאן."
   },
   "recPartly": {
-    "message": "חלק לא נטען"
+    "message": "חלק לא נטען, כדאי לנסות שוב"
   },
   "recReadAt": {
     "message": "נקרא מ-Moodle:"
@@ -1535,9 +1517,6 @@
   "recCourses": {
     "message": "קורסים"
   },
-  "recWaiting": {
-    "message": "טוענים…"
-  },
   "recUpdateFailed": {
     "message": "העדכון נכשל. מוצגת הרשימה הקודמת."
   },
@@ -1549,9 +1528,6 @@
   },
   "recDate": {
     "message": "הוקלטו או הועלו:"
-  },
-  "recDatesEmpty": {
-    "message": "לא נמצאו הקלטות בתאריכים האלה."
   },
   "colRecording": {
     "message": "הקלטה"
@@ -1587,7 +1563,7 @@
     "message": "הקלטות השיעורים מ-Zoom נשמרות ב-Moodle. לחיצה פותחת את ההקלטה שם, בלשונית חדשה."
   },
   "recNoLink": {
-    "message": "אין קישור"
+    "message": "הקישור חסר ב-Moodle"
   },
   "ownMark": {
     "message": "משימה שלי"

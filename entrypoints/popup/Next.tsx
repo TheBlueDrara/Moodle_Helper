@@ -120,10 +120,10 @@ export function Next({ baseUrl, saved, items, courses, now, meetingRow }: Props)
     </ul>
   );
   const day = (at: number) => <bdi>{dayWords(at, now, t('locale')).day}</bdi>;
-  const quiet = (hash: string, text: string) => (
+  const quiet = (hash: string, what: string, waits: string) => (
     <p class="muted">
       <a href={`${dashboard}#${hash}`} target="_blank">
-        {t(text)}
+        {t(what)} {t(waits)}.
       </a>
     </p>
   );
@@ -146,7 +146,7 @@ export function Next({ baseUrl, saved, items, courses, now, meetingRow }: Props)
     <>
       {lessons
         ? lessonState!.past && <p class="muted">{t('nextLessonsPast')}</p>
-        : quiet('week', 'weekMissing')}
+        : quiet('week', 'nextLesson', 'lessonWaits')}
       {alone && (
         <section>
           <h2>{t('nextMeeting')}</h2>
@@ -176,7 +176,7 @@ export function Next({ baseUrl, saved, items, courses, now, meetingRow }: Props)
       )}
       {exams
         ? examState!.past && <p class="muted">{t('nextExamsPast')}</p>
-        : quiet('tests', 'examsMissing')}
+        : quiet('tests', 'nextExam', 'examWaits')}
       {exam && (
         <section>
           <h2>{t('nextExam')}</h2>

@@ -98,10 +98,12 @@ function PostRow(props: { post: Post; withTopic: boolean; bold: boolean; now: nu
         )
       }
       end={
-        <span class="muted">
-          <Cap k="colPosted" />
-          <bdi>{post.at === undefined ? t('dateUnknown') : mediumDate(post.at)}</bdi>
-        </span>
+        post.at !== undefined && (
+          <span class="muted">
+            <Cap k="colPosted" />
+            <bdi>{mediumDate(post.at)}</bdi>
+          </span>
+        )
       }
     />
   );
@@ -219,6 +221,7 @@ export function Posts({ look, tab, filter, now, courses, asking, shown: onScreen
   return (
     <>
       {courses === undefined && <Box text="coursesNotLoaded" />}
+      {courses?.length === 0 && <Box text="noCourses" />}
       <nav ref={topics} class="bar topics" aria-label={t('topics')}>
         {TOPICS.map(([topic, key]) => {
           const n = dated.shown.filter((post) => topic === 'all' || post.topic === topic).length;
@@ -300,7 +303,15 @@ export function Posts({ look, tab, filter, now, courses, asking, shown: onScreen
       )}
       {!blocks.length && inTopic.hidden.length > 0 && <Box text="datesEmpty" />}
       {!blocks.length && !inTopic.hidden.length && allChecked && (
-        <Box text={filter === 'all' || !all.length ? 'postsEmpty' : 'topicEmpty'} />
+        <div class="box">
+          {filter === 'all' || !all.length ? (
+            <p>{t('postsEmpty')}</p>
+          ) : (
+            <p>
+              {t('topicEmpty')} <a href="#posts">{t('postsAll')}</a>
+            </p>
+          )}
+        </div>
       )}
       {!blocks.length && !inTopic.hidden.length && !!courses?.length && !allChecked && (
         <Box text="postsEmptyPartial" />

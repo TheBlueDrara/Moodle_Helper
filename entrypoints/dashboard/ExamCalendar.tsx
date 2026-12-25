@@ -101,7 +101,7 @@ export function ExamCalendar(props: {
   const { look, now, access, exams, ahead, shown, filtering } = props;
   const cells = examCalendar(shown, now, filtering);
   const today = israelDay(now);
-  const load = <a href="#tests/exams">{t('examCalLoad')}</a>;
+  const load = <a href="#tests/exams">{t('calLoadExams')}</a>;
   return (
     <>
       {access === false && <ConnectBox hint="examCalConnectHint" />}
@@ -115,7 +115,7 @@ export function ExamCalendar(props: {
       {access && exams && !exams.unreadable && !ahead && !examState(exams, now).past && (
         <Box text="examsEmpty" />
       )}
-      {ahead > 0 && !shown.length && <Box text="examsDatesEmpty" />}
+      {ahead > 0 && !shown.length && <Box text="datesEmpty" />}
       {cells.length > 0 && (
         <>
           <div class="cal-head" aria-hidden="true">

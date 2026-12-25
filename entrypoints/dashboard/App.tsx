@@ -39,11 +39,11 @@ import { Week } from './Week';
 
 const TABS = [
   ['tasks', 'tabTasks'],
-  ['posts', 'tabPosts'],
   ['tests', 'tabTests'],
   ['files', 'tabFiles'],
   ['recordings', 'tabRecordings'],
   ['week', 'tabWeek'],
+  ['posts', 'tabPosts'],
 ] as const;
 type TabId = (typeof TABS)[number][0];
 
@@ -144,6 +144,7 @@ function Tile({
 }) {
   const { course, href, out, time, what, title, state, marks } = card;
   const id = (part: string) => `now-${kind}-${part}`;
+  const waits = state?.endsWith('Waits');
   return (
     <div class={`tile ${kind} ${colorClass(look, course)}`}>
       <span class="muted" id={id('label')}>
@@ -159,9 +160,17 @@ function Tile({
         // The label and the time are part of the link's name.
         aria-labelledby={`${id('label')} ${time ? `${id('time')} ` : ''}${id('what')}`}
       >
-        <span id={id('what')} class={state ? 'state' : kind === 'task' ? 'cut' : undefined}>
+        <span
+          id={id('what')}
+          class={state ? (waits ? 'state wait' : 'state') : kind === 'task' ? 'cut' : undefined}
+        >
           {state ? t(state) : what}
         </span>
+        {/* There is something to do there. */}
+        {(waits || state === 'lineOld' || state?.endsWith('Past')) && (
+          // Never on a line of its own.
+          <span aria-hidden="true">{'\u00a0←'}</span>
+        )}
       </a>
     </div>
   );
@@ -204,7 +213,7 @@ function Cards(props: {
   const cards: [kind: 'task' | 'lesson' | 'exam', label: string, card: Card | undefined][] = [
     [
       'task',
-      own ? 'lineNextOwn' : task ? 'lineNextTask' : 'type_assign',
+      own ? 'lineNextOwn' : task || nothing.task === 'taskWaits' ? 'lineNextTask' : 'type_assign',
       {
         ...(task
           ? {
@@ -256,7 +265,7 @@ function Cards(props: {
         ? lesson.entry.running
           ? 'lineZoom'
           : 'nextMeeting'
-        : lesson && !lesson.entry.running
+        : (lesson && !lesson.entry.running) || (!lesson && nothing.lesson === 'lessonWaits')
           ? 'nextLesson'
           : 'lineLesson',
       lesson
@@ -279,7 +288,7 @@ function Cards(props: {
     ],
     [
       'exam',
-      exam ? 'nextExam' : 'columnTest',
+      exam || nothing.exam === 'examWaits' ? 'nextExam' : 'columnTest',
       exam
         ? {
             course: exam.course,
@@ -339,11 +348,11 @@ function nothingAhead<T>(
   ahead: (item: T) => boolean,
   days: number,
   now: number,
-  [none, past]: [string, string],
+  [waits, none, past]: [string, string, string],
 ) {
-  if (!saved) return 'lineMissing';
+  if (!saved) return waits;
   if (savedState(saved, saved.items.filter(ahead), days, now)!.past) return past;
-  return saved.unreadable || now - saved.readAt > days * DAY ? 'lineStale' : none;
+  return saved.unreadable || now - saved.readAt > days * DAY ? 'lineOld' : none;
 }
 
 function Dashboard({ baseUrl }: { baseUrl: string }) {
@@ -540,7 +549,9 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
           task: !(listed && courses !== undefined)
             ? tasks.loading
               ? 'loading'
-              : 'lineStale'
+              : tasks.data
+                ? 'lineStale'
+                : 'taskWaits'
             : done
               ? 'noOpenHomework'
               : unchecked.length
@@ -548,10 +559,12 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
                 : 'lineNoMore',
           ...(yedion && {
             lesson: nothingAhead(yedion.lessons, (l) => l.end > now, 7, now, [
+              'lessonWaits',
               'lineNoLesson',
               'lineLessonsPast',
             ]),
             exam: nothingAhead(yedion.exams, (e) => israelDay(e.start) >= israelDay(now), 30, now, [
+              'examWaits',
               'lineNoExam',
               'lineExamsPast',
             ]),

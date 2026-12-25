@@ -35,6 +35,8 @@ import { readCache, type RefreshResult } from '../../lib/moodle/refresh';
 
 type Colors = Record<number, number>;
 
+const DAY = 86_400_000;
+
 /** How long is left, or how late it is. */
 function TimeLeft({ item, now }: { item: Item; now: number }) {
   // An own task has no hour: days only.
@@ -202,7 +204,13 @@ export function Report({ baseUrl, panel }: { baseUrl: string; panel?: boolean })
       {error && <ErrorNotice error={error} baseUrl={baseUrl} saved={!!cache} />}
       {!cache && loading && <p>{t('loading')}</p>}
       {filter.line}
-      {open?.length === 0 && <p>{t('noHomework')}</p>}
+      {/* "None" is said only of a list that was read, worked and is under a day old. */}
+      {open?.length === 0 &&
+        (cache && !error && now - cache.fetchedAt < DAY ? (
+          <p>{t('noOpenHomework')} 🎉</p>
+        ) : (
+          !loading && <p>{t('tasksUnknown')}</p>
+        ))}
       {groups &&
         open?.map((group) => (
           <section key={group} class={group}>

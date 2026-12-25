@@ -227,7 +227,7 @@ export function Files({ look, tab, files, courses, loaded, total, open }: Props)
     const found = shown
       .map((s) => ({ ...s, files: s.everything.filter((f) => inRange.has(f)) }))
       .filter((s) => s.files.length);
-    if (!found.length) return <Box text="filesDatesEmpty" />;
+    if (!found.length) return <Box text="datesEmpty" />;
     return (
       <>
         <ColHead titles={['colName', 'colSection', 'colType']} />

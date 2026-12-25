@@ -196,11 +196,8 @@ export function Week({ look, tab, now, access, lessons, exams, tests, examsView 
       {bar}
       {access === false && <ConnectBox hint="weekConnectHint" />}
       {access && !lessons && (
-        <div class="notice">
-          <p>
-            <strong>{t('weekMissing')}</strong>
-          </p>
-          <p>{t('nextLessonsHint')}</p>
+        <div class="box">
+          <p>{t('weekMissing')}</p>
           <p>
             <YedionLink button />
           </p>
@@ -223,7 +220,7 @@ export function Week({ look, tab, now, access, lessons, exams, tests, examsView 
       )}
       <DateStatus filtering={filtering} count={result.shown.length} />
       {past && <p class="muted range">{t('weekPast')}</p>}
-      {all.length > 0 && !result.shown.length && <Box text="weekDatesEmpty" />}
+      {all.length > 0 && !result.shown.length && <Box text="datesEmpty" />}
       {zoomOnly && blocks.length > 0 && <h3 class="zoom-only">{t('weekZoomOnly')}</h3>}
       {days.length > 0 && (
         <ColHead>

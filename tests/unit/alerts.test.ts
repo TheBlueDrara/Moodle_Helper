@@ -191,7 +191,7 @@ test('an exam without a time or room, from a page that could not be read later',
   vi.setSystemTime(start + 9 * HOUR - 72 * HOUR);
   await updateAlerts();
   expect(sentMessage()).toContain('מ: 2 בינו׳ 2027');
-  expect(sentMessage()).toContain('שעה: טרם נקבע · החדר טרם נקבע.');
+  expect(sentMessage()).toContain('עוד אין שעה · החדר עוד לא נקבע.');
   await saveExams([exam(0, { start, timed: false, room: '', course: 'Today' })]);
   vi.setSystemTime(start + HOUR);
   await updateAlerts();

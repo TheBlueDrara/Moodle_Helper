@@ -156,7 +156,38 @@ test('popup celebrates an empty list', async () => {
   await browser.storage.local.set({ baseUrl });
   sendMessage.mockResolvedValue({ ok: true, cache: { baseUrl, items: [], fetchedAt: Date.now() } });
   render(<App />, root);
-  await shows(he.noHomework.message);
+  await shows(`${he.noOpenHomework.message} 🎉`);
+  expect(root.textContent).not.toContain(he.tasksUnknown.message);
+});
+
+test.each([
+  ['the list failed', 0, false],
+  ['the list is over a day old', 2 * 86_400_000, true],
+])('popup never says "none" when %s', async (_, age, ok) => {
+  const baseUrl = 'https://moodle.example.ac.il';
+  const cache = { baseUrl, items: [], fetchedAt: Date.now() - age };
+  await browser.storage.local.set({ baseUrl, cache });
+  sendMessage.mockResolvedValue(ok ? { ok, cache } : { ok, error: 'NETWORK' });
+  render(<App />, root);
+  await shows(he.tasksUnknown.message);
+  expect(root.textContent).not.toContain(he.noOpenHomework.message);
+});
+
+test('popup never says "none" from own tasks alone, with no homework list ever read', async () => {
+  const baseUrl = 'https://moodle.example.ac.il';
+  const course = { id: 1, name: 'קורס' };
+  const task = { id: 1, title: 'משימה', course, at: Date.now(), dated: 0, done: Date.now() };
+  const open = { ...task, id: 2, done: undefined, at: Date.now() - 86_400_000 };
+  await browser.storage.local.set({ baseUrl, ownTasks: { [baseUrl]: [task] } });
+  render(<App />, root);
+  await shows(he.notLoggedIn.message);
+  expect(root.textContent).not.toContain(he.noOpenHomework.message);
+  // An own open task is listed as before.
+  await browser.storage.local.set({ ownTasks: { [baseUrl]: [open] } });
+  render(null, root);
+  render(<App />, root);
+  await shows('משימה');
+  expect(root.textContent).not.toContain(he.noOpenHomework.message);
 });
 
 test('popup links to Moodle pages, unread counts and courses', async () => {
@@ -441,7 +472,6 @@ test('posts: courses by their newest, unknown dates last, linked by ID', async (
       [7, 6, 5].map((id) => `https://moodle.example.ac.il/mod/forum/discuss.php?d=${id}`),
     ),
   );
-  expect(textOf('posts')).toContain(he.dateUnknown.message);
   expect(unchecked()).toBe('');
 });
 
@@ -819,7 +849,7 @@ test('week: not connected shows only the connect box for מידע-נט', async (
   await next({});
   await says('week', 'weekConnectHint');
   await shows(he.notLoggedIn.message);
-  silent('week', 'nextLessonsHint', 'testsReadAt');
+  silent('week', 'weekMissing', 'testsReadAt');
   panelOf('week').querySelector<HTMLButtonElement>('.box button')!.click();
   expect(request).toHaveBeenCalledOnce();
   // No element may carry a tab's hash, or the browser jumps to it.
@@ -854,7 +884,7 @@ test('connected and never read', async () => {
   const baseUrl = 'https://moodle.example.ac.il';
   const tracker = { baseUrl, fetchedAt: TODAY, courses: [] };
   await next({ tracker }, { ok: true, cache: { baseUrl, items: [], fetchedAt: TODAY }, tracker });
-  await says('week', 'nextLessonsHint');
+  await says('week', 'weekMissing');
   await says('tests', 'examsMissing');
   await says('tests', 'examsLoad');
   await says('tests', 'testsOpenHint');
@@ -1745,16 +1775,16 @@ test.each([
 ] as const)('week: timetable not loaded %s, then it arrives', async (_, storage, has) => {
   await next(storage);
   await says('week', 'weekMissing');
-  expect(panelOf('week').querySelector('.notice a.button, .notice .button')).not.toBeNull();
+  expect(panelOf('week').querySelector('.box .button')).not.toBeNull();
   if (has) {
     await says('week', 'weekZoomOnly');
     expect(line()).toContain(he.lineZoom.message);
     expect(line()).not.toContain('· Zoom');
   } else {
     silent('week', 'weekZoomOnly');
-    expect(line()).toContain(`${he.lineLesson.message}${he.lineMissing.message}`);
+    expect(line()).toContain(`${he.nextLesson.message}${he.lessonWaits.message}\u00a0←`);
   }
-  expect(line()).toContain(`${he.columnTest.message}${he.lineMissing.message}`);
+  expect(line()).toContain(`${he.nextExam.message}${he.examWaits.message}\u00a0←`);
   await browser.storage.local.set({ lessons: saved([lessonAt(TODAY + 24 * hour)]) });
   await inTab('week', '101');
   silent('week', 'weekMissing', 'weekZoomOnly');
@@ -1765,7 +1795,7 @@ test('week: not connected heads the Zoom meetings, and the line says nothing of 
   contains.mockImplementation(async ({ origins }) => !origins[0].includes('wwwi'));
   await next(zoom);
   await says('week', 'weekZoomOnly');
-  expect(line()).not.toContain(he.lineMissing.message);
+  expect(line()).not.toContain(he.lessonWaits.message);
   vi.mocked(Date.now).mockRestore();
 });
 
@@ -2016,7 +2046,7 @@ test('the filter stays below 8 while chosen, and lets go when its course is done
   await answer(tasks(8, 0));
   expect(filterSelect()).toBeNull();
   expect(rowCount()).toBe(8);
-  expect(root.textContent).not.toContain(he.noHomework.message);
+  expect(root.textContent).not.toContain(he.noOpenHomework.message);
   // Only the chosen course is left, so nothing is hidden any more.
   await answer(tasks(8, 2));
   await choose('2');
@@ -2534,8 +2564,8 @@ test('popup next: never read, all over, and without the connection', async () =>
   await nextPage([]);
   await vi.waitFor(() =>
     expect(links()).toEqual([
-      [he.weekMissing.message, 'week'],
-      [he.examsMissing.message, 'tests'],
+      [`${he.nextLesson.message} ${he.lessonWaits.message}.`, 'week'],
+      [`${he.nextExam.message} ${he.examWaits.message}.`, 'tests'],
     ]),
   );
   expect(root.textContent).not.toContain(he.nextOld.message);
@@ -2554,7 +2584,7 @@ test('popup next: never read, all over, and without the connection', async () =>
     exams: readNow([examOf()]),
   });
   await vi.waitFor(() => expect(heads()).toEqual([he.nextMeeting.message]));
-  expect(root.textContent).not.toContain(he.weekMissing.message);
+  expect(root.textContent).not.toContain(he.lessonWaits.message);
 });
 
 test.each([
@@ -2787,7 +2817,7 @@ test('calendar and top line lead to the button', async () => {
       he.calLoadExams.message,
     ),
   );
-  await vi.waitFor(() => expect(line()).toContain(he.lineMissing.message));
+  await vi.waitFor(() => expect(line()).toContain(he.examWaits.message));
   const missing = root.querySelector('.now .exam a')!;
   expect(missing.getAttribute('href')).toBe('#tests/exams');
   vi.mocked(Date.now).mockRestore();
@@ -3039,10 +3069,10 @@ test('cards: a saved list from days ago never says there is nothing, even before
 const read = <T,>(items: T[], age = 0, more = {}) => ({ readAt: TODAY - age, items, ...more });
 
 test.each([
-  ['never read', undefined, 'lineMissing', 'lineMissing'],
+  ['never read', undefined, 'lessonWaits', 'examWaits'],
   ['read, nothing ahead', read([]), 'lineNoLesson', 'lineNoExam'],
-  ['read long ago, nothing', read([], 60 * DAYS), 'lineStale', 'lineStale'],
-  ['unreadable, nothing', read([], 0, { unreadable: true }), 'lineStale', 'lineStale'],
+  ['read long ago, nothing', read([], 60 * DAYS), 'lineOld', 'lineOld'],
+  ['unreadable, nothing', read([], 0, { unreadable: true }), 'lineOld', 'lineOld'],
   ['all over', 'past', 'lineLessonsPast', 'lineExamsPast'],
 ] as const)('cards: lessons and exams %s', async (_, saved, lesson, exam) => {
   await next(
@@ -3055,10 +3085,13 @@ test.each([
         ? { lessons: saved, exams: saved }
         : {},
   );
+  // Where there is a next step, the arrow follows the words.
+  const said = (key: typeof lesson | typeof exam) =>
+    he[key].message + (/^lineNo/.test(key) ? '' : '\u00a0←');
   await vi.waitFor(() =>
-    expect(card('lesson')!.querySelector('a')!.textContent).toBe(he[lesson].message),
+    expect(card('lesson')!.querySelector('a')!.textContent).toBe(said(lesson)),
   );
-  expect(card('exam')!.querySelector('a')!.textContent).toBe(he[exam].message);
+  expect(card('exam')!.querySelector('a')!.textContent).toBe(said(exam));
   expect(card('exam')!.querySelector('a')!.getAttribute('href')).toBe('#tests/exams');
   vi.mocked(Date.now).mockRestore();
 });
@@ -3199,7 +3232,8 @@ test('cards: the label says "next" only beside a time that is ahead', async () =
   await vi.waitFor(() => expect(card('exam')!.querySelector('a')).not.toBeNull());
   expect(card('lesson')!.querySelector('.muted')!.textContent).toBe(he.lineLesson.message);
   expect(card('exam')!.querySelector('.muted')!.textContent).toBe(he.columnTest.message);
-  expect(card('task')!.querySelector('.muted')!.textContent).toBe(he.type_assign.message);
+  expect(card('task')!.querySelector('.muted')!.textContent).toBe(he.lineNextTask.message);
+  expect(card('task')!.textContent).toContain(he.taskWaits.message);
   vi.mocked(Date.now).mockRestore();
 });
 
@@ -3294,7 +3328,7 @@ test('tasks by date: late work stays, the count and the reasons, and the way bac
   );
 
   await byDate('tasks', 'dates', '2030-01-01');
-  await says('tasks', 'tasksDatesEmpty');
+  await says('tasks', 'datesEmpty');
   expect([cardsText(), tabNumbers()]).toEqual(before);
   clearButton('tasks').click();
   await vi.waitFor(() => expect(names()).toHaveLength(5));
@@ -3352,8 +3386,6 @@ test('tests by date: kept across the views, with undated and appealable ones', a
   await vi.waitFor(() =>
     expect(names()).toEqual(['בלי', 'טרייה', 'לערעור', 'קרוב · מועד א'].sort()),
   );
-  // Undated ones without an appeal date say so.
-  await says('tests', 'dateUnknown');
   expect(counts()).toEqual(['4', '3', '1']);
   expect([cardsText(), tabNumbers()]).toEqual(before);
 
@@ -3366,7 +3398,7 @@ test('tests by date: kept across the views, with undated and appealable ones', a
   expect(pick('tests').selectedOptions[0]!.textContent).toBe(he.dates3.message);
 
   await byDate('tests', 'dates', '2030-01-01');
-  await says('tests', 'gradesDatesEmpty');
+  await says('tests', 'datesEmpty');
   silent('tests', 'gradesEmpty', 'testsEmpty');
   expect(amber('tests')).toContain(he.whyUndated.message);
   expect(amber('tests')).toContain(he.whyAppeal.message);
@@ -3451,7 +3483,7 @@ test('files by date: undated are hidden, star and hide work, and a search wins',
   await vi.waitFor(() => expect(pick('files')?.value).toBe('7'));
 
   await byDate('files', 'dates', '2030-01-01');
-  await says('files', 'filesDatesEmpty');
+  await says('files', 'datesEmpty');
   expect(amber('files')).toContain(he.whyNew.message);
   expect(amber('files')).not.toContain(he.whyUndated.message);
   expect(tabNumbers()).toBe(numbers);
@@ -3480,7 +3512,7 @@ test('lessons by date: a short table, then seven columns with the rest folded', 
 
   await byDate('week', 'dates', '2027-01-01', '2027-01-05');
   await says('week', 'weekPast');
-  await says('week', 'weekDatesEmpty');
+  await says('week', 'datesEmpty');
   vi.mocked(Date.now).mockRestore();
 });
 
@@ -3697,25 +3729,25 @@ test('exam calendar: the chip and the weeks follow its own days filter', async (
     input.value = '2001-01-01';
     input.dispatchEvent(new Event('input', { bubbles: true }));
   }
-  await says('week', 'examsDatesEmpty');
+  await says('week', 'datesEmpty');
   expect(panelOf('week').querySelector('.cal')).toBeNull();
   vi.mocked(Date.now).mockRestore();
 });
 
 test.each([
-  ['not loaded', undefined, ['examsMissing', 'examCalLoad'], 0],
+  ['not loaded', undefined, ['examsMissing', 'calLoadExams'], 0],
   ['none ahead', saved([]), ['examsEmpty'], 0],
-  ['all past', saved([examAt(TODAY - 72 * hour)]), ['nextExamsPast', 'examCalLoad'], 0],
+  ['all past', saved([examAt(TODAY - 72 * hour)]), ['nextExamsPast', 'calLoadExams'], 0],
   [
     'old',
     saved([examAt(TODAY + 240 * hour)], { readAt: TODAY - 31 * 24 * hour }),
-    ['nextOld', 'examCalLoad', 'testsReadAt'],
+    ['nextOld', 'calLoadExams', 'testsReadAt'],
     1,
   ],
   [
     'unreadable',
     saved([examAt(TODAY + 240 * hour)], { unreadable: true }),
-    ['nextUnreadable', 'examCalLoad'],
+    ['nextUnreadable', 'calLoadExams'],
     1,
   ],
 ] as const)('exam calendar: exams %s', async (_, exams, texts, count) => {
@@ -3724,7 +3756,7 @@ test.each([
   expect(examTiles()).toHaveLength(count);
   expect(!!panelOf('week').querySelector('.cal')).toBe(count > 0);
   // Lessons have no say here, and the alert about the exams is for the other tabs.
-  silent('week', 'nextLessonsHint');
+  silent('week', 'weekMissing');
   expect(root.querySelector('.alerts')).toBeNull();
   if (count === 0) expect(textOf('week')).not.toContain(he.examCalWeeksOff.message);
   // An old list can't prove that nothing is ahead.
@@ -3843,7 +3875,7 @@ test('recordings: a changed page is never "none", and a failed course stays unde
   await new Promise((done) => setTimeout(done, 200));
   expect(fetched).toHaveBeenCalledTimes(7);
   expect(textOf('recordings')).toContain(he.recChanged.message);
-  expect(card(2)!.textContent).toContain(he.recNotLoaded.message);
+  expect(card(2)!.textContent).toContain(he.courseNotLoaded.message);
   expect(card(2)!.textContent).not.toContain(he.recNoneCourse.message);
   const select = panelOf('recordings').querySelector('select')!;
   select.value = '3';

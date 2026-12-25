@@ -246,7 +246,7 @@ export function useNotebook(baseUrl: string) {
     </button>
   );
   const help = (label: string) => (
-    <a href="help.html" target="_blank">
+    <a href="dashboard.html#help/notebook" target="_blank">
       {t(label)}
     </a>
   );

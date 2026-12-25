@@ -1452,7 +1452,7 @@ test(`dashboard tabs`, async ({ moodle }, info) => {
   };
   await expect(page.locator('.tabs .count').first()).toBeVisible();
   await expect(page.locator('.panel:visible')).toHaveCount(1);
-  await expect(panels).toHaveCount(6);
+  await expect(panels).toHaveCount(7);
   await expect(page.locator('#panel-week .pill.now-on')).toBeAttached();
   await expect(page.locator('.now')).toContainText('מתקיים עכשיו');
   // The meeting during the lesson is its link, not a second lesson.
@@ -3432,7 +3432,7 @@ test('recordings: read only in their tab, one request at a time, links only', as
   const url = `chrome-extension://${extension.id}/dashboard.html`;
   await page.goto(url);
   await expect(page.locator('#panel-tasks .course-card').first()).toBeAttached();
-  await expect(page.locator('.tabs a')).toHaveCount(6);
+  await expect(page.locator('.tabs a')).toHaveCount(7);
   expect(moodle.state.videoReads).toEqual([]);
 
   await openTab(page, 'recordings');
@@ -4457,27 +4457,125 @@ test('class files are downloaded: one ZIP, loose files, or a single one', async 
     extension.context.waitForEvent('page'),
     panel.getByRole('link', { name: 'איך מוסיפים לנוטבוק?' }).click(),
   ]);
-  await expect(help).toHaveTitle('עזרה: NotebookLM');
-  await expect(help.locator('h1')).toHaveText('מהקורס אל NotebookLM');
-  await expect(help.locator('ol > li')).toHaveCount(4);
-  await expect(help.locator('body')).not.toContainText('למה זה טוב');
-  // Each picture loaded, in the shape its place was kept in.
-  const shapes = () =>
-    help
-      .locator('img.demo')
-      .evaluateAll((all) =>
-        (all as HTMLImageElement[]).map((i) => i.naturalHeight / i.naturalWidth || 0),
-      );
-  await expect.poll(shapes).toEqual(Array(4).fill(540 / 612));
+  await expect(help).toHaveURL(/dashboard\.html#help\/notebook$/);
+  await expect(help.locator('#panel-help article h2')).toHaveText('מהקורס אל NotebookLM');
+  await expect(help.locator('#panel-help ol > li')).toHaveCount(4);
+  await expect(help.locator('#panel-help')).not.toContainText('למה זה טוב');
   const demo = help.locator('img.demo').last();
-  await expect(demo).toHaveAttribute('src', '/help/step4.png');
+  await expect(demo).toHaveAttribute('src', '/help/notebook-4.png');
   await help.getByRole('button', { name: 'הפעלת ההדגמה' }).click();
-  await expect(demo).toHaveAttribute('src', '/help/step4.gif');
-  await expect.poll(shapes).toEqual(Array(4).fill(540 / 612));
+  await expect(demo).toHaveAttribute('src', '/help/notebook-4.gif');
+  await demo.scrollIntoViewIfNeeded();
+  await expect.poll(() => demo.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(918);
   await help.getByRole('button', { name: 'עצירת ההדגמה' }).click();
-  await expect(demo).toHaveAttribute('src', '/help/step4.png');
-  await picture(help, 'help');
+  await expect(demo).toHaveAttribute('src', '/help/notebook-4.png');
+  await picture(help, 'help-notebook');
 
   const options = await openPage(extension, 'options');
-  await expect(options.getByRole('link', { name: 'עזרה: שימוש ב-NotebookLM' })).toBeVisible();
+  const [guidesPage] = await Promise.all([
+    extension.context.waitForEvent('page'),
+    options.getByRole('link', { name: 'כל המדריכים' }).click(),
+  ]);
+  await expect(guidesPage).toHaveURL(/dashboard\.html#help$/);
+  await expect(guidesPage.locator('.guide')).toHaveCount(12);
+});
+
+test('the help tab: blocks, a guide and back, without Moodle', async ({ moodle }) => {
+  test.slow();
+  const extension = await start(test.info().outputPath('profile'));
+  const { context } = extension;
+  const address = `chrome-extension://${extension.id}/dashboard.html`;
+  const page = await context.newPage();
+
+  // Before the setup there is no dashboard, and it says why.
+  await page.goto(`${address}#help`);
+  await expect(page.getByRole('button', { name: 'פתיחת ההגדרות' })).toBeVisible();
+
+  // Not logged in: Moodle gives nothing, and the guides are all there.
+  await configure(extension, moodle.url);
+  await page.reload();
+  await expect(page.getByRole('alert')).toContainText('להתחבר ל-Moodle');
+  await expect(page.locator('.tabs a')).toHaveCount(7);
+  const tab = page.locator('.tabs a[href="#help"]');
+  await expect(tab).toHaveAccessibleName('עזרה');
+  await expect(tab.locator('.count')).toHaveCount(0);
+  const blocks = page.locator('#panel-help .guide');
+  await expect(blocks).toHaveCount(12);
+  await picture(page, 'help-grid');
+
+  const block = page.locator('.guide[href="#help/hand-in"]');
+  await block.click();
+  const title = page.locator('#panel-help article h2');
+  await expect(title).toHaveText('הגשת קובץ');
+  await expect(title).toBeFocused();
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await expect(page).toHaveTitle('עזרה · עוזר Moodle');
+  await picture(page, 'help-hand-in');
+  await page.goBack();
+  await expect(block).toBeFocused();
+  await page.locator('.guide[href="#help/ask"]').click();
+  await page.locator('#panel-help .back a').last().click();
+  await expect(page.locator('.guide[href="#help/ask"]')).toBeFocused();
+
+  await page.goto(`${address}#help/yedion`);
+  await page.reload();
+  await expect(title).toHaveText('חיבור מידע-נט');
+  await picture(page, 'help-yedion');
+  await page.locator('#panel-help article p a[href="#tests"]').click();
+  await expect(page.locator('#panel-tests')).toBeVisible();
+
+  await page.goto(`${address}#help/nothing`);
+  await expect(blocks).toHaveCount(12);
+  await page.goto(`chrome-extension://${extension.id}/help.html`);
+  await expect(page).toHaveURL(`${address}#help/notebook`);
+
+  // Every picture of every guide loads.
+  const guides = await page.goto(`${address}#help`).then(async () => {
+    await expect(blocks).toHaveCount(12);
+    return blocks.evaluateAll((all) => all.map((a) => a.getAttribute('href')!));
+  });
+  for (const hash of guides) {
+    await page.goto(`${address}${hash}`);
+    const images = page.locator('#panel-help img.demo');
+    await expect(images.first()).toBeAttached();
+    await images.evaluateAll((all) => {
+      for (const image of all as HTMLImageElement[]) image.loading = 'eager';
+    });
+    await expect
+      .poll(
+        () =>
+          images.evaluateAll((all) =>
+            (all as HTMLImageElement[]).every((i) => i.naturalWidth >= 612),
+          ),
+        { message: hash },
+      )
+      .toBe(true);
+  }
+
+  // The bar keeps its height, and nothing scrolls sideways.
+  await page.goto(`${address}#help`);
+  for (const [width, height] of [
+    [320, 133],
+    [360, 133],
+    [400, 71],
+    [780, 65],
+    [1440, 65],
+  ] as const) {
+    await page.setViewportSize({ width, height: 700 });
+    expect(await fitsWidth(page), `at ${width}`).toBe(true);
+    const bar = await page.locator('.tabs').boundingBox();
+    expect(Math.abs(bar!.height - height), `${bar!.height} at ${width}`).toBeLessThanOrEqual(1);
+    const cut = await page
+      .locator('.tabs a')
+      .evaluateAll((all) =>
+        all.filter((a) => a.scrollWidth > a.clientWidth).map((a) => a.textContent),
+      );
+    expect(cut, `cut at ${width}`).toEqual([]);
+    if (process.env.NOTEBOOK_SHOTS) {
+      await page.screenshot({
+        path: join(process.env.NOTEBOOK_SHOTS, `help-bar-${width}.png`),
+        clip: { x: 0, y: bar!.y, width, height: bar!.height },
+      });
+    }
+  }
 });

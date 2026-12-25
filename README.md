@@ -8,7 +8,7 @@ It is a personal project and is not connected to the college. The screens are in
 ## What it does
 - **Popup:** open homework sorted by deadline, the next lesson and exam, quick links and your courses. A long list can be filtered by course.
 - **Side panel:** a button in the popup keeps the homework list open next to any page. It updates by itself.
-- **Dashboard with six tabs:** homework, messages by topic, tests and grades (with filters for each), course files with search and what was added lately, lesson recordings with links to Moodle, and the timetable with a calendar of the exams. Courses are cards that open on a press, each in its own colour.
+- **Dashboard with seven tabs:** homework, messages by topic, tests and grades (with filters for each), course files with search and what was added lately, lesson recordings with links to Moodle, the timetable with a calendar of the exams, and help with short guides in pictures. Courses are cards that open on a press, each in its own colour.
 - **Changes you can't miss:** a lesson is marked "יש הודעה על שינוי" when a message's title says something about its day (only the title is read), and an exam says when its date, hour or room changed in מידע-נט.
 - **Reminders:** before a homework deadline, an exam or the last day to appeal a test (you choose 1, 2, 3, 5 or 7 days; 3 at first), and when a new grade is published in Moodle. Both can be turned off.
 - **Handing in one file:** from a homework row, only when you press "הגשת הקובץ". "הוגש" is said only when Moodle's own page shows it. Anything unusual (typed text, a group, a time limit, a statement, an earlier submission) is left to Moodle.
@@ -38,7 +38,7 @@ You need Google Chrome 123 or newer on a computer.
 3. For NotebookLM, which does not take a ZIP, choose **קבצים נפרדים**: the files land in `Moodle Helper/<course>/`, and **הצגת התיקייה** opens it.
 4. In [NotebookLM](https://notebook.google.com/), open a notebook, press **הוספת מקורות** and drag the files in, or choose them with **העלאת מקור**.
 
-The extension does not connect to NotebookLM or to Google, and does not know what you added. There is a short help page in the extension (`help.html`), linked from the panel and the settings. If Chrome's "Ask where to save each file" is on, Chrome may ask for every file.
+The extension does not connect to NotebookLM or to Google, and does not know what you added. The help tab of the dashboard has a short guide for it, linked from the panel. If Chrome's "Ask where to save each file" is on, Chrome may ask for every file.
 
 ## Permissions
 | Chrome permission | Why |
@@ -84,6 +84,8 @@ npm run build        # production build in .output/chrome-mv3
 npm run zip          # zip file in .output/
 npm run compile && npm run lint && npm test && npm run format:check
 npm run test:e2e     # real Chromium against a mock Moodle (first: npx playwright install chromium --no-shell)
+# The help pictures (public/help), after `npx wxt build --mode e2e`; NOTEBOOK=1 remakes the NotebookLM guide's too:
+npx playwright test -c tools/helpPictures.config.ts
 ```
 
 Built with [WXT](https://wxt.dev), TypeScript and Preact. Start with [docs/HANDOFF.md](docs/HANDOFF.md).

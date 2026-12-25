@@ -148,39 +148,6 @@ input[type='url'] {
   margin-block-start: var(--s3);
 }
 
-/* The help page: four steps, two beside two on a wide window. */
-main.help {
-  max-inline-size: 70rem;
-}
-
-.steps {
-  display: grid;
-  gap: var(--s5);
-  padding: 0;
-  list-style: none;
-}
-
-@media (min-width: 62rem) {
-  .steps {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
-.steps .card {
-  margin: 0;
-}
-
-/* The pictures stay light in dark mode too. */
-.demo {
-  display: block;
-  inline-size: 100%;
-  max-inline-size: 35rem;
-  block-size: auto;
-  margin-inline: auto;
-  border: 1px solid var(--control);
-  border-radius: 6px;
-}
-
 h3 {
   margin-block: var(--s5) var(--s2);
   font-size: var(--fs-m);

@@ -16,6 +16,7 @@ import { isChecked } from '../../lib/moodle/changes';
 import { relativeTime } from '../../lib/moodle/items';
 import { readCache, type RefreshResult } from '../../lib/moodle/refresh';
 import { markFinished, readTracker, type TrackerResult } from '../../lib/moodle/tracker';
+import { GUIDES, type Guide } from '../../lib/guides';
 import { t } from '../../lib/page';
 import { checkMinutes } from '../../lib/settings';
 import { buildTabs, eventToday, savedState, TESTS_VIEWS, type TestsView } from '../../lib/tabs';
@@ -27,6 +28,7 @@ import type { TestsData } from '../../lib/yedion/yedion';
 import { useAsk } from './Ask';
 import { Calendar } from './Calendar';
 import { Files } from './Files';
+import { Help } from './Help';
 import { JobBar, useLongJob } from './JobBar';
 import { clock, colorClass, CourseLink, dayAndTime, fullDate, shortDay, type Look } from './parts';
 import { Posts, TOPICS, type Filter } from './Posts';
@@ -44,6 +46,7 @@ const TABS = [
   ['recordings', 'tabRecordings'],
   ['week', 'tabWeek'],
   ['posts', 'tabPosts'],
+  ['help', 'tabHelp'],
 ] as const;
 type TabId = (typeof TABS)[number][0];
 
@@ -54,7 +57,13 @@ const DAY = 86_400_000;
 
 const tabName = (tab: TabId) => t(TABS.find(([id]) => id === tab)![1]);
 
-function address(): { tab: TabId; topic: Filter; view: TestsView; card?: string } {
+function address(): {
+  tab: TabId;
+  topic: Filter;
+  view: TestsView;
+  card?: string;
+  guide?: Guide;
+} {
   // After the slash: a filter of that tab. A course ID at the end opens its card.
   const [hash = '', ...rest] = location.hash.slice(1).split('/');
   const [filter] = rest;
@@ -63,6 +72,7 @@ function address(): { tab: TabId; topic: Filter; view: TestsView; card?: string 
     tab: TABS.find(([id]) => id === (OLD[hash] ?? hash))?.[0] ?? 'tasks',
     topic: TOPICS.find(([id]) => id === filter)?.[0] ?? 'all',
     view: TESTS_VIEWS.find((id) => id === filter) ?? 'all',
+    guide: GUIDES.find((g) => g.slug === filter),
   };
 }
 
@@ -573,6 +583,22 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
       />
       <nav class={`tabs ${tab}`} aria-label={t('sections')}>
         {TABS.map(([id, label]) => {
+          // Narrow at the end, with no number: a "?" where the word does not fit.
+          if (id === 'help') {
+            return (
+              <a
+                key={id}
+                href={`#${id}`}
+                title={t(label)}
+                aria-current={tab === id ? 'page' : undefined}
+              >
+                <span class="q" aria-hidden="true">
+                  ?
+                </span>
+                <span class="help-word">{t(label)}</span>
+              </a>
+            );
+          }
           // The recordings are never checked in the background: nothing there is known to be new.
           const count = id === 'recordings' ? 0 : tabs[id].count;
           const today =
@@ -738,6 +764,10 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
             />
           </>,
         )}
+        {/* Not through `content`: it needs nothing from Moodle. */}
+        <div {...panel('help')}>
+          <Help guide={nav.guide} shown={tab === 'help'} />
+        </div>
       </div>
       <JobBar long={long} />
     </>

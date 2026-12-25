@@ -6,6 +6,7 @@ Built from 22 to 25 December 2026. Before 0.9.0 nothing was numbered.
 
 ## 25 December 2026
 
+- **0.37.0** A help tab with twelve guides in pictures, at least one for each tab. The NotebookLM page moved into it.
 - **0.36.0** Empty places say what will appear there and what to do, with one wording per case. The messages tab moved to the end. The popup no longer says there is no open homework when the list failed, is old or was never loaded.
 - **0.35.0** Several class files of a course download as one ZIP (or as loose files, for NotebookLM). Folders can be downloaded with what is inside. A shorter help page with pictures.
 - **0.34.0** Download several class files of a course into one folder, to drag into NotebookLM. A help page about studying with NotebookLM. A page with what each version added, this file, and the MIT license.

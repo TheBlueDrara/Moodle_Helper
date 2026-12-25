@@ -407,8 +407,8 @@ export function Options() {
       {connected ? [reminders, moodle] : [moodle, reminders]}
       <Yedion key="yedion" />
       <p key="help">
-        <a href="help.html" target="_blank">
-          {t('nbHelpLink')}
+        <a href="dashboard.html#help" target="_blank">
+          {t('helpAll')}
         </a>
       </p>
       <p key="releases">

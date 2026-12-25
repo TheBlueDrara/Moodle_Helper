@@ -59,7 +59,14 @@ State on 2026-12-25. Rules for working here are in [CLAUDE.md](../CLAUDE.md); th
 - **Checked:** 838 unit and 46 browser tests ("dashboard tabs" hit its time limit once on a busy computer, passed alone, and has more time now), `ux-expert`, clean install, and five tabs with the real data in Claude's window.
 - **Not checked:** a picture of "עדיין אין הקלטות" and of a college account without courses.
 
-**Now, 0.37.0 (17:52): 0.37.0, a help tab and the messages tab last** (docs/HELP-TAB.md). Designed (17:54): 12 guides with every step and picture, and a tab bar for seven tabs. The `coder` builds it since 18:10.
+**0.37.0 is ready (18:34): the help tab** (docs/HELP-TAB.md). Built, committed, in `.output/chrome-mv3`; the user reloads.
+- **Tab "עזרה"** at the end ("?" on narrow windows): 12 guides as blocks, each with 3 or 4 steps, a picture and one sentence each. The list is `lib/guides.ts`, the page `entrypoints/dashboard/Help.tsx`; addresses are `#help/<guide>`. The NotebookLM guide moved in unchanged.
+- **Pictures** are made by `npx playwright test -c tools/helpPictures.config.ts` after an e2e build, with invented courses, in 12 seconds. Run it again when a pictured button changes. It fails when a marked button is not visible.
+- **Checked:** 841 unit and 47 browser tests, `help-expert`, every picture looked at, clean install.
+- **Drawings, marked "איור":** NotebookLM (2), Google Calendar (2), the menu of מידע-נט, Chrome's toolbar. Not compared with the real screens.
+- **Never tried for real, so their guides may need a change:** handing in, sending a request, importing the calendar, a smaller copy or sound only.
+
+**Now (18:19): 0.38.0** Zoom on Sunday lessons, no "שיעורים נוספים", a שעת קבלה button that is seen; **0.39.0** next semester's timetable (both in docs/WEEK-ZOOM.md). The user asked three times where the שעת קבלה button is: it is only under one filter of the messages tab.
 
 **AI question at hand-in, still not found.** Looked at four more handed-in tasks (20888, 54813, 20711, 57713): nothing about it. 26331 is not linked on its course's main page and was not opened. The user is asked for a screenshot at their next hand-in.
 

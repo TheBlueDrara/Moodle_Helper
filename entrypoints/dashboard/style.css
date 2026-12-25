@@ -333,7 +333,7 @@ ul {
   inset-block-start: 0;
   z-index: 2;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(0, 0.6fr);
   align-items: end;
   gap: var(--s2);
   padding-block-start: var(--s2);
@@ -377,9 +377,40 @@ ul {
   outline-color: #1b1712;
 }
 
+.tabs .q {
+  display: none;
+}
+
+/* Help is last and narrow: its word, or a "?" where the word does not fit. */
+@media (max-width: 62rem) {
+  .tabs {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) 2.5rem;
+  }
+
+  .tabs .q {
+    display: inline;
+  }
+
+  .tabs .help-word {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (max-width: 48rem) {
+  .tabs {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) 1.75rem;
+    column-gap: var(--s1);
+  }
+}
+
 /* Folder card tones: warm and pale, a family no course colour belongs to. Each with its sheet. */
 .tabs.tasks,
 .sheet.tasks,
+.guide.tasks,
 .tabs [href='#tasks'] {
   --t: light-dark(#c2b8a8, #e8dfd0);
   --sheet: light-dark(#faf8f5, #252627);
@@ -388,6 +419,7 @@ ul {
 
 .tabs.posts,
 .sheet.posts,
+.guide.posts,
 .tabs [href='#posts'] {
   --t: light-dark(#d6bd8c, #dcc7a0);
   --sheet: light-dark(#f7f3ea, #242424);
@@ -396,6 +428,7 @@ ul {
 
 .tabs.tests,
 .sheet.tests,
+.guide.tests,
 .tabs [href='#tests'] {
   --t: #c9ab85;
   --sheet: light-dark(#f3ece4, #232222);
@@ -404,6 +437,7 @@ ul {
 
 .tabs.files,
 .sheet.files,
+.guide.files,
 .tabs [href='#files'] {
   --t: #d09a78;
   --sheet: light-dark(#f5e8e1, #242021);
@@ -412,6 +446,7 @@ ul {
 
 .tabs.recordings,
 .sheet.recordings,
+.guide.recordings,
 .tabs [href='#recordings'] {
   --t: #b7ae7e;
   --sheet: light-dark(#f2f0e4, #232320);
@@ -420,10 +455,20 @@ ul {
 
 .tabs.week,
 .sheet.week,
+.guide.week,
 .tabs [href='#week'] {
   --t: #a88b62;
   --sheet: light-dark(#ece5db, #211f1f);
   --closed: light-dark(#ede3d4, #332e29);
+}
+
+.tabs.help,
+.sheet.help,
+.guide.help,
+.tabs [href='#help'] {
+  --t: light-dark(#c4a49a, #c9a99f);
+  --sheet: light-dark(#f5edea, #242121);
+  --closed: light-dark(#f3e6e2, #3a3230);
 }
 
 /* The open tab and what is under it are one surface. */
@@ -2150,14 +2195,26 @@ summary:hover:not(:where(.cards summary)) {
   }
 }
 
-/* Six do not fit in one row: two rows, and what sticks under them starts lower. */
-@media (max-width: 22rem) {
+/* Seven do not fit in one row: two rows, and what sticks under them starts lower. */
+@media (max-width: 24rem) {
   html {
     scroll-padding-block-start: 9rem;
   }
 
   .tabs {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: var(--s2);
+  }
+
+  .tabs .q {
+    display: none;
+  }
+
+  .tabs .help-word {
+    position: static;
+    inline-size: auto;
+    block-size: auto;
+    clip-path: none;
   }
 
   .pack-failed,
@@ -2329,4 +2386,93 @@ summary:hover:not(:where(.cards summary)) {
 
 .nb .ask-acts {
   align-items: center;
+}
+
+/* The help tab: the guides as blocks, and one guide's steps, two beside two on a wide window. */
+.guides h3 {
+  margin-block-start: var(--s5);
+  font-size: var(--fs-l);
+}
+
+.guide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s2);
+  block-size: 100%;
+  padding: var(--s4) var(--s5);
+  border-inline-start: 7px solid var(--t);
+  border-radius: 6px;
+  background: var(--surface);
+  text-decoration: none;
+}
+
+.guide:hover strong {
+  text-decoration: underline;
+}
+
+@media (forced-colors: active) {
+  .guide {
+    border: 1px solid;
+    border-inline-start-width: 7px;
+  }
+}
+
+#panel-help article {
+  max-inline-size: 70rem;
+  margin-inline: auto;
+}
+
+#panel-help article h2 {
+  margin-block: var(--s3);
+  font-size: var(--fs-xl);
+}
+
+.back {
+  margin-block-start: var(--s4);
+}
+
+.steps {
+  display: grid;
+  gap: var(--s5);
+  margin-block: var(--s5) 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 62rem) {
+  .steps {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.steps .card {
+  margin: 0;
+}
+
+.steps h3 {
+  margin-block: 0 var(--s4);
+  font-size: var(--fs-l);
+}
+
+.steps .card > p {
+  margin-block-end: var(--s4);
+}
+
+.steps .card > :last-child {
+  margin-block-end: 0;
+}
+
+/* The pictures stay light in dark mode too. */
+.demo {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 35rem;
+  block-size: auto;
+  margin-inline: auto;
+  border: 1px solid var(--control);
+  border-radius: 6px;
+}
+
+.demo + p {
+  margin-block-start: var(--s3);
 }

@@ -15,10 +15,10 @@ import { Star, usePack } from './Pack';
 import {
   Box,
   ColHead,
+  CalmCards,
   CourseCard,
   Group,
   mediumDay,
-  names,
   NewCount,
   Row,
   Title,
@@ -362,16 +362,14 @@ export function Files({ look, tab, files, courses, loaded, total, open }: Props)
         {/* Stays mounted: open cards and typed notes. */}
         <div hidden={filtering}>
           {tab.blocks.length > 0 && <ColHead titles={['colName', 'colSection', 'colType']} />}
-          {shown.length > 0 && <div class="cards">{shown.map(card)}</div>}
+          {shown.length > 0 && (
+            <div class="cards">
+              {shown.map(card)}
+              <CalmCards look={look} courses={tab.empty} text="filesNone" />
+            </div>
+          )}
           {!tab.blocks.length && total > 0 && tab.empty.length === total && (
             <Box text="filesEmpty" />
-          )}
-          {tab.blocks.length > 0 && tab.empty.length > 0 && (
-            <div class="foot">
-              <p class="muted">
-                {t('filesNone')} {names(tab.empty)}.
-              </p>
-            </div>
           )}
         </div>
       </Search>

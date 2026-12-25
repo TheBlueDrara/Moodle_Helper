@@ -335,15 +335,12 @@ test('only checked courses are said to have nothing', () => {
   expect(names(tabs.posts)).toEqual(['אלגברה']);
   expect(names(tabs.files)).toEqual(['אלגברה']);
   expect(names(tabs.tests)).toEqual(['אלגברה', 'כלכלה', 'משפטים']);
-  expect(names(tabs.week)).toHaveLength(4);
+  // The timetable names no course as having no lessons.
+  expect(names(tabs.week)).toEqual([]);
 
-  // מידע-נט not read, unreadable, or with only lessons that are over.
+  // מידע-נט not read.
   const unread = build({ courses, exams: read<Exam>([]) });
-  expect([names(unread.tests), names(unread.week)]).toEqual([[], []]);
-  const over = { title: 'אלגברה', start: PAST, end: PAST + HOUR, room: '' };
-  for (const lessons of [read([over]), { ...read<Lesson>([]), unreadable: true as const }]) {
-    expect(names(build({ courses, lessons }).week)).toEqual([]);
-  }
+  expect(names(unread.tests)).toEqual([]);
 });
 
 test('days of the week', () => {
@@ -908,4 +905,35 @@ describe('the date filter of the other tabs', () => {
     }));
     expect(only).toMatchObject({ shown: [], why: [] });
   });
+});
+
+test('a Sunday or virtual lesson gets its Zoom link, or the course page', () => {
+  // NOW is a Sunday noon.
+  const lesson = (start: number, room: string) => ({
+    title: 'אלגברה',
+    start,
+    end: start + HOUR,
+    room,
+  });
+  const zoom = { id: 5, name: "שיעור יום א'", module: 'zoom', url: address('zoom', 5) };
+  const tabs = build({
+    courses: [course(1, 'אלגברה')],
+    files: [{ id: 1, name: 'אלגברה', items: [zoom] }],
+    lessons: read([
+      lesson(NOW + HOUR, '204'),
+      lesson(NOW + 2 * DAY, '101'),
+      lesson(NOW + 3 * DAY, 'כיתה וירטואלית'),
+      lesson(NOW + 7 * DAY, 'כיתה וירטואלית'),
+    ]),
+  });
+  const [block] = tabs.week.blocks;
+  const slots = [...block!.lessons, ...block!.later];
+  const page = `${BASE}/course/view.php?id=1`;
+  expect(slots.map(({ room, zoom, url, page }) => [room, zoom, url, page])).toEqual([
+    ['204', true, address('zoom', 5), undefined],
+    ['101', undefined, undefined, undefined],
+    // A Wednesday: the only item names Sunday.
+    [undefined, true, page, true],
+    [undefined, true, address('zoom', 5), undefined],
+  ]);
 });

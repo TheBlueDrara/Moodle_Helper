@@ -207,7 +207,8 @@ test('popup links to Moodle pages, unread counts and courses', async () => {
   });
   render(<App />, root);
   await shows('קורס לדוגמה');
-  expect(root.querySelectorAll('nav a')).toHaveLength(5);
+  expect(root.querySelectorAll('nav a')).toHaveLength(6);
+  expect(root.querySelector('nav a')!.getAttribute('href')).toMatch(/dashboard\.html#posts\/help$/);
   expect([...root.querySelectorAll('.badge')].map((b) => b.textContent)).toEqual(['2']);
   const links = [...root.querySelectorAll('.courses a')].map((a) => a.getAttribute('href'));
   expect(links).toEqual([
@@ -493,8 +494,13 @@ test('posts: some courses not checked, saved rows stay', async () => {
   expect(uncheckedLinks().map((a) => a.getAttribute('href'))).toEqual(
     [2, 3].map((id) => `https://moodle.example.ac.il/course/view.php?id=${id}`),
   );
-  // Never listed as having nothing.
-  expect(textOf('posts')).toContain(`${he.postsNone.message} קורס 1.`);
+  // Only the checked course is said to have nothing, on a card with nothing to open.
+  const calm = [...panelOf('posts').querySelectorAll('.course-card.calm')];
+  expect(calm.map((c) => c.textContent)).toEqual([`קורס 1${he.postsNone.message}`]);
+  expect(calm[0]!.querySelector('details, a, button')).toBeNull();
+  // Not under a topic.
+  location.hash = 'posts/grades';
+  await vi.waitFor(() => expect(panelOf('posts').querySelector('.calm')).toBeNull());
 });
 
 test('posts: data saved without the field counts as not checked', async () => {
@@ -1799,29 +1805,6 @@ test('week: not connected heads the Zoom meetings, and the line says nothing of 
   vi.mocked(Date.now).mockRestore();
 });
 
-test.each([
-  ['named', 'שיעור לדוגמה', true],
-  ['not named beside an unmatched lesson', 'משהו אחר', false],
-] as const)('week: courses without lessons are %s', async (_, title, named) => {
-  const lessons = saved([{ ...lessonAt(TODAY + hour), title }]);
-  sendMessage.mockReturnValue(new Promise(() => {}));
-  const tracker = {
-    baseUrl: 'https://moodle.example.ac.il',
-    fetchedAt: TODAY,
-    courses: [course(1, { name: 'שיעור לדוגמה' }), course(2, { name: 'בלי שיעורים' })],
-  };
-  await next({
-    lessons,
-    tracker,
-    cache: { baseUrl: tracker.baseUrl, items: [], fetchedAt: TODAY },
-  });
-  await inTab('week', title);
-  await inTab('tasks', he.tasksPartial.message);
-  if (named) await inTab('week', `${he.weekNone.message} בלי שיעורים.`);
-  else silent('week', 'weekNone');
-  vi.mocked(Date.now).mockRestore();
-});
-
 const PANEL_BASE = 'https://moodle.example.ac.il';
 const MINUTE = 60_000;
 const panelCache = (ids: number[], at = TODAY + 50 * 60_000) => ({
@@ -2504,7 +2487,9 @@ test('popup next: a lesson with its Zoom meeting is one row, an exam with no hou
   expect(lesson!.querySelector('b')!.textContent).toBe('אלגברה');
   expect(lesson!.getAttribute('href')).toBe(zoomUrl);
   expect(lesson!.getAttribute('title')).toBe(`${FULL} · אלגברה - תגבור`);
-  expect(lesson!.querySelector('.muted')!.textContent).toMatch(/10:00 · מיקום: 101 · Zoom$/);
+  expect(lesson!.querySelector('.muted')!.textContent).toMatch(
+    /10:00 · מיקום: 101 · קישור ל-Zoom$/,
+  );
   const [exam] = rowsUnder('nextExam');
   expect(exam!.className).toBe('item c4');
   expect(exam!.getAttribute('href')).toMatch(/dashboard\.html#tests\/exams$/);
@@ -2512,6 +2497,26 @@ test('popup next: a lesson with its Zoom meeting is one row, an exam with no hou
   const when = exam!.querySelector('.muted')!.textContent!;
   expect(when).not.toContain(':');
   expect(when).toContain(he.roomNotSet.message);
+});
+
+test.each([
+  ['certain', "שיעור יום א'", true],
+  ['uncertain', 'שיעור יום ב', false],
+] as const)('popup next: a Sunday lesson with a %s Zoom link', async (_, name, certain) => {
+  const item = { id: 5, name, module: 'zoom', url: zoomUrl };
+  await nextPage([], {
+    lessons: readNow([lessonOf(SUNDAY + 2 * HOUR, { room: 'כיתה וירטואלית' })]),
+    searchIndex: { baseUrl: PANEL_BASE, at: 1, courses: [{ id: 1, name: FULL, items: [item] }] },
+  });
+  await vi.waitFor(() => expect(heads()).toContain(he.nextLesson.message));
+  const [lesson] = rowsUnder('nextLesson');
+  expect(lesson!.textContent).not.toContain('וירטואלית');
+  expect(lesson!.getAttribute('href')).toMatch(certain ? /mod\/zoom/ : /dashboard\.html#week$/);
+  expect(lesson!.textContent!.includes(he.zoomLink.message)).toBe(certain);
+  const page = under('nextLesson').querySelector('.change-line a');
+  expect(page?.getAttribute('href')).toBe(
+    certain ? undefined : `${PANEL_BASE}/course/view.php?id=1`,
+  );
 });
 
 test('popup next: a lesson without Zoom leads to the timetable; an exam today stays all day', async () => {
@@ -3490,7 +3495,7 @@ test('files by date: undated are hidden, star and hide work, and a search wins',
   vi.mocked(Date.now).mockRestore();
 });
 
-test('lessons by date: a short table, then seven columns with the rest folded', async () => {
+test('lessons by date: a short table, then the first seven days only', async () => {
   const lessons = [1, 3, 4, 8, 9, 10, 11, 12, 13].map((n) => lessonAt(TODAY + n * 24 * hour));
   await next({ lessons: saved(lessons) });
   await vi.waitFor(() => expect(pick('week')).not.toBeNull());
@@ -3507,7 +3512,9 @@ test('lessons by date: a short table, then seven columns with the rest folded', 
 
   await byDate('week', '14');
   await vi.waitFor(() => expect(columns()).toBe(7));
-  expect(folded()).toBe(2);
+  // What does not fit is not listed, and that is said.
+  expect(folded()).toBe(0);
+  await says('week', 'weekFirstDays');
   expect([cardsText(), tabNumbers()]).toEqual(before);
 
   await byDate('week', 'dates', '2027-01-01', '2027-01-05');
@@ -3888,4 +3895,13 @@ test('recordings: a changed page is never "none", and a failed course stays unde
   vi.unstubAllGlobals();
   vi.useRealTimers();
   vi.mocked(Date.now).mockRestore();
+});
+
+test('the header leads to asking a lecturer, from every tab', async () => {
+  await withCourses([course(1, { posts: [] })]);
+  const link = root.querySelector('header .ask-entry')!;
+  expect(link.getAttribute('href')).toBe('#posts/help');
+  expect(link.textContent).toBe(he.askEntry.message);
+  location.hash = 'posts/help';
+  await inTab('posts', he.askWhom.message);
 });

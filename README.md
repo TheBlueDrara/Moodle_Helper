@@ -15,7 +15,7 @@ It is a personal project and is not connected to the college. The screens are in
 - **Your own tasks:** a title, a course and a date, listed, counted and announced with the homework, and always marked as yours.
 - **Study pack:** star course files to keep them at the top of their course, each with a short note.
 - **Calendar file:** deadlines and exams as an `.ics` file for any calendar.
-- **שעת קבלה:** fills in the college's own form for asking a lecturer for a session, and shows the lecturer, your email and phones, and the message to edit. It is sent only when you press "שליחה" (or send it on the form yourself). "פניה למרצה" opens the same form empty.
+- **שעת קבלה:** fills in the college's own form for asking a lecturer for a session, and shows the lecturer, your email and phones, and the message to edit. It is sent only when you press "שליחה" (or send it on the form yourself). "מייל למרצה" opens the same form empty. The button "שעת קבלה ומייל למרצה" at the top of the dashboard leads there.
 
 The extension sends two things only, each after your press: a file you hand in, and this form.
 

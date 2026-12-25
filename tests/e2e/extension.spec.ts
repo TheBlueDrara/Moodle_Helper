@@ -743,8 +743,8 @@ test(`what's next`, async ({ moodle }, info) => {
   await unconnected.setViewportSize({ width: 1100, height: 700 });
   await unconnected.goto(url);
   await expect(unconnected.locator('#panel-week .box button')).toBeVisible();
-  // Only Moodle's parts of the thin line: the next task and the late one.
-  await expect(unconnected.locator('.now a')).toHaveCount(2);
+  // Only Moodle's parts of the thin line: the next task, and the meeting with its Zoom link.
+  await expect(unconnected.locator('.now a')).toHaveCount(3);
   await shootWidths(unconnected, info, 'week-unconnected');
   await unconnected.close();
 
@@ -803,7 +803,8 @@ test(`what's next`, async ({ moodle }, info) => {
     return saved;
   });
   await expect(week.locator('.colhead .days span')).toHaveCount(6);
-  await expect(week.locator('summary').filter({ hasText: 'שיעורים נוספים (4)' })).toBeVisible();
+  // What does not fit in the seven days is not listed.
+  await expect(week.locator('.later')).toHaveCount(0);
   await openFolds(dashboard);
   await shootWidths(dashboard, info, 'week-long', [1600, 1100, 800, 700, 400, 360]);
   await expect(line.locator('b')).toHaveCount(3);
@@ -1456,8 +1457,9 @@ test(`dashboard tabs`, async ({ moodle }, info) => {
   await expect(page.locator('#panel-week .pill.now-on')).toBeAttached();
   await expect(page.locator('.now')).toContainText('מתקיים עכשיו');
   // The meeting during the lesson is its link, not a second lesson.
-  await expect(page.locator('#panel-week .slot a')).toHaveCount(1);
-  await expect(page.locator('#panel-week .group').first().locator('.slot')).toHaveCount(1);
+  const first = page.locator('#panel-week .group').first();
+  await expect(first.locator('.slot a')).toHaveCount(1);
+  await expect(first.locator('.slot')).toHaveCount(1);
   await shootTabs('filled', [1600, 1100, 400]);
 
   // One colour per course, in every tab.
@@ -2566,14 +2568,14 @@ test('the popup shows a lesson and its Zoom once, and the open panel follows the
   await expect(popup.getByRole('heading', { name: 'מפגש Zoom הבא' })).toHaveCount(0);
   const row = popup.locator('section', { hasText: 'השיעור הבא' }).locator('a.item');
   await expect(row).toHaveCount(1);
-  await expect(row).toContainText('101 · Zoom');
+  await expect(row).toContainText('101 · קישור ל-Zoom');
 
   const panel = await extension.context.newPage();
   await panel.setViewportSize({ width: 320, height: 700 });
   await panel.goto(`chrome-extension://${extension.id}/sidepanel.html`);
-  await expect(panel.getByText('101 · Zoom')).toBeVisible();
+  await expect(panel.getByText('101 · קישור ל-Zoom')).toBeVisible();
   await worker.evaluate((data) => chrome.storage.local.set(data), lessons('202'));
-  await expect(panel.getByText('202 · Zoom')).toBeVisible();
+  await expect(panel.getByText('202 · קישור ל-Zoom')).toBeVisible();
   expect(await fitsWidth(panel)).toBe(true);
 });
 
@@ -2810,15 +2812,14 @@ test('a lesson with a message about it, and an exam that moved', async ({ moodle
   await expect(mark).toHaveAttribute('href', href);
   await expect(mark).toHaveAttribute('title', title);
   await expect(mark).toHaveAttribute('aria-label', `יש הודעה על שינוי: ${title}`);
-  await expect(week.locator('summary .pill')).toHaveText('יש הודעה על שינוי');
+  // A lesson after the columns keeps its line for the message about it.
+  await expect(week.locator('.later a.changed')).toHaveCount(1);
   await expect(week.locator('div.foot')).toContainText('לפי כותרת ההודעה בלבד');
   const line = dashboard.locator('.now');
   await expect(line.locator('a.changed')).toHaveAttribute('href', href);
   await expect(line.locator('a.changed')).toHaveText('יש הודעה');
   await expect(line).toContainText('התאריך שונה');
   await openFolds(dashboard);
-  // Open, the lesson's own mark is enough.
-  await expect(week.locator('summary .pill')).toBeHidden();
   await shootWidths(dashboard, info, 'week', [1440, 1100, 400]);
 
   await dashboard.setViewportSize({ width: 1440, height: 700 });
@@ -3340,7 +3341,7 @@ test('courses are cards in four tabs: they answer closed, and keep what was type
   // Both lecturer buttons are in sight on every closed card.
   await expect(card('posts', 2).locator('details[open]')).toHaveCount(0);
   await expect(card('posts', 2).getByRole('button', { name: /בקשת שעת קבלה/ })).toBeVisible();
-  await expect(card('posts', 2).getByRole('button', { name: /פניה למרצה/ })).toBeVisible();
+  await expect(card('posts', 2).getByRole('button', { name: /מייל למרצה/ })).toBeVisible();
 
   await openTab(page, 'tests');
   await press('tests', 2);

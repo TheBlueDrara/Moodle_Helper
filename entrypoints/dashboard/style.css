@@ -131,6 +131,18 @@ ul {
   z-index: 1;
 }
 
+.tile .zoom {
+  padding: var(--s2) var(--s3);
+  border: 1px solid var(--control);
+  border-radius: 6px;
+  font-size: var(--fs-s);
+  font-weight: 600;
+}
+
+.tile .zoom:hover {
+  text-decoration: underline;
+}
+
 /* Only a task's title is cut. */
 .tile .cut {
   display: -webkit-box;
@@ -1542,8 +1554,9 @@ ul.days.has-today::before {
 .later {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   gap: 0 var(--s3);
-  padding-block: var(--s2);
+  padding-block: var(--s3);
 }
 
 .later .lesson {
@@ -1703,6 +1716,10 @@ html:has(.job-bar) {
     display: none;
   }
 
+  #panel-week .colhead + .group {
+    margin-block-start: var(--s4);
+  }
+
   .days {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1823,6 +1840,15 @@ html:has(.job-bar) {
   header .update {
     flex: 1 0 33%;
     text-align: end;
+  }
+
+  /* Four buttons on one line. */
+  header {
+    column-gap: var(--s3);
+  }
+
+  header :is(.button, button) {
+    padding-inline: var(--s3);
   }
 
   /* Both header buttons go to the second line together. */
@@ -1986,6 +2012,34 @@ summary:hover:not(:where(.cards summary)) {
   from {
     opacity: 0;
     transform: translateY(4px);
+  }
+}
+
+/* A course with nothing is quieter than the others. */
+.course-card.calm {
+  --soft: 8%;
+}
+
+@media (prefers-color-scheme: dark) {
+  .course-card.calm {
+    --soft: 12%;
+  }
+}
+
+.ask-whom {
+  margin-block-start: var(--s4);
+  font-size: var(--fs-l);
+}
+
+/* The narrower header keeps the first words; a screen reader still gets all of them. */
+@media (max-width: 62rem) {
+  .ask-entry .long {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 

@@ -25,6 +25,9 @@ export function DashboardLink() {
 export function QuickLinks({ baseUrl, cache }: { baseUrl: string; cache?: Cache }) {
   return (
     <nav class="quick" aria-label={t('quickLinks')}>
+      <a href={`${browser.runtime.getURL('/dashboard.html')}#posts/help`} target="_blank">
+        {t('askEntry')}
+      </a>
       {QUICK_LINKS.map(([label, path, counter]) => {
         const unread = counter && cache?.[counter];
         return (

@@ -23,6 +23,7 @@ import {
   type Item,
 } from '../../lib/moodle/items';
 import { changeOn } from '../../lib/moodle/lessonChange';
+import { readSearchList } from '../../lib/moodle/search';
 import { readTracker } from '../../lib/moodle/tracker';
 import { ownDay, ownItems, readOwn } from '../../lib/ownTasks';
 import { t } from '../../lib/page';
@@ -145,6 +146,7 @@ export function Report({ baseUrl, panel }: { baseUrl: string; panel?: boolean })
         own: await readOwn(baseUrl),
         colors: await readCourseColors(baseUrl),
         known: await knownCourses(),
+        files: (await readSearchList(baseUrl))?.courses,
       };
     }, [baseUrl]),
   );

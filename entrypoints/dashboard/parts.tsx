@@ -112,27 +112,6 @@ export const Summary = (props: { at?: string; children: ComponentChildren }) => 
   </summary>
 );
 
-/** `fresh`: how many new ones are inside, so none hides unnoticed. */
-export function Fold(props: {
-  label: string;
-  count: number;
-  fresh?: number;
-  /** A mark of something inside. */
-  note?: ComponentChildren;
-  children: ComponentChildren;
-}) {
-  return (
-    <details>
-      <Summary>
-        {props.label} (<bdi>{props.count}</bdi>)
-        <NewCount n={props.fresh ?? 0} />
-        {props.note && <span class="pill warn">{props.note}</span>}
-      </Summary>
-      {props.children}
-    </details>
-  );
-}
-
 /** A heading with its count, inside a card: there are no folds there. */
 export function Part(props: {
   label: string;
@@ -212,6 +191,24 @@ export function CourseCard(props: {
   );
 }
 
+/** The courses that were checked and have nothing here: after the others, nothing to open. */
+export const CalmCards = (props: { look: Look; courses: Course[]; text: string }) => (
+  <>
+    {props.courses.map((course) => (
+      <CourseCard
+        key={course.id}
+        look={props.look}
+        course={course}
+        name={course.name}
+        id={String(course.id)}
+        opened={new Set()}
+        class="calm"
+        lines={<span class="card-line muted">{t(props.text)}</span>}
+      />
+    ))}
+  </>
+);
+
 /**
  * The order of the cards stays as first seen while the tab is open. `redo`: what the user chose;
  * when it changes, they may be sorted again.
@@ -272,15 +269,6 @@ export function Title(props: {
     </>
   );
 }
-
-/** Course names in the line at the bottom of a tab. */
-export const names = (courses: Course[]) =>
-  courses.map((course, i) => (
-    <span key={course.id}>
-      {i > 0 && ', '}
-      <bdi title={course.fullName}>{course.name}</bdi>
-    </span>
-  ));
 
 export function YedionLink({ button }: { button?: boolean }) {
   return (

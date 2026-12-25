@@ -219,6 +219,7 @@ function Cards(props: {
       </>
     );
   const change = lesson?.entry.change;
+  const zoom = t(lesson?.entry.page ? 'zoomPage' : 'zoomLink');
   const mark = exam && examMark(exam.entry.exam, now);
   const cards: [kind: 'task' | 'lesson' | 'exam', label: string, card: Card | undefined][] = [
     [
@@ -287,10 +288,28 @@ function Cards(props: {
               <>
                 {named(lesson)}
                 {!lesson.entry.running && date(lesson.entry.start)}
-                {then(lesson.entry.room || (lesson.entry.zoom && lessons ? 'Zoom' : ''), 'room')}
+                {then(
+                  lesson.entry.room || (lesson.entry.zoom && !lesson.entry.url ? 'Zoom' : ''),
+                  'room',
+                )}
               </>
             ),
-            marks: change && <ChangeLink change={change} short />,
+            marks: (
+              <>
+                {change && <ChangeLink change={change} short />}
+                {lesson.entry.url && (
+                  <a
+                    class="zoom"
+                    href={lesson.entry.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={`${zoom}: ${lesson.course?.name ?? lesson.name}`}
+                  >
+                    {zoom}
+                  </a>
+                )}
+              </>
+            ),
           }
         : nothing.lesson
           ? { href: '#week', state: nothing.lesson }
@@ -542,6 +561,13 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
         end={<OpenSettings quiet />}
         marked={news.done}
       >
+        <a class="button ask-entry" href="#posts/help">
+          {/* One flex item, or the space between the two is dropped. */}
+          <span>
+            {t('askShort')}
+            <span class="long"> {t('askShortMore')}</span>
+          </span>
+        </a>
         {news.button && (
           <button type="button" class="seen" onClick={(e) => void news.toggle(e)}>
             {t(news.done ? 'newUndo' : 'newSeen')}

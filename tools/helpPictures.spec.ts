@@ -471,11 +471,13 @@ test('asking for a session', async ({ app }) => {
   const { yedion, context } = app;
   Object.assign(yedion.form, newContact(), { email: 'name@example.com' });
   await app.set(invented(app.moodle.url));
-  const page = await app.page('dashboard.html#posts');
-  const chip = page.locator('.topics [href="#posts/help"]');
-  await chip.click();
-  await expect(chip).toHaveAttribute('aria-current', 'true');
-  await shot(page, 'ask-1', { target: chip, at: 0.15 });
+  const page = await app.page('dashboard.html');
+  // The header has less around it than the tabs' content.
+  await page.setViewportSize({ width: 338, height: 700 });
+  const entry = page.locator('header .ask-entry');
+  await shot(page, 'ask-1', { target: entry, at: 0.25 });
+  await entry.click();
+  await page.setViewportSize({ width: WINDOW, height: 700 });
   const ask = page.locator('.ask-button').first();
   await expect(ask).toBeVisible();
   await shot(page, 'ask-2', { target: ask });

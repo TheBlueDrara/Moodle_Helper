@@ -8,7 +8,7 @@ import type { Row } from './moodle/changes';
 import { changeOn, type Change } from './moodle/lessonChange';
 import { normalize, safeUrl, type Item } from './moodle/items';
 import { isMarathon, marathonDate } from './moodle/marathons';
-import { directUrl, type SearchItem, type SearchList } from './moodle/search';
+import { courseUrl, directUrl, type SearchItem, type SearchList } from './moodle/search';
 import { ownHash, type OwnTask } from './ownTasks';
 import type { PackFile } from './pack';
 import { topicOf, type Topic } from './moodle/topics';
@@ -16,6 +16,7 @@ import { isOpen, statusLabel, type Activity, type Tracker } from './moodle/track
 import type { Exam, Lesson, Saved } from './yedion/schedule';
 import type { Score } from './yedion/score';
 import type { Test, TestsData } from './yedion/yedion';
+import { byZoom, isVirtual, zoomLink } from './zoomLink';
 
 export interface Input {
   baseUrl: string;
@@ -137,6 +138,8 @@ export interface Slot extends Entry {
   room?: string;
   zoom?: true;
   url?: string;
+  /** `url` is the course page: which Zoom link is this lesson's is not certain. */
+  page?: true;
   /** A post says something about this day's schedule. */
   change?: Change;
 }
@@ -675,6 +678,16 @@ export function buildTabs(input: Input, now: number) {
       });
     }
   }
+  for (const { course, slot } of lessonSlots) {
+    if (!byZoom(slot.start, slot.room)) continue;
+    // A virtual room says no more than the link does.
+    if (isVirtual(slot.room)) delete slot.room;
+    slot.zoom = true;
+    if (slot.url || !course) continue;
+    const found = input.files?.find((c) => c.id === course.id)?.items ?? [];
+    slot.url = zoomLink(found, slot.start);
+    if (!slot.url) Object.assign(slot, { url: courseUrl(baseUrl, course.id), page: true });
+  }
   slots.sort((a, b) => a.slot.start - b.slot.start);
   const postsOf = new Map(courses.map((c) => [c.id, c.posts]));
   for (const { course, slot } of slots) {
@@ -849,10 +862,6 @@ export function buildTabs(input: Input, now: number) {
       };
     });
   const listedCourses = new Set((input.files ?? []).filter((c) => !c.failed).map((c) => c.id));
-  // Saved lessons that are all over say nothing about the coming weeks.
-  const lessonsRead =
-    read(lessons) && (!lessons!.items.length || lessons!.items.some((l) => l.end > now));
-
   // The thin line above the tabs.
   const first = <B extends Block<object>, E>(
     blocks: B[],
@@ -915,7 +924,8 @@ export function buildTabs(input: Input, now: number) {
       (b) => [...b.fresh.filter((f) => !f.hidden), ...b.pack],
     ),
     week: {
-      ...tab(weekBlocks, lessonsRead ? courses : [], (b) => [...b.lessons, ...b.later]),
+      // No course is named as having no lessons.
+      ...tab(weekBlocks, [], (b) => [...b.lessons, ...b.later]),
       days,
     },
   };

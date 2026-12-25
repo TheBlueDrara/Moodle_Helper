@@ -77,6 +77,3 @@ Asked by the user on 2026-12-25, with two pictures of the timetable: "here in th
 
 **Not checked:** header width at 400 and 780 in Segoe UI, contrast of muted text on the calm cards (paler than today's, so I expect it to pass), and the real Zoom item page. After building, send pictures of the header at 1440, 780 and 400, a Sunday card with and without a certain link, and calm cards in light and dark.
 
-## Next semester (later, needs a look at the real site first)
-
-מידע-נט's home page, which is read today, lists only the next ten lessons or so. To find out in Claude's window, by looking only: which screen shows the whole timetable, whether it can show semester ב, and from when the college publishes it. Courses in Moodle carry their semester in the name ("2027 א", "2027 שנתי").

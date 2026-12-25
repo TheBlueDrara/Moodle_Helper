@@ -23,10 +23,8 @@ import {
   ColHead,
   ConnectBox,
   datedExam,
-  Fold,
   fullDate,
   Group,
-  names,
   Notice,
   shortDay,
   YedionLink,
@@ -35,15 +33,25 @@ import {
 
 /** Where a lesson is: its room, and its Zoom link when it has one. */
 function Place({ slot }: { slot: Slot }) {
+  const zoom = slot.page ? t('zoomPage') : 'Zoom';
   return (
     <span class="muted">
       {slot.room && <bdi>{slot.room}</bdi>}
-      {slot.url && (
+      {slot.zoom && (
         <>
           {slot.room && ' · '}
-          <a href={slot.url} target="_blank" rel="noreferrer" aria-label={`Zoom: ${slot.title}`}>
-            Zoom
-          </a>
+          {slot.url ? (
+            <a
+              href={slot.url}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={`${zoom}: ${slot.title}`}
+            >
+              {zoom}
+            </a>
+          ) : (
+            zoom
+          )}
         </>
       )}
     </span>
@@ -102,10 +110,13 @@ export function Week({ look, tab, now, access, lessons, exams, tests, examsView 
   const ahead = examsAhead(testsView(tests, 'exams'));
   const examResult = filterByDate(ahead, examRange, now, 'ahead', (it) => datedExam(it.exam, now));
   let { blocks, days } = tab;
+  let cut = false;
   if (filtering) {
     const inRange = new Set(result.shown);
     // The first seven days with a lesson are the columns.
-    days = [...new Set(result.shown.map((s) => s.day))].sort((a, b) => a - b).slice(0, 7);
+    const inDays = [...new Set(result.shown.map((s) => s.day))].sort((a, b) => a - b);
+    days = inDays.slice(0, 7);
+    cut = inDays.length > days.length;
     blocks = tab.blocks
       .map((b) => {
         const shown = [...b.lessons, ...b.later]
@@ -133,9 +144,6 @@ export function Week({ look, tab, now, access, lessons, exams, tests, examsView 
     (access && !lessons) ||
     !!state?.past ||
     (!!lessons?.unreadable && !lessons.items.length);
-  // A block without a matched course could be any of the courses with no lessons.
-  const named =
-    !zoomOnly && tab.empty.length > 0 && tab.blocks.length > 0 && tab.blocks.every((b) => b.course);
   const read = !!lessons && (!!lessons.items.length || !lessons.unreadable);
   const chip = (href: string, current: boolean, label: string, n = 0) => (
     <a class="chip" href={href} aria-current={current ? 'true' : undefined}>
@@ -220,6 +228,7 @@ export function Week({ look, tab, now, access, lessons, exams, tests, examsView 
       )}
       <DateStatus filtering={filtering} count={result.shown.length} />
       {past && <p class="muted range">{t('weekPast')}</p>}
+      {cut && <p class="muted range">{t('weekFirstDays')}</p>}
       {all.length > 0 && !result.shown.length && <Box text="datesEmpty" />}
       {zoomOnly && blocks.length > 0 && <h3 class="zoom-only">{t('weekZoomOnly')}</h3>}
       {days.length > 0 && (
@@ -236,6 +245,10 @@ export function Week({ look, tab, now, access, lessons, exams, tests, examsView 
       {blocks.map((block) => {
         const first = block.lessons[0] ?? block.later[0]!;
         const own = [...new Set(block.lessons.map((s) => s.day))];
+        // After the columns: the next one of a course that has none in them, and what has a warning.
+        const after = block.later.filter(
+          (s, i) => (!i && !block.lessons.length) || s.change || s.isNew,
+        );
         return (
           <Group
             key={block.key}
@@ -265,21 +278,14 @@ export function Week({ look, tab, now, access, lessons, exams, tests, examsView 
                 </li>
               ))}
             </ul>
-            {block.later.length > 0 && (
-              <Fold
-                label={t(zoomOnly ? 'moreZoom' : 'nextMoreLessons')}
-                count={block.later.length}
-                fresh={block.later.filter((s) => s.isNew).length}
-                note={block.later.some((s) => s.change) && t('lessonChange')}
-              >
-                <ul>
-                  {block.later.map((slot) => (
-                    <li class="later num" key={slot.key}>
-                      <bdi>{shortDay(slot.start)}</bdi> <Time slot={slot} />
-                    </li>
-                  ))}
-                </ul>
-              </Fold>
+            {after.length > 0 && (
+              <ul>
+                {after.map((slot) => (
+                  <li class="later num" key={slot.key}>
+                    <bdi>{shortDay(slot.start)}</bdi> <Time slot={slot} />
+                  </li>
+                ))}
+              </ul>
             )}
           </Group>
         );
@@ -292,16 +298,9 @@ export function Week({ look, tab, now, access, lessons, exams, tests, examsView 
           {/* Also with no mark on screen: that must never read as "nothing changed". */}
           {tab.blocks.length > 0 && <p class="muted">{t('lessonChangeHint')}</p>}
           {read && (
-            <>
-              {named && (
-                <p class="muted">
-                  {t('weekNone')} {names(tab.empty)}.
-                </p>
-              )}
-              <p class="muted">
-                {t('testsReadAt')} <bdi>{fullDate(lessons.readAt)}</bdi>
-              </p>
-            </>
+            <p class="muted">
+              {t('testsReadAt')} <bdi>{fullDate(lessons.readAt)}</bdi>
+            </p>
           )}
         </div>
       )}

@@ -10,7 +10,7 @@ const TAB_NAMES: Record<NonNullable<Guide['start']>, string> = {
   files: 'tabFiles',
   recordings: 'tabRecordings',
   week: 'tabWeek',
-  'posts/help': 'tabPosts',
+  'posts/help': 'askEntry',
 };
 
 function GuideStep({ guide, step, n }: { guide: Guide; step: Step; n: number }) {

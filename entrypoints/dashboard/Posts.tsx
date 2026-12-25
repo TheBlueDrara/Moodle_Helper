@@ -18,12 +18,12 @@ import { AskButton, AskPanel, type Asking } from './Ask';
 import { ALL_DATES, DateLine, useHeld } from './DateFilter';
 import {
   Box,
+  CalmCards,
   Cap,
   ColHead,
   CourseCard,
   mediumDate,
   mediumDay,
-  names,
   NewCount,
   Row,
   shortDay,
@@ -232,7 +232,7 @@ export function Posts({ look, tab, filter, now, courses, asking, shown: onScreen
               href={topic === 'all' ? '#posts' : `#posts/${topic}`}
               aria-current={filter === topic ? 'true' : undefined}
             >
-              {t(key)}
+              {t(topic === 'help' ? 'askEntry' : key)}
               {n > 0 && <bdi>{n}</bdi>}
             </a>
           );
@@ -251,7 +251,8 @@ export function Posts({ look, tab, filter, now, courses, asking, shown: onScreen
       <p class="sr" role="status">
         {t('searchCount')} {shown}
       </p>
-      {blocks.length > 0 && (
+      {help && blocks.length > 0 && <h3 class="ask-whom">{t('askWhom')}</h3>}
+      {!help && blocks.length > 0 && (
         <ColHead titles={['colPost', filter === 'all' ? 'colTopic' : '', 'colPosted']} />
       )}
       {blocks.length > 0 && (
@@ -299,6 +300,9 @@ export function Posts({ look, tab, filter, now, courses, asking, shown: onScreen
               </CourseCard>
             );
           })}
+          {filter === 'all' && !inTopic.filtering && (
+            <CalmCards look={look} courses={tab.empty} text="postsNone" />
+          )}
         </div>
       )}
       {!blocks.length && inTopic.hidden.length > 0 && <Box text="datesEmpty" />}
@@ -315,19 +319,6 @@ export function Posts({ look, tab, filter, now, courses, asking, shown: onScreen
       )}
       {!blocks.length && !inTopic.hidden.length && !!courses?.length && !allChecked && (
         <Box text="postsEmptyPartial" />
-      )}
-      {courses !== undefined && (
-        <div class="foot">
-          <p class="muted">
-            {/* The help view already gives each course a block that says so. */}
-            {!help && all.some(matching) && tab.empty.length > 0 && (
-              <>
-                {t('postsNone')} {names(tab.empty)}.{' '}
-              </>
-            )}
-            {t('topicHint')}
-          </p>
-        </div>
       )}
     </>
   );

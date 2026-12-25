@@ -37,6 +37,7 @@ import {
   Cap,
   ColHead,
   ConnectBox,
+  CalmCards,
   CourseCard,
   datedExam,
   dayAndTime,
@@ -44,7 +45,6 @@ import {
   examState,
   fullDate,
   mediumDay,
-  names,
   NewCount,
   Part,
   Row,
@@ -813,6 +813,9 @@ export function Tests(props: Props) {
               </CourseCard>
             );
           })}
+          {view === 'all' && !filtering && (
+            <CalmCards look={look} courses={tab.empty} text="testsNone" />
+          )}
         </div>
       )}
       {all.length > 0 && !blocks.length && <Box text="datesEmpty" />}
@@ -821,13 +824,8 @@ export function Tests(props: Props) {
         <Box text={view === 'grades' ? 'gradesEmpty' : 'examsEmpty'} />
       )}
       <div class="foot">
-        {viewed.length > 0 || Number.isFinite(shownAt) ? (
+        {(view !== 'all' && viewed.length > 0) || (access && Number.isFinite(shownAt)) ? (
           <p class="muted">
-            {view === 'all' && tab.empty.length > 0 && viewed.length > 0 && (
-              <>
-                {t('testsNone')} {names(tab.empty)}.{' '}
-              </>
-            )}
             {view !== 'all' && viewed.length > 0 && (
               <>{t(view === 'grades' ? 'testsOnlyGrades' : 'testsOnlyExams')} </>
             )}

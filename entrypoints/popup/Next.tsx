@@ -7,6 +7,7 @@ import { dayWords, israelDate, israelDay } from '../../lib/israelTime';
 import type { Item } from '../../lib/moodle/items';
 import type { Tracker } from '../../lib/moodle/tracker';
 import { t } from '../../lib/page';
+import type { SearchList } from '../../lib/moodle/search';
 import { buildTabs, savedState, type Course } from '../../lib/tabs';
 import {
   examMark,
@@ -29,6 +30,8 @@ interface Props {
     tracker?: Tracker;
     colors: Record<number, number>;
     known: string[];
+    /** The saved list of the courses' items: the Zoom links. */
+    files?: SearchList['courses'];
   };
   items?: Item[];
   /** With their short names. */
@@ -39,7 +42,7 @@ interface Props {
 }
 
 export function Next({ baseUrl, saved, items, courses, now, meetingRow }: Props) {
-  const { lessons, exams, tracker, colors, known } = saved;
+  const { lessons, exams, tracker, colors, known, files } = saved;
   const dashboard = browser.runtime.getURL('/dashboard.html');
   // The dashboard's top line, so that both merge a lesson with its Zoom meeting alike.
   const { lesson, exam } = buildTabs(
@@ -53,6 +56,7 @@ export function Next({ baseUrl, saved, items, courses, now, meetingRow }: Props)
       items,
       lessons,
       exams,
+      files,
       news: [],
       known,
     },
@@ -142,6 +146,17 @@ export function Next({ baseUrl, saved, items, courses, now, meetingRow }: Props)
     </p>
   );
 
+  // Which link is not certain: the row leads to the timetable, and the course page has its own.
+  const zoom = lesson?.entry;
+  const zoomPage = zoom?.page && (
+    <p class="change-line">
+      <a href={zoom.url} target="_blank" rel="noreferrer" aria-label={`${t('zoomPage')}: ${name}`}>
+        {t('zoomPage')}
+      </a>
+    </p>
+  );
+  const link = zoom?.page ? undefined : zoom?.url;
+
   return (
     <>
       {lessons
@@ -159,7 +174,7 @@ export function Next({ baseUrl, saved, items, courses, now, meetingRow }: Props)
           <h2>{t('nextLesson')}</h2>
           {row(
             lesson,
-            lesson.entry.url ?? `${dashboard}#week`,
+            link ?? `${dashboard}#week`,
             lesson.entry.start,
             true,
             lesson.entry.running ? (
@@ -167,10 +182,16 @@ export function Next({ baseUrl, saved, items, courses, now, meetingRow }: Props)
             ) : (
               <span class="rel">{day(lesson.entry.start)}</span>
             ),
-            [place(lesson.entry.room), lesson.entry.zoom ? 'Zoom' : ''],
+            [
+              place(lesson.entry.room),
+              link ? t('zoomLink') : lesson.entry.zoom && !lesson.entry.url ? 'Zoom' : '',
+            ],
             extra,
             undefined,
-            changed,
+            <>
+              {zoomPage}
+              {changed}
+            </>,
           )}
         </section>
       )}

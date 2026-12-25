@@ -11,11 +11,11 @@ import {
 import { ALL_DATES, DateLine, DateStatus, useHeld } from './DateFilter';
 import {
   Box,
+  CalmCards,
   Cap,
   ColHead,
   CourseCard,
   dayAndTime,
-  names,
   NewCount,
   Part,
   Row,
@@ -357,18 +357,14 @@ export function Tasks({
               )}
             </CourseCard>
           ))}
+          {!done && !filtering && listed && !partial && (
+            <CalmCards look={look} courses={tab.empty} text="tasksNone" />
+          )}
         </div>
       )}
       {!done && courses !== undefined && (
         <div class="foot">
-          <p class="muted">
-            {listed && !partial && tab.empty.length > 0 && (
-              <>
-                {t('tasksNone')} {names(tab.empty)}.{' '}
-              </>
-            )}
-            {graded}
-          </p>
+          <p class="muted">{graded}</p>
         </div>
       )}
     </>

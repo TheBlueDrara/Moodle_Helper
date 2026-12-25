@@ -66,7 +66,15 @@ State on 2026-12-25. Rules for working here are in [CLAUDE.md](../CLAUDE.md); th
 - **Drawings, marked "איור":** NotebookLM (2), Google Calendar (2), the menu of מידע-נט, Chrome's toolbar. Not compared with the real screens.
 - **Never tried for real, so their guides may need a change:** handing in, sending a request, importing the calendar, a smaller copy or sound only.
 
-**Now (18:19): 0.38.0** Zoom on Sunday lessons, no "שיעורים נוספים", a שעת קבלה button that is seen; **0.39.0** next semester's timetable (both in docs/WEEK-ZOOM.md). The user asked three times where the שעת קבלה button is: it is only under one filter of the messages tab.
+**0.38.0 is ready (18:52): Zoom on Sunday lessons, and a שעת קבלה button that is seen** (docs/WEEK-ZOOM.md). Built, committed, in `.output/chrome-mv3`; the user reloads.
+- **Zoom:** a lesson on Sunday, or in a virtual room, links to the one Zoom item that fits it (`lib/zoomLink.ts`). When it is not certain which, the link is "Zoom בדף הקורס". Both real Sunday lessons got the right item. Items named "הקלטות…" are never used.
+- **Before the files tab was opened once** there is no saved list, so the link goes to the course page.
+- **"שיעורים נוספים" is gone.** Only a course's next lesson outside the seven days, or one with a change, is still listed.
+- **"שעת קבלה ומייל למרצה"** is at the top of every tab and in the popup's links. It opens `#posts/help`: every course, with both buttons.
+- **Courses with nothing** are cards with "אין הודעות כרגע" and the like, in four tabs.
+- **Checked:** 862 unit and 47 browser tests, `ux-expert`, real data, clean install. **Not checked:** the Zoom item's own page, a real room together with Zoom, contrast measured.
+
+**Now (18:52): 0.39.0**, next semester's timetable. The screen was found, semester ב is published, the plan and design are in docs/SEMESTER.md. The coder builds it.
 
 **AI question at hand-in, still not found.** Looked at four more handed-in tasks (20888, 54813, 20711, 57713): nothing about it. 26331 is not linked on its course's main page and was not opened. The user is asked for a screenshot at their next hand-in.
 

@@ -6,7 +6,7 @@ User's decision, 2026-12-24: build both. Guidance by `ux-expert`, plan by the ma
 
 - Only a press on "שליחה" sends, once per opened form, to the one lecturer on the form. No retry, nothing in the background, no list of lecturers.
 - Before the press on "ביצוע" everything is compared with what the panel showed. Any difference: nothing is sent.
-- The extension never says "sent". It says that it pressed, and shows the site's own answer. What the site answers is unknown until the user's first real request.
+- The extension never says "sent". It says that it pressed, and shows the site's own answer. The site's answer was seen at the first real request, below.
 - Lecturer, email, phones and `CourseCode` live in memory only: never saved, logged or put in an address.
 - Claude never presses "שליחה" or "ביצוע" on the real form. Only the mock proves the sending; the user does the first real one.
 
@@ -79,3 +79,9 @@ The rules of sending did not change. These replace the texts and places above:
 - The note on the form goes away after the user's own "ביצוע", and says that there are two ways to send and only one may be used.
 - A panel that cannot send has "סגירה", which leaves the form's tab open: the student may be typing there.
 - Both buttons stand together, also at 400 px.
+
+## The site's real answer (user, 2026-12-25, 1.3.1)
+
+After "שליחה" the form's tab shows a window with a green tick: "פנייתך הועברה למרצה : ‹name›", "רוצה לעקוב אחר הטיפול בפנייתך? - מספר פנייה למעקב ‹number›", "בתאריך : ‹date› בשעה : ‹time›", and a button "סגור".
+
+The extension does not read it: it still says that it is not known whether the request was sent. Reading only the words "פנייתך הועברה למרצה" would let it say so. An idea, not approved.

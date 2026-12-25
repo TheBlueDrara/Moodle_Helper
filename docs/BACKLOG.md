@@ -25,7 +25,6 @@ All 18 ideas were approved on 2026-12-24 ("yes, build all the ideas"). For idea 
 Idea 14 replaces the thin top line.
 
 ## Waiting for the user
-- The first real שעת קבלה request. With the newest version, so that it also tests "שליחה"
 - A screenshot of the AI question, the next time Moodle asks it at a hand-in
 - Three real NotebookLM screenshots for the guide
 - The first real hand-in, and the first smaller copy or sound only by the button

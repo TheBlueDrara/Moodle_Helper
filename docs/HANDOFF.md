@@ -4,7 +4,8 @@ State on 2026-12-25. **Newest first: read the next block, then the older ones.**
 
 **1.3.1 is ready (23:39): the contact form opens again.** Built, committed, in `.output/chrome-mv3`; the user reloads.
 - **The bug** (user's first real try, 23:37: an empty tab, nothing sent): the policy from 1.1.0 had `form-action https://wwwi.colman.ac.il`, and Chrome applies it to redirects too. The real form goes `login.aspx` → `is.colman.ac.il/nidp`. Now `https://*.colman.ac.il:*`; the mock redirects the same way.
-- **Checked on the real site:** the form's tab gets through to the college's login page. **Not checked:** the filled-in form itself after this fix (my window is logged out of מידע-נט), and a real "שליחה".
+- **Checked on the real site:** the form's tab gets through to the college's login page.
+- **The first real request went through** (user, 23:44, noted 23:45). The college's answer is a window in the form's tab: "פנייתך הועברה למרצה", the lecturer's name, a tracking number, date and time (docs/D7-SEND.md).
 
 **1.3.0 is ready (23:24): lessons by day.** Built, committed, in `.output/chrome-mv3`; the user reloads. The user saw a picture and wrote "continue work", taken as a yes. **Nothing is being built.**
 - **In it:** docs/BY-DAY.md. The lessons view has a section per day with coloured cards; later lessons are under "בהמשך"; courses not found in Moodle are named once at the bottom.
@@ -104,7 +105,7 @@ State on 2026-12-25. **Newest first: read the next block, then the older ones.**
 
 **1.0.0 is ready (19:07).** The same code as 0.39.0 with a new number. Everything the user asked for is in, except what waits for them.
 - **Read again before the release:** all large code since the audit in 0.33.1 (downloads, ZIP, Zoom rule, semester list). Nothing to fix. `npm audit`: no known holes.
-- **Not yet tried for real:** a שעת קבלה request, handing in a file, importing the calendar, a smaller copy or sound only by the button.
+- **Not yet tried for real:** handing in a file, importing the calendar, a smaller copy or sound only by the button.
 - **Waits for the user:** a screenshot of the AI question at hand-in, three NotebookLM screenshots.
 - **Now (19:14): 1.1.0 completes the MVP** (user: "this should be part of mvp"): final grades, extra questions at hand-in, real NotebookLM pictures. See docs/BACKLOG.md.
 - **Grades list, seen 19:14:** מידע-נט, "רשימת ציונים": `#R1C1` year (`-1` = all), `#R1C2` semester (`0` = whole year), then "ביצוע". Per semester a `details` with `h3` "שנה תשפ"ז סמסטר א", inside it `.Father > .Box_ph.card`: `h2.pagetitle` (code, name), `.InRange` (credits / hours / "מועד 1"), `.InRange` (kind), lecturer, `strong` "ציון: טרם", a button "התפלגות ציונים", "תאריך אחרון לערעור:". 28 cards, no number yet.
@@ -132,7 +133,7 @@ Working today:
 | D4: exam reminders, "what do I need in the exam?" | Done, except final grades: wait for the first number in מידע-נט |
 | D5: search and new grade alert | Done. The alert waits for a newly published grade |
 | D6: study tools | Calendar file done. One real import by the user is open. Study pack done |
-| D7: ask a lecturer for a שעת קבלה | Done with sending (0.20.0). One real request by the user is open |
+| D7: ask a lecturer for a שעת קבלה | Done with sending (0.20.0). The first real request went through, 2026-12-25 |
 | D8: five tabs, one colour per course | Done. Waits for the user's opinion |
 | M7: manual checks | Done. What only the user can try is in docs/BACKLOG.md |
 | M8: README, zip, CI | Done, 1.0.0. The CI file is written and waits until the repo is on GitHub |
@@ -497,7 +498,7 @@ The user asked (2026-12-23) that Claude gets site data itself, in its own browse
    - did Chrome show a notification for the new grade of 24 December?
    - the exam dates: מבחנים וציונים, "טעינת מועדי המבחנים"
 2. Import the calendar file once into a new, separate calendar. Look at events without an end time, mixed Hebrew and English titles, and a second import.
-3. Send one real שעת קבלה request.
+3. Send one real שעת קבלה request. Done 2026-12-25.
 4. Tell what happens with: the first homework reminder (late on 25 December), the number on the icon (from 26 December), the exam reminder (2 January 2027,
    does Chrome cut its text?), an overdue item, a new grade, and a Chrome restart.
 

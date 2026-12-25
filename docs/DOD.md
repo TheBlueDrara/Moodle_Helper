@@ -39,7 +39,7 @@ Last full run: 2026-12-24 (0.17.0, and the file buttons in 0.17.1), by Claude in
 | Exam reminder | Done | Real exam plan with a moved clock: sent 3 days before. By the real clock: 2 January 2027 |
 | Exam calculator | Done | Real window |
 | Big tabs, all nine courses in one list | Done | Real: four tabs, nine rows with short names, Back works. Found and fixed here: a finished quiz was counted as open. Warnings on every tab: test only |
-| Ask for a שעת קבלה (D7) | **Open** | 0.20.0. Mock: one press on "שליחה" sends once, and nothing after any change. Real: filled in and cancelled from the dashboard, course code not saved. Never sent for real: the exit needs one request by the user |
+| Ask for a שעת קבלה (D7) | Done | 0.20.0. Mock: one press on "שליחה" sends once, and nothing after any change. Real: filled in and cancelled from the dashboard, course code not saved. The first real request went through, 2026-12-25 (1.3.1) |
 | Search by name (D5) | Done | Real, 2026-12-24: seven searches over the real courses gave the expected items, מידע-נט screens are found, and logged out it says so |
 | New grade alert (D5) | **Open** | Test only. A grade was published on 2026-12-24 and the dashboard marked it; whether the user's Chrome showed the notification is not known yet |
 | Calendar file (D6) | **Open** | Real: a file with 13 exams and 2 deadlines equals the saved exam plan and homework list, and passes an independent format check. Not yet imported into a calendar |

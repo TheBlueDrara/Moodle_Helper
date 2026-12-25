@@ -1,4 +1,4 @@
-# Exam dates in the calendar (0.26.0)
+# Exam dates in the calendar (0.27.0)
 
 Asked by the user on 2026-12-25: "add to the plan to build a tab for test dates in the calendar to see which tests are when".
 

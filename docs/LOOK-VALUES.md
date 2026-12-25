@@ -1,11 +1,11 @@
 # Exact values for the new look
 
-From `ux-expert`, 2026-12-24, for [LOOK-1.md](LOOK-1.md) (0.22.0), [LOOK-2.md](LOOK-2.md) (0.23.0, 0.24.0) and idea 18 (0.29.0). Contrast and colour distances are calculated by a script; nothing was tried in a browser.
+From `ux-expert`, 2026-12-24, for [LOOK-1.md](LOOK-1.md) (0.22.0), [LOOK-2.md](LOOK-2.md) (0.23.0, 0.24.0) and idea 18 (0.31.0). Contrast and colour distances are calculated by a script; nothing was tried in a browser.
 These values win over the ones in [UI-IDEAS-2.md](UI-IDEAS-2.md).
 
 ## Scale: new CSS uses only this, from 0.22.0
 
-| Size | Value | From today (changed in 0.29.0) |
+| Size | Value | From today (changed in 0.31.0) |
 |---|---|---|
 | `--fs-s` | 0.8125rem | 0.6875, 0.75, 0.8125; second column of a row (0.875) |
 | `--fs-m` | 0.9375rem | other 0.875, 0.9375, 1 (tabs, course names, settings h2) |
@@ -13,7 +13,7 @@ These values win over the ones in [UI-IDEAS-2.md](UI-IDEAS-2.md).
 | `--fs-xl` | 1.375rem | 1.375; the time in the top cards |
 
 Spacings `--s1` to `--s7`: 2, 4, 8, 12, 16, 24, 32 px. Today's 1, 2 become 2; 3 to 5 become 4; 6 to 10 become 8; 11, 12 become 12; 14 to 18 become 16; 20, 24 become 24; 28, 32 become 32.
-Sizes, borders, radii and sticky offsets are not spacings and stay. In 0.29.0 change `.colhead` and `.name` together, and check the tab count at 400 px.
+Sizes, borders, radii and sticky offsets are not spacings and stay. In 0.31.0 change `.colhead` and `.name` together, and check the tab count at 400 px.
 
 ## 0.22.0
 

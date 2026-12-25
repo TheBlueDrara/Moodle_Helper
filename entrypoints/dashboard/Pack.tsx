@@ -154,8 +154,8 @@ export function usePack(baseUrl: string) {
 
   /** A star in the full list, or on a new row. */
   function toggle(block: Block<Files>, file: FileEntry & { section?: string }, star: HTMLElement) {
-    // Not "in a fold": a new row can be inside a card.
-    if (star.closest('.sect')) {
+    // Not "in a fold": a new row can be inside a card. While filtering the pack's row is not shown.
+    if (star.closest('.sect, .filtered')) {
       star.dataset.was = star.getAttribute('aria-pressed')!;
       held.current = { star, top: star.getBoundingClientRect().top };
     } else focusNext.current = `pack-${file.id}`;
@@ -191,32 +191,46 @@ export function usePack(baseUrl: string) {
     close(id);
   }
 
-  function Under({ block, row }: { block: Block<Files>; row: PackRow }) {
+  function Question({ block, row }: { block: Block<Files>; row: PackRow }) {
     const { id } = row;
-    const draft = drafts[id];
     const ask = asks[id];
     const cancelAsk = () => {
       focusNext.current = ask;
       setAsks((all) => without(all, id));
     };
     return (
+      ask && (
+        <div
+          class="panelbox"
+          role="group"
+          aria-label={`${row.name}: ${t('packAsk')}`}
+          onKeyDown={(e) => e.key === 'Escape' && cancelAsk()}
+        >
+          <p>{t('packAsk')}</p>
+          <button type="button" class="danger" onClick={() => remove(block, row, ask)}>
+            {t('packAskYes')}
+          </button>{' '}
+          <button type="button" data-at={`cancel-${id}`} onClick={cancelAsk}>
+            {t('cancel')}
+          </button>
+        </div>
+      )
+    );
+  }
+
+  /** The question about removing this file, where its row is not the pack's. */
+  function question(block: Block<Files>, file: FileEntry) {
+    const row = block.pack.find((r) => r.id === file.id);
+    // Called, not rendered: a new component on every render would lose the focus.
+    return row && asks[row.id] && Question({ block, row });
+  }
+
+  function Under({ block, row }: { block: Block<Files>; row: PackRow }) {
+    const { id } = row;
+    const draft = drafts[id];
+    return (
       <>
-        {ask && (
-          <div
-            class="panelbox"
-            role="group"
-            aria-label={`${row.name}: ${t('packAsk')}`}
-            onKeyDown={(e) => e.key === 'Escape' && cancelAsk()}
-          >
-            <p>{t('packAsk')}</p>
-            <button type="button" class="danger" onClick={() => remove(block, row, ask)}>
-              {t('packAskYes')}
-            </button>{' '}
-            <button type="button" data-at={`cancel-${id}`} onClick={cancelAsk}>
-              {t('cancel')}
-            </button>
-          </div>
-        )}
+        {Question({ block, row })}
         {draft ? (
           <form
             class="panelbox"
@@ -324,5 +338,5 @@ export function usePack(baseUrl: string) {
     );
   }
 
-  return { panel, status, failed, toggle, hide, part };
+  return { panel, status, failed, toggle, hide, part, question };
 }

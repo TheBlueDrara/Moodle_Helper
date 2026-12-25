@@ -8,6 +8,7 @@ import { App } from '../../entrypoints/popup/App';
 import { toItem } from '../../lib/moodle/items';
 import { askText } from '../../lib/yedion/ask';
 import timeline from '../fixtures/timesort-60d.json';
+import { stubLocks } from '../fixtures/locks';
 import { sheet, type Cell } from '../fixtures/xlsx';
 import he from '../../public/_locales/he/messages.json';
 
@@ -3225,4 +3226,253 @@ test('settings page: no cancel while there is nothing to go back to', async () =
   render(<Options />, root);
   await shows(he.saveButton.message);
   expect([...root.querySelectorAll('form button')]).toHaveLength(1);
+});
+
+const pick = (tab: string) => panelOf(tab).querySelector<HTMLSelectElement>('.dates select')!;
+async function byDate(tab: string, value: string, from = '', to = '') {
+  await vi.waitFor(() => expect(pick(tab)).not.toBeNull());
+  pick(tab).value = value;
+  pick(tab).dispatchEvent(new Event('change', { bubbles: true }));
+  if (value !== 'dates') return;
+  const fields = () => [...panelOf(tab).querySelectorAll<HTMLInputElement>('input[type=date]')];
+  await vi.waitFor(() => expect(fields()).toHaveLength(2));
+  for (const [i, date] of [from, to].entries()) {
+    if (!date) continue;
+    fields()[i]!.value = date;
+    fields()[i]!.dispatchEvent(new Event('input', { bubbles: true }));
+    // The next field must see this one.
+    await vi.waitFor(() => expect(panelOf(tab).querySelector('.range')).not.toBeNull());
+  }
+}
+const rowNames = (tab: string, part = '') =>
+  [...panelOf(tab).querySelectorAll(`${part} .row .title, ${part} .row .starred a`)].map((e) =>
+    e.textContent!.replace(he.newMark.message, '').trim(),
+  );
+const said = (tab: string) => panelOf(tab).querySelector('.dates-status')!.textContent;
+const amber = (tab: string) => panelOf(tab).querySelector('.dates-notice p')?.textContent;
+const clearButton = (tab: string) =>
+  [...panelOf(tab).querySelectorAll('button')].find(
+    (b) => b.textContent === he.datesClear.message,
+  )!;
+const tabNumbers = () => root.querySelector('.tabs')!.textContent;
+const cardsText = () => root.querySelector('.now')!.textContent;
+
+test('tasks by date: late work stays, the count and the reasons, and the way back', async () => {
+  const items = [
+    popupItem(1, TODAY - 24 * hour),
+    popupItem(2, TODAY + 3 * 24 * hour),
+    popupItem(3, TODAY + 4 * 24 * hour),
+    popupItem(4, TODAY + 50 * 24 * hour),
+    popupItem(5, TODAY - 24 * hour, { actionable: false }),
+  ];
+  const baseUrl = 'https://moodle.example.ac.il';
+  await next({ cache: { baseUrl, items, fetchedAt: TODAY } });
+  const names = () => rowNames('tasks').sort();
+  await vi.waitFor(() => expect(names()).toHaveLength(5));
+  expect(said('tasks')).toBe('');
+  const before = [cardsText(), tabNumbers()];
+
+  await byDate('tasks', '3');
+  await vi.waitFor(() => expect(names()).toEqual(['פריט 1', 'פריט 2']));
+  expect(said('tasks')).toBe(`${he.searchCount.message} 2`);
+  // Closed late work may be hidden, but it is counted.
+  expect(clearButton('tasks').parentElement!.textContent).toContain(`${he.datesHidden.message} 3`);
+  expect(amber('tasks')).toBeUndefined();
+  expect([cardsText(), tabNumbers()]).toEqual(before);
+
+  await byDate('tasks', 'month');
+  await vi.waitFor(() => expect(names()).toEqual(['פריט 4']));
+  expect(amber('tasks')).toContain(
+    `${he.datesImportant.message} ${he.whyLate.message}, ${he.whySoon.message}.`,
+  );
+
+  await byDate('tasks', 'dates', '2030-01-01');
+  await says('tasks', 'tasksDatesEmpty');
+  expect([cardsText(), tabNumbers()]).toEqual(before);
+  clearButton('tasks').click();
+  await vi.waitFor(() => expect(names()).toHaveLength(5));
+  expect(document.activeElement).toBe(pick('tasks'));
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('tests by date: kept across the views, with undated and appealable ones', async () => {
+  const activities = [
+    {
+      id: 1,
+      kind: 'assign',
+      title: 'ישנה',
+      url: 'https://x/a',
+      grade: '9',
+      due: TODAY - 40 * 24 * hour,
+    },
+    {
+      id: 2,
+      kind: 'assign',
+      title: 'טרייה',
+      url: 'https://x/b',
+      grade: '8',
+      due: TODAY - 24 * hour,
+    },
+  ];
+  const test = { lecturer: '', sitting: '', solution: false, notebook: true, grade: '90' };
+  const exam = (type: string, days: number) => ({ ...examAt(TODAY + days * 24 * hour), type });
+  await next({
+    exams: saved([exam('קרוב', 2), exam('רחוק', 20)]),
+    tracker: {
+      baseUrl: 'https://moodle.example.ac.il',
+      fetchedAt: 1,
+      courses: [course(1, { activities })],
+    },
+    tests: {
+      readAt: TODAY,
+      tests: [
+        { ...test, course: 'קורס אחר', name: 'לערעור', key: 'a', appealBy: '1/2/2027' },
+        { ...test, course: 'קורס אחר', name: 'בלי', key: 'b', appealBy: '' },
+      ],
+    },
+  });
+  const names = () => rowNames('tests').sort();
+  await vi.waitFor(() => expect(names()).toHaveLength(6));
+  // Each view's number is what the filter leaves in it.
+  const counts = () =>
+    ['tests', 'tests/grades', 'tests/exams'].map(
+      (at) => root.querySelector(`.chip[href="#${at}"] bdi`)?.textContent,
+    );
+  expect(counts()).toEqual(['6', '4', '2']);
+  const before = [cardsText(), tabNumbers()];
+
+  await byDate('tests', '3');
+  await vi.waitFor(() =>
+    expect(names()).toEqual(['בלי', 'טרייה', 'לערעור', 'קרוב · מועד א'].sort()),
+  );
+  // Undated ones without an appeal date say so.
+  await says('tests', 'dateUnknown');
+  expect(counts()).toEqual(['4', '3', '1']);
+  expect([cardsText(), tabNumbers()]).toEqual(before);
+
+  await view('exams');
+  await vi.waitFor(() => expect(names()).toEqual(['קרוב · מועד א']));
+  expect(pick('tests').value).toBe('3');
+  expect(pick('tests').selectedOptions[0]!.textContent).toBe(he.ahead3.message);
+  await view('grades');
+  await vi.waitFor(() => expect(names()).toEqual(['בלי', 'טרייה', 'לערעור'].sort()));
+  expect(pick('tests').selectedOptions[0]!.textContent).toBe(he.dates3.message);
+
+  await byDate('tests', 'dates', '2030-01-01');
+  await says('tests', 'gradesDatesEmpty');
+  silent('tests', 'gradesEmpty', 'testsEmpty');
+  expect(amber('tests')).toContain(he.whyUndated.message);
+  expect(amber('tests')).toContain(he.whyAppeal.message);
+  expect(counts()).toEqual([undefined, undefined, undefined]);
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('files by date: undated are hidden, star and hide work, and a search wins', async () => {
+  stubLocks();
+  const baseUrl = 'https://moodle.example.ac.il';
+  const file = (id: number, seen?: number) => ({
+    id,
+    name: `קובץ ${id}`,
+    module: 'resource',
+    url: `${baseUrl}/mod/resource/view.php?id=${id}`,
+    seen,
+  });
+  const items = [file(1, TODAY), file(2, TODAY - 24 * hour), file(3), file(4)];
+  await browser.storage.local.set({
+    searchIndex: { baseUrl, at: TODAY, courses: [{ id: 1, name: 'קורס 1', items }] },
+  });
+  // In the study pack with a note: removing its star asks first.
+  const noted = { id: 4, course: { id: 1, name: 'קורס 1' }, name: 'קובץ 4', note: 'הערה' };
+  await browser.storage.local.set({
+    packs: { [baseUrl]: [{ ...noted, url: file(4).url, added: 1 }] },
+  });
+  vi.spyOn(Date, 'now').mockReturnValue(TODAY);
+  sendMessage.mockResolvedValue({ ok: false, error: 'NETWORK' });
+  const changes = { at: 1, posts: [], files: [{ id: 4, title: 'קובץ 4', url: file(4).url }] };
+  await withCourses([course(1, { changes })], true);
+  const shownRows = () =>
+    [...panelOf('files').querySelectorAll('.row')]
+      .filter((r) => !r.closest('.files-list [hidden]'))
+      .map((r) => r.querySelector('.starred > :last-child')!.textContent!);
+  await vi.waitFor(() => expect(pick('files')).not.toBeNull());
+  const numbers = tabNumbers();
+  expect([...pick('files').options].map((o) => o.value)).toEqual(['all', '3', '7', '14', 'dates']);
+
+  await byDate('files', '7');
+  await vi.waitFor(() =>
+    expect(shownRows()).toEqual(['קובץ 1', 'קובץ 2', `קובץ 4${he.newMark.message}`]),
+  );
+  await says('files', 'filesUndated');
+  expect(amber('files')).toBeUndefined();
+  expect(tabNumbers()).toBe(numbers);
+
+  const button = (label: string) =>
+    [...panelOf('files').querySelectorAll<HTMLButtonElement>('.row button')].find(
+      (b) => b.getAttribute('aria-label') === label && !b.closest('.files-list [hidden]'),
+    )!;
+  button(`${he.packStar.message}: קובץ 1`).focus();
+  button(`${he.packStar.message}: קובץ 1`).click();
+  await vi.waitFor(() =>
+    expect(button(`${he.packStar.message}: קובץ 1`).getAttribute('aria-pressed')).toBe('true'),
+  );
+  // The pack's row is in the hidden list: the focus stays on the star.
+  expect(document.activeElement).toBe(button(`${he.packStar.message}: קובץ 1`));
+  button(`${he.hide.message}: קובץ 2`).click();
+  // Its row keeps its place.
+  await vi.waitFor(() =>
+    expect(shownRows()).toEqual([
+      'קובץ 1',
+      `${he.fileHidden.message} קובץ 2`,
+      `קובץ 4${he.newMark.message}`,
+    ]),
+  );
+
+  button(`${he.packStar.message}: קובץ 4`).click();
+  await vi.waitFor(() =>
+    expect(panelOf('files').querySelector('.files-list > .group .panelbox')!.textContent).toContain(
+      he.packAsk.message,
+    ),
+  );
+
+  const search = panelOf('files').querySelector<HTMLInputElement>('#q')!;
+  search.value = 'קובץ 3';
+  search.dispatchEvent(new Event('input', { bubbles: true }));
+  await vi.waitFor(() => expect(panelOf('files').querySelector('.dates')).toBeNull());
+  expect(panelOf('files').querySelector('.search-results')!.textContent).toContain('קובץ 3');
+  search.value = '';
+  search.dispatchEvent(new Event('input', { bubbles: true }));
+  await vi.waitFor(() => expect(pick('files')?.value).toBe('7'));
+
+  await byDate('files', 'dates', '2030-01-01');
+  await says('files', 'filesDatesEmpty');
+  expect(amber('files')).toContain(he.whyNew.message);
+  expect(amber('files')).not.toContain(he.whyUndated.message);
+  expect(tabNumbers()).toBe(numbers);
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('lessons by date: a short table, then seven columns with the rest folded', async () => {
+  const lessons = [1, 3, 4, 8, 9, 10, 11, 12, 13].map((n) => lessonAt(TODAY + n * 24 * hour));
+  await next({ lessons: saved(lessons) });
+  await vi.waitFor(() => expect(pick('week')).not.toBeNull());
+  expect([...pick('week').options].map((o) => o.value)).toEqual(['all', '3', '7', '14', 'dates']);
+  const columns = () => panelOf('week').querySelectorAll('.colhead .days > span').length;
+  const folded = () => panelOf('week').querySelectorAll('.later').length;
+  const before = [cardsText(), tabNumbers()];
+
+  expect(pick('week').selectedOptions[0]!.textContent).toBe(he.weekAll.message);
+  await byDate('week', '3');
+  await vi.waitFor(() => expect(columns()).toBe(2));
+  expect(folded()).toBe(0);
+  expect(said('week')).toBe(`${he.searchCount.message} 2`);
+
+  await byDate('week', '14');
+  await vi.waitFor(() => expect(columns()).toBe(7));
+  expect(folded()).toBe(2);
+  expect([cardsText(), tabNumbers()]).toEqual(before);
+
+  await byDate('week', 'dates', '2027-01-01', '2027-01-05');
+  await says('week', 'weekPast');
+  await says('week', 'weekDatesEmpty');
+  vi.mocked(Date.now).mockRestore();
 });

@@ -243,7 +243,7 @@
     "message": "הגדרות"
   },
   "dateUnknown": {
-    "message": "תאריך לא ידוע"
+    "message": "לא ידוע"
   },
   "scoreOpen": {
     "message": "חישוב ציון"
@@ -1107,16 +1107,16 @@
     "message": "עד תאריך"
   },
   "datesHidden": {
-    "message": "לא מוצגות לפי התאריך:"
+    "message": "מחוץ לתאריכים שנבחרו:"
   },
   "datesImportant": {
-    "message": "כולל הודעות חדשות, אירועים קרובים או הודעות בלי תאריך."
+    "message": "כולל:"
   },
   "datesClear": {
     "message": "הצגת כל התאריכים"
   },
   "datesEmpty": {
-    "message": "אין הודעות בתאריכים האלה."
+    "message": "לא נמצאו הודעות בתאריכים האלה."
   },
   "yedionAsk": {
     "message": "לנתק ולמחוק?"
@@ -1204,5 +1204,107 @@
   },
   "lineNextTask": {
     "message": "המטלה הבאה"
+  },
+  "tasksDate": {
+    "message": "מועד הגשה:"
+  },
+  "examsDate": {
+    "message": "מועד המבחן:"
+  },
+  "gradesDate": {
+    "message": "תאריך המבחן או ההגשה:"
+  },
+  "testsDate": {
+    "message": "תאריך:"
+  },
+  "filesDate": {
+    "message": "נמצאו לראשונה:"
+  },
+  "weekAll": {
+    "message": "כל השיעורים"
+  },
+  "weekDate": {
+    "message": "שיעורים:"
+  },
+  "aheadAll": {
+    "message": "כל המועדים"
+  },
+  "ahead3": {
+    "message": "ב-3 הימים הקרובים"
+  },
+  "ahead7": {
+    "message": "ב-7 הימים הקרובים"
+  },
+  "ahead14": {
+    "message": "ב-14 הימים הקרובים"
+  },
+  "aheadMonth": {
+    "message": "בעוד יותר מחודש"
+  },
+  "aroundAll": {
+    "message": "כל התאריכים"
+  },
+  "around3": {
+    "message": "עד 3 ימים מהיום"
+  },
+  "around7": {
+    "message": "עד 7 ימים מהיום"
+  },
+  "around14": {
+    "message": "עד 14 ימים מהיום"
+  },
+  "aroundMonth": {
+    "message": "יותר מחודש מהיום"
+  },
+  "whyNew": {
+    "message": "פריטים חדשים"
+  },
+  "whyUndated": {
+    "message": "פריטים בלי תאריך"
+  },
+  "whyLate": {
+    "message": "מטלות באיחור"
+  },
+  "whySoon": {
+    "message": "מטלות להגשה בקרוב"
+  },
+  "whyEvents": {
+    "message": "אירועים קרובים"
+  },
+  "whyExams": {
+    "message": "מבחנים קרובים"
+  },
+  "whyChanged": {
+    "message": "מבחנים שהשתנו"
+  },
+  "whyAppeal": {
+    "message": "מבחנים שעוד אפשר לערער עליהם"
+  },
+  "whyLessons": {
+    "message": "שיעורים עם הודעה על שינוי"
+  },
+  "tasksDatesEmpty": {
+    "message": "לא נמצאו מטלות בתאריכים האלה."
+  },
+  "examsDatesEmpty": {
+    "message": "לא נמצאו מבחנים בתאריכים האלה."
+  },
+  "gradesDatesEmpty": {
+    "message": "לא נמצאו ציונים בתאריכים האלה."
+  },
+  "testsDatesEmpty": {
+    "message": "לא נמצאו מבחנים או ציונים בתאריכים האלה."
+  },
+  "filesDatesEmpty": {
+    "message": "לא נמצאו קבצים בתאריכים האלה."
+  },
+  "weekDatesEmpty": {
+    "message": "לא נמצאו שיעורים בתאריכים האלה."
+  },
+  "weekPast": {
+    "message": "שיעורים שעברו לא מוצגים."
+  },
+  "filesUndated": {
+    "message": "לרוב הקבצים אין תאריך, כי הם היו כאן לפני התוסף."
   }
 }

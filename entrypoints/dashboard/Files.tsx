@@ -3,12 +3,14 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { courseUrl } from '../../lib/moodle/search';
 import { t } from '../../lib/page';
 import {
+  filterByDate,
   recentFiles,
   type Block,
   type FileEntry,
   type Files as Content,
   type Tab,
 } from '../../lib/tabs';
+import { ALL_DATES, DateLine, DateStatus, useHeld } from './DateFilter';
 import { Star, usePack } from './Pack';
 import {
   Box,
@@ -41,6 +43,8 @@ interface Props {
 export function Files({ look, tab, files, courses, loaded, total, open }: Props) {
   const pack = usePack(look.baseUrl);
   const [ticked, setTicked] = useState(false);
+  // Never saved: a forgotten filter must not hide anything after a reload.
+  const [range, setRange] = useState(ALL_DATES);
   // Files hidden here since the tab was opened: their rows stay, so nothing moves under the mouse.
   const [kept, setKept] = useState<ReadonlySet<number>>(new Set());
   const hiddenCount = tab.blocks
@@ -84,6 +88,7 @@ export function Files({ look, tab, files, courses, loaded, total, open }: Props)
     name: ComponentChildren,
     middle?: ComponentChildren,
     titleClass?: string,
+    under?: ComponentChildren,
   ) {
     const placeholder = file.hidden && !ticked;
     return (
@@ -108,6 +113,7 @@ export function Files({ look, tab, files, courses, loaded, total, open }: Props)
           </div>
         }
         middle={middle}
+        under={under}
         end={
           <div class="acts">
             {hideButton(file)}
@@ -206,6 +212,50 @@ export function Files({ look, tab, files, courses, loaded, total, open }: Props)
     );
   }
 
+  const all = tab.blocks.flatMap((b) => b.sections.flatMap((s) => s.files));
+  const wasNew = useHeld(all);
+  const result = filterByDate(all.filter(onScreen), range, Date.now(), 'back', (file) => ({
+    at: file.seen,
+    isNew: wasNew(file),
+    drop: true,
+  }));
+  const { filtering } = result;
+  const inRange = new Set(result.shown);
+  const undated = result.hidden.some((f) => f.seen === undefined);
+
+  /** While filtering: a block per course with the files that fit, in the order of the tab. */
+  function filtered() {
+    const found = shown
+      .map((s) => ({ ...s, files: s.everything.filter((f) => inRange.has(f)) }))
+      .filter((s) => s.files.length);
+    if (!found.length) return <Box text="filesDatesEmpty" />;
+    return (
+      <>
+        <ColHead titles={['colName', 'colSection', 'colType']} />
+        {found.map(({ block, files }) => (
+          <Group key={block.key} look={look} course={block.course} name={block.name}>
+            <div class="part recent filtered">
+              <ul>
+                {files.map((file) => {
+                  const section = sectionOf(file, block.sections);
+                  return row(
+                    file,
+                    (star) => pack.toggle(block, { ...file, section }, star),
+                    // One line, so that hiding it moves no other row.
+                    <Title title={file.name} url={file.url} isNew={file.isNew} plain />,
+                    inSection(section),
+                    'title',
+                    pack.question(block, file),
+                  );
+                })}
+              </ul>
+            </div>
+          </Group>
+        ))}
+      </>
+    );
+  }
+
   function group(course: Sorted) {
     const { block, everything, recent } = course;
     return (
@@ -294,40 +344,61 @@ export function Files({ look, tab, files, courses, loaded, total, open }: Props)
         </p>
       )}
       {!loaded && !files.list && <Box text="coursesNotLoaded" />}
+      <DateStatus filtering={filtering} count={result.shown.length} />
       <Search
         look={look}
         files={files}
         courses={courses}
         extra={
-          hiddenCount > 0 && (
-            <label class="show-hidden">
-              <input
-                type="checkbox"
-                checked={ticked}
-                onChange={(e) => {
-                  setTicked(e.currentTarget.checked);
-                  setKept(new Set());
-                }}
-              />
-              <span>
-                {t('showHidden')} (<bdi>{hiddenCount}</bdi>)
-              </span>
-            </label>
+          all.length > 0 && (
+            <>
+              {hiddenCount > 0 && (
+                <label class="show-hidden">
+                  <input
+                    type="checkbox"
+                    checked={ticked}
+                    onChange={(e) => {
+                      setTicked(e.currentTarget.checked);
+                      setKept(new Set());
+                    }}
+                  />
+                  <span>
+                    {t('showHidden')} (<bdi>{hiddenCount}</bdi>)
+                  </span>
+                </label>
+              )}
+              <DateLine
+                label="filesDate"
+                direction="back"
+                noMonth
+                range={range}
+                onChange={setRange}
+                result={result}
+              >
+                {undated && <span class="muted">{t('filesUndated')}</span>}
+              </DateLine>
+            </>
           )
         }
       >
-        {tab.blocks.length > 0 && <ColHead titles={['colName', 'colSection', 'colType']} />}
-        {blocks.map(group)}
-        {blocks.length > 0 && cards.length > 0 && <h2 class="rest">{t('filesRest')}</h2>}
-        {cards.length > 0 && <div class="cards">{cards.map(card)}</div>}
-        {!tab.blocks.length && total > 0 && tab.empty.length === total && <Box text="filesEmpty" />}
-        {tab.blocks.length > 0 && tab.empty.length > 0 && (
-          <div class="foot">
-            <p class="muted">
-              {t('filesNone')} {names(tab.empty)}.
-            </p>
-          </div>
-        )}
+        {filtering && filtered()}
+        {/* Stays mounted: open folds and typed notes. */}
+        <div hidden={filtering}>
+          {tab.blocks.length > 0 && <ColHead titles={['colName', 'colSection', 'colType']} />}
+          {blocks.map(group)}
+          {blocks.length > 0 && cards.length > 0 && <h2 class="rest">{t('filesRest')}</h2>}
+          {cards.length > 0 && <div class="cards">{cards.map(card)}</div>}
+          {!tab.blocks.length && total > 0 && tab.empty.length === total && (
+            <Box text="filesEmpty" />
+          )}
+          {tab.blocks.length > 0 && tab.empty.length > 0 && (
+            <div class="foot">
+              <p class="muted">
+                {t('filesNone')} {names(tab.empty)}.
+              </p>
+            </div>
+          )}
+        </div>
       </Search>
     </div>
   );

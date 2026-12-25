@@ -6,17 +6,17 @@ import type { Tracker } from '../../lib/moodle/tracker';
 import { t } from '../../lib/page';
 import {
   comparePosts,
-  dateEnds,
+  datedPost,
   eventToday,
   filterByDate,
   splitPosts,
   type Block,
-  type DateRange,
   type Post,
   type Posts as Content,
   type Tab,
 } from '../../lib/tabs';
 import { AskButton, AskPanel, type Asking } from './Ask';
+import { ALL_DATES, DateLine, useHeld } from './DateFilter';
 import {
   Box,
   Cap,
@@ -45,21 +45,6 @@ export const TOPICS = [
 export type Filter = Topic | 'all';
 
 const KEYS = Object.fromEntries(TOPICS) as Record<Filter, string>;
-
-const DATES: [DateRange['choice'], string][] = [
-  ['all', 'datesAll'],
-  ['3', 'dates3'],
-  ['7', 'dates7'],
-  ['14', 'dates14'],
-  ['month', 'datesMonth'],
-  ['dates', 'datesPick'],
-];
-const ALL_DATES: DateRange = { choice: 'all', from: '', to: '' };
-
-const DATE_FIELDS = [
-  ['from', 'dateFrom'],
-  ['to', 'dateTo'],
-] as const;
 
 /** "Tomorrow · Thu, 24 Dec"; a day that is over has its date only. */
 function MarathonDay({ at, now }: { at: number; now: number }) {
@@ -134,34 +119,13 @@ export function Posts({ look, tab, filter, now, courses, asking }: Props) {
   const help = filter === 'help';
   const all = tab.blocks.flatMap((block) => block.posts);
   const matching = (post: Post) => filter === 'all' || post.topic === filter;
-  // Everything that was new since the page loaded keeps its place, so nothing moves after "seen".
-  const held = useRef(new Set<string>()).current;
-  for (const post of all) if (post.isNew) held.add(post.key);
-  const wasNew = (post: Post) => held.has(post.key);
+  const wasNew = useHeld(all);
   // Never saved: a forgotten filter must not hide anything after a reload.
   const [range, setRange] = useState(ALL_DATES);
-  const select = useRef<HTMLSelectElement>(null);
-  const dated = filterByDate(all, range, now, wasNew);
+  const byDate = (posts: Post[]) => filterByDate(posts, range, now, 'back', datedPost(now, wasNew));
+  const dated = byDate(all);
   const inRange = new Set(dated.shown);
-  const inTopic = filterByDate(all.filter(matching), range, now, wasNew);
-  const ends = range.choice === 'dates' ? dateEnds(range) : [];
-  const hiddenCount = (
-    <>
-      {t('datesHidden')} <bdi>{inTopic.hidden.length}</bdi>.
-    </>
-  );
-  const clear = (
-    <button
-      type="button"
-      class={inTopic.important ? undefined : 'quiet'}
-      onClick={() => {
-        setRange(ALL_DATES);
-        select.current!.focus();
-      }}
-    >
-      {t('datesClear')}
-    </button>
-  );
+  const inTopic = byDate(all.filter(matching));
   const compare = comparePosts(now, wasNew);
   let blocks: Block<Content>[] = tab.blocks
     .map((block) => ({
@@ -224,59 +188,15 @@ export function Posts({ look, tab, filter, now, courses, asking }: Props) {
           );
         })}
       </nav>
-      <div class="dates">
-        <label class="filter">
-          {t('postsDate')}
-          <select
-            ref={select}
-            value={range.choice}
-            onChange={(e) =>
-              setRange({ ...range, choice: e.currentTarget.value as DateRange['choice'] })
-            }
-          >
-            {DATES.map(([value, key]) => (
-              <option key={value} value={value}>
-                {t(key)}
-              </option>
-            ))}
-          </select>
-        </label>
-        {range.choice === 'dates' &&
-          DATE_FIELDS.map(([end, key]) => (
-            <label key={end} class="filter">
-              {t(key)}
-              <input
-                type="date"
-                value={range[end]}
-                onInput={(e) => setRange({ ...range, [end]: e.currentTarget.value })}
-              />
-            </label>
-          ))}
-        {inTopic.hidden.length > 0 && !inTopic.important && (
-          <span class="muted">
-            {hiddenCount} {clear}
-          </span>
-        )}
-      </div>
-      {/* The browser shows the fields in its own language. */}
-      {ends.some((at) => at !== undefined) && (
-        <p class="muted range">
-          {DATE_FIELDS.map(([, key], i) =>
-            ends[i] === undefined ? null : (
-              <span key={key}>
-                {t(key)} <bdi>{mediumDate(ends[i])}</bdi>{' '}
-              </span>
-            ),
-          )}
-        </p>
-      )}
-      {inTopic.important && (
-        <div class="notice dates-notice">
-          <p>
-            {hiddenCount} {t('datesImportant')}
-          </p>
-          {clear}
-        </div>
+      {/* No line when the tab has no messages. */}
+      {all.length > 0 && (
+        <DateLine
+          label="postsDate"
+          direction="back"
+          range={range}
+          onChange={setRange}
+          result={inTopic}
+        />
       )}
       <p class="sr" role="status">
         {t('searchCount')} {shown}

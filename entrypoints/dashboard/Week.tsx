@@ -1,9 +1,18 @@
 /** מערכת שעות: a column per day, the lessons of each course under it, and the calendar file. */
+import { useState } from 'preact/hooks';
 import { ChangeLink } from '../../components/Page';
 import { dayWords, israelDay } from '../../lib/israelTime';
 import { t } from '../../lib/page';
-import { savedState, type Slot, type Tab, type Week as Content } from '../../lib/tabs';
+import {
+  dateEnds,
+  filterByDate,
+  savedState,
+  type Slot,
+  type Tab,
+  type Week as Content,
+} from '../../lib/tabs';
 import type { Lesson, Saved } from '../../lib/yedion/schedule';
+import { ALL_DATES, DateLine, DateStatus, useHeld } from './DateFilter';
 import {
   Box,
   clock,
@@ -69,8 +78,35 @@ export function Week({ look, tab, now, access, lessons }: Props) {
   const all = tab.blocks.flatMap((b) => [...b.lessons, ...b.later]);
   const startOn = (day: number) => all.find((s) => s.day === day)!.start;
   const today = israelDay(now);
-  const columns = { '--n': String(tab.days.length) };
-  const column = tab.days.indexOf(today) + 1;
+  const wasNew = useHeld(all);
+  // Never saved: a forgotten filter must not hide anything after a reload.
+  const [range, setRange] = useState(ALL_DATES);
+  const result = filterByDate(all, range, now, 'ahead', (slot) => ({
+    at: slot.start,
+    isNew: wasNew(slot),
+    why: [!!slot.change && 'whyLessons'],
+  }));
+  const { filtering } = result;
+  let { blocks, days } = tab;
+  if (filtering) {
+    const inRange = new Set(result.shown);
+    // The first seven days with a lesson are the columns.
+    days = [...new Set(result.shown.map((s) => s.day))].sort((a, b) => a - b).slice(0, 7);
+    blocks = tab.blocks
+      .map((b) => {
+        const shown = [...b.lessons, ...b.later]
+          .filter((s) => inRange.has(s))
+          .sort((x, y) => x.start - y.start);
+        const lessons = shown.filter((s) => days.includes(s.day));
+        return { ...b, lessons, later: shown.filter((s) => !days.includes(s.day)) };
+      })
+      .filter((b) => b.lessons.length || b.later.length);
+  }
+  const past =
+    range.choice === 'dates' &&
+    dateEnds(range).some((at) => at !== undefined && israelDay(at) < today);
+  const columns = { '--n': String(days.length) };
+  const column = days.indexOf(today) + 1;
   const state = savedState(
     lessons,
     (lessons?.items ?? []).filter((l) => l.end > now),
@@ -116,11 +152,25 @@ export function Week({ look, tab, now, access, lessons }: Props) {
           <YedionLink />
         </Notice>
       )}
-      {zoomOnly && tab.blocks.length > 0 && <h3 class="zoom-only">{t('weekZoomOnly')}</h3>}
-      {tab.days.length > 0 && (
+      {all.length > 0 && (
+        <DateLine
+          label="weekDate"
+          direction="ahead"
+          all="weekAll"
+          noMonth
+          range={range}
+          onChange={setRange}
+          result={result}
+        />
+      )}
+      <DateStatus filtering={filtering} count={result.shown.length} />
+      {past && <p class="muted range">{t('weekPast')}</p>}
+      {all.length > 0 && !result.shown.length && <Box text="weekDatesEmpty" />}
+      {zoomOnly && blocks.length > 0 && <h3 class="zoom-only">{t('weekZoomOnly')}</h3>}
+      {days.length > 0 && (
         <ColHead>
           <div class="days" style={columns}>
-            {tab.days.map((day) => (
+            {days.map((day) => (
               <span key={day} class={day === today ? 'today' : undefined}>
                 <bdi>{shortDay(startOn(day))}</bdi>
               </span>
@@ -128,9 +178,9 @@ export function Week({ look, tab, now, access, lessons }: Props) {
           </div>
         </ColHead>
       )}
-      {tab.blocks.map((block) => {
+      {blocks.map((block) => {
         const first = block.lessons[0] ?? block.later[0]!;
-        const days = [...new Set(block.lessons.map((s) => s.day))];
+        const own = [...new Set(block.lessons.map((s) => s.day))];
         return (
           <Group
             key={block.key}
@@ -143,11 +193,11 @@ export function Week({ look, tab, now, access, lessons }: Props) {
               class={column ? 'days has-today' : 'days'}
               style={{ ...columns, '--today': String(column) }}
             >
-              {days.map((day) => (
+              {own.map((day) => (
                 <li
                   class={day === today ? 'slot num today' : 'slot num'}
                   key={day}
-                  style={{ '--d': String(tab.days.indexOf(day) + 1) }}
+                  style={{ '--d': String(days.indexOf(day) + 1) }}
                 >
                   <span class="day">
                     <bdi>{shortDay(startOn(day))}</bdi>

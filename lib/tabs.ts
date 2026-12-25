@@ -243,7 +243,7 @@ export function splitPosts(posts: Post[], now: number, isNew = marked) {
   return { visible, older };
 }
 
-/** The messages' date choice; a number is that many days, today included. */
+/** The date choice of a tab; a number is that many days. */
 export interface DateRange {
   choice: 'all' | '3' | '7' | '14' | 'month' | 'dates';
   /** The date fields, "YYYY-MM-DD" or empty. */
@@ -265,37 +265,90 @@ export function dateEnds({ from, to }: DateRange): [number | undefined, number |
     : ends;
 }
 
-/** `important`: something hidden is new, still ahead or has no date. */
-export function filterByDate(posts: Post[], range: DateRange, now: number, isNew = marked) {
+/** Which way from today the choices look. */
+export type Direction = 'back' | 'ahead' | 'both';
+
+/** What the date filter has to know about an item. */
+export interface Dated {
+  at?: number;
+  isNew?: boolean;
+  /** The short ranges keep it whatever its date. */
+  keep?: boolean;
+  /** What to say about it when it is hidden. */
+  why?: (Why | false | undefined)[];
+  /** Without a date the short ranges hide it too, and that alone is not worth a warning. */
+  drop?: boolean;
+}
+
+/** In the order they are named. */
+const WHY = [
+  'whyNew',
+  'whyUndated',
+  'whyLate',
+  'whySoon',
+  'whyEvents',
+  'whyExams',
+  'whyChanged',
+  'whyAppeal',
+  'whyLessons',
+] as const;
+export type Why = (typeof WHY)[number];
+
+/** `why`: what is important among the hidden ones. */
+export function filterByDate<T>(
+  items: T[],
+  range: DateRange,
+  now: number,
+  direction: Direction,
+  dated: (item: T) => Dated,
+) {
   const { choice } = range;
   const today = israelDay(now);
   const [from, to] = choice === 'dates' ? dateEnds(range) : [];
   const filtering =
     choice !== 'all' && (choice !== 'dates' || from !== undefined || to !== undefined);
-  const ahead = ({ marathon }: Post) =>
-    marathon?.date !== undefined && israelDay(marathon.date) >= today;
-  const fits = (post: Post) => {
+  const fits = (item: T) => {
     if (!filtering) return true;
-    const day = post.at === undefined ? undefined : israelDay(post.at);
-    if (choice === 'month') return day !== undefined && today - day > 30;
+    const { at, isNew, keep, drop } = dated(item);
+    const strict = choice === 'month' || choice === 'dates';
+    if (at === undefined) return !strict && (!drop || !!isNew || !!keep);
+    const day = israelDay(at);
     if (choice === 'dates') {
       return (
-        day !== undefined &&
-        (from === undefined || day >= israelDay(from)) &&
-        (to === undefined || day <= israelDay(to))
+        (from === undefined || day >= israelDay(from)) && (to === undefined || day <= israelDay(to))
       );
     }
+    const later = day - today;
+    const away = direction === 'back' ? -later : direction === 'ahead' ? later : Math.abs(later);
+    if (choice === 'month') return away > 30;
     // The short ranges never lose what still matters.
-    return day === undefined || today - day < Number(choice) || isNew(post) || ahead(post);
+    if (isNew || keep) return true;
+    if (direction === 'back') return away < Number(choice);
+    // Ahead includes day N itself.
+    return away >= 0 && away <= Number(choice);
   };
-  const shown = posts.filter(fits);
-  const hidden = posts.filter((post) => !fits(post));
-  const important = hidden.some((post) => isNew(post) || ahead(post) || post.at === undefined);
-  return { filtering, shown, hidden, important };
+  const shown = items.filter(fits);
+  const hidden = items.filter((item) => !fits(item));
+  const found = new Set(
+    hidden.flatMap((item) => {
+      const { at, isNew, why = [], drop } = dated(item);
+      return [isNew && 'whyNew', at === undefined && !drop && 'whyUndated', ...why];
+    }),
+  );
+  return { filtering, shown, hidden, why: WHY.filter((key) => found.has(key)) };
 }
 
+/** A message by its posting day; a marathon that is still ahead stays. */
+export const datedPost =
+  (now: number, isNew = marked) =>
+  (post: Post): Dated => {
+    const date = post.marathon?.date;
+    const ahead = date !== undefined && israelDay(date) >= israelDay(now);
+    return { at: post.at, isNew: isNew(post), keep: ahead, why: [ahead && 'whyEvents'] };
+  };
+
 /** The appeal date is over. Without a date there is nothing to wait for. */
-function appealPassed(appealBy: string, now: number) {
+export function appealPassed(appealBy: string, now: number) {
   if (!appealBy) return true;
   const date = appealDate(appealBy);
   return date !== undefined && israelDay(date) < israelDay(now);

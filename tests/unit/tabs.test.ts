@@ -8,9 +8,12 @@ import {
   recentFiles,
   comparePosts,
   eventToday,
+  datedPost,
   filterByDate,
   dateEnds,
+  type Dated,
   type DateRange,
+  type Direction,
   savedState,
   splitPosts,
   testsView,
@@ -817,7 +820,7 @@ describe('messages by date', () => {
   const days = (...back: number[]) =>
     back.map((n) => post(String(n), { at: now - n * 86_400_000 }));
   const run = (posts: Post[], choice: DateRange['choice'], from = '', to = '', when = now) =>
-    filterByDate(posts, { choice, from, to }, when);
+    filterByDate(posts, { choice, from, to }, when, 'back', datedPost(when));
   const shown = (...args: Parameters<typeof run>) => run(...args).shown.map((p) => p.key);
 
   test('the last days count today, and a month is over 30 days', () => {
@@ -828,7 +831,7 @@ describe('messages by date', () => {
     expect(shown(posts, 'month')).toEqual(['31']);
     expect(shown(posts, 'all')).toHaveLength(posts.length);
     expect(run(posts, 'all').filtering).toBe(false);
-    expect(run(posts, '7').important).toBe(false);
+    expect(run(posts, '7').why).toEqual([]);
   });
 
   test.each([
@@ -849,16 +852,16 @@ describe('messages by date', () => {
       post('undated'),
     ];
     expect(shown(posts, '3')).toEqual(['new', 'today', 'ahead', 'undated']);
-    expect(run(posts, '3').important).toBe(false);
+    expect(run(posts, '3').why).toEqual([]);
     expect(shown(posts, 'month')).toEqual(['new', 'today', 'ahead', 'over']);
     for (const key of ['new', 'today', 'ahead', 'undated']) {
       const one = posts.filter((p) => p.key === key);
-      expect(run(one, 'dates', '2027-01-09').important, key).toBe(true);
+      expect(run(one, 'dates', '2027-01-09').why, key).not.toEqual([]);
     }
-    expect(run([posts[3]!], 'dates', '2027-01-09').important).toBe(false);
+    expect(run([posts[3]!], 'dates', '2027-01-09').why).toEqual([]);
     // Over a month: a fresh new one is hidden, and the line says so.
     const fresh = post('fresh', { at: now, isNew: true });
-    expect(run([fresh], 'month')).toMatchObject({ shown: [], important: true });
+    expect(run([fresh], 'month')).toMatchObject({ shown: [], why: ['whyNew'] });
   });
 
   test('specific dates: both ends included, either side open, swapped when reversed', () => {
@@ -876,5 +879,65 @@ describe('messages by date', () => {
     expect(run(posts, 'dates').filtering).toBe(false);
     const ends = dateEnds({ choice: 'dates', from: '2027-01-04', to: '2027-01-02' });
     expect(ends[0]! < ends[1]!).toBe(true);
+  });
+});
+
+describe('the date filter of the other tabs', () => {
+  const at = (iso: string) => Date.parse(iso);
+  // 10 January 2027, 23:30 in Israel: a day is a day, not 24 hours.
+  const now = at('2027-01-10T21:30:00Z');
+  /** An item `n` days from today, at half past midnight. */
+  const day = (n: number) => at('2027-01-09T22:30:00Z') + n * 86_400_000;
+  const items: Record<string, Dated> = {
+    before: { at: day(-1) },
+    today: { at: day(0) },
+    three: { at: day(3) },
+    four: { at: day(4) },
+    far: { at: day(31) },
+    month: { at: day(30) },
+    ago: { at: day(-31) },
+    none: {},
+    fresh: { at: day(-31), isNew: true },
+    late: { at: day(-2), keep: true, why: ['whyLate'] },
+    file: { drop: true },
+  };
+  const run = (direction: Direction, choice: DateRange['choice'], from = '', to = '') =>
+    filterByDate(Object.keys(items), { choice, from, to }, now, direction, (key) => items[key]!);
+
+  test('ahead: today up to and including day N, with what still matters', () => {
+    expect(run('ahead', '3').shown).toEqual(['today', 'three', 'none', 'fresh', 'late']);
+    expect(run('ahead', 'month').shown).toEqual(['far']);
+  });
+
+  test('both ways count from today in each direction', () => {
+    expect(run('both', '3').shown).toEqual(['before', 'today', 'three', 'none', 'fresh', 'late']);
+    expect(run('both', 'month').shown).toEqual(['far', 'ago', 'fresh']);
+  });
+
+  test('back keeps what is ahead, as before', () => {
+    expect(run('back', '3').shown).toEqual([
+      'before',
+      'today',
+      'three',
+      'four',
+      'far',
+      'month',
+      'none',
+      'fresh',
+      'late',
+    ]);
+  });
+
+  test('across a month, the dates are strict, and only what is there is named', () => {
+    const result = run('ahead', 'dates', '2027-02-10', '2027-02-12');
+    expect(result.shown).toEqual(['far']);
+    expect(result.why).toEqual(['whyNew', 'whyUndated', 'whyLate']);
+  });
+
+  test('a dropped undated item is no warning by itself', () => {
+    const only = filterByDate(['file'], { choice: '3', from: '', to: '' }, now, 'back', () => ({
+      drop: true,
+    }));
+    expect(only).toMatchObject({ shown: [], why: [] });
   });
 });

@@ -2658,9 +2658,9 @@ test('messages between two specific dates', async ({ moodle }, info) => {
   await expect(clear).toHaveCount(0);
   await panel.getByLabel('מתאריך').fill('2001-01-01');
   await panel.getByLabel('עד תאריך').fill('2001-12-31');
-  await expect(panel).toContainText('אין הודעות בתאריכים האלה.');
+  await expect(panel).toContainText('לא נמצאו הודעות בתאריכים האלה.');
   await expect(rows).toHaveCount(0);
-  await expect(panel).toContainText('לא מוצגות לפי התאריך:');
+  await expect(panel).toContainText('מחוץ לתאריכים שנבחרו:');
   await clear.click();
   await expect(select).toBeFocused();
   await expect(rows.first()).toBeVisible();
@@ -3100,4 +3100,99 @@ test('files tab: courses as cards, and the open one keeps its place', async ({ m
   await summary.click();
   await expect(card).not.toHaveAttribute('open');
   expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(2);
+});
+
+test('a days filter in every tab', async ({ moodle }, info) => {
+  const yedion = await startYedion();
+  const extension = await start(info.outputPath('profile'), yedion.port);
+  const { context, worker } = extension;
+  await login(context, moodle.url);
+  await configure(extension, moodle.url);
+  const site = await context.newPage();
+  await site.goto('https://wwwi.colman.ac.il/yedion/exams');
+  await site.waitForTimeout(500);
+  await site.close();
+  await worker.evaluate((baseUrl) => {
+    const day = 86_400_000;
+    const file = (id: number, back?: number) => ({
+      id,
+      name: `קובץ ${id}`,
+      module: 'resource',
+      url: `${baseUrl}/mod/resource/view.php?id=${id}`,
+      ...(back !== undefined && { seen: Date.now() - back * day }),
+    });
+    return chrome.storage.local.set({
+      searchIndex: {
+        baseUrl,
+        at: Date.now(),
+        courses: [{ id: 101, name: 'אלגברה', items: [file(1, 1), file(2, 40), file(3)] }],
+      },
+      lessons: {
+        readAt: Date.now(),
+        items: [2, 20].map((ahead) => {
+          const start = Date.now() + ahead * day;
+          return { start, end: start + 5_400_000, title: 'שיעור לדוגמה', room: '101' };
+        }),
+      },
+    });
+  }, moodle.url);
+
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 400, height: 700 });
+  await page.goto(`chrome-extension://${extension.id}/dashboard.html`);
+  const rows = (tab: string) => page.locator(`#panel-${tab} .row:visible`);
+  const pick = (tab: string) => page.locator(`#panel-${tab} .dates select`);
+  const fits = () => expect.poll(() => fitsWidth(page)).toBe(true);
+
+  await expect(rows('tasks').first()).toBeVisible();
+  const numbers = await page.locator('.tabs').innerText();
+  await pick('tasks').selectOption('dates');
+  await page.locator('#panel-tasks').getByLabel('מתאריך').fill('2001-01-01');
+  await page.locator('#panel-tasks').getByLabel('עד תאריך').fill('2001-12-31');
+  await expect(rows('tasks')).toHaveCount(0);
+  await expect(page.locator('#panel-tasks')).toContainText('מחוץ לתאריכים שנבחרו:');
+  await fits();
+
+  await openTab(page, 'posts');
+  await pick('posts').selectOption('month');
+  await expect(page.locator('#panel-posts')).toContainText('מחוץ לתאריכים שנבחרו:');
+  await fits();
+
+  await openTab(page, 'tests');
+  await page.locator('.chip[href="#tests/exams"]').click();
+  await expect(rows('tests')).toHaveCount(2);
+  await pick('tests').selectOption('14');
+  await expect(rows('tests')).toHaveCount(1);
+  await fits();
+  await pick('tests').selectOption('dates');
+  await page.locator('#panel-tests').getByLabel('מתאריך').fill('2001-01-01');
+  await page.locator('#panel-tests').getByLabel('עד תאריך').fill('2001-12-31');
+  await expect(page.locator('#panel-tests')).toContainText('לא נמצאו מבחנים בתאריכים האלה.');
+  await fits();
+
+  await openTab(page, 'files');
+  await pick('files').selectOption('7');
+  // The new file of the mock course stays; the old one and the undated one do not.
+  await expect(rows('files').filter({ hasText: 'קובץ 1' })).toHaveCount(1);
+  await expect(rows('files').filter({ hasText: /קובץ [23]/ })).toHaveCount(0);
+  // The star keeps the focus: the pack's own row is in the hidden list.
+  const star = rows('files').getByRole('button', { name: 'בערכת הלימוד: קובץ 1' });
+  await star.click();
+  await expect(star).toHaveAttribute('aria-pressed', 'true');
+  await expect(star).toBeFocused();
+  await fits();
+
+  await openTab(page, 'week');
+  await pick('week').selectOption('7');
+  // The lesson in 20 days is out; the mock's Zoom meeting may be in.
+  await expect(page.locator('#panel-week .lesson', { hasText: '101' })).toHaveCount(1);
+  await fits();
+
+  // Each tab kept its own choice, and the numbers of the tabs never moved.
+  await openTab(page, 'tasks');
+  await expect(pick('tasks')).toHaveValue('dates');
+  expect(await page.locator('.tabs').innerText()).toBe(numbers);
+  await page.reload();
+  await expect(pick('tasks')).toHaveValue('all');
+  yedion.close();
 });

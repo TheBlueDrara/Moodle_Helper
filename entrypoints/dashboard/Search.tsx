@@ -202,7 +202,7 @@ export function Search({ look, files, courses, extra, children }: Props) {
           />
         </div>
         {(error || list || loading || (extra && !searching)) && (
-          <p class="muted search-foot">
+          <div class="muted search-foot">
             {!!list?.at && (
               <>
                 {t('searchListFrom')} <bdi>{fullDate(list.at)}</bdi>
@@ -212,7 +212,7 @@ export function Search({ look, files, courses, extra, children }: Props) {
               {t(loading ? 'loading' : 'searchUpdate')}
             </button>
             {!searching && extra}
-          </p>
+          </div>
         )}
         <p role="status" class="muted">
           {status}

@@ -134,12 +134,20 @@ Two fixes after the user's report "it does not update live even after I press re
 
 - **Cause:** "רענון" loaded homework, messages and grades, but not the file list, which was reloaded only once a day or by "עדכון הרשימה". And an open dashboard never refreshed by itself.
 - **Now:** "רענון" loads the file list too; opening the files tab reloads it when it is over 10 minutes old; an open and visible dashboard updates itself in the period picked in the settings (`refreshAll` in `App.tsx`, `load` in `Search.tsx`).
-- **Real check:** one press took 9 seconds and brought today's lecture file 8 of the computer course. Moodle's own course page had no class exercise 8 at 08:15.
+- **Real check:** one press took 9 seconds and brought today's lecture file 8 of the computer course. Moodle's own course page had no class exercise 8 at about 08:14.
 - 666 unit and 32 browser tests, types, lint, format, zip and a clean install are fine. Saved data stayed as it was. Not checked: a screen reader, Chrome 123, and the automatic update over real time (only with a test clock).
 
-**New request (25 December, 08:05): a days filter in every tab, homework and grades too.** It is 0.25.0, before own tasks: [DATE-FILTER.md](DATE-FILTER.md). `ux-expert` decided the choices per tab, all in that file. No code yet: this is the next step.
+**0.25.0, a days filter in every tab, done (25 December).** Asked by the user at 08:05: [DATE-FILTER.md](DATE-FILTER.md). One shared rule (`filterByDate` in `lib/tabs.ts`) and one shared line (`DateFilter.tsx`).
+After the `ux-expert` review: the menu no longer moves when a choice is made, the numbers on the view buttons of מבחנים follow the filter, "לא ידוע" instead of "תאריך לא ידוע".
+675 unit and 33 browser tests, types, lint, format, zip and a clean install are fine. Every choice was tried on the real courses in all tabs: no errors, tab numbers and saved data unchanged. In the files tab almost everything is hidden by any choice, because only files found since the installation have a day; the line says so.
+Not checked: a screen reader, Chrome 123.
 
-**New request (25 December, 08:14): the exam dates in the calendar tab.** 0.26.0: [EXAM-CALENDAR.md](EXAM-CALENDAR.md). Own tasks move to 0.27.0, one course to 0.28.0, one scale to 0.29.0. No production build until the review is done: `.output/chrome-mv3` stays 0.23.0 for the user.
+**New request (25 December, 08:31): a new tab for all recordings, with a link to the Zoom recording of each lesson and a download button (quality, or sound only).** 0.28.0: [VIDEO.md](VIDEO.md). First a look at how the real videos are served.
+
+**New request (25 December, 08:14): the exam dates in the calendar tab.** 0.27.0: [EXAM-CALENDAR.md](EXAM-CALENDAR.md).
+
+**New request (25 December): courses as cards in the other tabs too.** The user likes the cards of 0.24.0: "do the same for the rest". It is 0.26.0, after the days filter, because both change the same screens: [CARDS.md](CARDS.md). `ux-expert` decided the design per tab at 08:24; it is in that file. It is the next step.
+Own tasks move to 0.29.0, one course to 0.30.0, one scale to 0.31.0. No production build until the review is done: `.output/chrome-mv3` stays 0.23.0 for the user.
 
 **0.23.0, the look part 2, is built, 2026-12-25:** three cards at the top, "אין מטלות פתוחות", topics in one line on narrow windows, settings, folds, the new icon. Plan [LOOK-2.md](LOOK-2.md), values [LOOK-VALUES.md](LOOK-VALUES.md).
 

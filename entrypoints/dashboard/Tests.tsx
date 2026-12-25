@@ -4,10 +4,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { dayWords } from '../../lib/israelTime';
 import { t } from '../../lib/page';
 import {
+  appealPassed,
+  filterByDate,
   isOfficial,
   savedState,
   TESTS_VIEWS,
   testsView,
+  type Dated,
+  type Direction,
   type ExamEntry,
   type Graded,
   type Result,
@@ -25,6 +29,7 @@ import {
 } from '../../lib/yedion/schedule';
 import { saveScore, type Score } from '../../lib/yedion/score';
 import type { Test, TestsData } from '../../lib/yedion/yedion';
+import { ALL_DATES, DateLine, useHeld } from './DateFilter';
 import { getFile, loadExams, type FileState } from './getFile';
 import { Needed } from './Needed';
 import {
@@ -117,6 +122,41 @@ const VIEWS: Record<TestsView, string> = {
   grades: 'testsGrades',
   exams: 'testsExams',
 };
+
+/** The words and the direction of the date line, by view. */
+const DATE_LINES: Record<TestsView, [label: string, direction: Direction, empty: string]> = {
+  all: ['testsDate', 'both', 'testsDatesEmpty'],
+  grades: ['gradesDate', 'back', 'gradesDatesEmpty'],
+  exams: ['examsDate', 'ahead', 'examsDatesEmpty'],
+};
+
+type AnyRow = ExamEntry | Result | Graded;
+
+const rowsOf = ({ exams, tests, tasks }: ReturnType<typeof testsView>[number]): AnyRow[] => [
+  ...exams,
+  ...tests.shown,
+  ...tests.rest,
+  ...tasks.shown,
+  ...tasks.rest,
+];
+
+function datedRow(row: AnyRow, now: number, wasNew: (entry: { key: string }) => boolean): Dated {
+  if ('exam' in row) {
+    const { exam } = row;
+    const changed = Object.values(examChange(exam, now)).some(Boolean);
+    return {
+      at: exam.start,
+      why: [examSoon(exam.start, now) && 'whyExams', changed && 'whyChanged'],
+    };
+  }
+  const isNew = wasNew(row);
+  if ('test' in row) {
+    // Of מידע-נט: no date. The last day to appeal is not the test's day.
+    const open = !appealPassed(row.test.appealBy, now);
+    return { isNew, keep: open, why: [open && 'whyAppeal'] };
+  }
+  return { at: 'work' in row ? row.work.due : row.due, isNew };
+}
 
 const rowCount = (blocks: ReturnType<typeof testsView>) =>
   blocks.reduce(
@@ -397,15 +437,15 @@ function ExamRow(props: {
   );
 }
 
-function WorkRow({ work }: { work: Graded }) {
+function WorkRow({ work, dated }: { work: Graded; dated?: boolean }) {
   return (
     <Row
       title={<Title title={work.title} url={work.url} isNew={work.isNew} plain />}
       middle={
-        work.due !== undefined && (
+        (work.due !== undefined || dated) && (
           <>
             <Cap k="colDate" />
-            <bdi>{shortDay(work.due)}</bdi>
+            <bdi>{work.due === undefined ? t('dateUnknown') : shortDay(work.due)}</bdi>
           </>
         )
       }
@@ -414,9 +454,10 @@ function WorkRow({ work }: { work: Graded }) {
   );
 }
 
-function ResultRow(props: { result: Result; course: string; tools: Tools }) {
-  const { result, course, tools } = props;
-  if ('work' in result) return <WorkRow work={result.work} />;
+type ResultProps = { result: Result; course: string; tools: Tools; dated: boolean };
+
+function ResultRow({ result, course, tools, dated }: ResultProps) {
+  if ('work' in result) return <WorkRow work={result.work} dated={dated} />;
   const { test, score } = result;
   return (
     <Row
@@ -429,11 +470,18 @@ function ResultRow(props: { result: Result; course: string; tools: Tools }) {
         </>
       }
       middle={
-        test.appealBy && (
+        test.appealBy ? (
           <>
             <span class="sub">{t('columnAppealBy')}</span>
             <bdi>{test.appealBy}</bdi>
           </>
+        ) : (
+          dated && (
+            <>
+              <Cap k="colDate" />
+              <bdi>{t('dateUnknown')}</bdi>
+            </>
+          )
         )
       }
       end={
@@ -503,7 +551,36 @@ export function Tests({ look, tab, view, now, loaded, courses, access, tests, ex
   // "Nothing" may be said only when everything was checked.
   const allChecked = loaded && courses > 0 && tab.empty.length === courses;
   const noRooms = noRoomsYet(tab.blocks.flatMap((b) => b.exams.map((e) => e.exam)));
-  const blocks = testsView(tab.blocks, view);
+  const viewed = testsView(tab.blocks, view);
+  const all = viewed.flatMap(rowsOf);
+  const wasNew = useHeld(
+    tab.blocks.flatMap((b) => [
+      ...b.tests.shown,
+      ...b.tests.rest,
+      ...b.tasks.shown,
+      ...b.tasks.rest,
+    ]),
+  );
+  // One choice for the three views, never saved.
+  const [range, setRange] = useState(ALL_DATES);
+  const [label, direction, empty] = DATE_LINES[view];
+  const byDate = (rows: AnyRow[], way: Direction) =>
+    filterByDate(rows, range, now, way, (row) => datedRow(row, now, wasNew));
+  const result = byDate(all, direction);
+  const { filtering } = result;
+  const inRange = new Set<AnyRow>(result.shown);
+  const fit = <T extends AnyRow>(rows: T[]) => rows.filter((row) => inRange.has(row));
+  // While filtering, the older ones are not folded away.
+  const blocks = !filtering
+    ? viewed
+    : viewed
+        .map((b) => ({
+          ...b,
+          exams: fit(b.exams),
+          tests: { shown: fit([...b.tests.shown, ...b.tests.rest]), rest: [] as Result[] },
+          tasks: { shown: fit([...b.tasks.shown, ...b.tasks.rest]), rest: [] as Graded[] },
+        }))
+        .filter((b) => rowsOf(b).length);
   // The hints and the files of the other filter are not this one's business.
   const needTests = view !== 'exams' && !tests;
   const needExams = view !== 'grades' && !exams;
@@ -514,7 +591,7 @@ export function Tests({ look, tab, view, now, loaded, courses, access, tests, ex
   const checked =
     loaded && (view === 'grades' ? tests && !tests.unreadable : exams && !exams.unreadable);
   const files =
-    view !== 'exams' || blocks.some((b) => b.exams.some((entry) => entry.test !== undefined));
+    view !== 'exams' || viewed.some((b) => b.exams.some((entry) => entry.test !== undefined));
   return (
     <>
       {!loaded && <Box text="coursesNotLoaded" />}
@@ -540,22 +617,34 @@ export function Tests({ look, tab, view, now, loaded, courses, access, tests, ex
         </div>
       )}
       {tools.examLine('exams-main')}
-      <nav class="bar" aria-label={t('testsFilter')}>
-        {TESTS_VIEWS.map((id) => {
-          const n = rowCount(testsView(tab.blocks, id));
-          return (
-            <a
-              key={id}
-              class="chip"
-              href={id === 'all' ? '#tests' : `#tests/${id}`}
-              aria-current={view === id ? 'true' : undefined}
-            >
-              {t(VIEWS[id])}
-              {n > 0 && <bdi>{n}</bdi>}
-            </a>
-          );
-        })}
-      </nav>
+      <div class="viewbar">
+        <nav class="bar" aria-label={t('testsFilter')}>
+          {TESTS_VIEWS.map((id) => {
+            const rows = testsView(tab.blocks, id).flatMap(rowsOf);
+            const n = byDate(rows, DATE_LINES[id][1]).shown.length;
+            return (
+              <a
+                key={id}
+                class="chip"
+                href={id === 'all' ? '#tests' : `#tests/${id}`}
+                aria-current={view === id ? 'true' : undefined}
+              >
+                {t(VIEWS[id])}
+                {n > 0 && <bdi>{n}</bdi>}
+              </a>
+            );
+          })}
+        </nav>
+        {all.length > 0 && (
+          <DateLine
+            label={label}
+            direction={direction}
+            range={range}
+            onChange={setRange}
+            result={result}
+          />
+        )}
+      </div>
       <p class="sr" role="status">
         {t('searchCount')} {rowCount(blocks)}
       </p>
@@ -583,7 +672,13 @@ export function Tests({ look, tab, view, now, loaded, courses, access, tests, ex
                     />
                   ))}
                   {results.shown.map((result) => (
-                    <ResultRow key={result.key} result={result} course={block.name} tools={tools} />
+                    <ResultRow
+                      key={result.key}
+                      result={result}
+                      course={block.name}
+                      tools={tools}
+                      dated={filtering}
+                    />
                   ))}
                 </ul>
                 {more.length > 0 && (
@@ -618,6 +713,7 @@ export function Tests({ look, tab, view, now, loaded, courses, access, tests, ex
                           result={result}
                           course={block.name}
                           tools={tools}
+                          dated={filtering}
                         />
                       ))}
                     </ul>
@@ -630,14 +726,14 @@ export function Tests({ look, tab, view, now, loaded, courses, access, tests, ex
                 <h3>{t('tabTasks')}</h3>
                 <ul>
                   {block.tasks.shown.map((work) => (
-                    <WorkRow key={work.key} work={work} />
+                    <WorkRow key={work.key} work={work} dated={filtering} />
                   ))}
                 </ul>
                 {block.tasks.rest.length > 0 && (
                   <Fold label={t('tasksOlder')} count={block.tasks.rest.length}>
                     <ul>
                       {block.tasks.rest.map((work) => (
-                        <WorkRow key={work.key} work={work} />
+                        <WorkRow key={work.key} work={work} dated={filtering} />
                       ))}
                     </ul>
                   </Fold>
@@ -647,19 +743,20 @@ export function Tests({ look, tab, view, now, loaded, courses, access, tests, ex
           </Group>
         );
       })}
-      {view === 'all' && !blocks.length && allChecked && <Box text="testsEmpty" />}
-      {view !== 'all' && !blocks.length && checked && (
+      {all.length > 0 && !blocks.length && <Box text={empty} />}
+      {view === 'all' && !viewed.length && allChecked && <Box text="testsEmpty" />}
+      {view !== 'all' && !viewed.length && checked && (
         <Box text={view === 'grades' ? 'gradesEmpty' : 'examsEmpty'} />
       )}
       <div class="foot">
-        {blocks.length > 0 || Number.isFinite(shownAt) ? (
+        {viewed.length > 0 || Number.isFinite(shownAt) ? (
           <p class="muted">
-            {view === 'all' && tab.empty.length > 0 && blocks.length > 0 && (
+            {view === 'all' && tab.empty.length > 0 && viewed.length > 0 && (
               <>
                 {t('testsNone')} {names(tab.empty)}.{' '}
               </>
             )}
-            {view !== 'all' && blocks.length > 0 && (
+            {view !== 'all' && viewed.length > 0 && (
               <>{t(view === 'grades' ? 'testsOnlyGrades' : 'testsOnlyExams')} </>
             )}
             {access && Number.isFinite(shownAt) && (

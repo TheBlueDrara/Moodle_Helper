@@ -8,8 +8,8 @@ These values win over the ones in [UI-IDEAS-2.md](UI-IDEAS-2.md).
 | Size | Value | From today (changed in 0.31.0) |
 |---|---|---|
 | `--fs-s` | 0.8125rem | 0.6875, 0.75, 0.8125; second column of a row (0.875) |
-| `--fs-m` | 0.9375rem | other 0.875, 0.9375, 1 (tabs, course names, settings h2) |
-| `--fs-l` | 1.125rem | 1.0625 (star), 1.125 |
+| `--fs-m` | 0.9375rem | other 0.875, 0.9375, 1 (tabs, course names) |
+| `--fs-l` | 1.125rem | 1.0625 (star), 1.125; settings h2 (after the review, 0.33.0) |
 | `--fs-xl` | 1.375rem | 1.375; the time in the top cards |
 
 Spacings `--s1` to `--s7`: 2, 4, 8, 12, 16, 24, 32 px. Today's 1, 2 become 2; 3 to 5 become 4; 6 to 10 become 8; 11, 12 become 12; 14 to 18 become 16; 20, 24 become 24; 28, 32 become 32.

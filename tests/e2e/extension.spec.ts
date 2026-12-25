@@ -678,6 +678,28 @@ test(`what's new`, async ({ moodle }, info) => {
   await expect(count('tests')).toHaveText('2 חדשים');
   await expect(count('tasks')).toHaveCount(0);
   await expect(count('files')).toHaveText('12 חדשים');
+  // A count of two digits stays inside its tab, and the bar no higher than the offsets under it.
+  const screen = dashboard.viewportSize()!;
+  for (const [width, most] of [
+    [320, 133],
+    [400, 71],
+    [780, 65],
+  ] as const) {
+    await dashboard.setViewportSize({ width, height: 700 });
+    const bar = await dashboard.locator('.tabs').evaluate((tabs) => ({
+      height: tabs.getBoundingClientRect().height,
+      spill: Math.max(
+        ...[...tabs.querySelectorAll('.count')].map((x) => {
+          const [pill, tab] = [x, x.closest('a')!].map((e) => e.getBoundingClientRect());
+          return Math.max(tab!.left - pill!.left, pill!.right - tab!.right);
+        }),
+      ),
+    }));
+    expect(bar.spill, `${width}`).toBeLessThanOrEqual(0);
+    expect(bar.height, `${width}`).toBeLessThanOrEqual(most + 0.5);
+    await dashboard.locator('.tabs').screenshot({ path: `test-results/tabs-${width}.png` });
+  }
+  await dashboard.setViewportSize(screen);
   await openTab(dashboard, 'files');
   const files = dashboard.locator('#panel-files .course-card').first();
   await expect(files.locator(':scope .recent > ul > li')).toHaveCount(5);

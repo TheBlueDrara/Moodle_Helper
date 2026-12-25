@@ -18,7 +18,7 @@
   --ok-bg: light-dark(#dcf2e3, #17412a);
   --mix: light-dark(#ffffff, #1b1c20);
   --hover: light-dark(#ffffff80, #00000030);
-  /* The scale: new rules use only these. */
+  /* The scale of text and spacing: tests/unit/scale.test.ts. */
   --fs-s: 0.8125rem;
   --fs-m: 0.9375rem;
   --fs-l: 1.125rem;
@@ -81,12 +81,12 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-size: 0.9375rem;
+  font-size: var(--fs-m);
   line-height: 1.45;
 }
 
 main {
-  padding: 16px;
+  padding: var(--s5);
 }
 
 a {
@@ -106,7 +106,7 @@ a:hover {
 
 .muted {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--fs-s);
 }
 
 .sr {
@@ -122,13 +122,13 @@ button,
 .button,
 .chip {
   min-block-size: 32px;
-  padding: 3px 12px;
+  padding: var(--s2) var(--s4);
   border: 1px solid var(--control);
   border-radius: 6px;
   background: var(--surface);
   color: var(--text);
   font: inherit;
-  font-size: 0.8125rem;
+  font-size: var(--fs-s);
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
@@ -208,19 +208,19 @@ header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: var(--s3) var(--s4);
 }
 
 h1 {
   flex: 1;
   margin: 0;
-  font-size: 1.125rem;
+  font-size: var(--fs-l);
   white-space: nowrap;
 }
 
 select {
   min-block-size: 32px;
-  padding: 3px 8px;
+  padding: var(--s2) var(--s3);
   border: 1px solid var(--control);
   border-radius: 6px;
   background: var(--surface);
@@ -231,7 +231,7 @@ select {
 .filter {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--s3);
   font-weight: 600;
 }
 
@@ -245,7 +245,7 @@ select {
 /* A date field looks like the list beside it. */
 input[type='date'] {
   min-block-size: 32px;
-  padding: 3px 8px;
+  padding: var(--s2) var(--s3);
   border: 1px solid var(--control);
   border-radius: 6px;
   background: var(--surface);
@@ -267,20 +267,20 @@ input[type='checkbox'] {
 }
 
 .card {
-  margin-block-start: 12px;
-  padding: 16px;
+  margin-block-start: var(--s4);
+  padding: var(--s5);
   border-radius: 6px;
   background: var(--surface);
 }
 
 .notice {
-  margin-block-start: 12px;
-  padding: 8px 12px;
+  margin-block-start: var(--s4);
+  padding: var(--s3) var(--s4);
   border-inline-start: 4px solid var(--warn);
   border-radius: 4px;
   background: var(--warn-bg);
   color: var(--text);
-  font-size: 0.875rem;
+  font-size: var(--fs-m);
 }
 
 .notice > * {
@@ -288,14 +288,14 @@ input[type='checkbox'] {
 }
 
 .notice > * + * {
-  margin-block-start: 6px;
+  margin-block-start: var(--s3);
 }
 
 .pill {
   display: inline-block;
-  padding: 1px 9px;
+  padding: var(--s1) var(--s3);
   border-radius: 5px;
-  font-size: 0.8125rem;
+  font-size: var(--fs-s);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -305,7 +305,7 @@ input[type='checkbox'] {
 .pill.ok,
 .pill.bad {
   border: 1px solid currentcolor;
-  padding-block: 0;
+  padding-block: calc(var(--s1) - 1px);
 }
 
 /* The mark of a post about a lesson: a link, and it may need two lines in a day's column. */
@@ -316,11 +316,11 @@ input[type='checkbox'] {
 }
 
 .changed.pill {
-  padding-block: 4px;
+  padding-block: var(--s2);
 }
 
 .change-line {
-  margin-block: 3px 0;
+  margin-block: var(--s2) 0;
 }
 
 .pill.bad {

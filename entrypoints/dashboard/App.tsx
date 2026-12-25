@@ -580,7 +580,8 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
                 <>
                   {' '}
                   <span class="count">
-                    <bdi>{count}</bdi> {t(count > 1 ? 'newCount' : 'newMark')}
+                    <bdi>{count}</bdi>{' '}
+                    <span class="word">{t(count > 1 ? 'newCount' : 'newMark')}</span>
                   </span>
                 </>
               )}

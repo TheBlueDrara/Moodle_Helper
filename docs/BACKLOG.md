@@ -4,7 +4,7 @@ The one list of what is being done and what comes next, kept by the `project-man
 
 ## Now
 
-- **0.33.0** One scale of text sizes and spacings (idea 18)
+- **0.34.0**, below. Waits for the user's Google client ID. Meanwhile: the audit for 1.0.0
 
 ## Next (approved by the user, in this order)
 

@@ -20,7 +20,11 @@ State on 2026-12-24. Rules for working here are in [CLAUDE.md](../CLAUDE.md); th
 - **Not checked:** the finished button on the real site for the two new choices, from press to saved file; Chrome's setting "ask where to save each file"; the 60-second watchdog.
 - **Must stay open while it works:** the dashboard and the Moodle tab that it opens.
 
-**Now: 0.33.0**, one scale of text sizes and spacings (docs/LOOK-VALUES.md, "Scale"). `coder` builds it since 13:30, looks only, with pictures before and after; its brief is `brief-310.md` in the scratchpad. The user's loaded build stays 0.32.0 until the review.
+**0.33.0 is ready (14:08): one scale of text sizes and spacings** on every screen (docs/LOOK-VALUES.md, "Scale"). Built, committed, in `.output/chrome-mv3`; the user reloads.
+- **Guard:** `tests/unit/scale.test.ts` fails on a size off the scale; its four exceptions are alignments, each with its reason.
+- **After `ux-expert`:** below 48rem the tabs show only the number of new things (the word is still read out), the tab bar is again 65 px at 780, settings titles are `--fs-l`, an open card's course name is bold.
+- **Checked:** 794 unit and 45 browser tests (now also: a two-digit count stays inside its tab at 320, 400 and 780 px), clean install, and all six tabs with the real data at 1440, 780 and 400 px: nothing scrolls sideways.
+- **Known:** at 320 px some long pages are 10 to 14% longer, because the text went from 14 to 15 px. The popup is a little longer too.
 
 **Next:** 0.34.0 class files to NotebookLM (docs/NOTEBOOK.md). 13:33: checked on the real courses that reading files marks almost nothing as done (1 of 94 has a completion setting). It waits for the user's Google Cloud project.
 

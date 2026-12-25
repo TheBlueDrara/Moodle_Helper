@@ -149,7 +149,7 @@ ul {
 .cal-head {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
+  gap: var(--s2);
 }
 
 .cal {
@@ -162,8 +162,8 @@ ul {
   position: sticky;
   inset-block-start: calc(3.5rem + 9px);
   z-index: 1;
-  margin-block-start: 6px;
-  padding-block: 6px;
+  margin-block-start: var(--s3);
+  padding-block: var(--s3);
   background: var(--sheet);
   color: var(--muted);
   font-size: var(--fs-s);
@@ -173,7 +173,7 @@ ul {
 
 .cal > li {
   min-block-size: 2.5rem;
-  padding: 4px;
+  padding: var(--s2);
   border-radius: 6px;
   background: var(--hover);
 }
@@ -204,15 +204,15 @@ ul {
 }
 
 .cal .pill.cal-today {
-  margin-inline-start: 4px;
+  margin-inline-start: var(--s2);
   background: var(--ink);
   color: var(--on-ink);
 }
 
 .cal .exam {
   display: block;
-  margin-block-start: 4px;
-  padding: 6px 8px;
+  margin-block-start: var(--s2);
+  padding: var(--s3);
   border: 2px solid transparent;
   border-radius: 6px;
   background: color-mix(in oklab, var(--c, var(--control)) 28%, var(--mix));
@@ -281,12 +281,12 @@ ul {
 
   .cal {
     display: block;
-    margin-block-start: 10px;
+    margin-block-start: var(--s3);
   }
 
   .cal > li {
-    margin-block-start: 6px;
-    padding: 8px;
+    margin-block-start: var(--s3);
+    padding: var(--s3);
   }
 
   .cal .long {
@@ -304,7 +304,7 @@ ul {
     display: block;
     inline-size: auto;
     block-size: auto;
-    margin-block-end: 4px;
+    margin-block-end: var(--s2);
     clip-path: none;
     color: var(--muted);
     font-size: var(--fs-s);
@@ -330,8 +330,8 @@ ul {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   align-items: end;
-  gap: 4px;
-  padding-block-start: 4px;
+  gap: var(--s2);
+  padding-block-start: var(--s2);
   border-block-end: 5px solid var(--t);
   background: var(--bg);
 }
@@ -342,12 +342,12 @@ ul {
   justify-content: center;
   align-items: center;
   align-content: center;
-  gap: 2px 8px;
+  gap: var(--s1) var(--s3);
   min-block-size: 3rem;
-  padding: 4px 6px;
+  padding: var(--s2) var(--s3);
   border-radius: 9px 9px 0 0;
   background: var(--closed);
-  font-size: 1rem;
+  font-size: var(--fs-m);
   font-weight: 600;
   line-height: 1.2;
   text-align: center;
@@ -430,11 +430,11 @@ ul {
 }
 
 .count {
-  padding-inline: 7px;
+  padding-inline: var(--s3);
   border-radius: 99px;
   background: var(--ink);
   color: var(--on-ink);
-  font-size: 0.75rem;
+  font-size: var(--fs-s);
   white-space: nowrap;
 }
 
@@ -447,22 +447,18 @@ ul {
   outline: none;
 }
 
-.notice .button {
-  font-size: 0.8125rem;
-}
-
 .bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin-block-start: 14px;
+  gap: var(--s3);
+  margin-block-start: var(--s5);
 }
 
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--s2);
   border-radius: 99px;
 }
 
@@ -473,7 +469,7 @@ ul {
 }
 
 .search .bar {
-  column-gap: 12px;
+  column-gap: var(--s4);
 }
 
 .bar label {
@@ -484,7 +480,7 @@ ul {
   flex: 1;
   min-inline-size: 12rem;
   min-block-size: 38px;
-  padding: 4px 12px;
+  padding: var(--s2) var(--s4);
   border: 1px solid var(--control);
   border-radius: 6px;
   background: var(--surface);
@@ -499,26 +495,26 @@ ul {
   z-index: 1;
   display: grid;
   grid-template-columns: var(--name) minmax(0, 1fr);
-  margin-block-start: 6px;
+  margin-block-start: var(--s3);
   border-inline-start: 7px solid transparent;
   background: var(--sheet);
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--fs-s);
   font-weight: 600;
 }
 
 .colhead > span {
-  padding: 6px 14px;
+  padding: var(--s3) var(--s5);
 }
 
 .colhead > div {
-  padding: 6px 16px;
+  padding: var(--s3) var(--s5);
 }
 
 .cols {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--w2, 13rem) var(--w3, 13rem);
-  gap: 16px;
+  gap: var(--s5);
 }
 
 .cols > :last-child {
@@ -530,14 +526,14 @@ ul {
 }
 
 .files-list .cols > :first-child {
-  padding-inline-start: 32px;
+  padding-inline-start: var(--s7);
 }
 
 /* One course: its name at the side, its items beside it. */
 .group {
   display: grid;
   grid-template-columns: var(--name) minmax(0, 1fr);
-  margin-block-start: 10px;
+  margin-block-start: var(--s3);
   overflow: clip;
 }
 
@@ -549,24 +545,24 @@ ul {
 }
 
 .group > .name {
-  padding: 11px 14px;
+  padding: var(--s4) var(--s5);
 }
 
 .group.none > .name {
-  padding-inline-start: 20px;
+  padding-inline-start: calc(var(--s5) + 6px); /* 1px of frame where others have 7 */
 }
 
 /* In a long course its name stays in sight, under the column titles. */
 @media (min-width: 48.01rem) {
   .group > .name {
     position: sticky;
-    inset-block-start: 6rem;
+    inset-block-start: 6.25rem;
     align-self: start;
   }
 }
 
 .group h2 {
-  font-size: 1rem;
+  font-size: var(--fs-m);
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
@@ -583,7 +579,7 @@ ul {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 12px;
+  gap: 0 var(--s4);
 }
 
 .ask-buttons .contact-button {
@@ -604,16 +600,16 @@ ul {
 
 .group > .body {
   min-inline-size: 0;
-  padding: 3px 16px;
+  padding: var(--s2) var(--s5);
 }
 
 .row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--w2, 13rem) var(--w3, 13rem);
   align-items: center;
-  gap: 2px 16px;
+  gap: var(--s1) var(--s5);
   min-block-size: 40px;
-  padding-block: 5px;
+  padding-block: var(--s2);
 }
 
 .row + .row,
@@ -634,7 +630,7 @@ ul {
 
 .row > :nth-child(2) {
   color: var(--muted);
-  font-size: 0.875rem;
+  font-size: var(--fs-s);
 }
 
 .row > :nth-child(3) {
@@ -646,7 +642,7 @@ ul {
 .row > .under {
   grid-column: 1 / -1;
   justify-self: stretch;
-  padding-block-end: 6px;
+  padding-block-end: var(--s3);
   color: var(--text);
   text-align: start;
 }
@@ -663,14 +659,14 @@ ul {
 }
 
 .exam-line:not(:empty) {
-  margin-block-start: 10px;
+  margin-block-start: var(--s3);
 }
 
 .exams-again {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: var(--s3) var(--s4);
 }
 
 .exams-again > .exam-line:not(:empty) {
@@ -678,17 +674,17 @@ ul {
 }
 
 .exams-again:has(button, p) {
-  margin-block-start: 8px;
+  margin-block-start: var(--s3);
 }
 
 /* The next sentence is about something else than the button. */
 .box > button + p {
-  margin-block-start: 18px;
+  margin-block-start: var(--s5);
 }
 
 /* Clear of the focus ring of the buttons above. */
 .file-line > .notice {
-  margin-block-start: 6px;
+  margin-block-start: var(--s3);
 }
 
 .under > .acts {
@@ -701,13 +697,13 @@ ul {
 
 .new {
   display: inline-block;
-  margin-inline-start: 6px;
-  padding-inline: 6px;
+  margin-inline-start: var(--s3);
+  padding-inline: var(--s3);
   border: 1px solid var(--ink);
   background: var(--ink);
   color: var(--on-ink);
   border-radius: 4px;
-  font-size: 0.75rem;
+  font-size: var(--fs-s);
   font-weight: 600;
   line-height: 1.4;
 }
@@ -715,7 +711,7 @@ ul {
 .row .sub {
   display: block;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--fs-s);
   font-weight: 400;
 }
 
@@ -723,7 +719,7 @@ ul {
   display: flex;
   flex-wrap: wrap;
   justify-content: end;
-  gap: 6px;
+  gap: var(--s3);
 }
 
 .acts button,
@@ -732,9 +728,9 @@ ul {
 }
 
 summary {
-  padding-block: 9px;
+  padding-block: var(--s3);
   border-radius: 4px;
-  font-size: 0.875rem;
+  font-size: var(--fs-m);
   cursor: pointer;
 }
 
@@ -743,7 +739,7 @@ details .row {
 }
 
 #panel-week summary .pill {
-  margin-inline-start: 8px;
+  margin-inline-start: var(--s3);
 }
 
 /* Open, the marked rows say it themselves. */
@@ -752,22 +748,22 @@ details .row {
 }
 
 .line {
-  padding-block: 10px;
+  padding-block: var(--s3);
 }
 
 .sect {
-  padding-block: 6px 10px;
+  padding-block: var(--s3);
 }
 
 .sect h3 {
-  padding-block: 14px 4px;
+  padding-block: var(--s5) var(--s2);
   border-block-end: 1px solid var(--control);
-  font-size: 0.9375rem;
+  font-size: var(--fs-m);
 }
 
 .sect .row {
   min-block-size: 32px;
-  padding-block: 1px;
+  padding-block: var(--s1);
   overflow-wrap: anywhere;
 }
 
@@ -776,10 +772,10 @@ details .row {
   min-block-size: 28px;
   /* Room for the longer label: the name beside it must not wrap anew when a file is hidden. */
   min-inline-size: 6.25rem;
-  padding: 0 6px;
+  padding: 0 var(--s3);
   border-color: transparent;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--fs-s);
   font-weight: 400;
 }
 
@@ -795,7 +791,7 @@ details .row {
 #panel-files .acts {
   flex-wrap: nowrap;
   align-items: center;
-  gap: 4px;
+  gap: var(--s2);
   /* Also without a button, the type is level with the name. */
   min-block-size: 28px;
 }
@@ -819,7 +815,7 @@ details .row {
   color: var(--text);
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--s3);
   margin-inline-start: auto;
 }
 
@@ -831,7 +827,7 @@ details .row {
   border-color: transparent;
   background: transparent;
   color: var(--muted);
-  font-size: 1.0625rem;
+  font-size: var(--fs-l);
   line-height: 1;
 }
 
@@ -842,21 +838,21 @@ details .row {
 .starred {
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr);
-  gap: 4px;
+  gap: var(--s2);
   align-items: start;
 }
 
 .starred > :last-child {
-  padding-block: 3px;
+  padding-block: var(--s2);
 }
 
 .starred .pill {
-  margin-inline-start: 6px;
+  margin-inline-start: var(--s3);
 }
 
 .pack .under {
-  padding-inline-start: 32px;
-  font-size: 0.875rem;
+  padding-inline-start: var(--s7);
+  font-size: var(--fs-m);
 }
 
 .pack .note {
@@ -868,8 +864,8 @@ details .row {
   display: block;
   inline-size: 100%;
   min-block-size: 60px;
-  margin-block-start: 4px;
-  padding: 5px 8px;
+  margin-block-start: var(--s2);
+  padding: var(--s2) var(--s3);
   border: 1px solid var(--control);
   border-radius: 6px;
   background: var(--bg);
@@ -899,29 +895,29 @@ details .row {
 }
 
 .search > [role='status']:not(:empty) {
-  margin-block-start: 8px;
+  margin-block-start: var(--s3);
 }
 
 .search-foot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-block-start: 8px;
+  gap: var(--s3);
+  margin-block-start: var(--s3);
 }
 
 .foot {
-  margin-block-start: 14px;
+  margin-block-start: var(--s5);
 }
 
 .foot > p,
 .foot > details,
 .foot > section > details {
-  padding-inline: 4px;
+  padding-inline: var(--s2);
 }
 
 .foot > section {
-  margin-block-start: 10px;
+  margin-block-start: var(--s3);
 }
 
 .foot details {
@@ -996,7 +992,7 @@ details .row {
   flex-wrap: wrap;
   align-items: center;
   justify-self: stretch;
-  gap: 6px;
+  gap: var(--s3);
   text-align: start;
 }
 
@@ -1011,14 +1007,14 @@ details .row {
 
 /* Two labelled parts in a course: tests, then assignments. */
 .part h3 {
-  padding-block-start: 9px;
+  padding-block-start: var(--s3);
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--fs-s);
   font-weight: 600;
 }
 
 .part + .part {
-  margin-block-start: 4px;
+  margin-block-start: var(--s2);
   border-block-start: 1px solid var(--line);
 }
 
@@ -1027,8 +1023,8 @@ details .row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
-  margin-block-start: 8px;
+  gap: var(--s3) var(--s5);
+  margin-block-start: var(--s3);
 }
 
 .dates select {
@@ -1036,14 +1032,14 @@ details .row {
 }
 
 .range {
-  margin-block: 6px 0;
+  margin-block: var(--s3) 0;
 }
 
 .dates-notice {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
+  gap: var(--s2) var(--s4);
 }
 
 .dates-notice > * + * {
@@ -1059,8 +1055,8 @@ details .row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 32px;
-  margin-block-start: 14px;
+  gap: var(--s3) var(--s7);
+  margin-block-start: var(--s5);
 }
 
 .viewbar > .bar,
@@ -1086,27 +1082,27 @@ details .row {
 }
 
 .panelbox {
-  margin-block: 6px;
-  padding: 12px 14px;
+  margin-block: var(--s3);
+  padding: var(--s4) var(--s5);
   border: 1px solid var(--control);
   border-radius: 6px;
   background: var(--surface);
-  font-size: 0.875rem;
+  font-size: var(--fs-m);
 }
 
 .panelbox > * + *,
 .ask > * + * {
-  margin-block-start: 8px;
+  margin-block-start: var(--s3);
 }
 
 .ask-title {
-  font-size: 0.875rem;
+  font-size: var(--fs-m);
 }
 
 .ask-to {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 2px 10px;
+  gap: var(--s1) var(--s3);
   margin-inline: 0;
   overflow-wrap: anywhere;
 }
@@ -1123,8 +1119,8 @@ details .row {
   display: block;
   box-sizing: border-box;
   inline-size: 100%;
-  margin-block-start: 4px;
-  padding: 6px 8px;
+  margin-block-start: var(--s2);
+  padding: var(--s3);
   border: 1px solid var(--control);
   border-radius: 6px;
   background: var(--bg);
@@ -1141,7 +1137,7 @@ details .row {
 .ask-acts {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--s3);
 }
 
 /* The real file input covers the box: choosing, dropping and the keyboard are the browser's. */
@@ -1150,8 +1146,8 @@ details .row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
-  padding: 12px;
+  gap: var(--s2) var(--s4);
+  padding: var(--s4);
   border: 1px dashed var(--control);
   border-radius: 6px;
   background: var(--bg);
@@ -1191,7 +1187,7 @@ details .row {
   display: block;
   position: static;
   min-block-size: 0;
-  padding: 4px 0;
+  padding: var(--s2) 0;
   background: none;
   box-shadow: none;
 }
@@ -1218,8 +1214,8 @@ details .row {
   inline-size: 7rem;
   max-inline-size: 100%;
   min-block-size: 34px;
-  margin-block-start: 4px;
-  padding: 3px 8px;
+  margin-block-start: var(--s2);
+  padding: var(--s2) var(--s3);
   border: 1px solid var(--control);
   border-radius: 6px;
   background: var(--bg);
@@ -1230,11 +1226,11 @@ details .row {
 /* Our file button: the field itself stays focusable, only out of sight. */
 .pick > span:first-child {
   display: block;
-  margin-block-end: 4px;
+  margin-block-end: var(--s2);
 }
 
 .pick .button {
-  margin-inline-end: 8px;
+  margin-inline-end: var(--s3);
 }
 
 .pick input:focus-visible + .button {
@@ -1252,7 +1248,7 @@ details .row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
+  gap: var(--s2) var(--s3);
 }
 
 /* The old hour alone on a line would read as a current one. */
@@ -1267,14 +1263,14 @@ details .row {
 
 /* A tab's own message: empty, loading, or connect. */
 .box {
-  margin-block-start: 14px;
-  padding: 16px 18px;
+  margin-block-start: var(--s5);
+  padding: var(--s5);
   border-radius: 6px;
   background: var(--surface);
 }
 
 .box > * + * {
-  margin-block-start: 8px;
+  margin-block-start: var(--s3);
 }
 
 .box > .button {
@@ -1306,7 +1302,7 @@ details .row {
 }
 
 .calc {
-  padding-block-end: 12px;
+  padding-block-end: var(--s4);
 }
 
 .calc fieldset,
@@ -1314,8 +1310,8 @@ details .row {
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: 8px 12px;
-  margin: 10px 0;
+  gap: var(--s3) var(--s4);
+  margin: var(--s3) 0;
   padding: 0;
   border: 0;
 }
@@ -1326,38 +1322,38 @@ details .row {
 }
 
 .calc label {
-  font-size: 0.8125rem;
+  font-size: var(--fs-s);
 }
 
 .calc .answer {
-  margin-block-start: 12px;
-  font-size: 1.125rem;
+  margin-block-start: var(--s4);
+  font-size: var(--fs-l);
   font-weight: 600;
 }
 
 .calendar {
   display: grid;
   justify-items: start;
-  gap: 10px;
-  padding-block-end: 12px;
-  font-size: 0.875rem;
+  gap: var(--s3);
+  padding-block-end: var(--s4);
+  font-size: var(--fs-m);
 }
 
 .calendar .two {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
-  gap: 14px 32px;
+  gap: var(--s5) var(--s7);
   inline-size: 100%;
 }
 
 .calendar h3 {
-  font-size: 0.9375rem;
+  font-size: var(--fs-m);
 }
 
 .calendar li {
   display: flex;
-  gap: 10px;
-  padding-block: 7px;
+  gap: var(--s3);
+  padding-block: var(--s3);
   border-block-start: 1px solid var(--line);
 }
 
@@ -1379,8 +1375,8 @@ details .row {
 .calendar label.cal-all {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding-block: 7px;
+  gap: var(--s3);
+  padding-block: var(--s3);
 }
 
 /* Timetable: the same course blocks, with a column per day. */
@@ -1400,7 +1396,7 @@ details .row {
 ul.days.has-today::before {
   content: '';
   grid-area: 1 / var(--today);
-  margin-block: -3px;
+  margin-block: calc(-1 * var(--s2));
 }
 
 /* Not over the divider above a fold. */
@@ -1470,7 +1466,7 @@ ul.days.has-today::before {
   position: relative;
   min-block-size: 50px;
   padding: var(--s2) var(--s1);
-  font-size: 0.875rem;
+  font-size: var(--fs-m);
   text-align: center;
   overflow-wrap: anywhere;
 }
@@ -1489,15 +1485,15 @@ ul.days.has-today::before {
 }
 
 .zoom-only {
-  margin-block-start: 14px;
-  font-size: 0.9375rem;
+  margin-block-start: var(--s5);
+  font-size: var(--fs-m);
 }
 
 .later {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 10px;
-  padding-block: 4px;
+  gap: 0 var(--s3);
+  padding-block: var(--s2);
 }
 
 .later .lesson {
@@ -1515,9 +1511,10 @@ ul.days.has-today::before {
   }
 }
 
+/* Six labels in a middling window: less around them, or the bar outgrows the offsets under it. */
 @media (max-width: 62rem) {
   .tabs a {
-    font-size: 0.875rem;
+    padding: 0 var(--s2);
   }
 }
 
@@ -1606,7 +1603,7 @@ html:has(.job-bar) {
 }
 
 .read-line > .muted:empty {
-  margin-inline-end: -16px;
+  margin-inline-end: calc(-1 * var(--s5));
 }
 
 @media (min-width: 48.01rem) {
@@ -1674,7 +1671,7 @@ html:has(.job-bar) {
     grid-area: auto;
     display: grid;
     grid-template-columns: 7.25rem minmax(0, 1fr);
-    gap: 4px 10px;
+    gap: var(--s2) var(--s3);
     min-block-size: 0;
     text-align: start;
   }
@@ -1696,7 +1693,7 @@ html:has(.job-bar) {
 @media (max-width: 48rem) {
   /* Under the file name, after its star. */
   .files-list .row > :nth-child(2) {
-    padding-inline-start: 32px;
+    padding-inline-start: var(--s7);
   }
 
   .colhead {
@@ -1704,7 +1701,7 @@ html:has(.job-bar) {
   }
 
   .colhead + .group {
-    margin-block-start: 10px;
+    margin-block-start: var(--s3);
   }
 
   .cap {
@@ -1728,7 +1725,6 @@ html:has(.job-bar) {
   /* One line for a file in the full list: its name and type. */
   .sect .row {
     grid-template-columns: minmax(0, 1fr) auto;
-    padding-block: 2px;
   }
 
   .sect .row > :first-child {
@@ -1766,7 +1762,7 @@ html:has(.job-bar) {
   }
 
   main {
-    padding: 12px;
+    padding: var(--s4);
   }
 
   .sheet {
@@ -1800,19 +1796,10 @@ html:has(.job-bar) {
     font-size: var(--fs-l);
   }
 
-  .count {
-    padding-inline: 5px;
-    font-size: 0.6875rem;
-  }
-
-  .tabs {
-    gap: 3px;
-  }
-
   .tabs a {
     min-block-size: 58px;
-    padding-inline: 2px;
-    font-size: 0.8125rem;
+    padding: var(--s2) var(--s1);
+    font-size: var(--fs-s);
   }
 
   .tabs a[aria-current] {
@@ -1825,11 +1812,11 @@ html:has(.job-bar) {
   }
 
   .group > .body {
-    padding: 0 14px 3px;
+    padding: 0 var(--s5) var(--s2);
   }
 
   .group.none > .body {
-    padding-inline-start: 20px;
+    padding-inline-start: calc(var(--s5) + 6px);
   }
 
   .group > .name {
@@ -1837,13 +1824,13 @@ html:has(.job-bar) {
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: baseline;
-    gap: 0 10px;
-    padding-block: 8px 5px;
+    gap: 0 var(--s3);
+    padding-block: var(--s3) var(--s2);
   }
 
   .row {
     grid-template-columns: minmax(0, 1fr) auto;
-    padding-block: 7px;
+    padding-block: var(--s3);
   }
 
   .row > :first-child {
@@ -1869,14 +1856,14 @@ html:has(.job-bar) {
 }
 
 .rooms {
-  margin-block-start: 12px;
-  font-size: 0.875rem;
+  margin-block-start: var(--s4);
+  font-size: var(--fs-m);
 }
 
 /* The highlight goes past the arrow; the text stays in line. */
 .body summary {
-  margin-inline: -8px;
-  padding-inline: 8px;
+  margin-inline: calc(-1 * var(--s3));
+  padding-inline: var(--s3);
 }
 
 summary:hover:not(:where(.cards summary)) {
@@ -1901,18 +1888,18 @@ summary:hover:not(:where(.cards summary)) {
 }
 
 .is-today {
-  padding-inline: 7px;
+  padding-inline: var(--s3);
   border-radius: 99px;
   background: var(--warn-bg);
   color: var(--warn);
-  font-size: 0.75rem;
+  font-size: var(--fs-s);
   white-space: nowrap;
   border: 1px solid currentcolor;
 }
 
-/* The tab must not grow: the sign alone is seen, the word is still read out. */
+/* The tab must not grow: the sign or the number alone is seen, the word is still read out. */
 @media (max-width: 48rem) {
-  .is-today .word {
+  :is(.is-today, .count) .word {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
@@ -1924,7 +1911,7 @@ summary:hover:not(:where(.cards summary)) {
 /* In line with the name, not with the date under it. */
 .recent .row > :nth-child(2) {
   align-self: start;
-  padding-block-start: 3px;
+  padding-block-start: var(--s2);
 }
 
 /* The page answers the hand. */
@@ -1968,7 +1955,7 @@ summary:hover:not(:where(.cards summary)) {
 .course-card {
   display: flex;
   flex-direction: column;
-  scroll-margin-block-start: 6rem;
+  scroll-margin-block-start: 6.25rem;
 }
 
 .course-card.none {
@@ -1999,7 +1986,7 @@ summary:hover:not(:where(.cards summary)) {
 .cards summary::before {
   grid-row: 1;
   align-self: start;
-  margin-block-start: 0.35rem;
+  margin-block-start: calc(var(--s2) + var(--s1)); /* level with the name's first line */
 }
 
 .cards summary > * {
@@ -2013,8 +2000,8 @@ summary:hover:not(:where(.cards summary)) {
 }
 
 .course-card h2 {
-  font-size: 1rem;
-  font-weight: 600;
+  font-size: var(--fs-m);
+  font-weight: 700;
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
@@ -2047,7 +2034,7 @@ summary:hover:not(:where(.cards summary)) {
 }
 
 .cards .inside {
-  padding: 0 16px 3px;
+  padding: 0 var(--s5) var(--s2);
 }
 
 .inside > ul + .part {
@@ -2068,7 +2055,7 @@ summary:hover:not(:where(.cards summary)) {
 @media (min-width: 48.01rem) {
   /* The card's name is above its rows, so they start under it and need no course column. */
   .cards .inside {
-    padding-inline: calc(var(--s4) + 21px) 16px;
+    padding-inline: calc(var(--s4) + 21px) var(--s5);
   }
 
   .colhead:has(+ .cards) {
@@ -2127,7 +2114,7 @@ summary:hover:not(:where(.cards summary)) {
   /* Never the scroll anchor: it stays put while what is under it moves. */
   overflow-anchor: none;
   position: sticky;
-  inset-block-start: 6rem;
+  inset-block-start: 6.25rem;
   min-block-size: 4rem;
   border-radius: 0;
   box-shadow: 0 1px 0 var(--line);
@@ -2170,11 +2157,11 @@ summary:hover:not(:where(.cards summary)) {
 
   .pack-failed,
   .cards [open] > summary {
-    inset-block-start: 132px;
+    inset-block-start: 133px;
   }
 
   .course-card {
-    scroll-margin-block-start: 132px;
+    scroll-margin-block-start: 133px;
   }
 }
 
@@ -2182,7 +2169,7 @@ summary:hover:not(:where(.cards summary)) {
 .own-form .fields {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 10rem;
-  gap: 8px 12px;
+  gap: var(--s3) var(--s4);
   align-items: start;
 }
 
@@ -2192,7 +2179,7 @@ summary:hover:not(:where(.cards summary)) {
   box-sizing: border-box;
   inline-size: 100%;
   min-block-size: 34px;
-  margin-block-start: 4px;
+  margin-block-start: var(--s2);
   border: 1px solid var(--control);
   border-radius: 6px;
   background: var(--bg);
@@ -2205,7 +2192,7 @@ summary:hover:not(:where(.cards summary)) {
 .own-form .words,
 .own-form .field-error {
   display: block;
-  margin-block-start: 4px;
+  margin-block-start: var(--s2);
   font-weight: 400;
 }
 
@@ -2232,11 +2219,11 @@ summary:hover:not(:where(.cards summary)) {
   flex-wrap: wrap;
   justify-content: end;
   align-items: center;
-  gap: 2px 8px;
+  gap: var(--s1) var(--s3);
 }
 
 .own-end .quiet {
-  padding-inline: 4px;
+  padding-inline: var(--s2);
 }
 
 /* Before the time left, so that it lines up with that of Moodle's rows. */
@@ -2247,7 +2234,7 @@ summary:hover:not(:where(.cards summary)) {
 }
 
 .own-outside {
-  margin-block-start: 8px;
+  margin-block-start: var(--s3);
 }
 
 /* A mark that wraps starts where the title does. */

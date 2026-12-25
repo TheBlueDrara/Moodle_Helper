@@ -2,6 +2,12 @@
 
 State on 2026-12-25. **Newest first: read the next block, then the older ones.** Rules for working here are in [CLAUDE.md](../CLAUDE.md); the full plan is in [MILESTONES.md](MILESTONES.md).
 
+**1.3.2 is ready (26 December, 00:19): a safety stop at hand-in.** Built, committed, in `.output/chrome-mv3`; the user reloads before handing in anything.
+- **Why:** the user's pictures showed the AI declaration. It is a second form that a college add-on puts above Moodle's own, with an originality tick, so the extension did not see it. It would have sent the file with neither. Now such a task leads to Moodle.
+- **Checked on the real site** (nothing chosen or sent): מטלת בית 6 now says that a declaration is needed.
+- **Next, 1.4.0:** [DECLARATION.md](DECLARATION.md) (answer it in the panel), [MOODLE-TESTS.md](MOODLE-TESTS.md) (tests that only a message announces, in the exam calendar), and the real NotebookLM pictures.
+- **From the user today:** small and sound-only recordings work; the calendar file will not be imported ("i just want to see the calander"); the first real hand-in is planned for today.
+
 **1.3.1 is ready (23:39): the contact form opens again.** Built, committed, in `.output/chrome-mv3`; the user reloads.
 - **The bug** (user's first real try, 23:37: an empty tab, nothing sent): the policy from 1.1.0 had `form-action https://wwwi.colman.ac.il`, and Chrome applies it to redirects too. The real form goes `login.aspx` → `is.colman.ac.il/nidp`. Now `https://*.colman.ac.il:*`; the mock redirects the same way.
 - **Checked on the real site:** the form's tab gets through to the college's login page.

@@ -100,6 +100,22 @@ describe('the form', () => {
     expect(form(page)).toBe(why);
   });
 
+  it('leads to Moodle when an add-on asks something outside the form', () => {
+    const beside = (html: string) =>
+      parseForm(assignEdit().replace('<form', `${html}<form`), BASE, HAND_CMID, TITLE);
+    const main = (html: string) => beside(`<div role="main">${html}</div>`);
+    expect(main('<form method="post"><select name="ai_assistance"></select></form>')).toBe(
+      'declaration',
+    );
+    expect(main('<input type="checkbox" id="agree">')).toBe('declaration');
+    expect(beside('<input type="checkbox" id="originality-checkbox">')).toBe('declaration');
+    expect(beside('<div class="declaration-form"></div>')).toBe('declaration');
+    // The list of the course's activities, and what is not a question.
+    expect(main('<select name="jump"></select><input type="hidden" name="a">')).toBeTypeOf(
+      'object',
+    );
+  });
+
   it('is never posted to another address', () => {
     const html = assignEdit().replace('action="/mod/assign/view.php"', 'action="/elsewhere.php"');
     expect(parseForm(html, BASE, HAND_CMID, TITLE)).toBe('unknown');

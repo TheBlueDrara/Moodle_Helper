@@ -9,6 +9,11 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.3.2',
+    date: '2026-12-26',
+    items: ['מטלה שמבקשת הצהרה לפני ההגשה, למשל על שימוש ב-AI, מגישים ב-Moodle.'],
+  },
+  {
     version: '1.3.1',
     date: '2026-12-25',
     items: ['תיקון: הטופס של "בקשת שעת קבלה" ו"מייל למרצה" נפתח שוב, במקום לשונית ריקה.'],

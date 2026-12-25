@@ -4,6 +4,10 @@ What each version added. The Hebrew list for students is in [lib/releases.ts](..
 
 Built from 22 to 25 December 2026. Before 0.9.0 nothing was numbered.
 
+## 26 December 2026
+
+- **1.3.2** Safety: a task with something to fill in outside Moodle's own form (the college's AI declaration and originality tick) is handed in on Moodle. Before, the extension did not see them and would have sent the file without them.
+
 ## 25 December 2026
 
 - **1.3.1** Fixed: since 1.1.0 the contact form opened as an empty tab. The security policy allowed forms to one address, and the college redirects the form through its login server. It now allows any `*.colman.ac.il` address, and the browser test redirects like the real site.

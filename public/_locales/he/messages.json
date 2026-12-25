@@ -1904,6 +1904,9 @@
   "handClosed": {
     "message": "ההגשה למטלה הזו נסגרה."
   },
+  "handDeclaration": {
+    "message": "למטלה הזו צריך למלא ב-Moodle הצהרה, למשל על שימוש ב-AI. לכן מגישים אותה ב-Moodle."
+  },
   "handUnknownForm": {
     "message": "את המטלה הזו אי אפשר להגיש מכאן. מגישים אותה ב-Moodle."
   },

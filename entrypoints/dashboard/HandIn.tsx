@@ -68,6 +68,7 @@ const WHY: Record<Why, string> = {
   handedIn: 'handAlready',
   draftExists: 'handDraftExists',
   noWay: 'handNoWay',
+  declaration: 'handDeclaration',
   unknown: 'handUnknownForm',
 };
 

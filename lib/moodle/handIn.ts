@@ -23,6 +23,7 @@ export type Why =
   | 'handedIn'
   | 'draftExists'
   | 'noWay'
+  | 'declaration'
   | 'unknown';
 
 export interface Limits {
@@ -144,6 +145,24 @@ function settings(doc: Document, itemid: string) {
 const ALLOWED =
   /^(id|action|lastmodified|userid|sesskey|_qf__mod_assign_submission_form|mform_isexpanded_id_\w+|files_filemanager|submitbutton|cancel)$/;
 
+/**
+ * Something to fill in outside the form: the college's add-ons put an AI declaration and an
+ * originality tick there, and only their own scripts ask for them. Without this the file would be
+ * handed in with neither.
+ */
+const asksOutside = (doc: Document, form: Element) =>
+  [
+    ...doc.querySelectorAll(
+      '[role="main"] :is(input, select, textarea), .declaration-form, #originality-checkbox',
+    ),
+  ].some(
+    (x) =>
+      !form.contains(x) &&
+      !/^(hidden|submit|button|search)$/.test(x.getAttribute('type') ?? '') &&
+      // "Jump to...", the list of the course's activities.
+      x.getAttribute('name') !== 'jump',
+  );
+
 /** The submission form. Only one with one file field and plain standard questions is filled in. */
 export function parseForm(
   html: string,
@@ -161,6 +180,7 @@ export function parseForm(
   if (names.some((n) => n.startsWith('onlinetext_editor'))) {
     return names.includes('files_filemanager') ? 'textFile' : 'textOnly';
   }
+  if (asksOutside(doc, form)) return 'declaration';
   const asked = [...new Set(names.filter((n) => !ALLOWED.test(n)))];
 
   const named = (name: string) => all.find((field) => field.getAttribute('name') === name);

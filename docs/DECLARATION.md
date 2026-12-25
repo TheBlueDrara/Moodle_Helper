@@ -1,4 +1,4 @@
-# The college's declaration at hand-in (1.4.0)
+# The college's declaration at hand-in (1.5.0)
 
 User, 2026-12-25: "when we send a file it also asks if we used AI we need to choose no, and than write our name in one of the fields". Pictures of the real form came on 2026-12-26.
 
@@ -15,3 +15,21 @@ User, 2026-12-25: "when we send a file it also asks if we used AI we need to cho
 - Moodle's own words, the whole originality text with its link.
 - The declaration is sent only after the press on "הגשת הקובץ", before the save. If it is refused or unclear, the file is not handed in.
 - Any other form, field or rule than these leads to Moodle, as in 1.3.2.
+
+## Screen (`ux-expert`, 2026-12-26)
+
+- **Order:** `h4` `הצהרה לפני הגשת מטלה`; AI yes/no; the four dependent fields; name; originality last. Standard questions follow under `שאלות של Moodle`, only when there are any.
+- **Yes/no:** the radio `fieldset`, nothing chosen, required. "לא" or no answer: the four fields are not shown and not sent. Back to "כן" restores them.
+- **Purposes, tools:** `fieldset`, Moodle's label as `legend` with `(לא חובה)`, checkboxes in Moodle's order with "אחר" last, `.opts` as a grid `repeat(auto-fill, minmax(12rem, 1fr))`. The "other" text shows under its list only when "אחר" is ticked; unticked it is sent empty.
+- **Name:** one-line input, filled in from Moodle with the `handNamed` line, required.
+- **Originality:** never folded. The first sentences are normal text above the tick, `max-inline-size: 65ch`; the last, with its link, is the tick's label (`aria-describedby`).
+- **Above the button:** `ההצהרה שלמעלה תישלח ל-Moodle בשמך, לפני הקובץ.` While sending, no cancel: `שולחים את ההצהרה. את השלב הזה אי אפשר לבטל.`
+
+| Case | Text | Buttons |
+|---|---|---|
+| Refused | `Moodle לא קיבל את ההצהרה. הקובץ לא הוגש.` + `handAnswer` | ניסיון נוסף, פתיחת המטלה ב-Moodle, ביטול |
+| Unclear | `לא ידוע אם ההצהרה נקלטה ב-Moodle. הקובץ לא הוגש.` | פתיחת המטלה ב-Moodle (primary), ניסיון נוסף, ביטול |
+| Sent, save refused | `ההצהרה נשלחה, אבל Moodle לא קיבל את הקובץ. הקובץ לא הוגש.` | as refused |
+| Sent, save unclear | `ההצהרה נשלחה, אבל לא ידוע אם הקובץ הוגש. צריך לבדוק ב-Moodle לפני שמגישים שוב.` | as `unknown` today |
+
+A retry only goes back to the panel, with answers and file kept; sending needs a new press.

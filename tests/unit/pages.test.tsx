@@ -2506,6 +2506,32 @@ test('popup next: a lesson with its Zoom meeting is one row, an exam with no hou
   expect(when).toContain(he.roomNotSet.message);
 });
 
+test('popup next: a test from Moodle is the next exam only when it is earlier', async () => {
+  const tracker = {
+    baseUrl: PANEL_BASE,
+    fetchedAt: SUNDAY,
+    courses: [
+      {
+        id: 1,
+        name: FULL,
+        activities: [],
+        posts: [{ id: 7, title: 'בוחן 2 נדחה ל-17.1', at: SUNDAY }],
+      },
+    ],
+  };
+  await nextPage([], { tracker, exams: readNow([examOf({ start: SUNDAY + 960 * HOUR })]) });
+  await vi.waitFor(() => expect(heads()).toContain(he.nextExam.message));
+  const [row, ...more] = rowsUnder('nextExam');
+  expect(more).toEqual([]);
+  expect(row!.getAttribute('href')).toBe(`${PANEL_BASE}/mod/forum/discuss.php?d=7`);
+  expect(row!.textContent).toContain(he.toldPost.message);
+  expect(row!.querySelector('time')!.textContent).not.toContain(':');
+
+  await nextPage([], { tracker, exams: readNow([examOf()]) });
+  await vi.waitFor(() => expect(heads()).toContain(he.nextExam.message));
+  expect(root.textContent).not.toContain(he.toldPost.message);
+});
+
 test.each([
   ['certain', "שיעור יום א'", true],
   ['uncertain', 'שיעור יום ב', false],
@@ -3792,6 +3818,97 @@ test('exam calendar: not connected shows the connect box', async () => {
   await says('week', 'examCalConnectHint');
   expect(examTiles()).toHaveLength(0);
   silent('week', 'weekConnectHint', 'examsMissing');
+  vi.mocked(Date.now).mockRestore();
+});
+
+/** A course with a post test on 17.1 and a task test on 24.1. */
+const toldTracker = (baseUrl = 'https://moodle.example.ac.il') => ({
+  baseUrl,
+  fetchedAt: TODAY,
+  courses: [
+    {
+      id: 5,
+      name: 'קורס לדוגמה',
+      posts: [{ id: 7, title: 'בוחן 2 נדחה ל-17.1', at: TODAY }],
+      activities: [
+        {
+          id: 8,
+          kind: 'quiz',
+          title: 'בוחן 3',
+          url: `${baseUrl}/mod/quiz/view.php?id=8`,
+          due: Date.parse('2027-01-24T23:59:00+02:00'),
+        },
+      ],
+    },
+  ],
+});
+const POST_URL = 'https://moodle.example.ac.il/mod/forum/discuss.php?d=7';
+
+test('exam calendar: tests from Moodle are marked, and open their source', async () => {
+  await examView({ tracker: toldTracker(), exams: saved([examAt(TODAY + 960 * hour)]) });
+  await vi.waitFor(() => expect(examTiles()).toHaveLength(3));
+  const [post, task] = examTiles();
+  expect(post!.getAttribute('href')).toBe(POST_URL);
+  expect(post!.getAttribute('target')).toBe('_blank');
+  expect(post!.className).toContain('exam told');
+  expect(post!.textContent).toContain(`בוחן 2\u00a0· ${he.toldNoHour.message}`);
+  expect(post!.textContent).toContain(he.toldPost.message);
+  expect(post!.getAttribute('aria-label')).toMatch(
+    new RegExp(
+      `^קורס לדוגמה, בוחן 2, ${he.toldNoHour.message}, ${he.toldPost.message}, .*17.*, ${he.opensNewTab.message}$`,
+    ),
+  );
+  expect(task!.textContent).toContain(`${he.toldBy.message} 23:59`);
+  expect(task!.textContent).toContain(he.toldTask.message);
+  silent('week', 'toldOnly', 'examsMissing');
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('exam calendar: without the list of מידע-נט only the Moodle tests, and nothing is free', async () => {
+  const tracker = toldTracker();
+  tracker.courses[0]!.posts[0]!.title = 'בוחן 2 ב-14.3';
+  await examView({ tracker });
+  await says('week', 'toldOnly');
+  await says('week', 'calLoadExams');
+  expect(examTiles()).toHaveLength(2);
+  await says('week', 'examCalWeeksUnknown');
+  silent('week', 'examsMissing', 'examCalDaysOff');
+  expect(line()).toContain(`${he.nextExam.message}${he.examWaits.message}`);
+  expect(line()).not.toContain(he.toldPost.message);
+  vi.mocked(Date.now).mockRestore();
+});
+
+test.each([
+  ['unreadable', saved([], { unreadable: true }), 'lineOld'],
+  ['all over', saved([examAt(TODAY - 240 * hour)]), 'lineExamsPast'],
+] as const)('a list of מידע-נט that is %s: no free days, and a warning', async (_, exams, mark) => {
+  const tracker = toldTracker();
+  tracker.courses[0]!.posts[0]!.title = 'בוחן 2 ב-14.3';
+  await examView({ tracker, exams });
+  await says('week', 'examCalWeeksUnknown');
+  silent('week', 'examCalDaysOff');
+  expect(panelOf('week').querySelector('.free')).toBeNull();
+  const card = root.querySelector('.tile.exam')!;
+  expect(card.textContent).toContain(he.toldTask.message);
+  expect(card.querySelector('.pill.warn')!.textContent).toBe(he[mark].message);
+  vi.mocked(Date.now).mockRestore();
+});
+
+test.each([
+  ['later', 960, true],
+  ['earlier', 24, false],
+] as const)('next exam card: an exam of מידע-נט that is %s', async (_, hours, told) => {
+  await next({ tracker: toldTracker(), exams: saved([examAt(TODAY + hours * hour)]) });
+  await vi.waitFor(() => expect(line()).toContain(he.nextExam.message));
+  const card = root.querySelector('.tile.exam')!;
+  const link = card.querySelector('a.main')!;
+  expect(card.textContent!.includes(he.toldPost.message)).toBe(told);
+  expect(link.getAttribute('href')).toBe(told ? POST_URL : '#tests/exams');
+  expect(link.getAttribute('target')).toBe(told ? '_blank' : null);
+  if (told) {
+    expect(card.querySelector('b')!.textContent).not.toContain(':');
+    expect(card.querySelector('.pill.warn')).toBeNull();
+  }
   vi.mocked(Date.now).mockRestore();
 });
 

@@ -102,6 +102,14 @@ export function markFinished(
   }));
 }
 
+/** `markFinished`, with a homework list that may be used: an older one may not know a new quiz. */
+export function withFinished(tracker: Tracker, list?: { items: Item[]; fetchedAt: number }) {
+  // Both load together, within seconds.
+  return list && list.fetchedAt > tracker.fetchedAt - 600_000
+    ? markFinished(tracker.courses, list)
+    : tracker.courses;
+}
+
 export type TrackerResult = { ok: true; tracker: Tracker } | { ok: false; error: MoodleErrorCode };
 
 // A due date is a date object, or a plain "-" when there is none.

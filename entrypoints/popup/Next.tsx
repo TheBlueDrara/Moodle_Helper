@@ -5,8 +5,9 @@ import { colorClass } from '../../lib/courseColor';
 import { onlyNamesCourse } from '../../lib/courseName';
 import { dayWords, israelDate, israelDay } from '../../lib/israelTime';
 import type { Item } from '../../lib/moodle/items';
-import type { Tracker } from '../../lib/moodle/tracker';
+import { withFinished, type Tracker } from '../../lib/moodle/tracker';
 import { t } from '../../lib/page';
+import { ToldSource } from '../../components/ToldSource';
 import type { SearchList } from '../../lib/moodle/search';
 import { buildTabs, savedState, type Course } from '../../lib/tabs';
 import {
@@ -21,6 +22,8 @@ import {
 /** A bare number beside a date reads as an hour. */
 const place = (room = '') => (room && !room.includes(' ') ? `${t('nextWhere')} ${room}` : room);
 
+const HOUR = { hour: '2-digit', minute: '2-digit' } as const;
+
 interface Props {
   baseUrl: string;
   saved: {
@@ -34,6 +37,8 @@ interface Props {
     files?: SearchList['courses'];
   };
   items?: Item[];
+  /** When the homework list was loaded. */
+  itemsAt?: number;
   /** With their short names. */
   courses: Course[];
   now: number;
@@ -41,18 +46,18 @@ interface Props {
   meetingRow: (item: Item) => ComponentChildren;
 }
 
-export function Next({ baseUrl, saved, items, courses, now, meetingRow }: Props) {
+export function Next({ baseUrl, saved, items, itemsAt, courses, now, meetingRow }: Props) {
   const { lessons, exams, tracker, colors, known, files } = saved;
   const dashboard = browser.runtime.getURL('/dashboard.html');
+  const tracked = tracker && withFinished(tracker, items && { items, fetchedAt: itemsAt! });
   // The dashboard's top line, so that both merge a lesson with its Zoom meeting alike.
-  const { lesson, exam } = buildTabs(
+  const { lesson, exam, told } = buildTabs(
     {
       baseUrl,
-      courses: courses.map((c) => ({
-        ...c,
-        activities: [],
-        posts: tracker?.courses.find((saved) => saved.id === c.id)?.posts,
-      })),
+      courses: courses.map((c) => {
+        const own = tracked?.find((saved) => saved.id === c.id);
+        return { ...c, activities: own?.activities ?? [], posts: own?.posts };
+      }),
       items,
       lessons,
       exams,
@@ -198,6 +203,28 @@ export function Next({ baseUrl, saved, items, courses, now, meetingRow }: Props)
       {exams
         ? examState!.past && <p class="muted">{t('nextExamsPast')}</p>
         : quiet('tests', 'nextExam', 'examWaits')}
+      {told && (
+        <section>
+          <h2>{t('nextExam')}</h2>
+          {row(
+            { course: told.course, name: told.course.name },
+            told.url,
+            told.start,
+            false,
+            examSoon(told.start, now) ? (
+              <span class="pill warn">◷ {day(told.start)}</span>
+            ) : (
+              <span class="rel">{day(told.start)}</span>
+            ),
+            [
+              told.name,
+              told.timed ? `${t('toldBy')} ${israelDate(told.start, t('locale'), HOUR)}` : '',
+            ],
+            undefined,
+            <ToldSource test={told} />,
+          )}
+        </section>
+      )}
       {exam && (
         <section>
           <h2>{t('nextExam')}</h2>

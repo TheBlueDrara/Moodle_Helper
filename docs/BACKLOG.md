@@ -19,7 +19,8 @@ The one list of what is being done and what comes next, kept by the `project-man
 2. **1.2.0, sturdy and easy. Done 2026-12-25** (user, 2026-12-25: "check if all features are built sturdy ... and that the UI is built for easy usage"). Found and planned in [STURDY.md](STURDY.md): S2 to S6 and U1 to U11 (S1 and S7 went into 1.1.0), and S10 of [SECURITY.md](SECURITY.md); S8 and S9 were dropped by the user.
 3. **1.3.0, lessons by day. Done 2026-12-25.** The user saw a picture first. Plan: [BY-DAY.md](BY-DAY.md).
 4. **1.3.2, safety stop at hand-in. Done 2026-12-26.**
-5. **1.4.0** (user, 2026-12-26, with pictures): the AI declaration in the hand-in panel ([DECLARATION.md](DECLARATION.md)), tests announced only in a Moodle message in the exam calendar ([MOODLE-TESTS.md](MOODLE-TESTS.md)), real NotebookLM pictures in the guide.
+5. **1.4.0**, done 2026-12-26 (user, 2026-12-26, with pictures): tests announced only in Moodle, in the exam calendar ([MOODLE-TESTS.md](MOODLE-TESTS.md)), real NotebookLM pictures in the guide.
+6. **1.5.0** (user, 2026-12-25 and 26): the AI declaration in the hand-in panel ([DECLARATION.md](DECLARATION.md)).
 
 Exact values for the look: [LOOK-VALUES.md](LOOK-VALUES.md).
 

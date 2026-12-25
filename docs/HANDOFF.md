@@ -1,11 +1,16 @@
 # Handoff: Moodle Helper
 
-State on 2026-12-25. **Newest first: read the next block, then the older ones.** Rules for working here are in [CLAUDE.md](../CLAUDE.md); the full plan is in [MILESTONES.md](MILESTONES.md).
+State on 2026-12-26. **Newest first: read the next block, then the older ones.** Rules for working here are in [CLAUDE.md](../CLAUDE.md); the full plan is in [MILESTONES.md](MILESTONES.md).
+
+**1.4.0 is ready (26 December, 00:37): tests from Moodle in the exam calendar.** Built, committed, in `.output/chrome-mv3`; the user reloads.
+- **In it:** docs/MOODLE-TESTS.md, and the user's real NotebookLM pictures in the guide.
+- **Checked:** 965 unit and 51 browser tests, `ux-expert`, clean install. Real courses: "בוחן 2" in law is on 10 January 2027, and the next exam (5 January) is right.
+- **Known limit:** only titles are read. A test named only inside a message's text is not found.
+- **Next:** 1.5.0, docs/DECLARATION.md.
 
 **1.3.2 is ready (26 December, 00:19): a safety stop at hand-in.** Built, committed, in `.output/chrome-mv3`; the user reloads before handing in anything.
 - **Why:** the user's pictures showed the AI declaration. It is a second form that a college add-on puts above Moodle's own, with an originality tick, so the extension did not see it. It would have sent the file with neither. Now such a task leads to Moodle.
 - **Checked on the real site** (nothing chosen or sent): מטלת בית 6 now says that a declaration is needed.
-- **Next, 1.4.0:** [DECLARATION.md](DECLARATION.md) (answer it in the panel), [MOODLE-TESTS.md](MOODLE-TESTS.md) (tests that only a message announces, in the exam calendar), and the real NotebookLM pictures.
 - **From the user today:** small and sound-only recordings work; the calendar file will not be imported ("i just want to see the calander"); the first real hand-in is planned for today.
 
 **1.3.1 is ready (23:39): the contact form opens again.** Built, committed, in `.output/chrome-mv3`; the user reloads.

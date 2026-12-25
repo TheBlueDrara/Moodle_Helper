@@ -6,6 +6,7 @@ Built from 22 to 25 December 2026. Before 0.9.0 nothing was numbered.
 
 ## 26 December 2026
 
+- **1.4.0** Tests that only Moodle announces are in the exam calendar, and in the "next exam" card of the dashboard and the popup when earliest ([MOODLE-TESTS.md](MOODLE-TESTS.md)). They are read from the titles of board messages and of tasks and quizzes, marked with their source, and open it on Moodle; the message itself is never requested. The NotebookLM guide has real pictures.
 - **1.3.2** Safety: a task with something to fill in outside Moodle's own form (the college's AI declaration and originality tick) is handed in on Moodle. Before, the extension did not see them and would have sent the file without them.
 
 ## 25 December 2026

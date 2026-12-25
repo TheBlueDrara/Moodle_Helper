@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { israelDay } from '../../lib/israelTime';
+import { israelDate, israelDay } from '../../lib/israelTime';
 import { shownName } from '../../lib/notebook/download';
 import {
   test as base,
@@ -1420,8 +1420,9 @@ function tabsData(baseUrl: string) {
 test(`two lessons on one day stay apart in a narrow window`, async ({ moodle }, info) => {
   const extension = await start(info.outputPath('profile'));
   const data = tabsData(moodle.url);
-  // Tomorrow at 08:00 UTC, so both are on one day in Israel.
-  const start1 = Math.floor(Date.now() / 86_400_000 + 1) * 86_400_000 + 8 * 3_600_000;
+  // At 08:00 UTC, so both are on one day in Israel. Two days on in UTC: just after midnight in
+  // Israel, one day on is still today, which has a Zoom meeting.
+  const start1 = Math.floor(Date.now() / 86_400_000 + 2) * 86_400_000 + 8 * 3_600_000;
   const lesson = (hours: number) => ({
     title: 'שיעור לדוגמה',
     room: '101 בניין לדוגמה בעיר לדוגמה',
@@ -3495,12 +3496,23 @@ test(`the exam calendar: each exam on its day, and a press opens its course`, as
       exams: { readAt: Date.now(), items: [{ ...exam, course: 'קורס לדוגמה 1', start }] },
     });
   }, examStart);
+  // A test that only a message announces.
+  const toldDay = israelDate(examStart + 86_400_000, 'en-GB', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+  moodle.state.extraPost = `בוחן 2 נדחה ל-${toldDay}`;
   const page = await context.newPage();
   await page.setViewportSize({ width: 1440, height: 800 });
   await page.goto(`chrome-extension://${extension.id}/dashboard.html#week`);
   await page.locator('.chip[href="#week/exams"]').click();
-  const tile = page.locator('#panel-week .cal a.exam');
+  const tile = page.locator('#panel-week .cal a.exam:not(.told)');
   await expect(tile).toHaveAttribute('href', '#tests/exams/101');
+  await expect(page.locator('#panel-week .cal a.exam.told')).toHaveAttribute(
+    'href',
+    `${moodle.url}/mod/forum/discuss.php?d=7357`,
+  );
   // Sunday is the first column, on the right.
   const weekday = (israelDay(examStart) + 4) % 7;
   const head = (await page.locator('.cal-head span').nth(weekday).boundingBox())!;
@@ -3519,12 +3531,13 @@ test(`the exam calendar: each exam on its day, and a press opens its course`, as
 
   await page.setViewportSize({ width: 400, height: 700 });
   await expect(page.locator('.cal-head')).toBeHidden();
-  await expect(page.locator('.cal > li:visible')).toHaveCount(1);
-  await expect(page.locator('.cal > li:visible .long')).toBeVisible();
+  await expect(page.locator('.cal > li:visible')).toHaveCount(2);
+  await expect(page.locator('.cal > li:visible .long').first()).toBeVisible();
   expect(await fitsWidth(page)).toBe(true);
   await page.reload();
   await expect(tile).toBeVisible();
   await expect(page.locator('.chip[href="#week/exams"]')).toHaveAttribute('aria-current', 'true');
+  expect(moodle.state.postReads).toBe(0);
 });
 
 test('recordings: read only in their tab, one request at a time, links only', async ({

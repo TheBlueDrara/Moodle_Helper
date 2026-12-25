@@ -2,7 +2,8 @@
  * Makes the help tab's pictures, public/help/<guide>-<step>.png: the real extension with invented
  * courses, and a few drawings. Not a test: see README. Look at every picture it wrote.
  *
- * The notebook guide's pictures are only made with NOTEBOOK=1, and its GIF is not made here.
+ * The notebook guide's first two pictures are only made with NOTEBOOK=1. The others and the GIF are the
+ * user's own screenshots of NotebookLM, cropped, with red marks drawn over them.
  */
 import { chromium, expect, test as base, type Locator, type Page } from '@playwright/test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -586,59 +587,6 @@ test('the notebook guide', async ({}, info) => {
   await expect(show).toBeVisible({ timeout: 30_000 });
   await shot(page, 'notebook-2', { target: show, at: 0.75 });
   await app.close();
-
-  const browser = await chromium.launch({ channel: 'chromium' });
-  await notebookDrawings(await browser.newPage({ deviceScaleFactor: 2 }));
-  await browser.close();
 });
-
-/** Steps 3 and 4, 1.5 times the size of the others. The GIF is step 4's three states. */
-async function notebookDrawings(page: Page) {
-  const files = [
-    'מצגת 1 - מבוא.pdf',
-    'מצגת 2 - משתנים.pptx',
-    'מצגת 3 - לולאות.pptx',
-    'דף תרגול \u200e1.docx',
-  ];
-  const icon = '<i class="doc"></i>';
-  const win = (cls: string, title: string, body: string) =>
-    `<div class="win ${cls}"><div class="bar"><b></b><b></b><b></b><span>${title}</span></div><div class="in">${body}</div></div>`;
-  const row = (f: string, sel?: boolean) =>
-    `<div class="file ${sel ? 'sel' : ''}">${icon}<bdi>${f.replace(/(\d+\.[a-z]+)$/, '\u200e$1')}</bdi></div>`;
-  const folder = (sel: boolean) =>
-    win('folder', 'קורס לדוגמה 1', files.map((f) => row(f, sel)).join(''));
-  const note = (inner: string, over?: boolean) =>
-    win('note' + (over ? ' over' : ''), 'NotebookLM', `<h4>מקורות</h4>${inner}`);
-  const empty = '<p class="none">עדיין אין כאן קבצים</p>';
-  const cursor =
-    '<svg class="cur" width="26" height="32" viewBox="0 0 26 32"><path d="M2 2v23l6-5 4 9 5-2-4-9h8z" fill="#111" stroke="#fff" stroke-width="2"/></svg>';
-  const tag = '<div class="tag">איור</div>';
-  const add =
-    win('one', 'NotebookLM', `<h4>מקורות</h4><div class="add">+ הוספת מקורות</div>${empty}`) + tag;
-  const dragging =
-    folder(true) +
-    note('<div class="target">לכאן</div>', true) +
-    `<svg class="way" width="459" height="405"><path d="M345 262 Q 240 372 110 262" fill="none" stroke="#d33" stroke-width="4" stroke-dasharray="9 7"/><path d="M110 262 l2 17 M110 262 l16 6" stroke="#d33" stroke-width="4"/></svg><div class="drag">${icon}<span>4 קבצים</span></div>${cursor}` +
-    tag;
-  const css = `*{box-sizing:border-box}body{margin:0;width:459px;height:405px;position:relative;overflow:hidden;font-family:"Noto Sans Hebrew",Arial,sans-serif;background:#eceff1;color:#1b1b1b;direction:rtl}
-  .win{position:absolute;top:20px;width:196px;height:326px;background:#fff;border:1.5px solid #8b9197;border-radius:8px;overflow:hidden}.folder{right:10px;width:236px}.note{left:10px}.one{left:40px;right:40px;width:auto}
-  .over{border-color:#333;border-width:2.5px}.bar{height:40px;background:#d9dde0;display:flex;align-items:center;gap:5px;padding:0 9px;font-size:14px;font-weight:600;white-space:nowrap}
-  .bar b{flex:none;width:9px;height:9px;border-radius:50%;background:#9aa0a6}.bar span{margin-inline-start:4px}.in{padding:16px 9px}
-  .file{display:flex;align-items:center;gap:7px;font-size:16px;padding:9px 5px;border-radius:5px;margin-bottom:6px;white-space:nowrap}.sel{background:#d5dade}
-  .note .file{font-size:14px;gap:6px}.file em{font-style:normal;font-weight:700}.doc{display:inline-block;flex:none;width:17px;height:22px;border:1.5px solid #6a7076;border-radius:2px;background:linear-gradient(#fff 7px,#9aa0a6 7px 8px,#fff 8px 12px,#9aa0a6 12px 13px,#fff 13px)}
-  h4{margin:0 0 16px;font-size:18px}.none{color:#555;font-size:15px;margin:40px 0;text-align:center}
-  .one .in{padding:28px}.one h4{font-size:24px}.add{margin:20px auto;width:max-content;font-size:22px;font-weight:600;padding:12px 24px;border:2px solid #555;border-radius:30px;outline:5px solid #d33;outline-offset:6px}.one .none{margin-top:46px;font-size:18px}
-  .target{height:218px;border:2.5px dashed #333;border-radius:8px;background:#f1f3f4;display:flex;justify-content:center;font-size:18px;font-weight:600;padding-top:20px}
-  .way{position:absolute;inset:0}.drag{position:absolute;left:150px;top:290px;background:#fff;border:2px solid #d33;border-radius:8px;padding:9px 12px;display:flex;gap:8px;align-items:center;font-size:18px;font-weight:600;box-shadow:0 3px 8px #0004}
-  .cur{position:absolute;left:232px;top:324px}.tag{position:absolute;bottom:12px;left:14px;font-size:19px;font-weight:600;background:#fff;border:1.5px solid #555;border-radius:5px;padding:1px 12px}`;
-  await page.setViewportSize({ width: 459, height: 405 });
-  for (const [name, html] of [
-    ['notebook-3', add],
-    ['notebook-4', dragging],
-  ]) {
-    await page.setContent(`<style>${css}</style><body>${html}</body>`);
-    writeFileSync(join(OUT, `${name}.png`), await page.screenshot());
-  }
-}
 
 test.beforeAll(() => mkdirSync(OUT, { recursive: true }));

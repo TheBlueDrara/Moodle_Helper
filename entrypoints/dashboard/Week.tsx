@@ -16,9 +16,16 @@ import {
   type Tab,
   type Week as Content,
 } from '../../lib/tabs';
-import type { Exam, Lesson, Saved, SemesterLesson } from '../../lib/yedion/schedule';
+import type { MoodleTest } from '../../lib/moodle/moodleTests';
+import {
+  examSoon,
+  type Exam,
+  type Lesson,
+  type Saved,
+  type SemesterLesson,
+} from '../../lib/yedion/schedule';
 import { ALL_DATES, DateLine, DateStatus, useHeld } from './DateFilter';
-import { ExamCalendar, examsAhead } from './ExamCalendar';
+import { ExamCalendar, examsAhead, toldAhead, type Shown as ExamShown } from './ExamCalendar';
 import {
   Box,
   clock,
@@ -118,6 +125,8 @@ interface Props {
   exams?: Saved<Exam>;
   /** The tests tab's blocks: the exams ahead. */
   tests: Block<Tests>[];
+  /** The tests ahead that only Moodle announces. */
+  told: MoodleTest[];
   /** The view on screen is the exam calendar. */
   examsView: boolean;
   /** The view on screen is a semester's week. */
@@ -127,7 +136,7 @@ interface Props {
 }
 
 export function Week(props: Props) {
-  const { look, tab, now, access, lessons, exams, tests, examsView } = props;
+  const { look, tab, now, access, lessons, exams, tests, told, examsView } = props;
   const { semesterView, semesters } = props;
   // Here, so that a load goes on while another view is on screen.
   const press = usePress();
@@ -148,7 +157,16 @@ export function Week(props: Props) {
   // Its own choice, apart from the lessons'.
   const [examRange, setExamRange] = useState(ALL_DATES);
   const ahead = examsAhead(testsView(tests, 'exams'));
-  const examResult = filterByDate(ahead, examRange, now, 'ahead', (it) => datedExam(it.exam, now));
+  const examResult = filterByDate<ExamShown>(
+    [...ahead, ...toldAhead(told)],
+    examRange,
+    now,
+    'ahead',
+    (it) =>
+      'told' in it
+        ? { at: it.exam.start, why: [examSoon(it.exam.start, now) && 'whyExams'] }
+        : datedExam(it.exam, now),
+  );
   let { blocks, days } = tab;
   let cut = false;
   if (filtering) {
@@ -240,7 +258,7 @@ export function Week(props: Props) {
             </div>
           )
         : examsView
-          ? ahead.length > 0 && (
+          ? ahead.length + told.length > 0 && (
               <DateLine
                 key="exams"
                 label="examsDate"
@@ -291,6 +309,7 @@ export function Week(props: Props) {
           access={access}
           exams={exams}
           ahead={ahead.length}
+          told={told.length}
           shown={examResult.shown}
           filtering={examResult.filtering}
           press={press}

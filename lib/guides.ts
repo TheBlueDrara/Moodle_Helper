@@ -46,7 +46,7 @@ export const GUIDES: Guide[] = [
     slug: 'notebook',
     ...files,
     intro: true,
-    steps: [note, {}, { ...drawing, link: true }, { ...note, ...drawing, demo: true }],
+    steps: [note, {}, { link: true }, { ...note, demo: true }],
   },
   { slug: 'pack', ...files, start: 'files', steps: [{}, {}, {}] },
   {

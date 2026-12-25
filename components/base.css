@@ -429,3 +429,8 @@ h1 img {
   margin-inline-end: var(--s3);
   vertical-align: -4px;
 }
+
+/* A line of its own: where a test from Moodle was read. */
+.told-source {
+  display: block;
+}

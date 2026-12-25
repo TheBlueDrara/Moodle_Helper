@@ -231,6 +231,7 @@ export function Report({ baseUrl, panel }: { baseUrl: string; panel?: boolean })
           baseUrl={baseUrl}
           saved={saved}
           items={cache?.items}
+          itemsAt={cache?.fetchedAt}
           courses={courses}
           now={now}
           meetingRow={(item) => rows([item])}

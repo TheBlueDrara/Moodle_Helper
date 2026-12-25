@@ -29,7 +29,7 @@ const noon = (day: number) => day * 86_400_000 + 43_200_000;
 const sunday = (day: number) => day - ((day + 4) % 7);
 
 /** From today's week, or the first exam's while filtering, to the week of the last exam. */
-export function examCalendar<T extends { exam: Exam }>(
+export function examCalendar<T extends { exam: Pick<Exam, 'start' | 'timed'> }>(
   exams: T[],
   now: number,
   filtering: boolean,

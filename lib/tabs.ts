@@ -8,6 +8,7 @@ import type { Row } from './moodle/changes';
 import { changeOn, type Change } from './moodle/lessonChange';
 import { MODULE, normalize, oneEach, safeUrl, type Item } from './moodle/items';
 import { isMarathon, marathonDate } from './moodle/marathons';
+import { moodleTests } from './moodle/moodleTests';
 import { courseUrl, directUrl, type SearchItem, type SearchList } from './moodle/search';
 import { ownHash, type OwnTask } from './ownTasks';
 import type { PackFile } from './pack';
@@ -871,6 +872,14 @@ export function buildTabs(input: Input, now: number) {
       };
     });
   const listedCourses = new Set((input.files ?? []).filter((c) => !c.failed).map((c) => c.id));
+  // Tests that only Moodle announces. An exam of מידע-נט on the same day is the same one.
+  const examDays = new Set(
+    (exams?.items ?? []).map((e) => `${match(e.course)[0]?.id} ${israelDay(e.start)}`),
+  );
+  const told = moodleTests(courses, baseUrl, now)
+    .filter((t) => !examDays.has(`${t.course.id} ${t.day}`))
+    .map((t) => ({ ...t, course: byId.get(t.course.id)! }));
+
   // The thin line above the tabs.
   const first = <B extends Block<object>, E>(
     blocks: B[],
@@ -884,7 +893,24 @@ export function buildTabs(input: Input, now: number) {
       .sort((a, b) => at(a.entry) - at(b.entry))[0];
   const weekBlocks = week.all();
 
+  const exam = first(
+    testBlocks,
+    (b) => b.exams,
+    (e) => e.exam.start,
+  );
+  const sooner = told[0];
+  // It stands for "the next exam" only beside a loaded list, and on an exam's day only by its hour.
+  const toldFirst =
+    !!exams &&
+    !!sooner &&
+    (!exam ||
+      sooner.day < israelDay(exam.entry.exam.start) ||
+      (sooner.day === israelDay(exam.entry.exam.start) &&
+        sooner.timed &&
+        sooner.start < exam.entry.exam.start));
+
   return {
+    told,
     line: {
       task: first(
         taskBlocks,
@@ -904,11 +930,8 @@ export function buildTabs(input: Input, now: number) {
         (b) => [...b.lessons, ...b.later],
         (l) => l.start,
       ),
-      exam: first(
-        testBlocks,
-        (b) => b.exams,
-        (e) => e.exam.start,
-      ),
+      exam: toldFirst ? undefined : exam,
+      told: toldFirst ? sooner : undefined,
     },
     tasks: tab(taskBlocks, loaded, (b) => [
       ...b.late,

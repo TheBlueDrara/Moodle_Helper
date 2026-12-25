@@ -250,6 +250,12 @@ ul {
   background: var(--surface);
 }
 
+/* From a message or a task in Moodle: never as solid as an exam. */
+.cal .exam.told {
+  border: 2px solid var(--edge, var(--c, var(--control)));
+  background: var(--surface);
+}
+
 .cal .exam b {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -272,7 +278,8 @@ ul {
   white-space: normal;
 }
 
-.cal .exam .dot {
+.cal .exam .dot,
+.cal .exam .told-source span {
   display: inline;
 }
 

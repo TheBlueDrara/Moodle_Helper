@@ -15,7 +15,7 @@ import { readOwn } from '../../lib/ownTasks';
 import { isChecked } from '../../lib/moodle/changes';
 import { relativeTime } from '../../lib/moodle/items';
 import { readCache, type RefreshResult } from '../../lib/moodle/refresh';
-import { markFinished, readTracker, type TrackerResult } from '../../lib/moodle/tracker';
+import { readTracker, withFinished, type TrackerResult } from '../../lib/moodle/tracker';
 import { GUIDES, type Guide } from '../../lib/guides';
 import { t } from '../../lib/page';
 import { checkMinutes } from '../../lib/settings';
@@ -43,6 +43,7 @@ import { Recordings } from './Recordings';
 import { useSearchList } from './Search';
 import { Tasks } from './Tasks';
 import { Tests } from './Tests';
+import { ToldSource } from '../../components/ToldSource';
 import { useSeen } from './useSeen';
 import { Week } from './Week';
 
@@ -224,7 +225,7 @@ function Cards(props: {
   nothing: { task: string; lesson?: string; exam?: string };
 }) {
   const { look, line, now, loading, unconnected, lessons, listed, nothing } = props;
-  const { task, late, lateOwn, lateIn, lesson, exam } = line;
+  const { task, late, lateOwn, lateIn, lesson, exam, told } = line;
   const own = !!task?.entry.own;
   // From three days ahead the large words are the days alone, and the date goes under them.
   const far = (at: number) => israelDay(at) - israelDay(now) >= 3;
@@ -350,23 +351,43 @@ function Cards(props: {
     ],
     [
       'exam',
-      exam || nothing.exam === 'examWaits' ? 'nextExam' : 'columnTest',
-      exam
+      exam || told || nothing.exam === 'examWaits' ? 'nextExam' : 'columnTest',
+      told
         ? {
-            course: exam.course,
-            href: exam.course ? `#tests/exams/${exam.course.id}` : '#tests/exams',
-            time: when(exam.entry.exam.start, exam.entry.exam.timed),
+            course: told.course,
+            href: told.url,
+            out: true,
+            time: when(told.start, false),
             what: (
               <>
-                {named(exam)}
-                {date(exam.entry.exam.start, exam.entry.exam.timed)}
+                {named({ course: told.course, name: told.course.name })}
+                {date(told.start, false)}
+                {then(told.name)}
+                {then(told.timed ? `${t('toldBy')} ${clock(told.start)}` : '')}
+                <ToldSource test={told} />
               </>
             ),
-            marks: mark && <span class="pill warn">{t(mark)}</span>,
+            // A doubtful list may be missing an exam that comes first.
+            marks: nothing.exam && nothing.exam !== 'lineNoExam' && (
+              <span class="pill warn">{t(nothing.exam)}</span>
+            ),
           }
-        : nothing.exam
-          ? { href: '#tests/exams', state: nothing.exam }
-          : undefined,
+        : exam
+          ? {
+              course: exam.course,
+              href: exam.course ? `#tests/exams/${exam.course.id}` : '#tests/exams',
+              time: when(exam.entry.exam.start, exam.entry.exam.timed),
+              what: (
+                <>
+                  {named(exam)}
+                  {date(exam.entry.exam.start, exam.entry.exam.timed)}
+                </>
+              ),
+              marks: mark && <span class="pill warn">{t(mark)}</span>,
+            }
+          : nothing.exam
+            ? { href: '#tests/exams', state: nothing.exam }
+            : undefined,
     ],
   ];
   return (
@@ -496,13 +517,7 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
   // For the screen only: `tracker` itself is what gets saved and compared.
   const shown = tracker && {
     ...tracker,
-    courses: withShortNames(
-      // An older list may not know a quiz that was added since. Both load together, within seconds.
-      tasks.data && tasks.data.fetchedAt > tracker.fetchedAt - 600_000
-        ? markFinished(tracker.courses, tasks.data)
-        : tracker.courses,
-      known,
-    ),
+    courses: withShortNames(withFinished(tracker, tasks.data), known),
   };
   const fileCourses = withShortNames(files.list?.courses ?? [], known);
   const news = useSeen(baseUrl, tracker, shown, loading);
@@ -819,6 +834,7 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
               lessons={yedion?.lessons}
               exams={yedion?.exams}
               tests={tabs.tests.blocks}
+              told={tabs.told}
               examsView={examCalendar}
               semesterView={tab === 'week' && nav.semester}
               semesters={yedion?.semesters}

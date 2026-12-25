@@ -154,6 +154,8 @@ Alt texts:
 
 ### 3. Real NotebookLM: three screenshots by the user
 
+**Done 2026-12-26** with the user's three screenshots (English, dark), so not as listed below: step 3 is the Sources panel, step 4 the window that opens. The GIF is that window, the same with an arrow, and the file in the list with its name covered. The GIF stays because the user asked for one made from screenshots.
+
 **We prepare first (must):** a folder `מבוא למדעי המחשב` with four small invented files, named as in today's GIF. No real course files.
 
 **The user prepares:** NotebookLM in Hebrew, light mode, a new empty notebook named `מבוא למדעי המחשב`. Folder window on the right half of the screen, browser on the left half. Take each with Win+Shift+S, dragging a rectangle.

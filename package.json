@@ -1,6 +1,6 @@
 {
   "name": "moodle-helper",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "private": true,
   "license": "MIT",
   "description": "Chrome extension that shows open Moodle homework and quick links",

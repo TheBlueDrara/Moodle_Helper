@@ -9,6 +9,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.4.0',
+    date: '2026-12-26',
+    items: [
+      'מבחנים שהמרצה הודיע עליהם רק ב-Moodle מופיעים בלוח המבחנים, עם סימון מאיפה נלקחו.',
+      'במדריך של NotebookLM יש עכשיו תמונות אמיתיות.',
+    ],
+  },
+  {
     version: '1.3.2',
     date: '2026-12-26',
     items: ['מטלה שמבקשת הצהרה לפני ההגשה, למשל על שימוש ב-AI, מגישים ב-Moodle.'],

@@ -5,7 +5,7 @@ import { isGradeTitle } from './moodleClient';
 export type Topic = 'dates' | 'grades' | 'review' | 'help' | 'exams' | 'lessons' | 'general';
 
 // \b does not know Hebrew letters. A whole word, with its usual prefixes (ה, ו, ב, ל, של...).
-const words = (list: string) => new RegExp(`(?<![א-ת])[והשבלכמ]{0,3}(?:${list})(?![א-ת])`);
+export const words = (list: string) => new RegExp(`(?<![א-ת])[והשבלכמ]{0,3}(?:${list})(?![א-ת])`);
 
 // What a "change" or an "update" must be about to be about the schedule.
 const WHAT =

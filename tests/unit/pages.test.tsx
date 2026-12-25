@@ -316,7 +316,7 @@ const inTab = (tab: string, text: string) => vi.waitFor(() => expect(textOf(tab)
 const unchecked = () => root.querySelector('.unchecked')?.textContent ?? '';
 const uncheckedLinks = () => [...root.querySelectorAll('.unchecked a')];
 const groupNames = (tab: string) =>
-  [...panelOf(tab).querySelectorAll('.group h2')].map((h) => h.textContent);
+  [...panelOf(tab).querySelectorAll('.course-card h2')].map((h) => h.textContent);
 
 test('dashboard shows saved data together with the error', async () => {
   const baseUrl = 'https://moodle.example.ac.il';
@@ -355,7 +355,7 @@ test('dashboard shows saved data together with the error', async () => {
   expect(textOf('tasks')).toContain(he.courseFailed.message);
   // Under a failed list no course is named as having nothing.
   expect(textOf('tasks')).not.toContain(he.tasksNone.message);
-  expect(panelOf('tasks').querySelector('h2 a')!.getAttribute('href')).toBe(
+  expect(panelOf('tasks').querySelector('.course-card .inside a')!.getAttribute('href')).toBe(
     `${baseUrl}/course/view.php?id=2`,
   );
   expect(root.querySelector('summary a, summary button')).toBeNull();
@@ -399,7 +399,7 @@ test('dashboard lists saved tests with only the files that exist', async () => {
   // No course is matched without a tracker: each name gets its own block.
   expect(groupNames('tests')).toEqual(['קורס א', 'קורס ב']);
   expect(textOf('tests')).toContain(he.courseUnknown.message);
-  const files = [...panelOf('tests').querySelectorAll('.group .row')].map((row) =>
+  const files = [...panelOf('tests').querySelectorAll('.course-card .row')].map((row) =>
     [...row.querySelectorAll('button')].map((b) => b.textContent),
   );
   expect(files).toEqual([[he.fileNotebook.message], []]);
@@ -505,7 +505,10 @@ test('posts: the old ones fold away, and every course can be asked for a session
   location.hash = 'posts/help';
   await vi.waitFor(() => expect(groupNames('posts')).toEqual(['קורס 1', 'קורס 2']));
   expect(panelOf('posts').querySelectorAll('.ask-button')).toHaveLength(2);
-  expect(textOf('posts')).toContain(he.topicEmpty.message);
+  // A course without messages there has its name and the buttons only.
+  const empty = panelOf('posts').querySelectorAll('.course-card')[1]!;
+  expect(empty.querySelector('details, .row')).toBeNull();
+  expect(empty.querySelectorAll('button')).toHaveLength(2);
 });
 
 test('posts: help says which course was not checked, and keeps every help post', async () => {
@@ -748,10 +751,10 @@ test('new: every mark is counted, the files are five in sight, then Seen and Und
   expect(badge('files')).toBe(`7 ${he.newCount.message}`);
   // No new grade hides in a fold, and the fold of files says what is inside.
   expect(panelOf('tests').querySelectorAll('.row .new')).toHaveLength(12);
-  expect(panelOf('tests').querySelector('.group details')).toBeNull();
+  expect(panelOf('tests').querySelector('details details, .inside .part h3 .new')).toBeNull();
   expect(panelOf('files').querySelectorAll('.recent > ul > .row')).toHaveLength(5);
   expect(panelOf('files').querySelector('summary .new')!.textContent).toBe(
-    `2 ${he.newCount.message}`,
+    `7 ${he.newCount.message}`,
   );
 
   const toggle = button()!;
@@ -839,7 +842,8 @@ test.each([
   await shows(he.notLoggedIn.message);
   await vi.waitFor(() => {
     const row = panelOf('tasks').querySelector('.row')!;
-    expect(!!row.closest('details')).toBe(finished);
+    // A finished quiz is under a heading of its own inside the card.
+    expect(!!row.closest('.part')).toBe(finished);
   });
   vi.mocked(Date.now).mockRestore();
 });
@@ -889,7 +893,7 @@ test('filled: every item in its tab, and the line above', async () => {
   expect(line()).toContain(`1 ${he.lineOverdue.message}`);
   expect(line()).toContain('מטלה 2');
   expect([...root.querySelectorAll('.now a')].map((a) => a.getAttribute('href'))).toEqual([
-    '#tasks',
+    '#tasks/1',
     `${baseUrl}/mod/assign/view.php?id=2`,
     '#week',
     '#tests/exams',
@@ -899,10 +903,10 @@ test('filled: every item in its tab, and the line above', async () => {
   expect(panelOf('week').querySelectorAll('.slot')).toHaveLength(2);
   // The same colour for the course in every tab; an unmatched one has none.
   for (const tab of ['tasks', 'posts']) {
-    expect(panelOf(tab).querySelector('.group')!.className).toBe('group c4');
+    expect(panelOf(tab).querySelector('.course-card')!.className).toBe('item course-card c4');
   }
-  expect(panelOf('tests').querySelector('.group')!.className).toBe('group none');
-  expect(panelOf('tasks').querySelector('.pill.bad')!.textContent).toBe(
+  expect(panelOf('tests').querySelector('.course-card')!.className).toBe('item course-card none');
+  expect(panelOf('tasks').querySelector('.row .pill.bad')!.textContent).toBe(
     `! ${he.group_overdue.message}`,
   );
   silent('week', 'nextOld');
@@ -1346,7 +1350,7 @@ test('ask: the date of the last "שליחה", not of an old opening', async () =
   await askPage();
   await shows(he.askBefore.message);
   expect(root.querySelectorAll('.ask-date')).toHaveLength(1);
-  expect(root.querySelector('.name .ask-date bdi')!.textContent).toContain('2027');
+  expect(root.querySelector('.course-card > .ask-date bdi')!.textContent).toContain('2027');
 });
 
 const shownPanel = () => [...root.querySelectorAll('.panel:not([hidden])')].map((p) => p.id);
@@ -1493,7 +1497,7 @@ test('short names are shown, with the full name one hover away', async () => {
   });
   await withCourses([{ id: 1, name: full, activities: [], posts: [post(5)] }]);
   await vi.waitFor(() => {
-    const name = panelOf('posts').querySelector('h2 a')!;
+    const name = panelOf('posts').querySelector('.course-card h2')!;
     expect(name.textContent).toBe('מבוא לניהול');
     expect(name.getAttribute('title')).toBe(full);
   });
@@ -2038,7 +2042,7 @@ test('line: hours of the lesson and the exam, and a late mark with no next task'
     { ok: true, cache, tracker },
   );
   // The late mark, and the card's own link, which has no task to lead to.
-  await vi.waitFor(() => expect(hrefs()).toEqual(['#tasks', '#tasks', '#week', '#tests/exams']));
+  await vi.waitFor(() => expect(hrefs()).toEqual(['#tasks/1', '#tasks', '#week', '#tests/exams']));
   expect(line()).toContain(`מחר, ${hhmm(lesson.start)}`);
   expect(root.querySelector('.now .exam .date')!.textContent).toContain(hhmm(exam.start));
   expect(root.querySelector('.now a .pill.bad')).not.toBeNull();
@@ -2188,7 +2192,7 @@ test('posts: nothing moves after Seen, and the mark of today stays', async () =>
   ]);
   await vi.waitFor(() => expect(marks()).toHaveLength(4));
   const folded = () =>
-    [...panelOf('posts').querySelectorAll('details .title')].map((e) => e.textContent);
+    [...panelOf('posts').querySelectorAll('.part .title')].map((e) => e.textContent);
   const before = postNames();
   expect(before.slice(0, 2)).toEqual(['מרתון היום', 'שנוספה 9']);
   expect(before.at(-1)).toBe('אחרת');
@@ -2839,7 +2843,7 @@ test('posts by date: counts, the hidden line, no fold, and the way back', async 
   // Over a month: the fresh one is out, the four old ones are all in sight.
   chooseDates('month');
   await vi.waitFor(() => expect(chipCounts()[0]).toBe('5'));
-  expect(panelOf('posts').querySelector('details')).toBeNull();
+  expect(panelOf('posts').querySelector('.part')).toBeNull();
   expect(panelOf('posts').querySelectorAll('.row')).toHaveLength(5);
 
   // The choice survives another topic and another tab.
@@ -2862,7 +2866,8 @@ test('posts by date: counts, the hidden line, no fold, and the way back', async 
 test('posts by date: help keeps its buttons, and an empty range says so', async () => {
   await datedPosts('posts/help');
   chooseDates('3');
-  await vi.waitFor(() => expect(textOf('posts')).toContain(he.datesEmpty.message));
+  const cards = () => [...panelOf('posts').querySelectorAll('.course-card')];
+  await vi.waitFor(() => expect(cards()[1]?.querySelector('details, .row')).toBeNull());
   expect(groupNames('posts')).toEqual(['קורס 1', 'קורס 2']);
   expect(panelOf('posts').querySelectorAll('.ask-button')).toHaveLength(2);
   expect(textOf('posts')).not.toContain(he.topicEmpty.message);
@@ -3474,5 +3479,136 @@ test('lessons by date: a short table, then seven columns with the rest folded', 
   await byDate('week', 'dates', '2027-01-01', '2027-01-05');
   await says('week', 'weekPast');
   await says('week', 'weekDatesEmpty');
+  vi.mocked(Date.now).mockRestore();
+});
+
+/** The closed card of a tab: what is in its summary. */
+const closed = (tab: string, id: number) =>
+  panelOf(tab).querySelector(`[data-course="${id}"] summary`)?.textContent ?? '';
+const details = (tab: string, id: number) =>
+  panelOf(tab).querySelector<HTMLDetailsElement>(`[data-course="${id}"] details`)!;
+
+test('cards: a closed homework card says what is late, what is next and how many more', async () => {
+  vi.spyOn(Date, 'now').mockReturnValue(TODAY);
+  const work = (id: number, hours: number, extra: object = {}) => ({
+    id,
+    kind: 'assign',
+    title: `מטלה ${id}`,
+    url: `https://moodle.example.ac.il/mod/assign/view.php?id=${id}`,
+    due: TODAY + hours * 3_600_000,
+    status: 'טרם הוגש',
+    ...extra,
+  });
+  await withCourses([
+    course(1, { activities: [work(1, -30), work(2, 20), work(3, 400), work(4, 500)] }),
+    course(2, { activities: [work(5, -200, { status: 'הוגש למתן ציון' })] }),
+    course(3, { activities: [], failed: true }),
+  ]);
+  await vi.waitFor(() => expect(closed('tasks', 1)).toContain(`! 1 ${he.lineOverdue.message}`));
+  expect(closed('tasks', 1)).toContain('מטלה 2');
+  expect(closed('tasks', 1)).toContain(`${he.tasksMore.message} 2 ${he.tasksOpen.message}`);
+  expect(closed('tasks', 2)).toContain(`${he.tasksSubmitted.message}: 1`);
+  expect(closed('tasks', 3)).toContain(he.courseNotLoaded.message);
+
+  // Open cards are remembered while the other tabs are looked at.
+  details('tasks', 1).open = true;
+  location.hash = 'posts';
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  location.hash = 'tasks';
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(details('tasks', 1).open).toBe(true);
+  expect(details('tasks', 2).open).toBe(false);
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('cards: a link with a course ID opens its card, and the ID leaves the address', async () => {
+  location.hash = 'posts/2';
+  await withCourses([course(1, { posts: [post(5)] }), course(2, { posts: [post(6)] })]);
+  await vi.waitFor(() => expect(location.hash).toBe('#posts'));
+  expect(details('posts', 2).open).toBe(true);
+  expect(details('posts', 1).open).toBe(false);
+  expect(document.activeElement).toBe(details('posts', 2).querySelector('summary'));
+});
+
+test.each([
+  ['posts/99', '#posts'],
+  // Not digits: not a course, and the address is left as it is.
+  ['posts/abc', '#posts/abc'],
+])('cards: #%s opens only the tab', async (hash, left) => {
+  location.hash = hash;
+  await withCourses([course(1, { posts: [post(5)] })]);
+  await vi.waitFor(() => expect(closed('posts', 1)).not.toBe(''));
+  await vi.waitFor(() => expect(location.hash).toBe(left));
+  expect(details('posts', 1).open).toBe(false);
+  expect(shownPanel()).toEqual(['panel-posts']);
+});
+
+test('cards: a closed card of posts names the new one first, and a marathon ahead', async () => {
+  vi.spyOn(Date, 'now').mockReturnValue(TODAY);
+  location.hash = 'posts';
+  const changes = { at: 1, files: [], posts: [{ id: 2, title: 'חדשה', url: 'https://x/p' }] };
+  await browser.storage.local.set({
+    seen: { baseUrl: 'https://moodle.example.ac.il', courses: { 1: { since: 0, baseline: {} } } },
+  });
+  const posts = [
+    { id: 1, title: 'ישנה יותר', at: TODAY - 1000 },
+    { id: 2, title: 'חדשה', at: TODAY - 200_000_000 },
+  ];
+  const marathon = { id: 3, title: 'מרתון 11.1.2027', at: TODAY - 400_000_000 };
+  await withCourses([course(1, { posts, changes }), course(2, { posts: [marathon] })]);
+  await vi.waitFor(() => expect(closed('posts', 1)).toContain(`2 ${he.tabPosts.message}`));
+  await vi.waitFor(() => expect(closed('posts', 1)).toContain('חדשה'));
+  expect(closed('posts', 1)).toContain(he.newMark.message);
+  expect(closed('posts', 1)).not.toContain('ישנה יותר');
+  expect(closed('posts', 2)).toContain(`◷ ${he.cardMarathon.message} מחר`);
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('cards: a closed tests card says the next exam, the grades and a near appeal', async () => {
+  vi.spyOn(Date, 'now').mockReturnValue(TODAY);
+  location.hash = 'tests';
+  const graded = (id: number, grade: string) => ({
+    id,
+    kind: 'assign',
+    title: `עבודה ${id}`,
+    url: `https://moodle.example.ac.il/mod/assign/view.php?id=${id}`,
+    grade,
+    max: '100',
+  });
+  await browser.storage.local.set({
+    seen: { baseUrl: 'https://moodle.example.ac.il', courses: { 1: { since: 0, baseline: {} } } },
+    exams: { readAt: TODAY, items: [{ ...examAt(TODAY + 48 * 3_600_000), course: 'קורס 1' }] },
+    tests: {
+      readAt: TODAY,
+      tests: [
+        {
+          key: 'a',
+          course: 'קורס 1',
+          name: 'מבחן אמצע',
+          lecturer: '',
+          sitting: '',
+          grade: '70',
+          appealBy: '15/01/2027',
+          notebook: false,
+          solution: false,
+        },
+      ],
+    },
+  });
+  await withCourses([
+    course(1, { activities: [graded(1, '90'), graded(2, 'עבר')] }),
+    course(2, { activities: [graded(3, 'עבר')] }),
+  ]);
+  await vi.waitFor(() => expect(closed('tests', 1)).toContain(`${he.columnTest.message}: `));
+  await vi.waitFor(() =>
+    expect(closed('tests', 1)).toContain(
+      `2 ${he.testsGrades.message} · 1 ${he.gradesWithout.message}`,
+    ),
+  );
+  expect(closed('tests', 1)).toContain(`◷ ${he.cardAppeal.message}`);
+  // No numeric grade: nothing is counted as one.
+  expect(closed('tests', 2)).toContain(`1 ${he.gradesWithout.message}`);
+  expect(closed('tests', 2)).not.toContain(he.testsGrades.message);
+  expect(closed('tests', 2)).not.toContain(he.gradesCountOne.message);
   vi.mocked(Date.now).mockRestore();
 });

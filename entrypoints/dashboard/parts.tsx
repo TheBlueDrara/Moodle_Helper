@@ -1,5 +1,6 @@
 /** The pieces that more than one tab uses. */
 import type { ComponentChildren } from 'preact';
+import { useRef } from 'preact/hooks';
 import { colorClass as slotClass } from '../../lib/courseColor';
 import { dayWords, israelDate } from '../../lib/israelTime';
 import { courseUrl } from '../../lib/moodle/search';
@@ -117,13 +118,11 @@ export function Fold(props: {
   fresh?: number;
   /** A mark of something inside. */
   note?: ComponentChildren;
-  /** For moving focus to its summary. */
-  at?: string;
   children: ComponentChildren;
 }) {
   return (
     <details>
-      <Summary at={props.at}>
+      <Summary>
         {props.label} (<bdi>{props.count}</bdi>)
         <NewCount n={props.fresh ?? 0} />
         {props.note && <span class="pill warn">{props.note}</span>}
@@ -131,6 +130,100 @@ export function Fold(props: {
       {props.children}
     </details>
   );
+}
+
+/** A heading with its count, inside a card: there are no folds there. */
+export function Part(props: {
+  label: string;
+  count: number;
+  fresh?: number;
+  class?: string;
+  children: ComponentChildren;
+}) {
+  return (
+    <div class={props.class ? `part ${props.class}` : 'part'}>
+      <h3>
+        {props.label} (<bdi>{props.count}</bdi>)
+        <NewCount n={props.fresh ?? 0} />
+      </h3>
+      <ul>{props.children}</ul>
+    </div>
+  );
+}
+
+/**
+ * One course as a card: closed it already answers, a press shows the items. In `lines`, `shut` is
+ * for the closed card only and `ajar` for the open one.
+ */
+export function CourseCard(props: {
+  look: Look;
+  course?: Course;
+  name: string;
+  /** The block's key. */
+  id: string;
+  /** The tab's open cards: kept while other topics or views leave a card out. */
+  opened: Set<string>;
+  lines?: ComponentChildren;
+  /** Without them the card does not open. */
+  children?: ComponentChildren;
+  /** Outside the summary, always in sight. */
+  after?: ComponentChildren;
+  class?: string;
+}) {
+  const { look, course, name, id, opened, lines, children, after } = props;
+  const head = (
+    <>
+      <h2 title={course?.fullName}>
+        <bdi>{course?.name ?? name}</bdi>
+      </h2>
+      {!course && <span class="muted">{t('courseUnknown')}</span>}
+      {lines}
+    </>
+  );
+  const classes = ['item course-card', colorClass(look, course), !children && 'flat', props.class];
+  return (
+    <div class={classes.filter(Boolean).join(' ')} data-course={course?.id}>
+      {children ? (
+        <details
+          open={opened.has(id)}
+          onToggle={(e) => (e.currentTarget.open ? opened.add(id) : opened.delete(id))}
+        >
+          <Summary at={`fold-${id}`}>{head}</Summary>
+          <div class="inside">
+            {course && (
+              <p class="line">
+                <a href={courseUrl(look.baseUrl, course.id)} target="_blank" rel="noreferrer">
+                  {t('filesOpenCourse')}
+                </a>
+              </p>
+            )}
+            {children}
+          </div>
+        </details>
+      ) : (
+        <div class="head">{head}</div>
+      )}
+      {after}
+    </div>
+  );
+}
+
+/**
+ * The order of the cards stays as first seen while the tab is open. `redo`: what the user chose;
+ * when it changes, they may be sorted again.
+ */
+export function useKeptOrder<T extends { key: string }>(
+  list: T[],
+  open: boolean,
+  ready: boolean,
+  redo = '',
+): T[] {
+  const kept = useRef({ redo, keys: [] as string[] });
+  if (!open || kept.current.redo !== redo) kept.current = { redo, keys: [] };
+  if (!open || !ready) return list;
+  const { keys } = kept.current;
+  for (const { key } of list) if (!keys.includes(key)) keys.push(key);
+  return [...list].sort((a, b) => keys.indexOf(a.key) - keys.indexOf(b.key));
 }
 
 export function Row(props: {

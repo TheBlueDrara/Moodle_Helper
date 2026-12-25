@@ -786,7 +786,7 @@
     "message": "הודעות קודמות"
   },
   "postsNotChecked": {
-    "message": "ההודעות בקורס הזה לא נבדקו. כדאי לבדוק ב-Moodle."
+    "message": "ההודעות בקורס הזה לא נבדקו. כדאי לבדוק ב-⁠Moodle."
   },
   "postsEmptyPartial": {
     "message": "לא נמצאו הודעות בקורסים שנבדקו."
@@ -985,9 +985,6 @@
   },
   "filesUpdated": {
     "message": "עודכן לאחרונה"
-  },
-  "filesRest": {
-    "message": "שאר הקורסים"
   },
   "reminderLead": {
     "message": "כמה זמן לפני המועד"
@@ -1306,5 +1303,38 @@
   },
   "filesUndated": {
     "message": "לרוב הקבצים אין תאריך, כי הם היו כאן לפני התוסף."
+  },
+  "tasksCountOne": {
+    "message": "מטלה אחת"
+  },
+  "tasksMore": {
+    "message": "ועוד"
+  },
+  "tasksOpen": {
+    "message": "פתוחות"
+  },
+  "tasksMoreOne": {
+    "message": "ועוד אחת פתוחה"
+  },
+  "postsCountOne": {
+    "message": "הודעה אחת"
+  },
+  "cardMarathon": {
+    "message": "מרתון:"
+  },
+  "examsCountOne": {
+    "message": "מבחן אחד"
+  },
+  "examsAlso": {
+    "message": "ועוד מועד:"
+  },
+  "gradesCountOne": {
+    "message": "ציון אחד"
+  },
+  "gradesWithout": {
+    "message": "בלי ציון"
+  },
+  "cardAppeal": {
+    "message": "ערעור עד"
   }
 }

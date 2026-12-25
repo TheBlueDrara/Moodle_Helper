@@ -1,9 +1,10 @@
 /** מבחנים וציונים: exams, the tests of מידע-נט and everything that has a grade. */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { dayWords } from '../../lib/israelTime';
+import { dayWords, israelDay } from '../../lib/israelTime';
 import { t } from '../../lib/page';
 import {
+  appealDate,
   appealPassed,
   filterByDate,
   isOfficial,
@@ -37,15 +38,18 @@ import {
   Cap,
   ColHead,
   ConnectBox,
+  CourseCard,
   dayAndTime,
-  Fold,
   fullDate,
-  Group,
+  mediumDay,
   names,
+  NewCount,
   Notice,
+  Part,
   Row,
   shortDay,
   Title,
+  useKeptOrder,
   YedionLink,
   type Look,
 } from './parts';
@@ -527,6 +531,142 @@ function Problems(props: {
   );
 }
 
+type Block = ReturnType<typeof testsView>[number];
+
+const changes = (exam: Exam, now: number) => Object.values(examChange(exam, now)).filter(Boolean);
+
+/** What the closed card says about the exams: the next one, and what changed. */
+function examLines({ exams }: Block, view: TestsView, now: number, noRooms: boolean) {
+  const [first, second] = exams;
+  if (!first) return null;
+  const { exam } = first;
+  const soon = examSoon(exam.start, now);
+  const { day } = dayWords(exam.start, now, t('locale'));
+  const date = <bdi>{exam.timed ? dayAndTime(exam.start) : shortDay(exam.start)}</bdi>;
+  const left = soon ? (
+    <span class="pill warn">
+      ◷ <bdi>{day}</bdi>
+    </span>
+  ) : (
+    <bdi>{day}</bdi>
+  );
+  return (
+    <>
+      {view === 'exams' && (
+        <span class="card-line shut">
+          <bdi>{exam.type}</bdi>
+          {sitting(exam.sitting)}
+        </span>
+      )}
+      <span class="card-line shut">
+        {view === 'all' && `${t('columnTest')}: `}
+        {left}
+        {' · '}
+        {date}
+      </span>
+      {view === 'exams' && (!noRooms || soon || examChange(exam, now).room) && (
+        <span class="card-line shut muted">
+          {t('nextWhere')} <bdi>{knownRoom(exam.room) || t('examNotSet')}</bdi>
+        </span>
+      )}
+      {changes(exam, now).map((label) => (
+        <span key={label} class="card-line shut">
+          <span class={label!.endsWith('Set') ? 'pill plain' : 'pill warn'}>{t(label!)}</span>
+        </span>
+      ))}
+      {exams.slice(1).some((e) => changes(e.exam, now).length) && (
+        <span class="card-line shut">
+          <span class="pill warn">{t('examHasChange')}</span>
+        </span>
+      )}
+      {view === 'exams' && second && (
+        <span class="card-line shut muted">
+          {t('examsAlso')} <bdi>{mediumDay(second.exam.start)}</bdi>
+        </span>
+      )}
+    </>
+  );
+}
+
+const resultRows = ({ tests, tasks }: Block) => ({
+  results: [...tests.shown, ...tests.rest],
+  works: [...tasks.shown, ...tasks.rest],
+});
+
+/** The grades of a course: how many, the new ones by name, and a last day to appeal that is near. */
+function gradeLines(block: Block, now: number) {
+  const { results, works } = resultRows(block);
+  const graded = [
+    ...results.map((r) => ({
+      isNew: r.isNew,
+      title: 'work' in r ? r.work.title : r.test.name,
+      grade: 'work' in r ? r.work.grade : r.test.grade,
+      max: 'work' in r ? r.work.max : undefined,
+    })),
+    ...works,
+  ];
+  const onExams = block.exams.flatMap((e) => (e.test ? [e.test] : []));
+  // Only numbers are grades: "טרם" and "עבר" are not.
+  const numbers =
+    graded.filter((g) => isOfficial(g.grade)).length +
+    onExams.filter((test) => isOfficial(test.grade)).length;
+  const without = graded.filter((g) => !isOfficial(g.grade)).length;
+  const fresh = graded.filter((g) => g.isNew);
+  const tests = [...results.flatMap((r) => ('test' in r ? [r.test] : [])), ...onExams];
+  const appeal = Math.min(
+    ...tests.flatMap((test) => {
+      const date = appealDate(test.appealBy);
+      const days = date === undefined ? -1 : israelDay(date) - israelDay(now);
+      return days >= 0 && days <= 7 ? [date!] : [];
+    }),
+  );
+  const [first] = fresh;
+  return {
+    count: (numbers > 0 || without > 0) && (
+      <span class="card-line muted">
+        {numbers > 0 && (numbers === 1 ? t('gradesCountOne') : `${numbers} ${t('testsGrades')}`)}
+        {numbers > 0 && without > 0 && ' · '}
+        {without > 0 && `${without} ${t('gradesWithout')}`}
+      </span>
+    ),
+    urgent: (
+      <>
+        {first && (
+          <span class="card-next shut">
+            <NewCount n={fresh.length} />
+            {' · '}
+            <bdi>{first.title}</bdi>:{' '}
+            <bdi dir="ltr">{first.max ? `${first.grade} / ${first.max}` : first.grade}</bdi>
+          </span>
+        )}
+        {appeal < Infinity && (
+          <span class="card-line shut">
+            <span class="pill warn">
+              ◷ {t('cardAppeal')} <bdi>{shortDay(appeal)}</bdi>
+            </span>
+          </span>
+        )}
+      </>
+    ),
+  };
+}
+
+function lines(block: Block, view: TestsView, now: number, noRooms: boolean) {
+  const grades = view === 'exams' ? undefined : gradeLines(block, now);
+  const exams = block.exams.length;
+  return (
+    <>
+      {view !== 'grades' && examLines(block, view, now, noRooms)}
+      {grades?.count || (
+        <span class="card-line ajar muted">
+          {exams === 1 ? t('examsCountOne') : `${exams} ${t('calExams')}`}
+        </span>
+      )}
+      {grades?.urgent}
+    </>
+  );
+}
+
 interface Props {
   look: Look;
   tab: Tab<Content>;
@@ -539,10 +679,16 @@ interface Props {
   access?: boolean;
   tests?: TestsData;
   exams?: Saved<Exam>;
+  /** This tab is the one on screen. */
+  shown: boolean;
+  /** The courses and the saved מידע-נט data are both in: the order may be fixed. */
+  ready: boolean;
 }
 
-export function Tests({ look, tab, view, now, loaded, courses, access, tests, exams }: Props) {
+export function Tests(props: Props) {
+  const { look, tab, view, now, loaded, courses, access, tests, exams } = props;
   const tools = useTestTools();
+  const opened = useRef(new Set<string>()).current;
   const readAt = Math.min(
     ...[tests && (tests.tests.length || !tests.unreadable) && tests.readAt, exams?.readAt].filter(
       (at): at is number => typeof at === 'number',
@@ -571,7 +717,7 @@ export function Tests({ look, tab, view, now, loaded, courses, access, tests, ex
   const inRange = new Set<AnyRow>(result.shown);
   const fit = <T extends AnyRow>(rows: T[]) => rows.filter((row) => inRange.has(row));
   // While filtering, the older ones are not folded away.
-  const blocks = !filtering
+  const found = !filtering
     ? viewed
     : viewed
         .map((b) => ({
@@ -581,6 +727,7 @@ export function Tests({ look, tab, view, now, loaded, courses, access, tests, ex
           tasks: { shown: fit([...b.tasks.shown, ...b.tasks.rest]), rest: [] as Graded[] },
         }))
         .filter((b) => rowsOf(b).length);
+  const blocks = useKeptOrder(found, props.shown, props.ready, `${view} ${JSON.stringify(range)}`);
   // The hints and the files of the other filter are not this one's business.
   const needTests = view !== 'exams' && !tests;
   const needExams = view !== 'grades' && !exams;
@@ -650,99 +797,85 @@ export function Tests({ look, tab, view, now, loaded, courses, access, tests, ex
       </p>
       {noRooms && view !== 'grades' && <p class="rooms">{t('examNoRooms')}</p>}
       {blocks.length > 0 && <ColHead titles={['colName', 'colDate', files ? 'colGrade' : '']} />}
-      {blocks.map((block) => {
-        // The exams filter has no fold: every exam is a row.
-        const rows = view === 'exams' ? block.exams : block.exams.slice(0, 1);
-        const more = view === 'exams' ? [] : block.exams.slice(1);
-        const results = block.tests;
-        return (
-          <Group key={block.key} look={look} course={block.course} name={block.name}>
-            {(rows.length > 0 || results.shown.length > 0) && (
-              <div class="part tests-part">
-                {view !== 'exams' && <h3>{t('partTests')}</h3>}
-                <ul>
-                  {rows.map((entry) => (
-                    <ExamRow
-                      key={`${entry.exam.start} ${entry.exam.type} ${entry.exam.sitting}`}
-                      entry={entry}
-                      course={block.name}
-                      now={now}
-                      tools={tools}
-                      noRooms={noRooms}
-                    />
-                  ))}
-                  {results.shown.map((result) => (
-                    <ResultRow
-                      key={result.key}
-                      result={result}
-                      course={block.name}
-                      tools={tools}
-                      dated={filtering}
-                    />
-                  ))}
-                </ul>
-                {more.length > 0 && (
-                  <Fold
-                    label={t('nextMoreExams')}
-                    count={more.length}
-                    note={
-                      more.some(({ exam }) => Object.values(examChange(exam, now)).some(Boolean)) &&
-                      t('examHasChange')
-                    }
-                  >
+      {blocks.length > 0 && (
+        <div class="cards">
+          {blocks.map((block) => {
+            // The exams filter has every exam in one list.
+            const rows = view === 'exams' ? block.exams : block.exams.slice(0, 1);
+            const more = view === 'exams' ? [] : block.exams.slice(1);
+            const results = block.tests;
+            const examRows = (list: ExamEntry[]) =>
+              list.map((entry) => (
+                <ExamRow
+                  key={`${entry.exam.start} ${entry.exam.type} ${entry.exam.sitting}`}
+                  entry={entry}
+                  course={block.name}
+                  now={now}
+                  tools={tools}
+                  noRooms={noRooms}
+                />
+              ));
+            const resultList = (list: Result[]) =>
+              list.map((result) => (
+                <ResultRow
+                  key={result.key}
+                  result={result}
+                  course={block.name}
+                  tools={tools}
+                  dated={filtering}
+                />
+              ));
+            const works = (list: Graded[]) =>
+              list.map((work) => <WorkRow key={work.key} work={work} dated={filtering} />);
+            return (
+              <CourseCard
+                key={block.key}
+                look={look}
+                course={block.course}
+                name={block.name}
+                id={block.key}
+                opened={opened}
+                lines={lines(block, view, now, noRooms)}
+              >
+                {(rows.length > 0 || results.shown.length > 0) && (
+                  <div class="part tests-part">
+                    {view !== 'exams' && <h3>{t('partTests')}</h3>}
                     <ul>
-                      {more.map((entry) => (
-                        <ExamRow
-                          key={`${entry.exam.start} ${entry.exam.type} ${entry.exam.sitting}`}
-                          entry={entry}
-                          course={block.name}
-                          now={now}
-                          tools={tools}
-                          noRooms={noRooms}
-                        />
-                      ))}
+                      {examRows(rows)}
+                      {resultList(results.shown)}
                     </ul>
-                  </Fold>
+                  </div>
+                )}
+                {more.length > 0 && (
+                  <Part class="tests-part" label={t('nextMoreExams')} count={more.length}>
+                    {examRows(more)}
+                  </Part>
                 )}
                 {results.rest.length > 0 && (
-                  <Fold label={`${t('moreIn')} ${t('partTests')}`} count={results.rest.length}>
-                    <ul>
-                      {results.rest.map((result) => (
-                        <ResultRow
-                          key={result.key}
-                          result={result}
-                          course={block.name}
-                          tools={tools}
-                          dated={filtering}
-                        />
-                      ))}
-                    </ul>
-                  </Fold>
+                  <Part
+                    class="tests-part"
+                    label={`${t('moreIn')} ${t('partTests')}`}
+                    count={results.rest.length}
+                  >
+                    {resultList(results.rest)}
+                  </Part>
                 )}
-              </div>
-            )}
-            {block.tasks.shown.length > 0 && (
-              <div class="part tasks-part">
-                <h3>{t('tabTasks')}</h3>
-                <ul>
-                  {block.tasks.shown.map((work) => (
-                    <WorkRow key={work.key} work={work} dated={filtering} />
-                  ))}
-                </ul>
+                {block.tasks.shown.length > 0 && (
+                  <div class="part tasks-part">
+                    <h3>{t('tabTasks')}</h3>
+                    <ul>{works(block.tasks.shown)}</ul>
+                  </div>
+                )}
                 {block.tasks.rest.length > 0 && (
-                  <Fold label={t('tasksOlder')} count={block.tasks.rest.length}>
-                    <ul>
-                      {block.tasks.rest.map((work) => (
-                        <WorkRow key={work.key} work={work} dated={filtering} />
-                      ))}
-                    </ul>
-                  </Fold>
+                  <Part class="tasks-part" label={t('tasksOlder')} count={block.tasks.rest.length}>
+                    {works(block.tasks.rest)}
+                  </Part>
                 )}
-              </div>
-            )}
-          </Group>
-        );
-      })}
+              </CourseCard>
+            );
+          })}
+        </div>
+      )}
       {all.length > 0 && !blocks.length && <Box text={empty} />}
       {view === 'all' && !viewed.length && allChecked && <Box text="testsEmpty" />}
       {view !== 'all' && !viewed.length && checked && (

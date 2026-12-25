@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { courseUrl } from '../../lib/moodle/search';
 import { t } from '../../lib/page';
 import type { Course } from '../../lib/tabs';
@@ -283,6 +283,14 @@ const panelOf = (asking: Asking, course: Course) =>
 export function AskButton({ course, asking }: { course: Course; asking: Asking }) {
   const panel = panelOf(asking, course);
   const sentAt = asking.askSent?.[course.id];
+  // Asking makes the card wide: the pressed button keeps its height on the screen.
+  const held = useRef<{ button: Element; top: number }>(undefined);
+  useLayoutEffect(() => {
+    const keep = held.current;
+    if (!keep) return;
+    held.current = undefined;
+    scrollBy(0, keep.button.getBoundingClientRect().top - keep.top);
+  });
   const button = (contact: boolean) => {
     const busy = !!panel && !panel.show && panel.contact === contact;
     const label = t(busy ? 'loading' : contact ? 'askContact' : 'askButton');
@@ -295,9 +303,14 @@ export function AskButton({ course, asking }: { course: Course; asking: Asking }
         aria-label={`${label}: ${course.name}`}
         title={contact ? t('askContactHint') : undefined}
         // The second click of a double click must not press again.
-        onClick={(e) =>
-          e.detail > 1 || void asking.ask({ id: course.id, name: formName(course) }, contact)
-        }
+        onClick={(e) => {
+          if (e.detail > 1) return;
+          const pressed = e.currentTarget;
+          if (!OPEN.includes(asking.panel?.show)) {
+            held.current = { button: pressed, top: pressed.getBoundingClientRect().top };
+          }
+          void asking.ask({ id: course.id, name: formName(course) }, contact);
+        }}
       >
         {label}
       </button>

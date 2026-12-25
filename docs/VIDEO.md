@@ -2,7 +2,7 @@
 
 The user on 2026-12-25: "add to the plan video download helper extension features, meaning a click button to download the video and audio in a specific quality so I can use the video, do that".
 
-And at 08:37: "also add an option to go to the zoom recording of a specific class. I want a new tab for all the recordings".
+And a few minutes later: "also add an option to go to the zoom recording of a specific class. I want a new tab for all the recordings".
 
 ## What is meant
 
@@ -19,11 +19,136 @@ One press beside a video of a course: choose a quality, or only the sound, and C
 ## Limits
 
 - Only the videos that the college's site itself serves to the logged-in student. No protection (DRM) is removed, and a video whose owner switched downloading off is not taken another way: it gets a link only.
-- The extension may ask for access to `*.colman.ac.il` only (user's decision). Zoom, YouTube and others would need more access: they stay links, unless the user decides otherwise.
+- The extension may ask for access to `*.colman.ac.il`, and for the sound also to `https://colmanstreaming.openapp.co.il/*` (user, 2026-12-25: "yes, add sound-only downloads"). That one is optional, asked at the first press on the sound, and used for nothing else.
+  Zoom, YouTube and others stay links, unless the user decides otherwise.
 - `downloads` would be a new permission. Decide only when it is known that a plain link is not enough.
 - Only on a press, one at a time, nothing in the background. No video address is saved, because it can hold a personal key.
 
-## To find out first, look only
+## Found on the real site (2026-12-25, one video opened, not played)
 
-What a video page plays (one MP4 file, or a stream in pieces), from which address, which qualities really exist, whether there is a separate sound track, whether the site has its own download button, and the size of an hour.
-Without a separate sound track, "only the sound" means taking it out of the video in the browser, which is much more work.
+- "הקלטות הקורס" is `/blocks/video/videoslist.php?courseid=`: a table with name, group, length, owner, creation date, 10 rows per page, sortable. Every row links to `/blocks/video/viewvideo.php?id=&courseid=&type=`. It is Moodle's `local_video_directory` plugin.
+- The video page has a plain `<video>` with one source: an MP4 on `colmanstreaming.openapp.co.il`, without keys in the address and without DRM. The sample: 74 minutes, 1280 x 720, 231 MB; the server answers partial requests.
+- **One quality only** in the sample. The player has a quality menu for streams, but no stream was offered. So a choice is shown only where more than one source exists; nothing is re-encoded.
+- **No separate sound track.** "Only the sound" means copying the AAC track out of the MP4 in the browser. That needs to read the file, so access to `colmanstreaming.openapp.co.il`, a site outside the current limit.
+- The site has no download button of its own, and nothing on the page forbids it.
+
+## Consequences
+
+- Saving the video: `chrome.downloads.download(address)`. It needs the `downloads` permission (ask for it at the first press, as an optional permission), but no access to the video site.
+- The sound: approved by the user on 2026-12-25. Copy the AAC track into an M4A file without re-encoding, reading the file in parts so that 231 MB never sit in memory. Without the access, the video download still works.
+- The list is read from pages, so a Moodle update can break it. Say so on the screen instead of showing an empty list.
+
+## Design by `ux-expert`, 2026-12-25
+
+### The tab
+
+`הקלטות`, id `recordings`, between חומרי לימוד and מערכת שעות. No number and no "חדש": nothing is checked in the background. Olive, which no course uses.
+
+```css
+.tabs { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.tabs.recordings, .sheet.recordings, .tabs [href='#recordings'] {
+  --t: #b7ae7e;
+  --sheet: light-dark(#f2f0e4, #232320);
+  --closed: light-dark(#efecdc, #38372c);
+}
+@media (max-width: 62rem) { .tabs a { font-size: 0.875rem; } } /* before the 48rem rules */
+@media (max-width: 48rem) { .tabs { gap: 3px; } }
+```
+
+Below 22rem: `repeat(3, …)`, two rows.
+
+### Cards and rows
+
+Every course has a card from the first moment, in the fixed course order; cards fill in as pages are read, one page at a time, so nothing moves.
+
+| Closed card | Under the name |
+| --- | --- |
+| Waiting | `טוענים…` |
+| Has recordings | `12 הקלטות` (one: `הקלטה אחת`), then `האחרונה: 24 בדצמ׳ · שם ההקלטה` |
+| Both sources read, none found | `אין הקלטות` (does not open) |
+| Failed | `לא נטען` pill |
+| One source failed | the count and a `חלק לא נטען` pill |
+
+Rows newest first (sorted by us), undated last. Column titles `הקלטה`, `תאריך`, `פעולות`.
+
+- Name: a link in a new tab. For Zoom the `aria-label` also has the date, because names repeat.
+- Under it, quiet: `Zoom`, or `Moodle · קבוצה 2 · 74 דקות`, without missing parts.
+- Date: Zoom `הוקלט: 24 בדצמ׳`, Moodle `הועלה: 24 בדצמ׳`, none `לא ידוע`.
+- End: Zoom `העתקת הסיסמה`; Moodle `הורדת וידאו` and `רק קול`. At 400 on their own line.
+- A Moodle video has its creation date, not the lesson's, so matching it with a Zoom recording would be a guess: both rows show with their source. Only rows with the same link are merged.
+
+### Zoom password
+
+A copy button only. For 3 seconds, `role="status"`: `הסיסמה הועתקה`. Copying failed: `לא ניתן להעתיק. הסיסמה:` and the password as selectable text. No password, no button. Never saved.
+
+### Video
+
+- With one quality a press starts at once. More than one: `באיזו איכות להוריד?`, one button per quality, highest first, `ביטול`. The size is not promised before the download: it is not known without access to the video site.
+- First time: `Chrome ישאל עכשיו אם לאפשר לתוסף לנהל הורדות. האישור נחוץ כדי לשמור את הסרטון.` with `המשך`, `ביטול`.
+- Started: `ההורדה התחילה. ההתקדמות והביטול נמצאים בהורדות של Chrome.` Chrome handles progress, cancel and a full disk.
+- Refused: `ההרשאה לא אושרה, ולכן הסרטון לא הורד. אפשר לצפות בו ב-Moodle.`
+- Not started: `ההורדה לא התחילה. אפשר לנסות שוב או לפתוח את הסרטון ב-Moodle.`
+- Switched off by the owner: `ההורדה לא זמינה לסרטון הזה.`
+- File name: `course - date - name.mp4`, the sound `.m4a`.
+
+### Only the sound
+
+- Before the first permission question: `כדי לשמור רק את הקול, התוסף צריך לקרוא את הסרטון מהאתר שבו הוא נשמר: colmanstreaming.openapp.co.il. Chrome ישאל עכשיו אם לאפשר גישה לאתר הזה. התוסף ישתמש בה רק לשמירת קול, ורק אחרי לחיצה על "רק קול".` with `המשך`, `ביטול`.
+- Refused: `הגישה לא אושרה, ולכן לא ניתן לשמור רק את הקול. הורדת הווידאו לא תלויה בגישה הזו.` and `ניסיון נוסף`.
+- Running: `<progress>`, `שומרים את הקול: 34% (78 מתוך 231 MB). צריך להשאיר את הדף פתוח.`, `ביטול`. One at a time; the other `רק קול` buttons wait. Changing tabs of the dashboard does not stop it. A screen reader hears the start and the end only.
+- Done `הקול נשמר. הקובץ נמצא בהורדות של Chrome.`; cancelled `השמירה בוטלה.`; failed `שמירת הקול נכשלה.` and `ניסיון נוסף`; full disk, only when the browser says so, `אין מספיק מקום פנוי במחשב.`; no sound `לא נמצא בסרטון קול שאפשר לשמור.`
+- Leaving the page meanwhile: the browser's own question (`beforeunload`). No partial file is left.
+- Call `chrome.permissions.request` directly in the press on `המשך`, before any reading, or Chrome may refuse it.
+
+### States
+
+- Top line: `נקרא מ-Moodle: 25 בדצמ׳ 2026, 8:26` and `עדכון הרשימה`; while reading `טוענים הקלטות: 3 מתוך 9 קורסים`. The list lives until the page is reloaded; nothing is saved.
+- Update failed: the old list and its time, amber `העדכון נכשל. מוצגת הרשימה הקודמת.`
+- The page has changed, amber: `דף ההקלטות ב-Moodle השתנה, והתוסף לא מצליח לקרוא אותו. ייתכן שחסרות הקלטות.` with `פתיחת ההקלטות ב-Moodle`. The course gets `לא נטען`, never `אין הקלטות`.
+- None anywhere, all read: `לא נמצאו הקלטות בקורסים שלך.` Logged out: the notice of the other tabs.
+- Days filter: yes, `הוקלטו או הועלו:`, `back`, with the month; shown from the start. Empty, only when all is read: `לא נמצאו הקלטות בתאריכים האלה.` A course that failed always stays.
+- Search: no, recordings are not saved. No links from the timetable or the top cards: they show what is ahead.
+- One quiet line at the bottom, only when something can be downloaded: `ההורדה מיועדת ללימוד האישי שלך.`
+
+### Rows, second design by `ux-expert`, 2026-12-25 (replaces the rows above and part of "Video")
+
+One row per lesson. Column titles `הקלטה`, `צפייה`, `הורדה`.
+
+- **Title:** the lesson's date, `יום ג׳, 22 בדצמ׳` (with the year when it is not this year), plain text; under it, quiet, `74 דקות`, with a group `74 דקות · קבוצה 2`.
+- **צפייה:** links in a new tab, `מסך משותף` (shared) first, then `תצוגת דובר` (active). **הורדה:** `וידאו`, `רק קול`. Labels for a screen reader: `מסך משותף: יום ג׳, 22 בדצמ׳, 74 דקות`, and so on.
+- At 400: title and length, then `צפייה:` with the links, then `הורדה:` with the buttons, each on its own line.
+- `וידאו` on a pair asks `איזו תצוגה להוריד?`: `מסך משותף`, `תצוגת דובר`, `ביטול`; only that video's page is read. The quality question follows only when there is more than one. One view and one quality starts at once.
+- `רק קול` once per lesson, no question, from the `מסך משותף` file.
+- Files: `course - 2026-12-22 - מסך משותף.mp4`, `course - 2026-12-22.m4a`.
+- **Pair:** same course, day, group and length, with exactly one `shared` and one `active`, after all pages of the course are read. Anything unclear stays separate rows.
+- **Several on one day:** one row each, longest first, no numbering; short ones are never hidden.
+- **No pair:** the same row with its one link. Unknown view: `צפייה`. No date in the name: the title is the video's name, under it `הועלה: 24 בדצמ׳ · 74 דקות`, link `צפייה`.
+- **Closed card:** `12 הקלטות` counts rows, then `האחרונה: יום ג׳, 22 בדצמ׳`, or `האחרונה: 24 בדצמ׳ · שם הסרטון`.
+- **Zoom's own page:** first compare its days with Moodle's list. No day missing in the list: do not build the Zoom reading or the password button.
+  Else a day without a Moodle recording gets its row: under the date `Zoom`, link `צפייה ב-Zoom`, button `העתקת הסיסמה`, no download; an unreadable date is `תאריך לא ידוע`.
+  A day that is already in the list gets no second row, but once at the bottom of the open card: `בדף Zoom של הקורס יש הקלטות נוספות מימים שכבר מופיעים כאן: 8.` with `פתיחת ההקלטות ב-Zoom`, one link per activity.
+- To confirm on one real pair: `shared` is the screen, `active` the speaker, and both have the same sound.
+
+### Check on the real site before building
+
+Looked on 2026-12-25, 08:40: in the computer course the Zoom activity is not marked as done by opening, and its page has no link to recordings; the recordings are in הקלטות הקורס. So a course can have one source only, and that is no failure.
+In the strategy course the Zoom activity was not on the page that opened (probably in a closed section); still to be seen.
+
+**Strategy course, 25 December, 09:20 (course page, its Zoom activity and one list opened, by clicking):**
+
+- The Zoom activity has no completion mark. Its "צפיה בהקלטות" button leads to `/blocks/video/videoslist.php`, not to `recordings.php`. So **the college copies the Zoom recordings into Moodle's own list**, and that list is the main source.
+- Names there are `<course> (DD-MM-YYYY) - shared` or `- active`: the shared screen, or the active speaker. In all 10 rows of the first page the creation day was the lesson's day, and each recording was there twice with the same length. Some are only a few minutes long. All had `type=2`.
+- So the row's date can be `הוקלט` when the name has a date, and a pair (same course, same day, same length, `shared` and `active`) is one lesson with two views. This replaces "a Moodle video has its creation date, not the lesson's" above.
+- `recordings.php` still answered for this same activity in the scan of 22 December: 8 rows with date, a link to `/mod/zoom/loadrecording.php` and a password. No page links to it here. Whether it holds lessons that the list lacks is not known.
+
+Still open:
+
+- That reading `recordings.php` and a video page marks nothing as done.
+- Whether the Zoom date is the lesson's date; if not, `הועלה`.
+- How long nine courses, their extra pages and 13 Zoom pages take, one by one.
+
+### Pictures
+
+Six tabs with two "1 חדש" at 1440, 780, 400 and 320; cards while loading, loaded, none, failed, partly failed, long name; an open card with both sources, no date, no password; under a row each question, refusal and state; page changed, update failed, logged out, a filter that hides something. Dark and light, real course colours.
+
+Still open besides that: whether other videos have more than one quality (`type`).

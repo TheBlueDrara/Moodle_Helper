@@ -96,7 +96,7 @@ test('silent the first time; a new grade and a changed one alert once, without t
   await check();
   await check();
   expect(notify).toHaveBeenCalledOnce();
-  expect(notify.mock.calls[0]![0]).toMatch(/^grades:\d+$/);
+  expect(notify.mock.calls[0]![0]).toMatch(/^grades:\d+:2$/);
   expect(notify.mock.calls[0]![1]).toMatchObject({ title: 'ציון חדש או מעודכן ב-Moodle' });
   expect(message()).toBe('Task 21 · Course 2');
   expect(JSON.stringify(notify.mock.calls)).not.toContain('77');

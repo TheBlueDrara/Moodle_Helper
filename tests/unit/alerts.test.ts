@@ -427,3 +427,27 @@ test('clicking an appeal reminder opens the grades', async () => {
     url: 'chrome-extension://id/dashboard.html#tests/grades',
   });
 });
+
+test('a notification opens its course, when exactly one matches', async () => {
+  const course = (id: number, name: string) => ({ id, name, activities: [] });
+  await browser.storage.local.set({
+    baseUrl: BASE,
+    tracker: {
+      baseUrl: BASE,
+      fetchedAt: NOW,
+      courses: [course(7, '2027 א אלגברה כהן דנה'), course(8, '2027 א כימיה כהן דנה')],
+    },
+    tests: { readAt: NOW, tests: [{ key: '1|א', course: '900001 כימיה' }] },
+  });
+  const opens = async (key: string, hash: string) => {
+    await openReminder(key);
+    expect(openTab).toHaveBeenLastCalledWith({
+      url: `chrome-extension://id/dashboard.html#${hash}`,
+    });
+  };
+  await opens(`exam:${NOW}:900000 אלגברה|מבחן|א`, 'tests/exams/7');
+  await opens(`appeal:${NOW}:1|א`, 'tests/grades/8');
+  await opens(`grades:${NOW}:8`, 'tests/grades/8');
+  await opens(`grades:${NOW}`, 'tests/grades');
+  await opens(`exam:${NOW}:900002 אחר|מבחן|א`, 'tests/exams');
+});

@@ -118,6 +118,11 @@ const openFolds = (page: Page) =>
     for (const details of all) (details as HTMLDetailsElement).open = true;
   });
 
+const openCards = (page: Page) =>
+  page.locator('.course-card details').evaluateAll((all) => {
+    for (const details of all) (details as HTMLDetailsElement).open = true;
+  });
+
 /** For the UX review: the page at these widths, in both themes, from the top. */
 async function shootWidths(page: Page, info: TestInfo, name: string, widths = [1100, 400]) {
   for (const width of widths) {
@@ -385,11 +390,11 @@ test(`dashboard from the popup`, async ({ moodle }, info) => {
   await dashboard.setViewportSize({ width: 1100, height: 700 });
   await expect(dashboard.locator('html')).toHaveAttribute('dir', 'rtl');
 
-  // Late work that Moodle no longer asks for is folded away, under its course.
+  // Late work that Moodle no longer asks for is under its own heading, in its closed course.
   const tasks = dashboard.locator('#panel-tasks');
-  const closed = tasks.locator('details').filter({ hasText: 'מטלה שעבר מועדה' });
-  await expect(closed.locator('summary')).toContainText('באיחור, ההגשה סגורה');
-  await expect(closed).not.toHaveAttribute('open');
+  const closed = tasks.locator('.part').filter({ hasText: 'מטלה שעבר מועדה' });
+  await expect(closed.locator('h3')).toContainText('באיחור, ההגשה סגורה');
+  await expect(tasks.locator('details[open]')).toHaveCount(0);
   // Graded work has its home in the tests tab, with the grade and the status of the old table.
   await openTab(dashboard, 'tests');
   const graded = dashboard
@@ -466,19 +471,21 @@ test(`tests from מידע-נט`, async ({ moodle }, info) => {
   await unconnected.goto(`chrome-extension://${extension.id}/dashboard.html#tests`);
   await expect(unconnected.locator('#panel-tests .box button.primary')).toBeVisible();
   // Moodle's grades stay below.
+  await openCards(unconnected);
   await expect(unconnected.locator('#panel-tests .grade').first()).toBeVisible();
   await shootWidths(unconnected, info, `tests-unconnected`);
   await unconnected.close();
 
   const site = await context.newPage();
   await site.goto(yedion.url);
-  const rows = panel.locator('.group .row').filter({ hasText: /מבחן (אמצע 1|סופי)/ });
+  const rows = panel.locator('.course-card .row').filter({ hasText: /מבחן (אמצע 1|סופי)/ });
   await expect(rows).toHaveCount(2);
   expect(await fitsWidth(dashboard)).toBe(true);
   await dashboard.bringToFront();
   await shootWidths(dashboard, info, `tests-yedion`);
   expect(yedion.posts).toEqual([]);
 
+  await openCards(dashboard);
   const files = rows.first().locator('button.file');
   const [notebook, solution] = [files.nth(0), files.nth(1)];
   // Both download in the tab that shows the tests, which stays in the background.
@@ -499,6 +506,8 @@ test(`tests from מידע-נט`, async ({ moodle }, info) => {
   // The second test has no grade yet, so its score can be worked out from a sheet.
   const before = yedion.requests.length;
   await dashboard.reload();
+  await expect(rows).toHaveCount(2);
+  await openCards(dashboard);
   const test2 = rows.filter({ hasText: 'מבחן סופי' });
   await test2.locator('.score-open').click();
   const form = panel.locator('form.score-form');
@@ -615,6 +624,7 @@ test(`what's new`, async ({ moodle }, info) => {
   await expect(dashboard.locator('#panel-files .row')).toContainText(['סיכום הרצאה 1']);
 
   // Nothing moves under the mouse when the marks go.
+  await openCards(dashboard);
   const places = () =>
     dashboard
       .locator('#panel-posts .row')
@@ -659,9 +669,9 @@ test(`what's new`, async ({ moodle }, info) => {
   await expect(count('tasks')).toHaveCount(0);
   await expect(count('files')).toHaveText('12 חדשים');
   await openTab(dashboard, 'files');
-  const files = dashboard.locator('#panel-files .group').first();
+  const files = dashboard.locator('#panel-files .course-card').first();
   await expect(files.locator(':scope .recent > ul > li')).toHaveCount(5);
-  await expect(files.locator('summary .new')).toHaveText('7 חדשים');
+  await expect(files.locator('summary .new')).toHaveText('12 חדשים');
   await openFolds(dashboard);
   await shootWidths(dashboard, info, 'files-new');
 });
@@ -902,7 +912,7 @@ test(`ask for a session`, async ({ moodle }, info) => {
   await expect(ask).toBeVisible();
   await expect(dashboard.getByText(moodle.state.longName).first()).toBeVisible();
   // The message to the lecturer has the name without year and semester.
-  const name = (await dashboard.locator('#panel-posts .group h2').first().innerText())
+  const name = (await dashboard.locator('#panel-posts .course-card h2').first().innerText())
     .trim()
     .replace(/^2027 א /, '');
   const pictures = (picture: string) =>
@@ -1403,14 +1413,15 @@ test(`dashboard tabs`, async ({ moodle }, info) => {
   const classes = () =>
     Promise.all(
       TABS.map((tab) =>
-        page
-          .locator(`#panel-${tab} .group`)
-          .filter({ has: page.locator(`h2 a[href$="id=1"]`) })
+        (tab === 'week'
+          ? page.locator('#panel-week .group').filter({ has: page.locator(`h2 a[href$="id=1"]`) })
+          : page.locator(`#panel-${tab} .course-card[data-course="1"]`)
+        )
           .first()
           .getAttribute('class'),
       ),
     );
-  expect(await classes()).toEqual(Array(5).fill('group c1'));
+  expect(await classes()).toEqual([...Array(4).fill('item course-card c1'), 'group c1']);
 
   // Nothing overflows, with everything open.
   for (const tab of TABS) {
@@ -1661,7 +1672,7 @@ test(`the look: titles over tiles, no sideways scroll, a steady refresh button`,
   expect(ask.height, 'בקשת שעת קבלה on one line').toBeLessThan(36);
   // The course's name is in its block also far down the list.
   await openTab(page, 'tests');
-  for (const name of await page.locator('#panel-tests .group h2').all()) {
+  for (const name of await page.locator('#panel-tests .course-card h2').all()) {
     await name.scrollIntoViewIfNeeded();
     await expect(name).toBeInViewport({ ratio: 1 });
   }
@@ -1819,7 +1830,12 @@ test(`study pack`, async ({ moodle }, info) => {
     await expect(page.locator('#panel-files :is(.group, .course-card)').first()).toBeVisible();
   };
   const panel = page.locator('#panel-files');
-  const openFirst = () => panel.locator('details').first().locator('summary').click();
+  const openFirst = async () => {
+    const first = panel.locator('.course-card details').first();
+    if (!(await first.evaluate((d: HTMLDetailsElement) => d.open))) {
+      await first.locator('summary').click();
+    }
+  };
   const pictures = (name: string) => shootWidths(page, info, `pack-${name}`);
   const inFold = (name: string) => panel.locator(`.sect .star[aria-label="בערכת הלימוד: ${name}"]`);
 
@@ -1856,6 +1872,7 @@ test(`study pack`, async ({ moodle }, info) => {
   await inFold('סיכום הרצאה 3').click();
   await expect(panel.locator('.pack .row')).toHaveCount(1);
   await page.reload();
+  await openFirst();
   await expect(panel.locator('.pack .row')).toHaveCount(1);
 
   const note = 'לקרוא שוב לפני המבחן, בעיקר את הדוגמאות. '.repeat(10).slice(0, 300);
@@ -1869,9 +1886,11 @@ test(`study pack`, async ({ moodle }, info) => {
   await pictures('three');
 
   await show({ pack: [packed(3), packed(14)], fresh: [11, 12, 14] });
+  await openFirst();
   await pictures('new-files');
 
   await show({ pack: three });
+  await openFirst();
   await panel.locator('.pack .acts button').nth(1).click();
   await expect(panel.locator('textarea')).toBeFocused();
   await pictures('editor');
@@ -1884,6 +1903,7 @@ test(`study pack`, async ({ moodle }, info) => {
   await pictures('editor-error');
 
   await show({ pack: three });
+  await openFirst();
   await panel.locator('.pack .star').nth(1).click();
   await expect(panel.locator('.pack [role=group]')).toBeVisible();
   await pictures('ask');
@@ -1898,7 +1918,7 @@ test(`study pack`, async ({ moodle }, info) => {
     ],
   });
   await expect(panel.locator('.pill.warn')).toHaveCount(1);
-  await expect(panel.locator('.group').last()).toContainText('לא מופיע ברשימת הקורסים');
+  await expect(panel.locator('.course-card').last()).toContainText('לא מופיע ברשימת הקורסים');
   await pictures('gone');
 
   await show({ pack: [packed(16, 1, { name: long, note: 'הפתרון לתרגיל 4 נמצא בשקף 12.' })] });
@@ -2335,6 +2355,8 @@ test('the filters of the tests tab, with Back and typed numbers; nothing moves a
   await page.goto(`chrome-extension://${extension.id}/dashboard.html#tests`);
   const panel = page.locator('#panel-tests');
   const chip = (view: string) => panel.locator(`.chip[href="#tests${view}"]`);
+  await expect(panel.locator('.exam-date')).toHaveCount(4);
+  await openCards(page);
   await expect(panel.locator('.exam-date').first()).toBeVisible();
   await panel.locator('.needed summary').click();
   const typed = panel.locator('.needed input').first();
@@ -2351,7 +2373,7 @@ test('the filters of the tests tab, with Back and typed numbers; nothing moves a
 
   await chip('/exams').click();
   await expect(panel.locator('.exam-date')).toHaveCount(4);
-  await expect(panel.locator('.tasks-part, .group details')).toHaveCount(0);
+  await expect(panel.locator('.tasks-part, .inside details')).toHaveCount(0);
   await expect(typed).toHaveValue('80');
   await page.goBack();
   await expect(chip('/grades')).toHaveAttribute('aria-current', 'true');
@@ -2361,10 +2383,11 @@ test('the filters of the tests tab, with Back and typed numbers; nothing moves a
   await expect(chip('/grades')).toHaveAttribute('aria-current', 'true');
   await expect(typed).toHaveValue('80');
   // The top line leads to the exams.
-  await page.locator('.now a[href="#tests/exams"]').click();
+  await page.locator('.now a[href^="#tests/exams"]').click();
   await expect(chip('/exams')).toHaveAttribute('aria-current', 'true');
 
   await openTab(page, 'posts');
+  await openCards(page);
   const marked = page.locator('#panel-posts .row .new');
   await expect(marked).toHaveCount(1);
   const places = () =>
@@ -2373,7 +2396,7 @@ test('the filters of the tests tab, with Back and typed numbers; nothing moves a
       .evaluateAll((rows) =>
         rows.map((row) => [
           row.querySelector('.title')!.textContent,
-          !!row.closest('details'),
+          !!row.closest('.part'),
           row.getBoundingClientRect().y,
         ]),
       );
@@ -2524,8 +2547,9 @@ test('a test file comes with one press, with no מידע-נט tab open', async (
     page.on('download', (download) => downloads.push(download.suggestedFilename()));
   });
   const dashboard = await context.newPage();
-  // Short, so that the row is pressed with the top of the page out of sight.
-  await dashboard.setViewportSize({ width: 1100, height: 320 });
+  // Short, so that the row is pressed with the top of the page out of sight. The tabs, the column
+  // titles and the open card's name are sticky, and take the top of it.
+  await dashboard.setViewportSize({ width: 1100, height: 480 });
   await dashboard.goto(`chrome-extension://${extension.id}/dashboard.html#tests`);
   const panel = dashboard.locator('#panel-tests');
   // The press reads the site, which then adds the second test of the mock.
@@ -2533,6 +2557,8 @@ test('a test file comes with one press, with no מידע-נט tab open', async (
   const notebook = first.locator('button.file').first();
   const solution = first.locator('button.file').nth(1);
   const line = first.locator('.file-line');
+  await expect(first).toBeAttached();
+  await openCards(dashboard);
   const press = async (button: typeof notebook) => {
     await button.evaluate((b) => b.scrollIntoView({ block: 'center' }));
     await button.click();
@@ -2613,6 +2639,8 @@ test('the exam dates load with one press', async ({ moodle }, info) => {
   await load.click();
   await expect(line).toContainText('קוראים את מועדי המבחנים');
   await expect(line).toHaveText('מועדי המבחנים עודכנו.');
+  await expect(rows.first()).toBeAttached();
+  await openCards(dashboard);
   await expect(rows.first()).toBeVisible();
   await expect(line).toBeFocused();
   expect(await active()).toContain('dashboard.html');
@@ -2651,6 +2679,8 @@ test('messages between two specific dates', async ({ moodle }, info) => {
   const panel = page.locator('#panel-posts');
   const rows = panel.locator('.row');
   const select = panel.getByLabel('פורסמו:');
+  await expect(rows.first()).toBeAttached();
+  await openCards(page);
   await expect(rows.first()).toBeVisible();
   await select.selectOption('dates');
   // Both empty: nothing is hidden.
@@ -2735,7 +2765,8 @@ test('a lesson with a message about it, and an exam that moved', async ({ moodle
   await dashboard.setViewportSize({ width: 1440, height: 700 });
   await openTab(dashboard, 'tests');
   const tests = dashboard.locator('#panel-tests');
-  await expect(tests.locator('summary .pill')).toHaveText('יש שינוי');
+  // The cards are open by now: the mark is on the closed card only.
+  await expect(tests.locator('summary .pill').filter({ hasText: 'יש שינוי' })).toBeAttached();
   await openFolds(dashboard);
   const moved = tests.locator('.row').filter({ hasText: 'התאריך שונה' });
   await expect(moved).toHaveCount(2);
@@ -3058,7 +3089,7 @@ test('files tab: courses as cards, and the open one keeps its place', async ({ m
   await page.goto(`chrome-extension://${extension.id}/dashboard.html#files`);
   const panel = page.locator('#panel-files');
   const cards = panel.locator('.course-card');
-  await expect(cards).toHaveCount(59);
+  await expect(cards).toHaveCount(61);
   const boxes = await Promise.all([0, 1, 2, 3].map((i) => cards.nth(i).boundingBox()));
   expect(new Set(boxes.slice(0, 3).map((b) => Math.round(b!.y))).size).toBe(1);
   expect(boxes[3]!.y).toBeGreaterThan(boxes[0]!.y);
@@ -3073,13 +3104,15 @@ test('files tab: courses as cards, and the open one keeps its place', async ({ m
   expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(2);
   const width = async (selector: string) =>
     (await panel.locator(selector).first().boundingBox())!.width;
-  expect(await width('details[open]')).toBe(await width('.cards'));
-  // In line with the names in the block above (right to left: their right edges).
-  const right = async (within: string) => {
-    const box = (await panel.locator(`${within} .row .starred`).first().boundingBox())!;
+  expect(await width('.course-card:has(details[open])')).toBe(await width('.cards'));
+  // In line with the column title over the names (right to left: their right edges).
+  const right = async (selector: string) => {
+    const box = (await panel.locator(selector).first().boundingBox())!;
     return box.x + box.width;
   };
-  expect(Math.abs((await right('.group')) - (await right('details[open]')))).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs((await right('.cols > span')) - (await right('details[open] .row .starred'))),
+  ).toBeLessThanOrEqual(1);
 
   // A star in the card does not move.
   const star = card.locator('.sect .star').nth(10);
@@ -3098,7 +3131,7 @@ test('files tab: courses as cards, and the open one keeps its place', async ({ m
   expect(Math.abs((await top()) - (titles.y + titles.height))).toBeLessThanOrEqual(1);
   before = await top();
   await summary.click();
-  await expect(card).not.toHaveAttribute('open');
+  await expect(card.locator('details')).not.toHaveAttribute('open');
   expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(2);
 });
 
@@ -3144,6 +3177,8 @@ test('a days filter in every tab', async ({ moodle }, info) => {
   const pick = (tab: string) => page.locator(`#panel-${tab} .dates select`);
   const fits = () => expect.poll(() => fitsWidth(page)).toBe(true);
 
+  await expect(page.locator('#panel-tasks .row').first()).toBeAttached();
+  await openCards(page);
   await expect(rows('tasks').first()).toBeVisible();
   const numbers = await page.locator('.tabs').innerText();
   await pick('tasks').selectOption('dates');
@@ -3160,6 +3195,7 @@ test('a days filter in every tab', async ({ moodle }, info) => {
 
   await openTab(page, 'tests');
   await page.locator('.chip[href="#tests/exams"]').click();
+  await openCards(page);
   await expect(rows('tests')).toHaveCount(2);
   await pick('tests').selectOption('14');
   await expect(rows('tests')).toHaveCount(1);
@@ -3194,5 +3230,88 @@ test('a days filter in every tab', async ({ moodle }, info) => {
   expect(await page.locator('.tabs').innerText()).toBe(numbers);
   await page.reload();
   await expect(pick('tasks')).toHaveValue('all');
+  yedion.close();
+});
+
+test('courses are cards in four tabs: they answer closed, and keep what was typed', async ({
+  moodle,
+}, info) => {
+  const yedion = await startYedion();
+  const extension = await start(info.outputPath('profile'), yedion.port);
+  const { context, worker } = extension;
+  await configure(extension, moodle.url);
+  await worker.evaluate((data) => chrome.storage.local.set(data), tabsData(moodle.url));
+  const page = await context.newPage();
+  // The saved data is the whole story: no refresh changes it.
+  await page.addInitScript(() => {
+    const real = chrome.runtime.sendMessage.bind(chrome.runtime);
+    chrome.runtime.sendMessage = (async (message: unknown) => {
+      if (message !== 'tracker' && message !== 'refresh') return real(message);
+      const saved = await chrome.storage.local.get(['tracker', 'cache']);
+      return message === 'tracker'
+        ? { ok: true, tracker: saved.tracker }
+        : { ok: true, cache: saved.cache };
+    }) as typeof chrome.runtime.sendMessage;
+  });
+  await page.setViewportSize({ width: 1100, height: 700 });
+  await page.goto(`chrome-extension://${extension.id}/dashboard.html`);
+  const card = (tab: string, id: number) =>
+    page.locator(`#panel-${tab} .course-card[data-course="${id}"]`);
+  const press = (tab: string, id: number) => card(tab, id).locator('summary').click();
+
+  // Closed, the card of the late work says so, and the top card's mark leads to it.
+  await expect(card('tasks', 2).locator('summary .pill.bad')).toBeVisible();
+  await expect(page.locator('#panel-tasks details[open]')).toHaveCount(0);
+  await expect(page.locator('#panel-tasks .colhead')).toBeHidden();
+  await page.locator('.now a.late').click();
+  await expect(card('tasks', 2).locator('details')).toHaveAttribute('open');
+  await expect(card('tasks', 2).locator('summary')).toBeFocused();
+  await expect(page.locator('#panel-tasks details[open]')).toHaveCount(1);
+  await expect(page.locator('#panel-tasks .colhead')).toBeVisible();
+  expect(page.url()).toMatch(/#tasks$/);
+  const tabs = (await page.locator('.tabs').boundingBox())!;
+  const summary = (await card('tasks', 2).locator('summary').boundingBox())!;
+  expect(summary.y).toBeGreaterThanOrEqual(tabs.y + tabs.height);
+
+  await openTab(page, 'posts');
+  await expect(card('posts', 1).locator('summary')).toContainText('הודעות');
+  await press('posts', 1);
+  await expect(card('posts', 1).locator('.row').first()).toBeVisible();
+  await page.locator('.chip[href="#posts/help"]').click();
+  // Both lecturer buttons are in sight on every closed card.
+  await expect(card('posts', 2).locator('details[open]')).toHaveCount(0);
+  await expect(card('posts', 2).getByRole('button', { name: /בקשת שעת קבלה/ })).toBeVisible();
+  await expect(card('posts', 2).getByRole('button', { name: /פניה למרצה/ })).toBeVisible();
+
+  await openTab(page, 'tests');
+  await press('tests', 2);
+  await card('tests', 2).locator('.score-open').click();
+  const number = card('tests', 2).locator('form.score-form input[inputmode]');
+  await number.fill('072');
+  await press('tests', 2);
+  await expect(number).toBeHidden();
+  await press('tests', 2);
+  await expect(number).toHaveValue('072');
+
+  await openTab(page, 'files');
+  await press('files', 1);
+  await card('files', 1).locator('.sect .star').first().click();
+  await card('files', 1)
+    .getByRole('button', { name: /^הוספת הערה/ })
+    .click();
+  const note = card('files', 1).locator('textarea');
+  await note.fill('לקרוא שוב');
+  await press('files', 1);
+  await expect(note).toBeHidden();
+  await openTab(page, 'tasks');
+  await openTab(page, 'files');
+  await press('files', 1);
+  await expect(note).toHaveValue('לקרוא שוב');
+
+  await page.setViewportSize({ width: 400, height: 700 });
+  for (const tab of ['tasks', 'posts', 'tests', 'files'] as const) {
+    await openTab(page, tab);
+    await expect.poll(() => fitsWidth(page), tab).toBe(true);
+  }
   yedion.close();
 });

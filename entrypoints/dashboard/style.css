@@ -399,11 +399,6 @@ ul {
   text-decoration: underline;
 }
 
-.group .name .pill,
-.group .name button {
-  margin-block-start: 6px;
-}
-
 .ask-buttons {
   display: flex;
   flex-wrap: wrap;
@@ -425,10 +420,6 @@ ul {
 /* A double click on "שליחה" must not mark a word. */
 .ask button {
   user-select: none;
-}
-
-.group .ask-date {
-  margin-block-start: 6px;
 }
 
 .group > .body {
@@ -567,17 +558,17 @@ summary {
   cursor: pointer;
 }
 
-summary .pill {
+details .row {
+  min-block-size: 34px;
+}
+
+#panel-week summary .pill {
   margin-inline-start: 8px;
 }
 
 /* Open, the marked rows say it themselves. */
-[open] > summary .pill {
+#panel-week [open] > summary .pill {
   display: none;
-}
-
-details .row {
-  min-block-size: 34px;
 }
 
 .line {
@@ -705,10 +696,6 @@ details .row {
   color: var(--text);
   font: inherit;
   resize: vertical;
-}
-
-.body > .part ~ details {
-  border-block-start: 1px solid var(--line);
 }
 
 /* In sight also when the star was pressed far down the list. */
@@ -847,10 +834,6 @@ details .row {
 
 .part + .part {
   margin-block-start: 4px;
-  border-block-start: 1px solid var(--line);
-}
-
-.part > details {
   border-block-start: 1px solid var(--line);
 }
 
@@ -1501,12 +1484,6 @@ ul.days.has-today::before {
     padding-block: 8px 5px;
   }
 
-  .group .name .pill,
-  .group .name button,
-  .group .ask-date {
-    margin: 0;
-  }
-
   .row {
     grid-template-columns: minmax(0, 1fr) auto;
     padding-block: 7px;
@@ -1545,7 +1522,7 @@ ul.days.has-today::before {
   padding-inline: 8px;
 }
 
-summary:hover:not(:where(.files-list summary)) {
+summary:hover:not(:where(.cards summary)) {
   background: color-mix(in oklab, var(--text) 7%, transparent);
 }
 
@@ -1618,7 +1595,7 @@ summary:hover:not(:where(.files-list summary)) {
   }
 }
 
-/* The files tab: courses with nothing to say for themselves are cards. */
+/* Every course is a card: closed it says what waits there, open it has the whole width. */
 .cards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1626,16 +1603,35 @@ summary:hover:not(:where(.files-list summary)) {
   margin-block-start: var(--s4);
 }
 
-.cards > [open] {
+.cards > :has(> [open]),
+.cards > .asking {
   grid-column: 1 / -1;
+}
+
+.course-card {
+  display: flex;
+  flex-direction: column;
+  scroll-margin-block-start: 6rem;
+}
+
+.course-card.none {
+  border: 1px dashed var(--control);
+  background: var(--mix);
+}
+
+/* A closed card is pressed anywhere in its row's height. */
+.course-card > details:only-child:not([open]),
+.course-card > details:only-child:not([open]) > summary {
+  block-size: 100%;
 }
 
 /* The arrow has its own column, so a long name wraps beside it. */
 .cards summary,
-.course-card.none-shown {
+.course-card > .head {
   display: grid;
-  align-content: center;
-  min-block-size: 4rem;
+  align-content: start;
+  min-block-size: 5.5rem;
+  row-gap: var(--s1);
   padding: var(--s3) var(--s4);
 }
 
@@ -1653,8 +1649,10 @@ summary:hover:not(:where(.files-list summary)) {
   grid-column: 2;
 }
 
-.cards > :not([open]) > summary {
-  block-size: 100%;
+/* No arrow, so its name starts where the other names do. */
+.course-card > .head {
+  min-block-size: 0;
+  padding-inline-start: calc(var(--s4) + 21px);
 }
 
 .course-card h2 {
@@ -1664,19 +1662,78 @@ summary:hover:not(:where(.files-list summary)) {
   overflow-wrap: anywhere;
 }
 
+.card-line,
+.card-next {
+  font-size: var(--fs-m);
+  overflow-wrap: anywhere;
+}
+
+.card-line .muted {
+  font-size: inherit;
+}
+
+.card-next > .new:first-child {
+  margin-inline-start: 0;
+}
+
+.card-next {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.cards [open] > summary .shut,
+.cards details:not([open]) > summary .ajar,
+.course-card > .head .ajar {
+  display: none;
+}
+
 .cards .inside {
   padding: 0 16px 3px;
 }
 
-/* No arrow, so its name starts where the other names do. */
-.course-card.none-shown {
+.inside > ul + .part {
+  border-block-start: 1px solid var(--line);
+}
+
+.course-card > .ask-buttons {
+  margin-block-start: auto;
+  padding: var(--s2) var(--s4) var(--s3);
   padding-inline-start: calc(var(--s4) + 21px);
 }
 
+.course-card > .ask-date,
+.course-card > :is(.ask, .panelbox, .notice) {
+  margin: 0 var(--s4) var(--s3);
+}
+
 @media (min-width: 48.01rem) {
+  /* The card's name is above its rows, so they start under it and need no course column. */
   .cards .inside {
-    padding-inline: calc(var(--name) + 16px) 16px;
+    padding-inline: calc(var(--s4) + 21px) 16px;
   }
+
+  .colhead:has(+ .cards) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .colhead:has(+ .cards) > span {
+    display: none;
+  }
+
+  .colhead:has(+ .cards) > div {
+    padding-inline-start: calc(var(--s4) + 21px);
+  }
+}
+
+/* Column titles only while a card is open. They keep their place, so opening one moves nothing. */
+.colhead:has(+ .cards):not(:has(+ .cards > * > [open])) {
+  visibility: hidden;
+}
+
+.colhead + .cards {
+  margin-block-start: 0;
 }
 
 @media (max-width: 62rem) {
@@ -1695,45 +1752,46 @@ summary:hover:not(:where(.files-list summary)) {
     gap: var(--s3);
   }
 
+  .cards summary {
+    min-block-size: 0;
+  }
+
   #panel-files .pack .row > :nth-child(2) {
     grid-column: 1 / -1;
   }
-}
 
-.rest {
-  margin-block: var(--s5) 0;
-  font-size: var(--fs-m);
-  font-weight: 600;
+  .course-card {
+    scroll-margin-block-start: 71px;
+  }
 }
 
 /* The open course stays in sight under the column titles, and closes from there. */
-.files-list [open] > summary {
+.cards [open] > summary {
+  /* Never the scroll anchor: it stays put while what is under it moves. */
+  overflow-anchor: none;
   position: sticky;
   inset-block-start: 6rem;
+  min-block-size: 4rem;
   border-radius: 0;
   box-shadow: 0 1px 0 var(--line);
   background-color: color-mix(in oklab, var(--c, var(--surface)) var(--soft), var(--mix));
 }
 
-.files-list .none [open] > summary {
+.cards .none [open] > summary {
   background-color: var(--mix);
 }
 
-.files-list summary:hover {
-  background-image: linear-gradient(#80808026, #80808026);
+.cards summary:hover {
+  background-image: linear-gradient(#8080801a, #8080801a);
 }
 
 /* Focus never hides under it. */
-.files-list [open] :is(a, button) {
-  scroll-margin-block-start: 3rem;
-}
-
-.files-list .cards [open] .inside :is(a, button) {
-  scroll-margin-block-start: 5rem;
+.cards [open] .inside :focus-visible {
+  scroll-margin-block-start: 11rem;
 }
 
 @media (max-width: 48rem) {
-  .files-list [open] > summary {
+  .cards [open] > summary {
     inset-block-start: 71px;
   }
 }

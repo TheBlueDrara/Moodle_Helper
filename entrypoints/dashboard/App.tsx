@@ -50,10 +50,12 @@ const DAY = 86_400_000;
 
 const tabName = (tab: TabId) => t(TABS.find(([id]) => id === tab)![1]);
 
-function address(): { tab: TabId; topic: Filter; view: TestsView } {
-  // The part after the slash is a filter of that tab.
-  const [hash = '', filter] = location.hash.slice(1).split('/');
+function address(): { tab: TabId; topic: Filter; view: TestsView; card?: string } {
+  // After the slash: a filter of that tab. A course ID at the end opens its card.
+  const [hash = '', ...rest] = location.hash.slice(1).split('/');
+  const [filter] = rest;
   return {
+    card: /^\d+$/.test(rest.at(-1) ?? '') ? rest.at(-1) : undefined,
     tab: TABS.find(([id]) => id === (OLD[hash] ?? hash))?.[0] ?? 'tasks',
     topic: TOPICS.find(([id]) => id === filter)?.[0] ?? 'all',
     view: TESTS_VIEWS.find((id) => id === filter) ?? 'all',
@@ -168,10 +170,12 @@ function Cards(props: {
   loading: boolean;
   /** Lessons are saved and may be shown. */
   lessons: boolean;
+  /** The first course with late work. */
+  lateIn?: number;
   /** What a card says when it has nothing to show. No words for the lesson or the exam: no card. */
   nothing: { task: string; lesson?: string; exam?: string };
 }) {
-  const { look, line, now, loading, lessons, nothing } = props;
+  const { look, line, now, loading, lessons, lateIn, nothing } = props;
   const { task, late, lesson, exam } = line;
   // From three days ahead the large words are the days alone, and the date goes under them.
   const far = (at: number) => israelDay(at) - israelDay(now) >= 3;
@@ -212,7 +216,7 @@ function Cards(props: {
             }
           : { href: '#tasks', state: nothing.task }),
         marks: late > 0 && (
-          <a href="#tasks" class="late">
+          <a href={lateIn === undefined ? '#tasks' : `#tasks/${lateIn}`} class="late">
             <span class="pill bad">
               ! <bdi>{late}</bdi> {t('lineOverdue')}
             </span>
@@ -254,7 +258,7 @@ function Cards(props: {
       exam
         ? {
             course: exam.course,
-            href: '#tests/exams',
+            href: exam.course ? `#tests/exams/${exam.course.id}` : '#tests/exams',
             time: when(exam.entry.exam.start, exam.entry.exam.timed),
             what: (
               <>
@@ -312,7 +316,8 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
   const saved = useYedion(useCallback(() => readSaved(baseUrl), [baseUrl]));
   const asking = useAsk(saved);
   const files = useSearchList(baseUrl);
-  const { tab, topic, view, moved } = useAddress();
+  const nav = useAddress();
+  const { tab, topic, view, moved } = nav;
   // A tab left open overnight must not still say "tomorrow".
   const [, setShown] = useState(0);
   useEffect(() => {
@@ -413,6 +418,21 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
     !waiting &&
     !unchecked.length &&
     !tabs.tasks.blocks.some((b) => b.failed);
+  // A link to a course's card: open it once it is there, or give up once everything is in.
+  const followed = useRef<object>(undefined);
+  useEffect(() => {
+    if (!nav.card || followed.current === nav || !saved || firstLoad) return;
+    const card = document.querySelector(`#panel-${tab} [data-course="${nav.card}"]`);
+    const details = card?.querySelector('details');
+    if (!details && (loading || tasks.loading || files.loading)) return;
+    followed.current = nav;
+    if (details) {
+      details.open = true;
+      details.querySelector('summary')!.focus({ preventScroll: true });
+      card!.scrollIntoView();
+    }
+    history.replaceState(history.state, '', location.hash.replace(/\/\d+$/, ''));
+  });
   // Details are on the tab that shows the data.
   const alerts: [string, TabId][] = [];
   if (yedion?.lessons?.unreadable && tab !== 'week') alerts.push(['alertYedionNext', 'week']);
@@ -459,6 +479,7 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
         now={now}
         loading={firstLoad}
         lessons={!!yedion?.lessons}
+        lateIn={tabs.tasks.blocks.find((b) => b.late.length)?.course?.id}
         nothing={{
           task: !(listed && courses !== undefined)
             ? tasks.loading
@@ -561,6 +582,8 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
             listed={listed}
             unknown={!listed && !waiting && !tasks.loading}
             partial={listed && !waiting && unchecked.length > 0}
+            shown={tab === 'tasks'}
+            ready={!!tracker && (!!tasks.data || !tasks.loading)}
           />,
         )}
         {content(
@@ -572,6 +595,7 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
             now={now}
             courses={courses}
             asking={asking}
+            shown={tab === 'posts'}
           />,
         )}
         {content(
@@ -586,6 +610,8 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
             access={saved?.access}
             tests={yedion?.tests}
             exams={yedion?.exams}
+            shown={tab === 'tests'}
+            ready={!!tracker && !!saved}
           />,
         )}
         {content(

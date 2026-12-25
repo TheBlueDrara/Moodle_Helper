@@ -1,6 +1,5 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { courseUrl } from '../../lib/moodle/search';
 import { t } from '../../lib/page';
 import {
   filterByDate,
@@ -14,16 +13,15 @@ import { ALL_DATES, DateLine, DateStatus, useHeld } from './DateFilter';
 import { Star, usePack } from './Pack';
 import {
   Box,
-  colorClass,
   ColHead,
-  Fold,
+  CourseCard,
   Group,
   mediumDay,
   names,
   NewCount,
   Row,
-  Summary,
   Title,
+  useKeptOrder,
   type Look,
 } from './parts';
 import { inSection, Search, type, type useSearchList } from './Search';
@@ -42,6 +40,7 @@ interface Props {
 
 export function Files({ look, tab, files, courses, loaded, total, open }: Props) {
   const pack = usePack(look.baseUrl);
+  const opened = useRef(new Set<string>()).current;
   const [ticked, setTicked] = useState(false);
   // Never saved: a forgotten filter must not hide anything after a reload.
   const [range, setRange] = useState(ALL_DATES);
@@ -124,30 +123,28 @@ export function Files({ look, tab, files, courses, loaded, total, open }: Props)
     );
   }
 
-  /** What a block and a card both need to know about a course. */
+  /** What the card needs to know about a course. */
   function sorted(block: Block<Content>) {
     const everything = block.sections.flatMap((s) => s.files);
     // A row hidden from here stays until the tab is left.
     const recent = recentFiles(everything, Date.now(), (f) => !f.hidden || kept.has(f.id));
-    const full = block.pack.length > 0 || !!block.courseGone || recent.length > 0;
-    return { block, everything, recent, full };
+    // New, recent, with a pack, the rest.
+    const rank = everything.some((f) => f.isNew)
+      ? 0
+      : recent.length
+        ? 1
+        : block.pack.length
+          ? 2
+          : 3;
+    return { key: block.key, block, everything, recent, rank };
   }
   type Sorted = ReturnType<typeof sorted>;
 
-  // Full or card, and the order, stay as first seen: nothing moves while the tab is open.
-  const fixed = useRef(new Map<string, boolean>());
-  if (!open) fixed.current.clear();
-  let shown = tab.blocks.map(sorted);
-  if (open && loaded && files.list) {
-    const seen = fixed.current;
-    for (const { block, full } of shown) if (!seen.has(block.key)) seen.set(block.key, full);
-    const order = [...seen.keys()];
-    shown = shown
-      .map((s) => ({ ...s, full: seen.get(s.block.key)! }))
-      .sort((a, b) => order.indexOf(a.block.key) - order.indexOf(b.block.key));
-  }
-  const blocks = shown.filter((s) => s.full);
-  const cards = shown.filter((s) => !s.full);
+  const shown = useKeptOrder(
+    tab.blocks.map(sorted).sort((a, b) => a.rank - b.rank),
+    open,
+    loaded && !!files.list,
+  );
 
   function recentPart({ block, recent }: Sorted) {
     return (
@@ -256,80 +253,56 @@ export function Files({ look, tab, files, courses, loaded, total, open }: Props)
     );
   }
 
-  function group(course: Sorted) {
-    const { block, everything, recent } = course;
-    return (
-      <Group
-        key={block.key}
-        look={block.courseGone ? { ...look, colors: {} } : look}
-        course={block.course}
-        name={block.name}
-      >
-        {block.courseGone && <p class="muted line">{t('packCourseGone')}</p>}
-        {recentPart(course)}
-        {pack.part(block, type, inSection)}
-        {everything.some(onScreen) ? (
-          <Fold
-            label={t('filesAll')}
-            count={everything.filter(counted).length}
-            fresh={
-              block.fresh.filter((f) => counted(f) && !recent.some((r) => r.id === f.id)).length
-            }
-            at={`fold-${block.key}`}
-          >
-            {allFiles(course)}
-          </Fold>
-        ) : (
-          everything.length > 0 && <p class="muted line">{t('filesAllHidden')}</p>
-        )}
-      </Group>
-    );
-  }
-
   function card(course: Sorted) {
     const { block, everything, recent } = course;
     const { key, pack: packed } = block;
-    const name = (
-      <h2 title={block.course?.fullName}>
-        <bdi>{block.course?.name ?? block.name}</bdi>
-      </h2>
-    );
-    const classes = `item course-card ${colorClass(look, block.course)}`;
-    if (!everything.some(onScreen) && !packed.length) {
-      return (
-        <div key={key} class={`${classes} none-shown`}>
-          {name}
-          <p class="muted">{t('filesAllHidden')}</p>
-        </div>
-      );
-    }
+    const openable = everything.some(onScreen) || packed.length > 0;
     const count = everything.filter(counted).length;
+    const fresh = block.fresh.filter(counted).length + packed.filter((row) => row.isNew).length;
+    const latest = recent.find(counted);
     return (
-      <details key={key} class={classes}>
-        <Summary at={`fold-${key}`}>
-          {name}
-          <span class="muted">
-            {count === 1 ? t('filesCountOne') : `${count} ${t('filesCount')}`}
-            {/* Only when found while the tab is open: else the course is a block. */}
-            {recent.some((f) => !f.isNew) && ` · ${t('filesUpdated')}`}
-            <NewCount n={block.fresh.filter(counted).length} />
-          </span>
-        </Summary>
-        <div class="inside">
-          <p class="line">
-            {block.course ? (
-              <a href={courseUrl(look.baseUrl, block.course.id)} target="_blank" rel="noreferrer">
-                {t('filesOpenCourse')}
-              </a>
-            ) : (
-              <span class="muted">{t('courseUnknown')}</span>
-            )}
-          </p>
-          {recentPart(course)}
-          {pack.part(block, type, inSection)}
-          {allFiles(course)}
-        </div>
-      </details>
+      <CourseCard
+        key={key}
+        look={block.courseGone ? { ...look, colors: {} } : look}
+        course={block.course}
+        name={block.name}
+        id={key}
+        opened={opened}
+        lines={
+          openable ? (
+            <>
+              <span class="card-line">
+                <span class="muted">
+                  {count === 1 ? t('filesCountOne') : `${count} ${t('filesCount')}`}
+                </span>
+                <NewCount n={fresh} />
+              </span>
+              {latest && (
+                <span class="card-next shut">
+                  {t(latest.isNew ? 'newMark' : 'filesUpdated')}: <bdi>{latest.name}</bdi>
+                </span>
+              )}
+              {packed.length > 0 && (
+                <span class="card-line shut">
+                  <span aria-hidden="true">★ </span>
+                  <bdi>{packed.length}</bdi> {t('packStar')}
+                </span>
+              )}
+            </>
+          ) : (
+            <span class="card-line muted">{t('filesAllHidden')}</span>
+          )
+        }
+      >
+        {openable && (
+          <>
+            {block.courseGone && <p class="muted line">{t('packCourseGone')}</p>}
+            {recentPart(course)}
+            {pack.part(block, type, inSection)}
+            {allFiles(course)}
+          </>
+        )}
+      </CourseCard>
     );
   }
 
@@ -382,12 +355,10 @@ export function Files({ look, tab, files, courses, loaded, total, open }: Props)
         }
       >
         {filtering && filtered()}
-        {/* Stays mounted: open folds and typed notes. */}
+        {/* Stays mounted: open cards and typed notes. */}
         <div hidden={filtering}>
           {tab.blocks.length > 0 && <ColHead titles={['colName', 'colSection', 'colType']} />}
-          {blocks.map(group)}
-          {blocks.length > 0 && cards.length > 0 && <h2 class="rest">{t('filesRest')}</h2>}
-          {cards.length > 0 && <div class="cards">{cards.map(card)}</div>}
+          {shown.length > 0 && <div class="cards">{shown.map(card)}</div>}
           {!tab.blocks.length && total > 0 && tab.empty.length === total && (
             <Box text="filesEmpty" />
           )}

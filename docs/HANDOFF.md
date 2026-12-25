@@ -23,7 +23,7 @@ Working today:
 | D7: ask a lecturer for a שעת קבלה | Done with sending (0.20.0). One real request by the user is open |
 | D8: five tabs, one colour per course | Done. Waits for the user's opinion |
 | M7: manual checks | A few left, see "Waiting for the user" |
-| M8: README, zip, CI | README and zip done (0.23.0). The CI file is written and waits until the repo is on GitHub |
+| M8: README, zip, CI | README and zip done (0.26.0). The CI file is written and waits until the repo is on GitHub |
 
 The DoD checklist with proof is in [DOD.md](DOD.md).
 
@@ -142,12 +142,19 @@ After the `ux-expert` review: the menu no longer moves when a choice is made, th
 675 unit and 33 browser tests, types, lint, format, zip and a clean install are fine. Every choice was tried on the real courses in all tabs: no errors, tab numbers and saved data unchanged. In the files tab almost everything is hidden by any choice, because only files found since the installation have a day; the line says so.
 Not checked: a screen reader, Chrome 123.
 
-**New request (25 December, 08:31): a new tab for all recordings, with a link to the Zoom recording of each lesson and a download button (quality, or sound only).** 0.28.0: [VIDEO.md](VIDEO.md). First a look at how the real videos are served.
+**New request (25 December, 08:31): a new tab for all recordings, with a link to the Zoom recording of each lesson and a download button (quality, or sound only).** 0.28.0: [VIDEO.md](VIDEO.md). Looked at one real video: a plain 720p MP4 on `colmanstreaming.openapp.co.il`, one quality, no separate sound. Saving the video is simple; the sound needs access to that one site. **The user said yes (25 December): sound-only is in**, with that access optional and asked at the first press. `ux-expert` designed the tab; texts and states are in VIDEO.md. Before coding, three things to check on the real site are listed there.
+
+09:20, real site, look only: the college copies the Zoom recordings into Moodle's own video list, with the lesson's date in the name and each lesson twice (shared screen, active speaker). That list becomes the main source; details in VIDEO.md. `ux-expert` must adapt the rows to the pairs before coding.
 
 **New request (25 December, 08:14): the exam dates in the calendar tab.** 0.27.0: [EXAM-CALENDAR.md](EXAM-CALENDAR.md).
 
-**New request (25 December): courses as cards in the other tabs too.** The user likes the cards of 0.24.0: "do the same for the rest". It is 0.26.0, after the days filter, because both change the same screens: [CARDS.md](CARDS.md). `ux-expert` decided the design per tab at 08:24; it is in that file. It is the next step.
-Own tasks move to 0.29.0, one course to 0.30.0, one scale to 0.31.0. No production build until the review is done: `.output/chrome-mv3` stays 0.23.0 for the user.
+**The user (25 December, 09:18): "tell me when all the things i asked are implemented".** So: keep going through 0.26.0 to 0.31.0 and send one clear message when all of it is in, with what only the user can do.
+
+**0.26.0, courses as cards in the other tabs, done (25 December, 09:27).** The user: "do the same for the rest". Plan: [CARDS.md](CARDS.md). Shared parts: `CourseCard`, `Part`, `useKeptOrder` in `parts.tsx`.
+
+- After the `ux-expert` review: stronger contrast under the mouse, rows start under the course name (no empty course column), lecturer buttons in one line at the bottom of the card, no spare height on narrow windows. The column titles keep their space, so opening a card moves nothing (it moved 37 px on short pages).
+- 682 unit and 34 browser tests, types, lint, format, zip and a clean install are fine. Real courses: every tab and view, no overflow at 400 px, the exam link opens its card, saved data as before.
+- Known: a link into a card that the days filter hides opens only the tab; on windows about 320 px high the sticky lines take half the screen. Not checked: a screen reader, Chrome 123, a picture of the filled request form inside a card.
 
 **0.23.0, the look part 2, is built, 2026-12-25:** three cards at the top, "אין מטלות פתוחות", topics in one line on narrow windows, settings, folds, the new icon. Plan [LOOK-2.md](LOOK-2.md), values [LOOK-VALUES.md](LOOK-VALUES.md).
 

@@ -60,7 +60,9 @@ export async function checkGrades() {
 
     const lines = found.slice(0, LINES).map((f) => f.line);
     if (found.length > LINES) lines.push(`${t('gradeAlertMore')} ${found.length - LINES}`);
-    await browser.notifications.create(`grades:${now}`, {
+    const [{ courseId: only }] = found as [(typeof found)[number]];
+    const one = found.every((f) => f.courseId === only);
+    await browser.notifications.create(`grades:${now}${one ? `:${only}` : ''}`, {
       type: 'basic',
       iconUrl: browser.runtime.getURL('/icon/128.png'),
       title: found.length === 1 ? t('gradeAlertOne') : `${t('gradeAlertMany')} ${found.length}`,

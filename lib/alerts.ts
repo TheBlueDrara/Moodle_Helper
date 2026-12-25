@@ -1,7 +1,9 @@
+import { findCourse, knownCourses } from './courseName';
 import { dayWords, israelDate, israelTime, israelDay } from './israelTime';
 import { groupHomework, type Item } from './moodle/items';
 import { t } from './page';
 import { readCache } from './moodle/refresh';
+import { readTracker } from './moodle/tracker';
 import { getBaseUrl, hasAccess, reminderDays, remindersEnabled } from './settings';
 import { knownRoom, type Exam, type Saved } from './yedion/schedule';
 import { YEDION_ORIGIN, type TestsData } from './yedion/yedion';
@@ -166,13 +168,33 @@ export async function updateAlerts() {
   if (failed) throw failed.reason;
 }
 
+/** The Moodle course of an exam, grade or appeal notification, when it is certain. */
+async function courseOf(key: string) {
+  const [kind, id, ...rest] = key.split(':');
+  // Of new grades, the key ends with their course when they are all of one.
+  if (kind === 'grades') return rest[0] === undefined ? undefined : Number(rest[0]);
+  if (id === undefined) return;
+  const name = rest.join(':');
+  const title =
+    kind === 'exam'
+      ? name.split('|')[0]
+      : ((await browser.storage.local.get('tests')).tests as TestsData | undefined)?.tests.find(
+          (test) => test.key === name,
+        )?.course;
+  const baseUrl = await getBaseUrl();
+  const tracker = title && baseUrl ? await readTracker(baseUrl) : undefined;
+  return tracker && findCourse(title!, tracker.courses, await knownCourses())?.id;
+}
+
 export async function openReminder(key: string) {
   let url: string;
   // These come first: they need no Moodle address.
   const view = /^(exam|grades|appeal):/.exec(key)?.[1];
   if (view) {
     const filter = view === 'exam' ? 'exams' : 'grades';
-    url = `${browser.runtime.getURL('/dashboard.html')}#tests/${filter}`;
+    // The tab opens also when the course cannot be looked up.
+    const course = await courseOf(key).catch(() => undefined);
+    url = `${browser.runtime.getURL('/dashboard.html')}#tests/${filter}${course === undefined ? '' : `/${course}`}`;
   } else {
     const baseUrl = await getBaseUrl();
     if (!baseUrl) return;

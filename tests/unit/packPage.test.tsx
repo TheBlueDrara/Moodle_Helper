@@ -414,13 +414,9 @@ async function many(counts: number[], fresh: number[] = [], pack: PackFile[] = [
   );
 }
 
-/** The files tab from top to bottom. */
+/** The cards of the files tab, in order. */
 const layout = () =>
-  [...root.querySelectorAll('.files-list :is(.group, .course-card, .rest)')].map((e) =>
-    e.matches('.rest')
-      ? 'rest'
-      : `${e.matches('.group') ? 'block' : 'card'} ${e.querySelector('h2')!.textContent}`,
-  );
+  [...root.querySelectorAll('.files-list .course-card h2')].map((h) => h.textContent);
 const leaveAndReturn = async () => {
   location.hash = 'tasks';
   await settle();
@@ -428,21 +424,27 @@ const leaveAndReturn = async () => {
   await settle();
 };
 
-test('courses with something lately or a pack are blocks, the cards come after', async () => {
+test('cards: new files first, then a pack, then the rest', async () => {
   await many([1, 2, 1], [21], [saved(31, { course: { id: 3, name: 'קורס 3' } })]);
-  expect(layout()).toEqual(['block קורס 2', 'block קורס 3', 'rest', 'card קורס 1']);
-  expect($('.course-card summary .muted').textContent).toBe(he.filesCountOne.message);
-  expect($('.course-card summary a')).toBeNull();
-  expect($('.course-card .inside a').getAttribute('href')).toBe(`${BASE}/course/view.php?id=1`);
+  expect(layout()).toEqual(['קורס 2', 'קורס 3', 'קורס 1']);
+  // The closed card answers: what is new, and what is in the pack.
+  const [fresh, pack] = root.querySelectorAll('.course-card summary');
+  expect(fresh!.textContent).toContain(`${he.newMark.message}: קובץ 21`);
+  expect(pack!.textContent).toContain(`1 ${he.packStar.message}`);
+  expect($('[data-course="1"] summary .muted').textContent).toBe(he.filesCountOne.message);
+  expect($('.course-card summary :is(a, button)')).toBeNull();
+  expect($('[data-course="1"] .inside a').getAttribute('href')).toBe(
+    `${BASE}/course/view.php?id=1`,
+  );
 });
 
-test('a card stays a card in its place while the tab is open, also with a pack', async () => {
+test('the order stays while the tab is open, also after a star', async () => {
   await many([2, 2]);
-  expect(layout()).toEqual(['card קורס 1', 'card קורס 2']);
+  expect(layout()).toEqual(['קורס 1', 'קורס 2']);
   expect($('.course-card summary .muted').textContent).toBe(`2 ${he.filesCount.message}`);
   click(() => inFold(21));
   await vi.waitFor(() => expect(packed()).toEqual(['קובץ 21']));
-  expect(layout()).toEqual(['card קורס 1', 'card קורס 2']);
+  expect(layout()).toEqual(['קורס 1', 'קורס 2']);
   expect(root.querySelectorAll('.course-card')[1]!.querySelector('.pack')).not.toBeNull();
   // The last pack file: the focus goes to the card's summary.
   click(() => inPack(21));
@@ -452,21 +454,21 @@ test('a card stays a card in its place while the tab is open, also with a pack',
   click(() => inFold(21));
   await vi.waitFor(() => expect(packed()).toHaveLength(1));
   await leaveAndReturn();
-  expect(layout()).toEqual(['block קורס 2', 'rest', 'card קורס 1']);
+  expect(layout()).toEqual(['קורס 2', 'קורס 1']);
 });
 
-test('a block stays a block after its last recent file is hidden', async () => {
+test('a card keeps its place after its last recent file is hidden', async () => {
   await many([1, 2], [21]);
   press(21, '.recent');
   await vi.waitFor(async () => expect(await readHidden(BASE)).toEqual([21]));
   await settle();
-  expect(layout()).toEqual(['block קורס 2', 'rest', 'card קורס 1']);
+  expect(layout()).toEqual(['קורס 2', 'קורס 1']);
 });
 
-test('a card with every file hidden does not open, and only cards need no title', async () => {
+test('a card with every file hidden does not open', async () => {
   await setHidden(BASE, 11, true);
   await many([1, 3]);
-  expect(layout()).toEqual(['card קורס 1', 'card קורס 2']);
+  expect(layout()).toEqual(['קורס 1', 'קורס 2']);
   const card = $('.course-card');
   expect(card.tagName).toBe('DIV');
   expect(card.textContent).toContain(he.filesAllHidden.message);

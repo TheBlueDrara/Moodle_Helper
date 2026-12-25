@@ -21,13 +21,16 @@ import {
   Box,
   Cap,
   ColHead,
-  Fold,
-  Group,
+  CourseCard,
   mediumDate,
+  mediumDay,
   names,
+  NewCount,
+  Part,
   Row,
   shortDay,
   Title,
+  useKeptOrder,
   type Look,
 } from './parts';
 
@@ -106,6 +109,48 @@ function PostRow(props: { post: Post; withTopic: boolean; bold: boolean; now: nu
   );
 }
 
+/** What the closed card says: how many, the newest title and a marathon that is today or ahead. */
+function lines(posts: Post[], now: number) {
+  const count = posts.length;
+  const [first] = posts;
+  const today = israelDay(now);
+  const marathon = Math.min(
+    ...posts.flatMap(({ marathon }) =>
+      marathon?.date !== undefined && israelDay(marathon.date) >= today ? [marathon.date] : [],
+    ),
+  );
+  return (
+    <>
+      {count > 0 && (
+        <span class="card-line">
+          <span class="muted">
+            {count === 1 ? t('postsCountOne') : `${count} ${t('tabPosts')}`}
+          </span>
+          <NewCount n={posts.filter((post) => post.isNew).length} />
+        </span>
+      )}
+      {first && (
+        <span class="card-next shut">
+          {first.at !== undefined && (
+            <>
+              <bdi>{mediumDay(first.at)}</bdi>
+              {' · '}
+            </>
+          )}
+          <bdi>{first.title ?? t('newPostLink')}</bdi>
+        </span>
+      )}
+      {marathon < Infinity && (
+        <span class="card-line shut">
+          <span class={israelDay(marathon) - today < 2 ? 'pill warn' : undefined}>
+            ◷ {t('cardMarathon')} <bdi>{dayWords(marathon, now, t('locale')).day}</bdi>
+          </span>
+        </span>
+      )}
+    </>
+  );
+}
+
 interface Props {
   look: Look;
   tab: Tab<Content>;
@@ -113,9 +158,12 @@ interface Props {
   now: number;
   courses?: Tracker['courses'];
   asking: Asking;
+  /** This tab is the one on screen. */
+  shown: boolean;
 }
 
-export function Posts({ look, tab, filter, now, courses, asking }: Props) {
+export function Posts({ look, tab, filter, now, courses, asking, shown: onScreen }: Props) {
+  const opened = useRef(new Set<string>()).current;
   const help = filter === 'help';
   const all = tab.blocks.flatMap((block) => block.posts);
   const matching = (post: Post) => filter === 'all' || post.topic === filter;
@@ -165,6 +213,7 @@ export function Posts({ look, tab, filter, now, courses, asking }: Props) {
         .map((c) => ({ key: String(c.id), course: c, name: c.name, posts: [] })),
     ];
   }
+  blocks = useKeptOrder(blocks, onScreen, !!courses, `${filter} ${JSON.stringify(range)}`);
   const checked = (id?: number) => courses?.some((c) => c.id === id && c.posts && !c.postsFailed);
   const allChecked = !!courses?.length && courses.every((c) => checked(c.id));
   const shown = blocks.reduce((sum, b) => sum + b.posts.length, 0);
@@ -204,58 +253,69 @@ export function Posts({ look, tab, filter, now, courses, asking }: Props) {
       {blocks.length > 0 && (
         <ColHead titles={['colPost', filter === 'all' ? 'colTopic' : '', 'colPosted']} />
       )}
-      {blocks.map((block) => {
-        const { visible, older } = dated.filtering
-          ? { visible: block.posts, older: [] }
-          : splitPosts(block.posts, now, wasNew);
-        const hiddenHere = inTopic.hidden.some((post) =>
-          tab.blocks.find((b) => b.key === block.key)?.posts.includes(post),
-        );
-        const rows = (list: Post[]) => (
-          <ul>
-            {list.map((post) => (
-              <PostRow
-                key={post.key}
-                post={post}
-                withTopic={filter === 'all'}
-                bold={wasNew(post) || eventToday(post, now)}
-                now={now}
-              />
-            ))}
-          </ul>
-        );
-        const { course } = block;
-        const ask = course && askable.has(course.id) ? course : undefined;
-        return (
-          <Group
-            key={block.key}
-            look={look}
-            course={course}
-            name={block.name}
-            aside={ask && <AskButton course={ask} asking={asking} />}
-          >
-            {ask && <AskPanel look={look} course={ask} asking={asking} />}
-            {help && course && !checked(course.id) && (
-              <p class="muted line">{t('postsNotChecked')}</p>
-            )}
-            {visible.length > 0
-              ? rows(visible)
-              : help &&
-                checked(course?.id) && (
-                  <p class="muted line">{t(hiddenHere ? 'datesEmpty' : 'topicEmpty')}</p>
-                )}
-            {older.length > 0 && (
-              <Fold
-                label={t('postsOlder')}
-                count={older.length}
-                fresh={older.filter((p) => p.isNew).length}
+      {blocks.length > 0 && (
+        <div class="cards">
+          {blocks.map((block) => {
+            const { visible, older } = dated.filtering
+              ? { visible: block.posts, older: [] }
+              : splitPosts(block.posts, now, wasNew);
+            const rows = (list: Post[]) =>
+              list.map((post) => (
+                <PostRow
+                  key={post.key}
+                  post={post}
+                  withTopic={filter === 'all'}
+                  bold={wasNew(post) || eventToday(post, now)}
+                  now={now}
+                />
+              ));
+            const { course } = block;
+            const ask = course && askable.has(course.id) ? course : undefined;
+            return (
+              <CourseCard
+                key={block.key}
+                look={look}
+                course={course}
+                name={block.name}
+                id={block.key}
+                opened={opened}
+                class={ask && asking.panel?.course.id === ask.id ? 'asking' : undefined}
+                lines={
+                  <>
+                    {lines(block.posts, now)}
+                    {help && course && !checked(course.id) && (
+                      <span class="card-line muted">{t('postsNotChecked')}</span>
+                    )}
+                  </>
+                }
+                after={
+                  ask && (
+                    <>
+                      <AskButton course={ask} asking={asking} />
+                      <AskPanel look={look} course={ask} asking={asking} />
+                    </>
+                  )
+                }
               >
-                {rows(older)}
-              </Fold>
-            )}
-          </Group>
-        );
-      })}
+                {block.posts.length > 0 && (
+                  <>
+                    <ul>{rows(visible)}</ul>
+                    {older.length > 0 && (
+                      <Part
+                        label={t('postsOlder')}
+                        count={older.length}
+                        fresh={older.filter((p) => p.isNew).length}
+                      >
+                        {rows(older)}
+                      </Part>
+                    )}
+                  </>
+                )}
+              </CourseCard>
+            );
+          })}
+        </div>
+      )}
       {!blocks.length && inTopic.hidden.length > 0 && <Box text="datesEmpty" />}
       {!blocks.length && !inTopic.hidden.length && allChecked && (
         <Box text={filter === 'all' || !all.length ? 'postsEmpty' : 'topicEmpty'} />

@@ -14,7 +14,7 @@ import { t } from '../../lib/page';
 import { YEDION_LOGIN } from '../../lib/yedion/yedion';
 import { Cap, ColHead, CourseLink, fullDate, Group, Row, Title, type Look } from './parts';
 
-const DAY = 86_400_000;
+const FRESH = 10 * 60_000;
 const TYPES = 'course assign quiz resource folder page url forum zoom questionnaire'.split(' ');
 export const typeKey = (module = '') => {
   const type = module === 'feedback' ? 'questionnaire' : module;
@@ -109,35 +109,35 @@ export function useSearchList(baseUrl: string) {
   const [list, setList] = useState<SearchList>();
   const [error, setError] = useState<MoodleErrorCode>();
   const [loading, setLoading] = useState(false);
-  const busy = useRef(false);
+  const busy = useRef<Promise<boolean> | undefined>(undefined);
 
   useEffect(() => {
     void readSearchList(baseUrl).then((saved) => setList((current) => current ?? saved));
   }, [baseUrl]);
 
-  /** Unless `force`, only when the saved list is more than a day old. */
+  /**
+   * Unless `force`, only when the saved list is a few minutes old.
+   * Resolves to whether there is nothing wrong; a second call waits for the first.
+   */
   const load = useCallback(
-    async (force: boolean) => {
-      if (busy.current) return;
-      busy.current = true;
-      try {
+    (force: boolean) =>
+      (busy.current ??= (async () => {
         const saved = await readSearchList(baseUrl);
-        if (force || !saved || Date.now() - saved.at > DAY) {
-          setLoading(true);
-          setError(undefined);
-          try {
-            const result: SearchResult = await browser.runtime.sendMessage('index');
-            if (result.ok) setList(result.list);
-            else setError(result.error);
-          } catch {
-            setError('UNEXPECTED_SHAPE');
-          }
-          setLoading(false);
+        if (!force && saved && Date.now() - saved.at <= FRESH) return true;
+        setLoading(true);
+        setError(undefined);
+        let worked = false;
+        try {
+          const result: SearchResult = await browser.runtime.sendMessage('index');
+          worked = result.ok;
+          if (result.ok) setList(result.list);
+          else setError(result.error);
+        } catch {
+          setError('UNEXPECTED_SHAPE');
         }
-      } finally {
-        busy.current = false;
-      }
-    },
+        setLoading(false);
+        return worked;
+      })().finally(() => (busy.current = undefined))),
     [baseUrl],
   );
 

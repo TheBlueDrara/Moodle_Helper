@@ -131,7 +131,7 @@ export function usePack(baseUrl: string) {
   }
 
   function remove(block: Block<Files>, row: PackRow, from?: HTMLElement) {
-    // A star in the fold stays, and keeps the focus.
+    // A star in the full list stays, and keeps the focus.
     if (from?.closest('.pack')) {
       const i = block.pack.findIndex((r) => r.id === row.id);
       const other = block.pack[i + 1] ?? block.pack[i - 1];
@@ -152,10 +152,10 @@ export function usePack(baseUrl: string) {
     } else remove(block, row, star);
   }
 
-  /** A star in the fold, or on a new row. */
+  /** A star in the full list, or on a new row. */
   function toggle(block: Block<Files>, file: FileEntry & { section?: string }, star: HTMLElement) {
-    const inFold = !!star.closest('details');
-    if (inFold) {
+    // Not "in a fold": a new row can be inside a card.
+    if (star.closest('.sect')) {
       star.dataset.was = star.getAttribute('aria-pressed')!;
       held.current = { star, top: star.getBoundingClientRect().top };
     } else focusNext.current = `pack-${file.id}`;

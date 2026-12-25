@@ -1373,6 +1373,35 @@ test('tabs: the hash picks one, and an unknown hash gives the tasks', async () =
   expect(root.querySelectorAll('.tabs [aria-current]')).toHaveLength(1);
 });
 
+test('"רענון" loads the files too, and an open page updates by itself', async () => {
+  vi.useFakeTimers({ now: TODAY, toFake: ['Date', 'setInterval', 'clearInterval'] });
+  const asked = (what: string) => sendMessage.mock.calls.filter(([m]) => m === what).length;
+  const hidden = (value: boolean) =>
+    Object.defineProperty(document, 'hidden', { value, configurable: true });
+  try {
+    await dashboard();
+    await shows(he.notLoggedIn.message);
+    expect(asked('index')).toBe(0);
+    root.querySelector<HTMLElement>('.refresh')!.click();
+    await vi.waitFor(() => expect(asked('index')).toBe(1));
+    expect([asked('tracker'), asked('refresh')]).toEqual([2, 2]);
+    // Not before the time the user picked (30 minutes), and not behind another tab.
+    vi.advanceTimersByTime(29 * 60_000);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    hidden(true);
+    vi.advanceTimersByTime(5 * 60_000);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(asked('tracker')).toBe(2);
+    hidden(false);
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.waitFor(() => expect(asked('tracker')).toBe(3));
+    expect(asked('refresh')).toBe(3);
+  } finally {
+    Reflect.deleteProperty(document, 'hidden');
+    vi.useRealTimers();
+  }
+});
+
 test('tabs: the files are not loaded for another tab', async () => {
   await dashboard();
   await shows(he.notLoggedIn.message);
@@ -2880,7 +2909,8 @@ test.each([
   await vi.waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('true'));
   expect(button.disabled).toBe(false);
   button.click();
-  expect(sendMessage).toHaveBeenCalledTimes(2);
+  // Courses, homework, and the files a moment later.
+  await vi.waitFor(() => expect(sendMessage).toHaveBeenCalledTimes(3));
   const status = root.querySelector('header [role=status]')!;
   expect(status.textContent).toBe('');
   // The label stays in the button, so its width does; a screen reader hears that it loads.
@@ -2888,6 +2918,7 @@ test.each([
   expect(button.getAttribute('aria-label')).toBe(he.loading.message);
   const empty = { baseUrl: 'https://moodle.example.ac.il', fetchedAt: 2, courses: [], items: [] };
   finish[0]!({ ok: true, tracker: empty, cache: empty });
+  finish[2]!({ ok: true, list: { baseUrl: empty.baseUrl, at: 2, courses: [] } });
   finish[1]!(
     ok ? { ok: true, tracker: empty, cache: empty } : { ok: false, error: 'NOT_LOGGED_IN' },
   );

@@ -1815,13 +1815,13 @@ test(`study pack`, async ({ moodle }, info) => {
     });
     await page.goto(`chrome-extension://${extension.id}/dashboard.html#files`);
     await page.reload();
-    await expect(page.locator('#panel-files .group').first()).toBeVisible();
+    // A course with nothing lately and no pack is a card.
+    await expect(page.locator('#panel-files :is(.group, .course-card)').first()).toBeVisible();
   };
   const panel = page.locator('#panel-files');
   const openFirst = () => panel.locator('details').first().locator('summary').click();
   const pictures = (name: string) => shootWidths(page, info, `pack-${name}`);
-  const inFold = (name: string) =>
-    panel.locator(`details .star[aria-label="בערכת הלימוד: ${name}"]`);
+  const inFold = (name: string) => panel.locator(`.sect .star[aria-label="בערכת הלימוד: ${name}"]`);
 
   // The pressed star stays under the mouse: on a page too short to scroll, and on a long one.
   for (const [short, name] of [
@@ -2429,9 +2429,14 @@ test('a file added later is listed as recent, only after the second load', async
   await expect(panel.locator('summary').first()).toBeVisible();
   await expect(recent).toHaveCount(0);
   moodle.state.files.push('סיכום הרצאה 2');
-  await panel.getByRole('button', { name: 'עדכון הרשימה' }).click();
+  // The course was a card when the tab opened, and stays one: what is new is inside it.
+  await panel.locator('summary').first().click();
+  // The button at the top loads the files too.
+  await page.locator('.refresh').click();
   await expect(recent.getByRole('heading', { name: 'נוספו או עודכנו לאחרונה' })).toBeVisible();
   await expect(recent.locator('.row')).toHaveCount(1);
+  // Also on the card itself, for when it is closed.
+  await expect(panel.locator('summary').first()).toContainText('עודכן לאחרונה');
   await expect(recent.locator('.row')).toContainText('סיכום הרצאה 2');
   await expect(recent.locator('.row')).toContainText('נמצא לראשונה ב-');
 });
@@ -3004,4 +3009,95 @@ test('narrower windows: cards, header, settings and the popup keep their places'
     );
     expect(cut, `cut at ${width}`).toBe(0);
   }
+});
+
+test('files tab: courses as cards, and the open one keeps its place', async ({ moodle }, info) => {
+  const extension = await start(info.outputPath('profile'));
+  const { worker } = extension;
+  await login(extension.context, moodle.url);
+  await configure(extension, moodle.url);
+  const page = await extension.context.newPage();
+  await page.setViewportSize({ width: 1440, height: 700 });
+  // Course 1 has a new file; course 2 has many; the rest make the page long.
+  await worker.evaluate((baseUrl) => {
+    const courses = Array.from({ length: 60 }, (_, i) => ({ id: i + 1, name: `קורס ${i + 1}` }));
+    const file = (id: number) => ({
+      id,
+      name: `קובץ ${id}`,
+      url: `${baseUrl}/mod/resource/view.php?id=${id}`,
+      module: 'resource',
+    });
+    return chrome.storage.local.set({
+      tracker: {
+        baseUrl,
+        fetchedAt: Date.now(),
+        courses: courses.map((c) => ({
+          ...c,
+          activities: [],
+          posts: [],
+          changes: {
+            at: 1,
+            posts: [],
+            files: c.id === 1 ? [{ id: 100, title: 'קובץ 100', url: file(100).url }] : [],
+          },
+        })),
+      },
+      searchIndex: {
+        baseUrl,
+        at: Date.now(),
+        courses: courses.map((c) => ({
+          ...c,
+          items:
+            c.id === 2
+              ? Array.from({ length: 25 }, (_, i) => file(201 + i))
+              : [file(c.id * 100), file(c.id * 100 + 1)],
+        })),
+      },
+    });
+  }, moodle.url);
+  await page.goto(`chrome-extension://${extension.id}/dashboard.html#files`);
+  const panel = page.locator('#panel-files');
+  const cards = panel.locator('.course-card');
+  await expect(cards).toHaveCount(59);
+  const boxes = await Promise.all([0, 1, 2, 3].map((i) => cards.nth(i).boundingBox()));
+  expect(new Set(boxes.slice(0, 3).map((b) => Math.round(b!.y))).size).toBe(1);
+  expect(boxes[3]!.y).toBeGreaterThan(boxes[0]!.y);
+
+  // The second of the first row: it takes the width, and its summary stays where it was pressed.
+  const card = cards.filter({ has: page.getByRole('heading', { name: 'קורס 2', exact: true }) });
+  const summary = card.locator('summary');
+  const top = async () => (await summary.boundingBox())!.y;
+  await summary.scrollIntoViewIfNeeded();
+  let before = await top();
+  await summary.click();
+  expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(2);
+  const width = async (selector: string) =>
+    (await panel.locator(selector).first().boundingBox())!.width;
+  expect(await width('details[open]')).toBe(await width('.cards'));
+  // In line with the names in the block above (right to left: their right edges).
+  const right = async (within: string) => {
+    const box = (await panel.locator(`${within} .row .starred`).first().boundingBox())!;
+    return box.x + box.width;
+  };
+  expect(Math.abs((await right('.group')) - (await right('details[open]')))).toBeLessThanOrEqual(1);
+
+  // A star in the card does not move.
+  const star = card.locator('.sect .star').nth(10);
+  await star.scrollIntoViewIfNeeded();
+  const y = (await star.boundingBox())!.y;
+  await star.click();
+  await expect(card.locator('.pack .row')).toHaveCount(1);
+  await expect.poll(async () => Math.abs((await star.boundingBox())!.y - y)).toBeLessThan(1);
+
+  // Far down the list the summary is under the column titles, and closes from there.
+  await card
+    .locator('.sect .row')
+    .nth(18)
+    .evaluate((row) => row.scrollIntoView({ block: 'center' }));
+  const titles = (await panel.locator('.colhead').boundingBox())!;
+  expect(Math.abs((await top()) - (titles.y + titles.height))).toBeLessThanOrEqual(1);
+  before = await top();
+  await summary.click();
+  await expect(card).not.toHaveAttribute('open');
+  expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(2);
 });

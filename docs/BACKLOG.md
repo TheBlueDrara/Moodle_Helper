@@ -4,16 +4,17 @@ The one list of what is being done and what comes next, kept by the `project-man
 
 ## Now
 
-- **0.24.0** Files as cards: idea 15, and the closing line of idea 11. Alone, so that it can be undone alone. Plan: [LOOK-2.md](LOOK-2.md)
+- **0.25.0** Days filter in every tab, homework and grades too (user, 2026-12-25). Plan: [DATE-FILTER.md](DATE-FILTER.md)
 
 ## Next (approved by the user, in this order)
 
-1. **0.25.0** Own tasks: feature 3. Plan: [OWN-TASKS.md](OWN-TASKS.md)
-2. **0.26.0** One course at a time: feature 5. Plan: [ONE-COURSE.md](ONE-COURSE.md)
-3. **0.27.0** One scale of text sizes and spacings: idea 18, last because every screen must be looked at again
-4. **1.0.0** After a restart of the user's Chrome, one calendar import and one real request, and `ponytail:ponytail-audit`
+1. **0.26.0** Exam dates in the calendar: a view in מערכת שעות that shows which exam is when (user, 2026-12-25). Plan: [EXAM-CALENDAR.md](EXAM-CALENDAR.md)
+2. **0.27.0** Own tasks: feature 3. Plan: [OWN-TASKS.md](OWN-TASKS.md)
+3. **0.28.0** One course at a time: feature 5. Plan: [ONE-COURSE.md](ONE-COURSE.md)
+4. **0.29.0** One scale of text sizes and spacings: idea 18, last because every screen must be looked at again
+5. **1.0.0** After a restart of the user's Chrome, one calendar import and one real request, and `ponytail:ponytail-audit`
 
-The last two plans were written from the code of 0.19.0: read them again against the code, and let `ux-expert` decide their open points, before the coding. Exact values for the look: [LOOK-VALUES.md](LOOK-VALUES.md).
+The plans of own tasks and one course were written from the code of 0.19.0: read them again against the code, and let `ux-expert` decide their open points, before the coding. Exact values for the look: [LOOK-VALUES.md](LOOK-VALUES.md).
 
 All 18 ideas were approved on 2026-12-24 ("yes, build all the ideas"). For idea 9 this means (a), one line per exam, as recommended to the user.
 Idea 14 replaces the thin top line.

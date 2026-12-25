@@ -1,4 +1,4 @@
-# One course at a time (0.26.0)
+# One course at a time (0.28.0)
 
 Feature 5 in [BACKLOG.md](BACKLOG.md), approved by the user on 2026-12-24: all tabs show one course until "כל הקורסים". No new data, permission or request. Built after 0.25.0.
 

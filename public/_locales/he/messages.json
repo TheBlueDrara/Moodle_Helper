@@ -974,6 +974,21 @@
   "filesAllHidden": {
     "message": "כל החומרים בקורס הזה מוסתרים."
   },
+  "filesCount": {
+    "message": "חומרים"
+  },
+  "filesCountOne": {
+    "message": "חומר אחד"
+  },
+  "filesOpenCourse": {
+    "message": "פתיחת הקורס ב-Moodle"
+  },
+  "filesUpdated": {
+    "message": "עודכן לאחרונה"
+  },
+  "filesRest": {
+    "message": "שאר הקורסים"
+  },
   "reminderLead": {
     "message": "כמה זמן לפני המועד"
   },

@@ -86,7 +86,29 @@ export const Cap = ({ k }: { k: string }) => <span class="sr cap">{t(k)}: </span
 
 const NewMark = () => <span class="new">{t('newMark')}</span>;
 
-const countText = (n: number) => `${n} ${t(n > 1 ? 'newCount' : 'newMark')}`;
+export const NewCount = ({ n }: { n: number }) =>
+  n > 0 && (
+    <span class="new">
+      {n} {t(n > 1 ? 'newCount' : 'newMark')}
+    </span>
+  );
+
+/** A click on a summary: what was pressed stays at the same height on the screen. */
+function keepInPlace(event: MouseEvent) {
+  event.preventDefault();
+  const summary = event.currentTarget as HTMLElement;
+  const details = summary.parentElement as HTMLDetailsElement;
+  const top = summary.getBoundingClientRect().top;
+  details.open = !details.open;
+  scrollBy(0, summary.getBoundingClientRect().top - top);
+}
+
+/** The summary of every fold that may be open over a long list. Enter and Space click it too. */
+export const Summary = (props: { at?: string; children: ComponentChildren }) => (
+  <summary data-at={props.at} onClick={keepInPlace}>
+    {props.children}
+  </summary>
+);
 
 /** `fresh`: how many new ones are inside, so none hides unnoticed. */
 export function Fold(props: {
@@ -101,11 +123,11 @@ export function Fold(props: {
 }) {
   return (
     <details>
-      <summary data-at={props.at}>
+      <Summary at={props.at}>
         {props.label} (<bdi>{props.count}</bdi>)
-        {!!props.fresh && <span class="new">{countText(props.fresh)}</span>}
+        <NewCount n={props.fresh ?? 0} />
         {props.note && <span class="pill warn">{props.note}</span>}
-      </summary>
+      </Summary>
       {props.children}
     </details>
   );

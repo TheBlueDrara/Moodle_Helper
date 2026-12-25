@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import {
   ChangeLink,
   ErrorNotice,
@@ -16,6 +16,7 @@ import { relativeTime } from '../../lib/moodle/items';
 import { readCache, type RefreshResult } from '../../lib/moodle/refresh';
 import { markFinished, readTracker, type TrackerResult } from '../../lib/moodle/tracker';
 import { t } from '../../lib/page';
+import { checkMinutes } from '../../lib/settings';
 import { buildTabs, eventToday, savedState, TESTS_VIEWS, type TestsView } from '../../lib/tabs';
 import { useYedion } from '../../lib/useYedion';
 import type { Asked } from '../../lib/yedion/ask';
@@ -332,8 +333,32 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
   useEffect(() => {
     if (tab === 'files') void loadFiles(false);
   }, [tab, loadFiles]);
-  const refreshAll = () =>
-    Promise.all([refresh(), tasks.refresh()]).then((worked) => worked.every(Boolean));
+  const attempted = useRef(Date.now());
+  const refreshAll = (quiet?: boolean) => {
+    attempted.current = Date.now();
+    return Promise.all([
+      refresh(quiet),
+      tasks.refresh(quiet),
+      // By itself only for someone who has looked at the files.
+      quiet && !files.list ? true : loadFiles(true),
+    ]).then((worked) => worked.every(Boolean));
+  };
+  // A page that stays open updates by itself, but not in the background.
+  const again = useRef(refreshAll);
+  again.current = refreshAll;
+  useEffect(() => {
+    const check = async () => {
+      const wait = (await checkMinutes()) * 60_000;
+      if (!document.hidden && Date.now() - attempted.current >= wait) void again.current(true);
+    };
+    const timer = setInterval(() => void check(), 60_000);
+    const shown = () => void check();
+    document.addEventListener('visibilitychange', shown);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', shown);
+    };
+  }, []);
 
   const now = Date.now();
   const known = saved?.known ?? [];
@@ -417,8 +442,8 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
     <>
       <Header
         fetchedAt={tracker?.fetchedAt}
-        loading={loading || tasks.loading}
-        onRefresh={refreshAll}
+        loading={loading || tasks.loading || files.loading}
+        onRefresh={() => refreshAll()}
         end={<OpenSettings quiet />}
         marked={news.done}
       >

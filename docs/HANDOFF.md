@@ -129,6 +129,18 @@ Shown to the user on 2026-12-24, with before and after pictures (invented data, 
 **Project manager (user's request, 2026-12-24):** `.claude/agents/project-manager.md` keeps the task list, runs the approved work and proposes ideas. To talk to it directly: `claude --agent project-manager`.
 New ideas are built only after the user picks them.
 Its first check changed the order of the look work and found clashes, now in LOOK-1, [LOOK-2.md](LOOK-2.md) and D7-SEND. The user approved all five of its feature ideas on 2026-12-24 ("yes, build all five ideas"); the order is in the task list.
+**0.24.0, files as cards, done (25 December).** Courses with recent files or a study pack are blocks, the rest are cards; the open course's name stays in sight at the top instead of the approved closing line at the bottom (the user is told).
+Two fixes after the user's report "it does not update live even after I press refresh":
+
+- **Cause:** "רענון" loaded homework, messages and grades, but not the file list, which was reloaded only once a day or by "עדכון הרשימה". And an open dashboard never refreshed by itself.
+- **Now:** "רענון" loads the file list too; opening the files tab reloads it when it is over 10 minutes old; an open and visible dashboard updates itself in the period picked in the settings (`refreshAll` in `App.tsx`, `load` in `Search.tsx`).
+- **Real check:** one press took 9 seconds and brought today's lecture file 8 of the computer course. Moodle's own course page had no class exercise 8 at 08:15.
+- 666 unit and 32 browser tests, types, lint, format, zip and a clean install are fine. Saved data stayed as it was. Not checked: a screen reader, Chrome 123, and the automatic update over real time (only with a test clock).
+
+**New request (25 December, 08:05): a days filter in every tab, homework and grades too.** It is 0.25.0, before own tasks: [DATE-FILTER.md](DATE-FILTER.md). `ux-expert` decided the choices per tab, all in that file. No code yet: this is the next step.
+
+**New request (25 December, 08:14): the exam dates in the calendar tab.** 0.26.0: [EXAM-CALENDAR.md](EXAM-CALENDAR.md). Own tasks move to 0.27.0, one course to 0.28.0, one scale to 0.29.0. No production build until the review is done: `.output/chrome-mv3` stays 0.23.0 for the user.
+
 **0.23.0, the look part 2, is built, 2026-12-25:** three cards at the top, "אין מטלות פתוחות", topics in one line on narrow windows, settings, folds, the new icon. Plan [LOOK-2.md](LOOK-2.md), values [LOOK-VALUES.md](LOOK-VALUES.md).
 
 - Checks: 661 unit and 31 browser tests, zip, clean install in an empty browser. `ux-expert`: four musts and six small fixes, all in.

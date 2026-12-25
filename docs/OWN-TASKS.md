@@ -1,4 +1,4 @@
-# Own tasks (0.25.0)
+# Own tasks (0.27.0)
 
 Feature 3 in [BACKLOG.md](BACKLOG.md), approved by the user on 2026-12-24: a title, a course and a date, in the same list, reminder and icon number as homework.
 No new permission and no request to any site. Built after 0.24.0, so the look is already the new one; names below are from 0.19.0.

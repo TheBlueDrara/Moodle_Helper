@@ -43,7 +43,7 @@ const $ = <T extends Element = HTMLElement>(selector: string) => root.querySelec
 const star = (at: string, id: number) =>
   $<HTMLButtonElement>(`#panel-files ${at} .star[aria-label$="קובץ ${id}"]`);
 const inPack = (id: number) => star('.pack', id);
-const inFold = (id: number) => star('details', id);
+const inFold = (id: number) => star('.sect', id);
 const focused = (element: () => Element | null) =>
   vi.waitFor(() => expect(document.activeElement).toBe(element()));
 const packed = () => [...root.querySelectorAll('.pack .title')].map((t) => t.textContent);
@@ -225,7 +225,7 @@ test('an open editor keeps its text when another tab changes the pack', async ()
   expect($<HTMLTextAreaElement>('textarea').value).toBe('שלי');
 });
 
-const hideButton = (id: number, within = 'details') =>
+const hideButton = (id: number, within = '.sect') =>
   $<HTMLButtonElement>(`${within} .hide[aria-label$=": קובץ ${id}"]`);
 const tickBox = () => root.querySelector<HTMLInputElement>('.show-hidden input');
 const status = () => $('#panel-files [role=status]').textContent;
@@ -246,7 +246,7 @@ test('hide leaves a placeholder with the focus, and undo brings the row back', a
   expect(b.closest('li')!.textContent).toContain(`${he.fileHidden.message} קובץ 2`);
   expect(b.closest('li')!.querySelector('a, button.star')).toBeNull();
   expect(status()).toBe(`${he.fileHidden.message} קובץ 2`);
-  expect(fold()).toContain('(2)');
+  expect(fold()).toContain(`2 ${he.filesCount.message}`);
   expect($('.sect h3').textContent).toContain('(2)');
   expect(tickBox()!.parentElement!.textContent).toContain('(1)');
   expect(await readHidden(BASE)).toEqual([2]);
@@ -272,7 +272,7 @@ test('the tick box shows hidden files, and leaving the tab clears placeholders',
   expect(hideButton(2).textContent).toBe(he.unhide.message);
   expect(hideButton(2).closest('li')!.querySelector('.dim a')).not.toBeNull();
   expect(inFold(2)).not.toBeNull();
-  expect(fold()).toContain('(3)');
+  expect(fold()).toContain(`3 ${he.filesCount.message}`);
   // Hiding while ticked: no placeholder, the row turns muted.
   press(1);
   await vi.waitFor(() => expect(hideButton(1).textContent).toBe(he.unhide.message));
@@ -311,7 +311,7 @@ test('everything hidden keeps the course and says so; starring unhides', async (
   });
   render(<App />, root);
   await vi.waitFor(() =>
-    expect($('#panel-files .group').textContent).toContain(he.filesAllHidden.message),
+    expect($('#panel-files .course-card').textContent).toContain(he.filesAllHidden.message),
   );
   expect(root.querySelector('#panel-files details')).toBeNull();
   tickBox()!.click();
@@ -372,4 +372,103 @@ test('leaving warns only while a changed note is not saved', async () => {
   render(null, root);
   await settle();
   expect(warns()).toBe(false);
+});
+
+/** Courses 1.. with files `id*10+1..`; those in `fresh` are new in Moodle. */
+async function many(counts: number[], fresh: number[] = [], pack: PackFile[] = []) {
+  const courses = counts.map((n, i) => ({
+    id: i + 1,
+    name: `קורס ${i + 1}`,
+    items: Array.from({ length: n }, (_, j) => {
+      const id = (i + 1) * 10 + j + 1;
+      return { id, name: `קובץ ${id}`, url: url(id), module: 'resource' };
+    }),
+  }));
+  await browser.storage.local.set({
+    baseUrl: BASE,
+    tracker: {
+      baseUrl: BASE,
+      fetchedAt: 1,
+      courses: courses.map(({ id, name }) => ({
+        id,
+        name,
+        activities: [],
+        posts: [],
+        changes: {
+          at: 1,
+          posts: [],
+          files: fresh
+            .filter((f) => Math.floor(f / 10) === id)
+            .map((f) => ({ id: f, title: `קובץ ${f}`, url: url(f) })),
+        },
+      })),
+    },
+    searchIndex: { baseUrl: BASE, at: Date.now(), courses },
+    packs: { [BASE]: pack },
+  });
+  render(<App />, root);
+  await vi.waitFor(() =>
+    expect(root.querySelectorAll('#panel-files :is(.group, .course-card)')).toHaveLength(
+      counts.length,
+    ),
+  );
+}
+
+/** The files tab from top to bottom. */
+const layout = () =>
+  [...root.querySelectorAll('.files-list :is(.group, .course-card, .rest)')].map((e) =>
+    e.matches('.rest')
+      ? 'rest'
+      : `${e.matches('.group') ? 'block' : 'card'} ${e.querySelector('h2')!.textContent}`,
+  );
+const leaveAndReturn = async () => {
+  location.hash = 'tasks';
+  await settle();
+  location.hash = 'files';
+  await settle();
+};
+
+test('courses with something lately or a pack are blocks, the cards come after', async () => {
+  await many([1, 2, 1], [21], [saved(31, { course: { id: 3, name: 'קורס 3' } })]);
+  expect(layout()).toEqual(['block קורס 2', 'block קורס 3', 'rest', 'card קורס 1']);
+  expect($('.course-card summary .muted').textContent).toBe(he.filesCountOne.message);
+  expect($('.course-card summary a')).toBeNull();
+  expect($('.course-card .inside a').getAttribute('href')).toBe(`${BASE}/course/view.php?id=1`);
+});
+
+test('a card stays a card in its place while the tab is open, also with a pack', async () => {
+  await many([2, 2]);
+  expect(layout()).toEqual(['card קורס 1', 'card קורס 2']);
+  expect($('.course-card summary .muted').textContent).toBe(`2 ${he.filesCount.message}`);
+  click(() => inFold(21));
+  await vi.waitFor(() => expect(packed()).toEqual(['קובץ 21']));
+  expect(layout()).toEqual(['card קורס 1', 'card קורס 2']);
+  expect(root.querySelectorAll('.course-card')[1]!.querySelector('.pack')).not.toBeNull();
+  // The last pack file: the focus goes to the card's summary.
+  click(() => inPack(21));
+  await focused(() => $('[data-at="fold-2"]'));
+  expect($('[data-at="fold-2"]').tagName).toBe('SUMMARY');
+  await vi.waitFor(() => expect(packed()).toEqual([]));
+  click(() => inFold(21));
+  await vi.waitFor(() => expect(packed()).toHaveLength(1));
+  await leaveAndReturn();
+  expect(layout()).toEqual(['block קורס 2', 'rest', 'card קורס 1']);
+});
+
+test('a block stays a block after its last recent file is hidden', async () => {
+  await many([1, 2], [21]);
+  press(21, '.recent');
+  await vi.waitFor(async () => expect(await readHidden(BASE)).toEqual([21]));
+  await settle();
+  expect(layout()).toEqual(['block קורס 2', 'rest', 'card קורס 1']);
+});
+
+test('a card with every file hidden does not open, and only cards need no title', async () => {
+  await setHidden(BASE, 11, true);
+  await many([1, 3]);
+  expect(layout()).toEqual(['card קורס 1', 'card קורס 2']);
+  const card = $('.course-card');
+  expect(card.tagName).toBe('DIV');
+  expect(card.textContent).toContain(he.filesAllHidden.message);
+  expect(card.querySelector('summary, a, button')).toBeNull();
 });

@@ -18,4 +18,5 @@ Ideas 11 to 17 of [UI-IDEAS-2.md](UI-IDEAS-2.md), approved by the user on 2026-1
 - The user found the file list in three columns hard to read. So an opened card takes the whole width (`grid-column: 1 / -1`), one file per line, with column titles.
 - Courses with recently added files or a study pack stay full-width blocks, first, because those rows show without opening anything. Only the other courses become cards, three in a row.
 - Search still hides the list. `Pack.tsx` still keeps a pressed star in place. Check the `:has()` rules on `.files-list`.
-- The closing line that stays in sight (idea 11) is built here.
+- The closing line that stays in sight (idea 11) became a summary that stays in sight at the top: same job, no extra button. The user is told, and can still ask for the line.
+- Details: [LOOK-VALUES.md](LOOK-VALUES.md).

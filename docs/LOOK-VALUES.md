@@ -1,11 +1,11 @@
 # Exact values for the new look
 
-From `ux-expert`, 2026-12-24, for [LOOK-1.md](LOOK-1.md) (0.22.0), [LOOK-2.md](LOOK-2.md) (0.23.0, 0.24.0) and idea 18 (0.27.0). Contrast and colour distances are calculated by a script; nothing was tried in a browser.
+From `ux-expert`, 2026-12-24, for [LOOK-1.md](LOOK-1.md) (0.22.0), [LOOK-2.md](LOOK-2.md) (0.23.0, 0.24.0) and idea 18 (0.29.0). Contrast and colour distances are calculated by a script; nothing was tried in a browser.
 These values win over the ones in [UI-IDEAS-2.md](UI-IDEAS-2.md).
 
 ## Scale: new CSS uses only this, from 0.22.0
 
-| Size | Value | From today (changed in 0.27.0) |
+| Size | Value | From today (changed in 0.29.0) |
 |---|---|---|
 | `--fs-s` | 0.8125rem | 0.6875, 0.75, 0.8125; second column of a row (0.875) |
 | `--fs-m` | 0.9375rem | other 0.875, 0.9375, 1 (tabs, course names, settings h2) |
@@ -13,7 +13,7 @@ These values win over the ones in [UI-IDEAS-2.md](UI-IDEAS-2.md).
 | `--fs-xl` | 1.375rem | 1.375; the time in the top cards |
 
 Spacings `--s1` to `--s7`: 2, 4, 8, 12, 16, 24, 32 px. Today's 1, 2 become 2; 3 to 5 become 4; 6 to 10 become 8; 11, 12 become 12; 14 to 18 become 16; 20, 24 become 24; 28, 32 become 32.
-Sizes, borders, radii and sticky offsets are not spacings and stay. In 0.27.0 change `.colhead` and `.name` together, and check the tab count at 400 px.
+Sizes, borders, radii and sticky offsets are not spacings and stay. In 0.29.0 change `.colhead` and `.name` together, and check the tab count at 400 px.
 
 ## 0.22.0
 
@@ -96,7 +96,21 @@ Check: `#23262d`, 2 thick, round ends, (5, 10) to (7, 12) to (11, 8). Beside the
 
 ## 0.24.0
 
-Closing line only above 10 files: `סגירת החומרים`, `aria-label` with the course; `position: sticky; inset-block-end: 0` on the block's own opaque background. Closing moves the focus to the summary and brings it into view.
+Decided by `ux-expert` on 2026-12-25, checked against the code by the main session.
+
+**Which courses are cards.** A course with recent files, a study pack, or no longer in Moodle (`courseGone`) is a full-width block. The others are cards. This and the order are fixed when the tab
+is opened and its data is there, until the tab is left. A course that appears later is added at the end.
+
+**Closed card.** The whole card is the `<summary>`: arrow, the course name (16px, 600, wraps, never cut), under it quietly `9 חומרים` (one: `חומר אחד`) and `2 חדשים`. No link in the summary:
+"פתיחת הקורס ב-Moodle" is the first line inside. Every file hidden: the same card without an arrow, not openable, with `filesAllHidden`.
+Three in a row; two up to 62rem; one up to 48rem. A single card stays a third wide.
+
+**Open card.** The whole width. The hole in the row it left is accepted: no `dense`, no reordering. Above 48rem the content starts at `calc(var(--name) + 16px)`, in line with the blocks above.
+
+**Titles.** One `ColHead` above everything. `<h2>` `שאר הקורסים` between the two parts, only when both exist.
+
+**Sticky summary instead of the closing line (changes idea 11).** The open summary stays in sight under the column titles, in cards and in blocks. It shows the course and closes from anywhere, so there
+is no second button and no 10-file rule. Opening or closing keeps the summary at the same height on the screen.
 
 ## Must be in the pictures
 

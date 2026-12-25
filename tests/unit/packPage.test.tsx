@@ -347,31 +347,33 @@ test('a failed hide keeps the row and the focus', async () => {
 
 test('leaving warns only while a changed note is not saved', async () => {
   const warns = () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+  // The page starts or stops warning a moment after the text is drawn.
+  const warning = (on: boolean) => vi.waitFor(() => expect(warns()).toBe(on));
   await show([saved(1, { note: 'ישן' })]);
   click(() => noteButton(1));
   await focused(() => $('textarea'));
   await settle();
-  expect(warns()).toBe(false);
+  await warning(false);
   await type('חדש');
-  expect(warns()).toBe(true);
+  await warning(true);
   await type('ישן');
-  expect(warns()).toBe(false);
+  await warning(false);
   await type('חדש');
   click(() => button(he.cancel.message));
   await settle();
-  expect(warns()).toBe(false);
+  await warning(false);
   click(() => noteButton(1));
   await focused(() => $('textarea'));
   await type('חדש');
   click(() => button(he.noteSave.message));
-  await vi.waitFor(() => expect(warns()).toBe(false));
+  await warning(false);
   click(() => noteButton(1));
   await focused(() => $('textarea'));
   await type('עוד');
-  expect(warns()).toBe(true);
+  await warning(true);
   render(null, root);
   await settle();
-  expect(warns()).toBe(false);
+  await warning(false);
 });
 
 /** Courses 1.. with files `id*10+1..`; those in `fresh` are new in Moodle. */

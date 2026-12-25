@@ -199,6 +199,18 @@ export function Report({ baseUrl, panel }: { baseUrl: string; panel?: boolean })
   const open =
     groups &&
     (['overdue', 'ownLate', 'today', 'week', 'later'] as const).filter((g) => groups[g].length);
+  const sections = (wanted: NonNullable<typeof open>) =>
+    groups &&
+    wanted
+      .filter((group) => groups[group].length)
+      .map((group) => (
+        <section key={group} class={group}>
+          <h2 class={group === 'overdue' || group === 'ownLate' ? 'late' : undefined}>
+            {t(`group_${group}`)}
+          </h2>
+          {rows(groups[group])}
+        </section>
+      ));
 
   return (
     <>
@@ -213,15 +225,7 @@ export function Report({ baseUrl, panel }: { baseUrl: string; panel?: boolean })
         ) : (
           !loading && <p>{t('tasksUnknown')}</p>
         ))}
-      {groups &&
-        open?.map((group) => (
-          <section key={group} class={group}>
-            <h2 class={group === 'overdue' || group === 'ownLate' ? 'late' : undefined}>
-              {t(`group_${group}`)}
-            </h2>
-            {rows(groups[group])}
-          </section>
-        ))}
+      {sections(['overdue', 'ownLate', 'today', 'week'])}
       {saved?.access && (
         <Next
           baseUrl={baseUrl}
@@ -244,6 +248,15 @@ export function Report({ baseUrl, panel }: { baseUrl: string; panel?: boolean })
           )}
         </section>
       )}
+      {saved && !saved.access && (
+        <p class="muted">
+          <a href={`${browser.runtime.getURL('/dashboard.html')}#week`} target="_blank">
+            {t('connectLine')}
+            <span aria-hidden="true">{'\u00a0←'}</span>
+          </a>
+        </p>
+      )}
+      {sections(['later'])}
       {groups && groups.closed.length > 0 && (
         <details>
           <summary>

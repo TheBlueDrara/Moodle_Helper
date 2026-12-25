@@ -24,7 +24,7 @@ import {
   ColHead,
   ConnectBox,
   datedExam,
-  fullDate,
+  ReadAt,
   Group,
   Notice,
   shortDay,
@@ -159,17 +159,16 @@ export function Week(props: Props) {
     !!state?.past ||
     (!!lessons?.unreadable && !lessons.items.length);
   const read = !!lessons && (!!lessons.items.length || !lessons.unreadable);
-  const chip = (href: string, current: boolean, label: string, n = 0) => (
+  const chip = (href: string, current: boolean, label: string) => (
     <a class="chip" href={href} aria-current={current ? 'true' : undefined}>
       {t(label)}
-      {n > 0 && <bdi>{n}</bdi>}
     </a>
   );
   const bar = (
     <div class="viewbar">
       <nav class="bar" aria-label={t('weekViews')}>
         {chip('#week', !examsView && !semesterView, 'weekLessons')}
-        {chip('#week/exams', examsView, 'calExams', examResult.shown.length)}
+        {chip('#week/exams', examsView, 'weekExams')}
         {chip('#week/semester', semesterView, 'weekSemester')}
       </nav>
       {semesterView
@@ -243,6 +242,7 @@ export function Week(props: Props) {
           ahead={ahead.length}
           shown={examResult.shown}
           filtering={examResult.filtering}
+          press={press}
         />
       </>
     );
@@ -346,9 +346,9 @@ export function Week(props: Props) {
           {/* Also with no mark on screen: that must never read as "nothing changed". */}
           {tab.blocks.length > 0 && <p class="muted">{t('lessonChangeHint')}</p>}
           {read && (
-            <p class="muted">
-              {t('testsReadAt')} <bdi>{fullDate(lessons.readAt)}</bdi>
-            </p>
+            <ReadAt at={lessons.readAt}>
+              <YedionLink />
+            </ReadAt>
           )}
         </div>
       )}

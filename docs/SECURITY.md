@@ -35,9 +35,9 @@ Requests go to `*.colman.ac.il` only. Recordings come from `colmanstreaming.open
 3. **Disconnecting מידע-נט** now also deletes the names of exams and tests in the list of sent reminders.
 4. CI fails on a known hole in a shipped package.
 
-## Open, for 1.2.0
+## Done in 1.2.0
 
-- **S10: build tools.** `npm audit` lists holes in `@preact/preset-vite` and WXT's helpers (`domutils`, `css-what`). They only read our own files while building and are not shipped. See if the Preact plugin can be dropped.
+- **S10: build tools.** The Preact build plugin is gone. `npm audit` still lists holes in WXT's own helpers (`linkedom`, `htmlparser2`, `domutils`). They only read our own files while building and are not shipped; they go when WXT updates.
 
 ## Known and accepted
 

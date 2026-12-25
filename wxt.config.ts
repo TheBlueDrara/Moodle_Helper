@@ -1,8 +1,8 @@
-import preact from '@preact/preset-vite';
 import { defineConfig } from 'wxt';
 
 export default defineConfig({
-  vite: () => ({ plugins: [preact()] }),
+  // JSX for Preact, without its Vite plugin: the plugin's dev extras are not used.
+  vite: () => ({ oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } } }),
   // The user opens their own Chrome and loads .output/chrome-mv3-dev unpacked (WSL has no browser).
   webExt: { disabled: true },
   manifest: ({ mode, command }) => ({

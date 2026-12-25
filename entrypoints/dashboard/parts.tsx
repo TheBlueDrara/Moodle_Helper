@@ -5,6 +5,7 @@ import { colorClass as slotClass } from '../../lib/courseColor';
 import { dayWords, israelDate } from '../../lib/israelTime';
 import { courseUrl } from '../../lib/moodle/search';
 import { t } from '../../lib/page';
+import type { Lines } from './usePress';
 import { savedState, type Course, type Dated } from '../../lib/tabs';
 import { examChange, examSoon, type Exam, type Saved } from '../../lib/yedion/schedule';
 import { requestYedion } from '../../lib/useYedion';
@@ -34,6 +35,7 @@ export const colorClass = (look: Look, course?: Course) =>
   course ? slotClass(look.colors, course.id) : 'none';
 
 export function CourseLink({ look, course }: { look: Look; course: Course }) {
+  if (!course.id) return <bdi>{course.name}</bdi>;
   return (
     <a
       title={course.fullName}
@@ -173,7 +175,7 @@ export function CourseCard(props: {
         >
           <Summary at={`fold-${id}`}>{head}</Summary>
           <div class="inside">
-            {course && !gone && (
+            {!!course?.id && !gone && (
               <p class="line">
                 <a href={courseUrl(look.baseUrl, course.id)} target="_blank" rel="noreferrer">
                   {t('filesOpenCourse')}
@@ -280,6 +282,26 @@ export function YedionLink({ button }: { button?: boolean }) {
     >
       {t('testsOpenYedion')}
     </a>
+  );
+}
+
+export const EXAM_LINES: Lines = {
+  working: 'examsWorking',
+  login: 'examsLogin',
+  done: 'examsDone',
+  failed: 'examsFailed',
+};
+
+/** The foot of what came from מידע-נט: when it was read, with its update button beside. */
+export function ReadAt(props: { at: number; label?: string; children?: ComponentChildren }) {
+  const { at, label = 'testsReadAt', children } = props;
+  return (
+    <div class="read-at">
+      <p class="muted">
+        {t(label)} <bdi>{fullDate(at)}</bdi>. {t('notAuto')}
+      </p>
+      {children}
+    </div>
   );
 }
 

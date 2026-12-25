@@ -1,5 +1,7 @@
 # Is the MVP sturdy? (2026-12-25)
 
+**All of it is built:** S1 and S7 in 1.1.0, the rest in 1.2.0. Checked again on 1.2.0: 362 damages, 726 page loads, none blank or stuck on "loading". About 100 show the "משהו השתבש בתצוגה" screen, whose button puts them right. The one exception is a damaged Moodle address, which leads to the settings.
+
 User: "go over the whole mvp so far and be ambitious and check if all features are built sturdy and wont bug out in the small changes and that the UI is built for easy usage by the user".
 
 ## How it was checked (1.0.0)

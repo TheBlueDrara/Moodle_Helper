@@ -7,7 +7,7 @@ import { t } from '../../lib/page';
 import type { Course } from '../../lib/tabs';
 import { knownRoom, noRoomsYet, type Saved, type SemesterLesson } from '../../lib/yedion/schedule';
 import { loadList } from './getFile';
-import { Box, ConnectBox, fullDate, Notice, type Look } from './parts';
+import { Box, ConnectBox, ReadAt, Notice, type Look } from './parts';
 import type { usePress } from './usePress';
 
 export type SemesterName = 'א' | 'ב';
@@ -148,15 +148,10 @@ export function Semester({ look, now, access, courses, saved, semester, press }:
           <>
             {noRooms && <p class="muted">{t('semNoRooms')}</p>}
             <p class="muted">{t('semFoot')}</p>
-            <p class="muted">
-              {t('testsReadAt')} <bdi>{fullDate(saved!.readAt)}</bdi>
-            </p>
+            <ReadAt at={saved!.readAt}>{button('semesters-foot', 'semUpdate', 'quiet')}</ReadAt>
           </>
         )}
-        <div class="exams-again">
-          {all.length > 0 && button('semesters-foot', 'semUpdate', 'quiet')}
-          {press.line('semesters-foot', LINES)}
-        </div>
+        <div class="exams-again">{press.line('semesters-foot', LINES)}</div>
       </div>
     </>
   );

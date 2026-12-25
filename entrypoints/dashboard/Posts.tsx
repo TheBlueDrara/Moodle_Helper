@@ -170,7 +170,9 @@ export function Posts({ look, tab, filter, now, courses, asking, shown: onScreen
   const wasNew = useHeld(all);
   // Never saved: a forgotten filter must not hide anything after a reload.
   const [range, setRange] = useState(ALL_DATES);
-  const byDate = (posts: Post[]) => filterByDate(posts, range, now, 'back', datedPost(now, wasNew));
+  // Who to ask has no date: the view has no date line, so a range chosen elsewhere hides nothing.
+  const byDate = (posts: Post[]) =>
+    filterByDate(posts, help ? ALL_DATES : range, now, 'back', datedPost(now, wasNew));
   const dated = byDate(all);
   const inRange = new Set(dated.shown);
   const inTopic = byDate(all.filter(matching));
@@ -239,7 +241,7 @@ export function Posts({ look, tab, filter, now, courses, asking, shown: onScreen
         })}
       </nav>
       {/* No line when the tab has no messages. */}
-      {all.length > 0 && (
+      {all.length > 0 && !help && (
         <DateLine
           label="postsDate"
           direction="back"

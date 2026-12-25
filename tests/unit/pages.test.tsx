@@ -428,7 +428,7 @@ test('dashboard lists saved tests with only the files that exist', async () => {
   });
   await shows('קורס א');
   await shows(he.testsUnreadable.message);
-  await shows(he.testsReadAt.message);
+  await shows(he.oldestReadAt.message);
   // No course is matched without a tracker: each name gets its own block.
   expect(groupNames('tests')).toEqual(['קורס א', 'קורס ב']);
   expect(textOf('tests')).toContain(he.courseUnknown.message);
@@ -932,6 +932,8 @@ test('filled: every item in its tab, and the line above', async () => {
   expect(line()).toContain('מטלה 2');
   expect([...root.querySelectorAll('.now a')].map((a) => a.getAttribute('href'))).toEqual([
     '#tasks/1',
+    // Handing in the next task, on its course's card.
+    '#tasks/1',
     `${baseUrl}/mod/assign/view.php?id=2`,
     '#week',
     '#tests/exams',
@@ -1061,8 +1063,12 @@ test('dashboard points to the official average once something was read', async (
   await shows(he.testsOpenHint.message);
   expect(root.textContent).not.toContain(he.averageHint.message);
   render(null, root);
+  location.hash = 'tests/grades';
   await dashboard({ readAt: 1, tests: [] });
   await shows(he.averageHint.message);
+  // Only under the grades: the other views are about other things.
+  await view('');
+  silent('tests', 'averageHint');
 });
 
 const ASK_BASE = 'https://moodle.example.ac.il';
@@ -1581,7 +1587,7 @@ test('settings page disconnects מידע-נט, or offers to connect', async () =
 
   render(null, root);
   render(<Options />, root);
-  await shows(he.testsConnectHint.message);
+  await shows(he.yedionFor.message);
   expect(root.querySelector('button.danger')).toBeNull();
 });
 
@@ -2360,19 +2366,15 @@ test('tests filters: rows, counts, hints, the room line and the typed numbers', 
   render(<Dashboard />, root);
   await inTab('tests', 'עבודה');
   await inTab('tests', 'מועד נוסף');
-  expect(chips()).toEqual([
-    `${he.topicAll.message}3`,
-    `${he.testsGrades.message}2`,
-    `${he.testsExams.message}2`,
-  ]);
+  // No numbers in the filter chips.
+  expect(chips()).toEqual([he.topicAll.message, he.testsGrades.message, he.testsExams.message]);
   type('80');
   await says('tests', 'examNoRooms');
 
   await view('grades');
   // An exam that is ahead has no result date, so it comes after a dated result.
   expect(testRows()).toEqual(['עבודה', 'מבחן · מועד א']);
-  silent('tests', 'examNoRooms', 'nextWhere', 'nextExamsHint', 'testsOnlyExams');
-  await says('tests', 'testsOnlyGrades');
+  silent('tests', 'examNoRooms', 'nextWhere', 'nextExamsHint');
   await says('tests', 'averageHint');
   expect(panelOf('tests').querySelector('.sr[role=status]')!.textContent).toBe(
     `${he.searchCount.message} 2`,
@@ -2382,8 +2384,7 @@ test('tests filters: rows, counts, hints, the room line and the typed numbers', 
   await view('exams');
   expect(testRows()).toEqual(['מבחן · מועד א', 'מועד נוסף · מועד א']);
   expect(panelOf('tests').querySelector('.group details, .group h3')).toBeNull();
-  silent('tests', 'averageHint', 'testsOpenHint', 'testsOnlyGrades');
-  await says('tests', 'testsOnlyExams');
+  silent('tests', 'averageHint', 'testsOpenHint');
   await says('tests', 'examNoRooms');
   // The linked test has a file, so the column keeps its title.
   expect(titles('tests').at(-1)).toBe(he.colGrade.message);
@@ -2485,7 +2486,7 @@ test('popup next: a lesson with its Zoom meeting is one row, an exam with no hou
   });
   await vi.waitFor(() => expect(heads()).toContain(he.nextExam.message));
   // Homework first, and no Zoom section of its own.
-  expect(heads()).toEqual([he.group_later.message, he.nextLesson.message, he.nextExam.message]);
+  expect(heads()).toEqual([he.nextLesson.message, he.nextExam.message, he.group_later.message]);
   const [lesson, ...more] = rowsUnder('nextLesson');
   expect(more).toEqual([]);
   // The course was matched by its name, and has its colour.
@@ -2808,15 +2809,27 @@ test.each([
   await next({ ...(exams && { exams }), tests });
   await vi.waitFor(() => expect(examButtons()).toHaveLength(1));
   const [button] = examButtons();
-  expect(button!.closest('.notice, .box, .exams-again')!.className).toBe(
-    where === 'foot' ? 'exams-again' : where,
+  expect(button!.closest('.notice, .box, .read-at')!.className).toBe(
+    where === 'foot' ? 'read-at' : where,
   );
   expect(button!.className).toBe({ foot: 'quiet', notice: '', box: 'primary' }[where]);
   if (where === 'foot') {
     // The exams' own date, not the tests'.
-    expect(panelOf('tests').querySelector('.foot > p')!.textContent).toContain('10 בינו׳ 2027');
-    location.hash = 'tests';
-    await vi.waitFor(() => expect(examButtons()).toHaveLength(0));
+    const read = () => panelOf('tests').querySelector('.foot .read-at p')!.textContent;
+    expect(read()).toContain('10 בינו׳ 2027');
+    expect(read()).toMatch(new RegExp(`^${he.testsReadAt.message} .*\\. ${he.notAuto.message}$`));
+    // Under "everything", the oldest of all, and no button that would leave that date as it is.
+    await view('');
+    await vi.waitFor(() => expect(read()).toContain(he.oldestReadAt.message));
+    expect(read()).not.toContain('10 בינו׳ 2027');
+    expect(examButtons()).toHaveLength(0);
+    // Under "grades", the tests' own date.
+    await view('grades');
+    await vi.waitFor(() =>
+      expect(panelOf('tests').querySelector('.foot')!.textContent).toContain(
+        he.testsListReadAt.message,
+      ),
+    );
   }
   vi.mocked(Date.now).mockRestore();
 });
@@ -2893,7 +2906,11 @@ test('posts by date: counts, the hidden line, and the way back', async () => {
   location.hash = 'tasks';
   await new Promise((resolve) => setTimeout(resolve, 20));
   location.hash = 'posts/help';
-  await vi.waitFor(() => expect(document.activeElement).toBe(panelOf('posts')));
+  // Who to ask has no date: no date line, and the choice hides nothing there.
+  await vi.waitFor(() => expect(dateSelect()).toBeNull());
+  expect(hiddenLine()).toBeUndefined();
+  await vi.waitFor(() => expect(panelOf('posts').querySelectorAll('.row')).toHaveLength(2));
+  location.hash = 'posts';
   await vi.waitFor(() =>
     expect(hiddenLine()!.textContent).toContain(`${he.datesHidden.message} 1`),
   );
@@ -2906,22 +2923,14 @@ test('posts by date: counts, the hidden line, and the way back', async () => {
   vi.mocked(Date.now).mockRestore();
 });
 
-test('posts by date: help keeps its buttons, and an empty range says so', async () => {
-  await datedPosts('posts/help');
-  chooseDates('3');
-  const cards = () => [...panelOf('posts').querySelectorAll('.course-card')];
-  await vi.waitFor(() => expect(cards()[1]?.querySelector('details, .row')).toBeNull());
-  expect(groupNames('posts')).toEqual(['קורס 1', 'קורס 2']);
-  expect(panelOf('posts').querySelectorAll('.ask-button')).toHaveLength(2);
-  expect(textOf('posts')).not.toContain(he.topicEmpty.message);
-
+test('posts by date: help keeps its buttons, whatever range was chosen elsewhere', async () => {
+  await datedPosts('posts');
   chooseDates('dates');
   await vi.waitFor(() =>
     expect(panelOf('posts').querySelectorAll('input[type=date]')).toHaveLength(2),
   );
   // Nothing typed yet: nothing is hidden.
   expect(hiddenLine()).toBeUndefined();
-  location.hash = 'posts';
   const [from] = panelOf('posts').querySelectorAll<HTMLInputElement>('input[type=date]');
   from!.value = '2030-01-01';
   from!.dispatchEvent(new Event('input', { bubbles: true }));
@@ -2930,6 +2939,12 @@ test('posts by date: help keeps its buttons, and an empty range says so', async 
   expect(chipCounts().every((n) => n === '')).toBe(true);
   expect(textOf('posts')).not.toContain(he.postsEmpty.message);
   expect(textOf('posts')).toContain(he.dateFrom.message);
+
+  location.hash = 'posts/help';
+  await vi.waitFor(() => expect(groupNames('posts')).toEqual(['קורס 1', 'קורס 2']));
+  expect(dateSelect()).toBeNull();
+  expect(panelOf('posts').querySelectorAll('.ask-button')).toHaveLength(2);
+  expect(textOf('posts')).not.toContain(he.datesEmpty.message);
   vi.mocked(Date.now).mockRestore();
 });
 
@@ -3107,14 +3122,15 @@ test.each([
   vi.mocked(Date.now).mockRestore();
 });
 
-test('cards: without מידע-נט there is no lesson or exam card, and no invitation', async () => {
+test('cards: without מידע-נט, the exam card only says what connecting brings', async () => {
   contains.mockImplementation(async ({ origins }) => !origins[0].includes('wwwi'));
   await next({ lessons: read([lessonAt(TODAY + hour)]) });
   await shows(he.notLoggedIn.message);
   await says('week', 'weekConnectHint');
   expect(card('task')).not.toBeNull();
   expect(card('lesson')).toBeNull();
-  expect(card('exam')).toBeNull();
+  expect(card('exam')!.textContent).toContain(he.connectLine.message);
+  expect(card('exam')!.querySelector('a')!.getAttribute('href')).toBe('#week');
   vi.mocked(Date.now).mockRestore();
 });
 
@@ -3385,19 +3401,12 @@ test('tests by date: kept across the views, with undated and appealable ones', a
   });
   const names = () => rowNames('tests').sort();
   await vi.waitFor(() => expect(names()).toHaveLength(6));
-  // Each view's number is what the filter leaves in it.
-  const counts = () =>
-    ['tests', 'tests/grades', 'tests/exams'].map(
-      (at) => root.querySelector(`.chip[href="#${at}"] bdi`)?.textContent,
-    );
-  expect(counts()).toEqual(['6', '4', '2']);
   const before = [cardsText(), tabNumbers()];
 
   await byDate('tests', '3');
   await vi.waitFor(() =>
     expect(names()).toEqual(['בלי', 'טרייה', 'לערעור', 'קרוב · מועד א'].sort()),
   );
-  expect(counts()).toEqual(['4', '3', '1']);
   expect([cardsText(), tabNumbers()]).toEqual(before);
 
   await view('exams');
@@ -3413,7 +3422,6 @@ test('tests by date: kept across the views, with undated and appealable ones', a
   silent('tests', 'gradesEmpty', 'testsEmpty');
   expect(amber('tests')).toContain(he.whyUndated.message);
   expect(amber('tests')).toContain(he.whyAppeal.message);
-  expect(counts()).toEqual([undefined, undefined, undefined]);
   vi.mocked(Date.now).mockRestore();
 });
 
@@ -3686,7 +3694,8 @@ test('exam calendar: a link per exam with its words, and a dashed late sitting',
   expect(first!.getAttribute('href')).toBe('#tests/exams');
   expect(first!.className).toBe('exam none');
   expect(first!.getAttribute('aria-label')).toMatch(
-    new RegExp(`^קורס במבחן, מבחן, ${he.nextSitting.message} א, .*10:00, מחר, `),
+    // In the order on screen, so that the name holds the visible text.
+    new RegExp(`^קורס במבחן, ${he.nextSitting.message} א, 10:00, .*מבחן, .*מחר$`),
   );
   expect(first!.getAttribute('aria-label')).toContain(he.examDateChanged.message);
   // One mark: the change, not also "tomorrow".
@@ -3702,7 +3711,7 @@ test('exam calendar: a link per exam with its words, and a dashed late sitting',
   );
   expect(viewChips()).toEqual([
     [he.weekLessons.message, '#week', null],
-    [`${he.calExams.message}2`, '#week/exams', 'true'],
+    [he.weekExams.message, '#week/exams', 'true'],
     [he.weekSemester.message, '#week/semester', null],
   ]);
   vi.mocked(Date.now).mockRestore();
@@ -3721,16 +3730,15 @@ test('exam calendar: a matched course opens its card, and one type is not said',
   vi.mocked(Date.now).mockRestore();
 });
 
-test('exam calendar: the chip and the weeks follow its own days filter', async () => {
+test('exam calendar: the weeks follow its own days filter', async () => {
   const exams = saved([examAt(TODAY + 48 * hour), examAt(TODAY + 960 * hour)]);
   await examView({ exams }, 'week');
-  await vi.waitFor(() => expect(viewChips()[1]?.[0]).toBe(`${he.calExams.message}2`));
+  await vi.waitFor(() => expect(viewChips()[1]?.[0]).toBe(he.weekExams.message));
   await goTo('week/exams');
   await vi.waitFor(() => expect(examTiles()).toHaveLength(2));
   expect(panelOf('week').querySelector('.weeks-off')).not.toBeNull();
   pickDates('14');
   await vi.waitFor(() => expect(examTiles()).toHaveLength(1));
-  expect(viewChips()[1]![0]).toBe(`${he.calExams.message}1`);
   expect(panelOf('week').querySelectorAll('.cal > li')).toHaveLength(7);
   // The lessons view has its own choice; back here, this one is still on.
   await goTo('week');
@@ -4061,7 +4069,7 @@ test('course grades: never loaded, then a failed first reading; not repeated und
   await next({});
   await says('tests', 'courseGradesMissing');
   expect(gradesBox()).toContain(he.courseGradesLoad.message);
-  silent('tests', 'gradesEmpty', 'courseGradesReadAt');
+  silent('tests', 'gradesEmpty');
   await browser.storage.local.set({
     courseGrades: { items: [], readAt: TODAY, unreadable: true },
   });
@@ -4084,9 +4092,11 @@ test('course grades: all "not yet" are only counted, and then "no grades" may be
     ),
   );
   expect(panelOf('tests').querySelector('.more-grades, .tests-part')).toBeNull();
-  expect(panelOf('tests').querySelector('.exams-again button')!.textContent).toBe(
+  expect(panelOf('tests').querySelector('.read-at button')!.textContent).toBe(
     he.courseGradesUpdate.message,
   );
+  // One line that says when מידע-נט was read, beside the button that reads it again.
+  expect(panelOf('tests').querySelectorAll('.read-at')).toHaveLength(1);
   vi.mocked(Date.now).mockRestore();
 });
 
@@ -4119,4 +4129,106 @@ test.each([
   expect(fold.querySelector('summary')!.textContent).toBe(`${he.courseGradesExtra.message} (1)`);
   await says('tests', notice);
   vi.mocked(Date.now).mockRestore();
+});
+
+test.each([
+  ['dashboard', () => <Dashboard />],
+  ['popup', () => <App />],
+])('%s: saved data that cannot be shown gives a way out, not a blank page', async (_, page) => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const reload = vi.spyOn(location, 'reload').mockImplementation(() => {});
+  const baseUrl = 'https://moodle.example.ac.il';
+  // Another shape than this version writes.
+  const bad = { baseUrl, fetchedAt: 1, items: 5, courses: 5 };
+  const kept = { ownTasks: { [baseUrl]: [] }, packs: {}, hidden: {}, scores: {}, askSent: {} };
+  await browser.storage.local.set({ baseUrl, cache: bad, tracker: bad, ...kept });
+  render(page(), root);
+  await shows(he.brokenTitle.message);
+  expect(root.textContent).toContain(he.brokenKept.message);
+  root.querySelector<HTMLButtonElement>('button.primary')!.click();
+  await vi.waitFor(() => expect(reload).toHaveBeenCalledOnce());
+  const left = Object.keys(await browser.storage.local.get(null));
+  expect(left.sort()).toEqual(['baseUrl', ...Object.keys(kept)].sort());
+});
+
+test.each([
+  ['dashboard', () => <Dashboard />],
+  ['popup', () => <App />],
+])('%s: a first read that fails does not say "loading" for ever', async (_, page) => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  await browser.storage.local.set({
+    baseUrl: 'https://moodle.example.ac.il',
+    exams: { items: 5, readAt: 1 },
+  });
+  render(page(), root);
+  await shows(he.brokenTitle.message);
+});
+
+test('settings right after connecting Moodle: what to do next; on later visits the usual order', async () => {
+  let granted = false;
+  contains.mockImplementation(async ({ origins }) => !origins[0].includes('wwwi') && granted);
+  request.mockImplementation(async () => (granted = true));
+  render(<Options />, root);
+  await shows(he.saveButton.message);
+  root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+  await shows(he.moodleConnected.message);
+  const [reminders, moodle, yedion] = [
+    he.settingsReminders.message,
+    he.settingsConnection.message,
+    he.settingsYedion.message,
+  ];
+  expect(headings()).toEqual([yedion, reminders, moodle]);
+  const open = root.querySelector('main > .card a.primary')!;
+  expect(open.getAttribute('href')).toBe('dashboard.html');
+  await vi.waitFor(() => expect(document.activeElement).toBe(open));
+
+  render(null, root);
+  render(<Options />, root);
+  await vi.waitFor(() => expect(headings()).toEqual([reminders, moodle, yedion]));
+  expect(root.textContent).not.toContain(he.moodleConnected.message);
+});
+
+test('popup without מידע-נט says where the exams will be', async () => {
+  contains.mockImplementation(async ({ origins }) => !origins[0].includes('wwwi'));
+  await browser.storage.local.set({ baseUrl: 'https://moodle.colman.ac.il' });
+  render(<App />, root);
+  await shows(he.connectLine.message);
+  const link = [...root.querySelectorAll('a')].find((a) =>
+    a.textContent!.startsWith(he.connectLine.message),
+  )!;
+  expect(link.getAttribute('href')).toMatch(/dashboard\.html#week$/);
+});
+
+test.each([
+  ['assign', true],
+  ['quiz', false],
+])('top card: handing in is offered for an assignment, not a %s', async (kind, offered) => {
+  const activity = {
+    id: 5,
+    kind,
+    title: 'עבודה',
+    url: `https://moodle.example.ac.il/mod/${kind}/view.php?id=5`,
+    status: 'טרם הוגש',
+    due: TODAY + 24 * hour,
+  };
+  await next({
+    tracker: {
+      baseUrl: 'https://moodle.example.ac.il',
+      fetchedAt: TODAY,
+      courses: [course(1, { activities: [activity] })],
+    },
+  });
+  await vi.waitFor(() => expect(card('task')!.textContent).toContain('עבודה'));
+  const hand = card('task')!.querySelector('a.zoom');
+  expect(hand?.getAttribute('href')).toBe(offered ? '#tasks/1' : undefined);
+  expect(hand?.textContent).toBe(offered ? he.handButton.message : undefined);
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('marking everything as seen is a quiet button', async () => {
+  const changes = { at: 1, files: [], posts: [{ id: 3, url: 'https://x/3', title: 'חדש' }] };
+  await withCourses([course(1, { posts: [], changes })]);
+  await vi.waitFor(() =>
+    expect(root.querySelector('header button.seen')!.className).toBe('quiet seen'),
+  );
 });

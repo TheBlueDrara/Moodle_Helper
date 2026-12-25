@@ -216,8 +216,7 @@ function GradeAlerts() {
 const nothing = async () => ({});
 
 /** Connecting, and the only place that disconnects and deletes. */
-function Yedion() {
-  const access = useYedion(nothing)?.access;
+function Yedion({ access }: { access?: boolean }) {
   const [asking, setAsking] = useState(false);
   const [focus, focusNext] = useFocusNext();
   const cancel = () => {
@@ -276,7 +275,7 @@ function Yedion() {
         </>
       ) : (
         <>
-          <p>{t('testsConnectHint')}</p>
+          <p>{t('yedionFor')}</p>
           <button type="button" class="primary" ref={focus('connect')} onClick={requestYedion}>
             {t('testsConnect')}
           </button>
@@ -288,13 +287,18 @@ function Yedion() {
 
 export function Options() {
   const setup = useSetup();
+  const yedion = useYedion(nothing)?.access;
   const [draft, setDraft] = useState<string>();
   const [result, setResult] = useState<SaveResult | 'failed'>();
   // The connected address is one line until someone wants to change it.
   const [editing, setEditing] = useState(false);
+  /** Moodle was connected on this visit: what to do next comes first. */
+  const [fresh, setFresh] = useState(false);
   const address = useSaved();
   const [focus, focusNext] = useFocusNext();
   const saved = 'baseUrl' in setup ? setup.baseUrl : undefined;
+
+  const connected = setup.state === 'ready';
 
   const submit = (event: Event) => {
     event.preventDefault();
@@ -305,7 +309,9 @@ export function Options() {
         if (next !== 'saved') return;
         setDraft(undefined);
         setEditing(false);
-        focusNext('change');
+        const first = !connected && yedion === false;
+        if (first) setFresh(true);
+        focusNext(first ? 'open' : 'change');
         address.said();
       },
       () => setResult('failed'),
@@ -314,7 +320,6 @@ export function Options() {
 
   if (setup.state === 'loading') return null;
   const error = result && result !== 'saved' ? t(ERROR_KEYS[result]) : undefined;
-  const connected = setup.state === 'ready';
   const closed = connected && !editing && !error;
   const moodle = (
     <section class="card" key="moodle">
@@ -400,12 +405,29 @@ export function Options() {
       <GradeAlerts />
     </section>
   );
+  const card = <Yedion key="yedion" access={yedion} />;
+  const welcome = (
+    <section class="card" key="welcome">
+      <p class="ok-mark">
+        <span aria-hidden="true">✓ </span>
+        {t('moodleConnected')}
+      </p>
+      <p>
+        <a class="button primary" href="dashboard.html" target="_blank" ref={focus('open')}>
+          {t('openDashboard')}
+        </a>
+      </p>
+    </section>
+  );
   return (
     <main>
       <h1>{t('settingsTitle')}</h1>
       {/* What people come to change is first; a missing connection comes before it. */}
-      {connected ? [reminders, moodle] : [moodle, reminders]}
-      <Yedion key="yedion" />
+      {!connected
+        ? [moodle, reminders, card]
+        : fresh && yedion === false
+          ? [welcome, card, reminders, moodle]
+          : [reminders, moodle, card]}
       <p key="help">
         <a href="dashboard.html#help" target="_blank">
           {t('helpAll')}

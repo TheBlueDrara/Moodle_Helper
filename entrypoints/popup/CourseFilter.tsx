@@ -34,7 +34,8 @@ export function useCourseFilter(open: Item[], names: Map<number, string>, now: n
         <select
           ref={select}
           value={String(course ?? '')}
-          onChange={(e) => setChosen(Number(e.currentTarget.value) || undefined)}
+          // "0" is the items without a course; "" is all of them.
+          onChange={({ currentTarget: { value } }) => setChosen(value ? Number(value) : undefined)}
         >
           <option value="">{t('filterAll')}</option>
           {[...courses]

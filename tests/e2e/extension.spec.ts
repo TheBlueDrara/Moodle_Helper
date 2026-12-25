@@ -772,8 +772,9 @@ test(`what's next`, async ({ moodle }, info) => {
   await unconnected.setViewportSize({ width: 1100, height: 700 });
   await unconnected.goto(url);
   await expect(unconnected.locator('#panel-week .box button')).toBeVisible();
-  // Only Moodle's parts of the thin line: the next task, and the meeting with its Zoom link.
-  await expect(unconnected.locator('.now a')).toHaveCount(3);
+  // Moodle's parts of the thin line (the next task, and the meeting with its Zoom link), and where
+  // the exams will be.
+  await expect(unconnected.locator('.now a')).toHaveCount(4);
   await shootWidths(unconnected, info, 'week-unconnected');
   await unconnected.close();
 
@@ -1785,7 +1786,7 @@ test(`the look: titles over tiles, no sideways scroll, a steady refresh button`,
     expect(await headerHeight(), `header while loading at ${width}`).toBe(height);
     await shoot(page, info, `refresh-ring-${width}`);
     await page.evaluate(() => Object.assign(window, { hold: false }));
-    await expect(page.locator('header .said')).toHaveText('✓ עודכן עכשיו');
+    await expect(page.locator('header .said')).toHaveText('✓ Moodle עודכן עכשיו');
     const after = (await button.boundingBox())!;
     expect([after.x, after.width]).toEqual([before.x, before.width]);
     expect(await headerHeight(), `header after at ${width}`).toBe(height);
@@ -2815,14 +2816,15 @@ test('the exam dates load with one press', async ({ moodle }, info) => {
   // Again, from the button under the exams filter, with a room that was set since.
   await dashboard.locator('.chip[href="#tests/exams"]').click();
   yedion.state.room = '512';
+  const update = panel.locator('.read-at').getByRole('button', { name: 'עדכון מועדי המבחנים' });
   const again = panel.locator('.exams-again');
-  await again.getByRole('button', { name: 'עדכון מועדי המבחנים' }).click();
+  await update.click();
   await expect(again.locator('[data-line]')).toHaveText('מועדי המבחנים עודכנו.');
   await expect(rows.first()).toContainText('512');
   await expect.poll(() => context.pages().length).toBe(before);
 
   yedion.state.brokenExams = true;
-  await again.getByRole('button', { name: 'עדכון מועדי המבחנים' }).click();
+  await update.click();
   await expect(again.locator('[data-line]')).toContainText('לא הצלחנו לטעון');
   await expect(panel.locator('.notice').filter({ hasText: 'לא ניתן היה לקרוא' })).toBeVisible();
   await expect(rows.first()).toContainText('512');

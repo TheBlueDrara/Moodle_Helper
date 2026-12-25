@@ -150,3 +150,25 @@ test('course colours: saved with the courses, kept when the list fails, per site
   await refresh();
   expect(await readCourseColors(BASE)).toEqual(slots);
 });
+
+test('an event with no course, address or duration is listed, not the whole list lost', async () => {
+  vi.spyOn(browser.i18n, 'getMessage').mockImplementation((key: string) => key);
+  const [first] = timeline[0]!.data.events;
+  const odd = [
+    { ...first, id: 1, course: null, url: null, timeduration: null },
+    { id: 2, name: 'אירוע', timesort: first!.timesort },
+  ];
+  serve({
+    core_calendar_get_action_events_by_timesort: [
+      { error: false, data: { events: [...odd, first], lastid: first!.id } },
+    ],
+  });
+  const result = await refresh();
+  const items = result.ok ? result.cache.items : [];
+  expect(items).toHaveLength(3);
+  expect(items[1]).toMatchObject({
+    course: { id: 0, name: 'courseNone' },
+    url: `${BASE}/my/`,
+    durationMs: 0,
+  });
+});

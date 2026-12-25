@@ -328,7 +328,16 @@ export function Files({ look, tab, files, courses, loaded, total, open }: Props)
         courses={courses}
         extra={
           all.length > 0 && (
-            <>
+            <DateLine
+              label="filesDate"
+              direction="back"
+              noMonth
+              range={range}
+              onChange={setRange}
+              result={result}
+            >
+              {undated && <span class="muted">{t('filesUndated')}</span>}
+              {/* On this line: a line of its own would push the row that was just hidden. */}
               {hiddenCount > 0 && (
                 <label class="show-hidden">
                   <input
@@ -344,17 +353,7 @@ export function Files({ look, tab, files, courses, loaded, total, open }: Props)
                   </span>
                 </label>
               )}
-              <DateLine
-                label="filesDate"
-                direction="back"
-                noMonth
-                range={range}
-                onChange={setRange}
-                result={result}
-              >
-                {undated && <span class="muted">{t('filesUndated')}</span>}
-              </DateLine>
-            </>
+            </DateLine>
           )
         }
       >

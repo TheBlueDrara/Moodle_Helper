@@ -1,4 +1,5 @@
 import { israelDay } from '../israelTime';
+import { t } from '../page';
 import type { MoodleEvent } from './moodleClient';
 
 export interface Item {
@@ -46,11 +47,14 @@ export function toItem(event: MoodleEvent, baseUrl: string): Item {
     id: event.id,
     kind: event.modulename === 'zoom' ? 'meeting' : 'homework',
     title: plainText(event.activityname || event.name),
-    course: { id: event.course.id, name: plainText(event.course.fullname) },
+    // 0: no course, so nothing may link to it.
+    course: event.course
+      ? { id: event.course.id, name: plainText(event.course.fullname) }
+      : { id: 0, name: t('courseNone') },
     at: event.timesort * 1000,
-    durationMs: event.timeduration * 1000,
+    durationMs: (event.timeduration ?? 0) * 1000,
     actionable: event.action?.actionable ?? false,
-    url: safeUrl(event.url, baseUrl),
+    url: safeUrl(event.url ?? '', baseUrl),
   };
 }
 

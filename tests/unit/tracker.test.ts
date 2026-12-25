@@ -10,6 +10,7 @@ import {
   statusLabel,
 } from '../../lib/moodle/tracker';
 import type { Item } from '../../lib/moodle/items';
+import { markSeen, readSeen, whatsNew } from '../../lib/moodle/changes';
 import denied from '../fixtures/error-accessdenied.json';
 import loggedOut from '../fixtures/error-servicerequireslogin.json';
 import overview from '../fixtures/overview-assign.json';
@@ -266,6 +267,11 @@ test.each([
   ['no rows', listPage(''), []],
   ['another page', `<body id="page-login-index">${row(1, 'ציון')}`, undefined],
   ['rows that cannot be read', listPage('<tr data-region="discussion-list-item"></tr>'), undefined],
+  [
+    'links to messages in new markup',
+    listPage('<div class="post"><a href="https://x/mod/forum/discuss.php?d=5">ציון</a></div>'),
+    undefined,
+  ],
 ])('forum list: %s', async (_, html, posts) => {
   expect(await forum(html)).toEqual(posts);
 });
@@ -378,4 +384,25 @@ test('a dated quiz missing from the homework list is finished, but only where th
   const [course] = markFinished(courses, { items: [item(2)], fetchedAt: NOW });
   expect(course!.activities.filter((a) => a.finished).map((a) => a.id)).toEqual([1]);
   expect(course!.activities.filter((a) => isOpen(a, NOW)).map((a) => a.id)).toEqual([2, 3, 5]);
+});
+
+test('a course that fails keeps its activities, and nothing of it is announced as new', async () => {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  serve((_, modname) => answer(modname));
+  const good = await loadTracker();
+  if (!good.ok) throw new Error(good.error);
+  // "Seen" was pressed on what is shown.
+  await browser.storage.local.set({ seen: markSeen(good.tracker, await readSeen(BASE)) });
+
+  serve((id, modname) => (id === 2 && modname === 'quiz' ? denied : answer(modname)));
+  const bad = await loadTracker();
+  if (!bad.ok) throw new Error(bad.error);
+  expect(bad.tracker.courses[1]!.failed).toBe(true);
+  expect(bad.tracker.courses[1]!.activities).toEqual(good.tracker.courses[1]!.activities);
+  expect(whatsNew(bad.tracker, await readSeen(BASE))).toEqual([]);
+  // And still after it works again.
+  serve((_, modname) => answer(modname));
+  const again = await loadTracker();
+  if (!again.ok) throw new Error(again.error);
+  expect(whatsNew(again.tracker, await readSeen(BASE))).toEqual([]);
 });

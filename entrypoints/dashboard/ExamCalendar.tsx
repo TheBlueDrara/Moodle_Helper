@@ -4,19 +4,21 @@ import { dayWords, israelDay } from '../../lib/israelTime';
 import { t } from '../../lib/page';
 import type { Block, Course, Tests } from '../../lib/tabs';
 import { examMark, examSoon, type Exam, type Saved } from '../../lib/yedion/schedule';
+import { loadList } from './getFile';
 import {
   Box,
   clock,
   colorClass,
   ConnectBox,
-  dayAndTime,
+  EXAM_LINES,
   ExamNotices,
   examState,
-  fullDate,
   mediumDay,
+  ReadAt,
   shortDay,
   type Look,
 } from './parts';
+import type { usePress } from './usePress';
 
 export interface Ahead {
   exam: Exam;
@@ -41,13 +43,17 @@ function Tile(props: { look: Look; it: Ahead; now: number; today: boolean }) {
   const hour = exam.timed ? clock(exam.start) : t('examCalNoHour');
   const { day } = dayWords(exam.start, now, t('locale'));
   const mark = examMark(exam, now);
+  const soon = !mark && !today && examSoon(exam.start, now);
+  // What is seen comes first and in the same order, so that the name holds the visible text.
   const spoken = [
     name,
-    exam.type,
     sitting,
-    exam.timed ? dayAndTime(exam.start) : `${shortDay(exam.start)}, ${hour}`,
-    day,
-    mark && t(mark),
+    hour,
+    typed && exam.type,
+    mark ? t(mark) : soon && day,
+    !typed && exam.type,
+    shortDay(exam.start),
+    !soon && day,
   ];
   const late = lateSitting(exam.sitting) ? ' late' : '';
   return (
@@ -77,8 +83,7 @@ function Tile(props: { look: Look; it: Ahead; now: number; today: boolean }) {
       {mark ? (
         <span class="pill warn">{t(mark)}</span>
       ) : (
-        examSoon(exam.start, now) &&
-        !today && (
+        soon && (
           <span class="pill warn">
             ◷ <bdi>{day}</bdi>
           </span>
@@ -97,8 +102,9 @@ export function ExamCalendar(props: {
   ahead: number;
   shown: Ahead[];
   filtering: boolean;
+  press: ReturnType<typeof usePress>;
 }) {
-  const { look, now, access, exams, ahead, shown, filtering } = props;
+  const { look, now, access, exams, ahead, shown, filtering, press } = props;
   const cells = examCalendar(shown, now, filtering);
   const today = israelDay(now);
   const load = <a href="#tests/exams">{t('calLoadExams')}</a>;
@@ -168,9 +174,15 @@ export function ExamCalendar(props: {
       )}
       {access && exams && (
         <div class="foot">
-          <p class="muted">
-            {t('testsReadAt')} <bdi>{fullDate(exams.readAt)}</bdi>
-          </p>
+          <ReadAt at={exams.readAt}>
+            {press.button(
+              'exams-foot',
+              (report, signal) => loadList('exams', report, signal),
+              'examsUpdate',
+              'quiet',
+            )}
+          </ReadAt>
+          {press.line('exams-foot', EXAM_LINES)}
         </div>
       )}
     </>

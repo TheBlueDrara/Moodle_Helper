@@ -273,6 +273,16 @@ input[type='checkbox'] {
   background: var(--surface);
 }
 
+.card[role='alert'] {
+  display: grid;
+  justify-items: start;
+  gap: var(--s3);
+}
+
+.card[role='alert'] > p {
+  margin: 0;
+}
+
 .notice {
   margin-block-start: var(--s4);
   padding: var(--s3) var(--s4);

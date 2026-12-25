@@ -43,13 +43,15 @@ import {
   CourseCard,
   datedExam,
   dayAndTime,
+  EXAM_LINES,
   ExamNotices,
+  fullDate,
   examState,
   Notice,
-  fullDate,
   mediumDay,
   NewCount,
   Part,
+  ReadAt,
   Row,
   shortDay,
   Title,
@@ -71,13 +73,6 @@ const FILE_LINES: Record<FileState, string> = {
   done: 'getDone',
   failed: 'getFailed',
   missing: 'getMissing',
-};
-
-const EXAM_LINES: Lines = {
-  working: 'examsWorking',
-  login: 'examsLogin',
-  done: 'examsDone',
-  failed: 'examsFailed',
 };
 
 /** Where an exam button is: by the box and notices, or at the bottom. Test keys have a "|". */
@@ -704,11 +699,7 @@ export function Tests(props: Props) {
   const { look, tab, view, now, loaded, courses, access, tests, exams, courseGrades } = props;
   const tools = useTestTools();
   const opened = useRef(new Set<string>()).current;
-  const readAt = Math.min(
-    ...[tests && (tests.tests.length || !tests.unreadable) && tests.readAt, exams?.readAt].filter(
-      (at): at is number => typeof at === 'number',
-    ),
-  );
+  const testsAt = tests && (tests.tests.length || !tests.unreadable) ? tests.readAt : undefined;
   // "Nothing" may be said only when everything was checked.
   const allChecked = loaded && courses > 0 && tab.empty.length === courses;
   const noRooms = noRoomsYet(tab.blocks.flatMap((b) => b.exams.map((e) => e.exam)));
@@ -744,8 +735,6 @@ export function Tests(props: Props) {
   const needExams = view !== 'grades' && !exams;
   const { past, old } = examState(exams, now);
   const flagged = !!(exams?.unreadable || past || old);
-  // Under the exams filter, the date is the exams' own.
-  const shownAt = view === 'exams' ? (exams?.readAt ?? Infinity) : readAt;
   const checked =
     loaded &&
     (view === 'grades' ? tests && !tests.unreadable : exams && !exams.unreadable && !past);
@@ -757,6 +746,12 @@ export function Tests(props: Props) {
     gradeItems.length > 0 &&
     (view === 'grades' ||
       (view === 'all' && (tab.extra.length > 0 || blocks.some((b) => b.grades.length))));
+  // The oldest of what this view shows: one line for all of it.
+  const oldest = Math.min(
+    ...[testsAt, exams?.readAt, gradesOnScreen ? courseGrades!.readAt : undefined].filter(
+      (at): at is number => typeof at === 'number',
+    ),
+  );
   const files =
     view !== 'exams' || viewed.some((b) => b.exams.some((entry) => entry.test !== undefined));
   return (
@@ -805,21 +800,16 @@ export function Tests(props: Props) {
       {view === 'grades' && tools.gradesLine('grades-main')}
       <div class="viewbar">
         <nav class="bar" aria-label={t('testsFilter')}>
-          {TESTS_VIEWS.map((id) => {
-            const rows = [...testsView(tab.blocks, id).flatMap(rowsOf), ...extraOf(id)];
-            const n = byDate(rows, DATE_LINES[id][1]).shown.length;
-            return (
-              <a
-                key={id}
-                class="chip"
-                href={id === 'all' ? '#tests' : `#tests/${id}`}
-                aria-current={view === id ? 'true' : undefined}
-              >
-                {t(VIEWS[id])}
-                {n > 0 && <bdi>{n}</bdi>}
-              </a>
-            );
-          })}
+          {TESTS_VIEWS.map((id) => (
+            <a
+              key={id}
+              class="chip"
+              href={id === 'all' ? '#tests' : `#tests/${id}`}
+              aria-current={view === id ? 'true' : undefined}
+            >
+              {t(VIEWS[id])}
+            </a>
+          ))}
         </nav>
         {all.length > 0 && (
           <DateLine
@@ -931,37 +921,29 @@ export function Tests(props: Props) {
                 {t('courseGradesInList')} <bdi>{without}</bdi> {t('courseGradesWithout')}
               </p>
             )}
-            <p class="muted">
-              {t('courseGradesReadAt')} <bdi>{fullDate(courseGrades!.readAt)}</bdi>
-            </p>
-            <div class="exams-again">
+            <ReadAt at={courseGrades!.readAt} label="courseGradesReadAt">
               {tools.gradesButton('grades-foot', true)}
-              {tools.gradesLine('grades-foot')}
-            </div>
+            </ReadAt>
+            <div class="exams-again">{tools.gradesLine('grades-foot')}</div>
           </>
         )}
-        {(view !== 'all' && viewed.length > 0) || (access && Number.isFinite(shownAt)) ? (
+        {view === 'grades' && access && testsAt !== undefined && (
           <p class="muted">
-            {view !== 'all' && viewed.length > 0 && (
-              <>{t(view === 'grades' ? 'testsOnlyGrades' : 'testsOnlyExams')} </>
-            )}
-            {access && Number.isFinite(shownAt) && (
-              <>
-                {t('testsReadAt')} <bdi>{fullDate(shownAt)}</bdi>
-              </>
-            )}
+            {t('testsListReadAt')} <bdi>{fullDate(testsAt)}</bdi>.
           </p>
-        ) : null}
-        <div class="exams-again">
-          {view === 'exams' &&
-            access &&
-            exams &&
-            // It stays beside its own "try again", when a failed reading brings a notice.
-            (!flagged || tools.last === 'exams-foot') &&
-            tools.examButton('exams-foot', true, 'quiet')}
-          {tools.examLine('exams-foot')}
-        </div>
-        {view !== 'exams' && access && tests && (
+        )}
+        {view === 'all' && access && Number.isFinite(oldest) && (
+          <ReadAt at={oldest} label="oldestReadAt" />
+        )}
+        {view === 'exams' && access && exams && (
+          <ReadAt at={exams.readAt}>
+            {/* It stays beside its own "try again", when a failed reading brings a notice. */}
+            {(!flagged || tools.last === 'exams-foot') &&
+              tools.examButton('exams-foot', true, 'quiet')}
+          </ReadAt>
+        )}
+        <div class="exams-again">{tools.examLine('exams-foot')}</div>
+        {view === 'grades' && access && tests && (
           <p class="muted">
             {t('averageHint')} <YedionLink />
           </p>

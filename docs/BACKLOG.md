@@ -12,11 +12,11 @@ The one list of what is being done and what comes next, kept by the `project-man
 
 ## Next (approved by the user, in this order)
 
-1. **1.1.0, completes the MVP** (user, 2026-12-25, about these three: "this should be part of mvp"). 1.0.0 went out without them.
+1. **1.1.0, completes the MVP. Done 2026-12-25, except the NotebookLM pictures** (user, 2026-12-25, about these three: "this should be part of mvp"). 1.0.0 went out without them.
    - **Final grades** from מידע-נט: "רשימת ציונים", all years with one press. The college's own word is shown ("טרם", "זכוי"), and a number once there is one. Never an average of our own.
    - **Extra questions at hand-in** (AI, name): the panel shows any standard extra field of the task's form with Moodle's own words. Nothing is chosen beforehand; the name is filled in and can be changed. The real form with the AI question was never seen.
    - **NotebookLM guide:** real pictures for steps 3 and 4: later (user, 2026-12-25). The shots are listed in DOWNLOADS.md.
-2. **1.2.0, sturdy and easy** (user, 2026-12-25: "check if all features are built sturdy ... and that the UI is built for easy usage"). Found and planned in [STURDY.md](STURDY.md): S2 to S6 and U1 to U11 (S1 and S7 went into 1.1.0), and S10 of [SECURITY.md](SECURITY.md); S8 and S9 were dropped by the user.
+2. **1.2.0, sturdy and easy. Done 2026-12-25** (user, 2026-12-25: "check if all features are built sturdy ... and that the UI is built for easy usage"). Found and planned in [STURDY.md](STURDY.md): S2 to S6 and U1 to U11 (S1 and S7 went into 1.1.0), and S10 of [SECURITY.md](SECURITY.md); S8 and S9 were dropped by the user.
 
 Exact values for the look: [LOOK-VALUES.md](LOOK-VALUES.md).
 

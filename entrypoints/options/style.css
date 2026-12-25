@@ -14,6 +14,10 @@ h2 {
   font-size: var(--fs-l);
 }
 
+.card > :first-child {
+  margin-block-start: 0;
+}
+
 .card > :last-child {
   margin-block-end: 0;
 }

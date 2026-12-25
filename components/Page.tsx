@@ -1,11 +1,13 @@
 /** The parts shared by the popup and the dashboard. */
 import type { ComponentChildren } from 'preact';
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useErrorBoundary, useRef, useState } from 'preact/hooks';
 import { relativeTime } from '../lib/moodle/items';
 import type { MoodleErrorCode } from '../lib/moodle/moodleClient';
 import { t } from '../lib/page';
 import type { Change } from '../lib/moodle/lessonChange';
+import { RELOADABLE } from '../lib/reloadable';
 import { checkMinutes } from '../lib/settings';
+import { useBroken } from '../lib/useBroken';
 import { useSetup } from '../lib/useSetup';
 
 const ERROR_KEYS: Record<MoodleErrorCode, string> = {
@@ -54,6 +56,35 @@ export function OpenSettings({ primary, quiet }: { primary?: boolean; quiet?: bo
 
 /** Shows the page only once setup is done. The page then brings its own `Header`. */
 export function Page({ children }: { children: (baseUrl: string) => ComponentChildren }) {
+  const [broken] = useErrorBoundary((error) => console.error('The page broke', error));
+  return broken ? <Broken /> : <Ready>{children}</Ready>;
+}
+
+/** Saved data that can't be shown must not leave the page blank for ever. */
+function Broken() {
+  return (
+    <main>
+      <Header />
+      <div role="alert" class="card">
+        <p>
+          <strong>{t('brokenTitle')}</strong>
+        </p>
+        <p>{t('brokenKept')}</p>
+        <button
+          type="button"
+          class="primary"
+          onClick={() =>
+            void browser.storage.local.remove(RELOADABLE).then(() => location.reload())
+          }
+        >
+          {t('brokenReload')}
+        </button>
+      </div>
+    </main>
+  );
+}
+
+function Ready({ children }: { children: (baseUrl: string) => ComponentChildren }) {
   const setup = useSetup();
   return (
     <main>
@@ -81,6 +112,7 @@ export function useMoodleData<R extends { ok: true }, T>(
   live?: boolean,
 ) {
   const [data, setData] = useState<T>();
+  const broke = useBroken();
   const [error, setError] = useState<MoodleErrorCode>();
   const [loading, setLoading] = useState(true);
 
@@ -110,9 +142,9 @@ export function useMoodleData<R extends { ok: true }, T>(
 
   useEffect(() => {
     // Show saved data at once, unless fresh data somehow got there first.
-    void read(baseUrl).then((saved) => setData((current) => current ?? saved));
+    void read(baseUrl).then((saved) => setData((current) => current ?? saved), broke);
     void refresh();
-  }, [baseUrl, read, refresh]);
+  }, [baseUrl, read, refresh, broke]);
 
   // Longer than the worker's own period, so that it goes first.
   const wait = useRef(35 * 60_000);

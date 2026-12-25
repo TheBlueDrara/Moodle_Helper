@@ -12,10 +12,19 @@
     "message": "מטלות פתוחות, מועדי הגשה וקישורים מהירים ל-Moodle"
   },
   "setupNeeded": {
-    "message": "צריך להגדיר את כתובת ה-Moodle לפני שמתחילים."
+    "message": "נשאר רק לאשר גישה ל-Moodle."
   },
   "accessMissing": {
     "message": "לתוסף אין כרגע גישה לאתר ה-Moodle. אפשר לאשר אותה בהגדרות."
+  },
+  "brokenTitle": {
+    "message": "משהו השתבש בתצוגה"
+  },
+  "brokenKept": {
+    "message": "המשימות, ההערות וההגדרות שלך נשארות. מה שנקרא ממידע-נט צריך לטעון שוב."
+  },
+  "brokenReload": {
+    "message": "טעינה מחדש"
   },
   "openSettings": {
     "message": "פתיחת ההגדרות"
@@ -57,10 +66,10 @@
     "message": "רענון"
   },
   "updated": {
-    "message": "עודכן"
+    "message": "Moodle עודכן"
   },
   "updatedNow": {
-    "message": "עודכן עכשיו"
+    "message": "Moodle עודכן עכשיו"
   },
   "group_overdue": {
     "message": "באיחור, עדיין אפשר להגיש"
@@ -108,7 +117,7 @@
     "message": "לוח שנה"
   },
   "linkMessages": {
-    "message": "הודעות"
+    "message": "הודעות פרטיות"
   },
   "linkNotifications": {
     "message": "התראות"
@@ -129,7 +138,7 @@
     "message": "תזכורת לפני מועד הגשה, משימה שלי, מבחן או סוף הזמן לערעור"
   },
   "openDashboard": {
-    "message": "כל המטלות, ההודעות והציונים"
+    "message": "פתיחת הדף המלא"
   },
   "columnGrade": {
     "message": "ציון"
@@ -151,6 +160,12 @@
   },
   "testsConnect": {
     "message": "חיבור מידע-נט"
+  },
+  "connectLine": {
+    "message": "מבחנים ושיעורים יופיעו כאן אחרי חיבור מידע-נט"
+  },
+  "yedionFor": {
+    "message": "כדי לראות שיעורים, מבחנים וציונים."
   },
   "testsOpenHint": {
     "message": "כדי לראות ציונים ומחברות: לפתוח את מידע-נט, לבחור בחינות ← הצגת מחברות - בחינה וללחוץ על \"ביצוע\"."
@@ -206,6 +221,18 @@
   "testsReadAt": {
     "message": "נקרא ממידע-נט:"
   },
+  "oldestReadAt": {
+    "message": "הנתון הישן ביותר ממידע-נט:"
+  },
+  "courseGradesReadAt": {
+    "message": "ציוני הקורס נקראו ממידע-נט:"
+  },
+  "testsListReadAt": {
+    "message": "רשימת המבחנים נקראה ממידע-נט:"
+  },
+  "notAuto": {
+    "message": "לא מתעדכן לבד."
+  },
   "testsDisconnect": {
     "message": "ניתוק ומחיקה"
   },
@@ -232,6 +259,9 @@
   },
   "settingsConnection": {
     "message": "חיבור ל-Moodle"
+  },
+  "moodleConnected": {
+    "message": "Moodle מחובר."
   },
   "settingsReminders": {
     "message": "תזכורות והתראות"
@@ -570,7 +600,7 @@
     "message": "לא נמצאו קורסים ב-Moodle. קורס חדש יופיע כאן."
   },
   "searchLabel": {
-    "message": "חיפוש לפי שם: פריטים בקורסים ומסכים במידע-נט"
+    "message": "חיפוש קובץ, או מסך במידע-נט"
   },
   "searchLoading": {
     "message": "טוענים את רשימת הפריטים מהקורסים…"
@@ -808,6 +838,9 @@
   },
   "courseUnknown": {
     "message": "לא נמצא קורס מתאים ב-Moodle"
+  },
+  "courseNone": {
+    "message": "בלי קורס"
   },
   "filesRecent": {
     "message": "נוספו או עודכנו לאחרונה"
@@ -1070,12 +1103,6 @@
   "testsExams": {
     "message": "מבחנים קרובים"
   },
-  "testsOnlyGrades": {
-    "message": "מוצגים רק קורסים שיש בהם ציונים או מבחנים שנבדקים."
-  },
-  "testsOnlyExams": {
-    "message": "מוצגים רק קורסים שיש להם מבחן קרוב."
-  },
   "gradesEmpty": {
     "message": "לא נמצאו ציונים. ציון חדש יופיע כאן."
   },
@@ -1333,6 +1360,9 @@
   },
   "weekLessons": {
     "message": "שיעורים"
+  },
+  "weekExams": {
+    "message": "לוח מבחנים"
   },
   "examCalDays": {
     "message": "א׳ ב׳ ג׳ ד׳ ה׳ ו׳ שבת"
@@ -2620,9 +2650,6 @@
   },
   "courseGradesWithout": {
     "message": "עוד בלי ציון."
-  },
-  "courseGradesReadAt": {
-    "message": "ציוני הקורס נקראו:"
   },
   "courseGradesUpdate": {
     "message": "עדכון ציוני הקורס"

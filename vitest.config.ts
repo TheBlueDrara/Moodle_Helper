@@ -3,5 +3,6 @@ import { WxtVitest } from 'wxt/testing/vitest-plugin';
 
 export default defineConfig({
   plugins: [WxtVitest()],
+  oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
   test: { environment: 'happy-dom', include: ['tests/unit/**/*.test.{ts,tsx}'] },
 });

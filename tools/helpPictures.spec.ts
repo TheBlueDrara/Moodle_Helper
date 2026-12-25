@@ -288,7 +288,12 @@ test('the popup and the side panel', async ({ app }) => {
   await app.set(invented(app.moodle.url));
   const popup = await app.page('popup.html');
   // The popup is 360 px wide: narrowed here, or the framed button does not fit in a picture.
-  await popup.addStyleTag({ content: 'html, body { inline-size: 330px !important }' });
+  // Not `addStyleTag`: the content security policy refuses it.
+  await popup.evaluate(() => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync('html, body { inline-size: 330px !important }');
+    document.adoptedStyleSheets.push(sheet);
+  });
   await popup.setViewportSize({ width: 330, height: 600 });
   const side = popup.getByRole('button', { name: 'השארת הרשימה פתוחה בצד' });
   await expect(popup.locator('a.item').first()).toBeVisible();

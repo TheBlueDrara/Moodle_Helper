@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'preact/hooks';
+import { useBroken } from './useBroken';
 import { YEDION_ORIGIN } from './yedion/yedion';
 
 /** The connection to מידע-נט and what was saved from it. `read` must be a stable function. */
 export function useYedion<T>(read: () => Promise<T>) {
   const [state, setState] = useState<T & { access: boolean }>();
+  const broke = useBroken();
   useEffect(() => {
     let active = true;
     const refresh = async () => {
@@ -11,7 +13,7 @@ export function useYedion<T>(read: () => Promise<T>) {
       const saved = await read();
       if (active) setState({ ...saved, access });
     };
-    const changed = () => void refresh();
+    const changed = () => void refresh().catch(broke);
     changed();
     browser.storage.onChanged.addListener(changed);
     browser.permissions.onAdded.addListener(changed);
@@ -22,7 +24,7 @@ export function useYedion<T>(read: () => Promise<T>) {
       browser.permissions.onAdded.removeListener(changed);
       browser.permissions.onRemoved.removeListener(changed);
     };
-  }, [read]);
+  }, [read, broke]);
   return state;
 }
 

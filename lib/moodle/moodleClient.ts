@@ -33,9 +33,10 @@ const eventsSchema = z.object({
       activityname: z.string().nullish(),
       modulename: z.string().nullish(),
       timesort: z.number(),
-      timeduration: z.number(),
-      url: z.string(),
-      course: z.object({ id: z.number(), fullname: z.string() }),
+      // Moodle's site and user events can lack these three: one must not fail the whole list.
+      timeduration: z.number().nullish(),
+      url: z.string().nullish(),
+      course: z.object({ id: z.number(), fullname: z.string() }).nullish(),
       action: z.object({ actionable: z.boolean() }).nullish(),
     }),
   ),
@@ -354,7 +355,8 @@ export async function getForumPosts(baseUrl: string, cmid: number): Promise<Post
     const seconds = Number(attribute(time, 'data-timestamp'));
     return [{ id: Number(id), title, at: seconds ? seconds * 1000 : undefined }];
   });
-  if (rows.length && !posts.length) return undefined;
+  // Links to messages and no readable row: the markup changed. That is not an empty board.
+  if (!posts.length && (rows.length || /discuss\.php\?d=\d/.test(html))) return undefined;
   return posts;
 }
 

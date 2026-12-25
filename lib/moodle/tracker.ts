@@ -273,12 +273,13 @@ export function loadTracker(): Promise<TrackerResult> {
         if (!(error instanceof MoodleError) || error.code !== 'UNEXPECTED_SHAPE') throw error;
         console.warn('Could not load a course', error);
         const kept = {
+          activities: old?.activities ?? [],
           posts: old?.posts,
           postsFailed: true as const,
           changes: old?.changes,
           changesFailed: true as const,
         };
-        courses.push({ id, name, activities: [], failed: true, ...kept });
+        courses.push({ id, name, failed: true, ...kept });
       }
     }
     const tracker: Tracker = { baseUrl, fetchedAt, courses, ...(firstRun && { firstRun }) };

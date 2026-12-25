@@ -74,3 +74,14 @@ test('while an old list updates, no hits yet is not "no results"', async () => {
   root.querySelector('input')!.dispatchEvent(new Event('focus'));
   await vi.waitFor(() => expect(status()).toBe(he.searchLoading.message));
 });
+
+test.each([
+  ['a fresh list', Date.now(), false],
+  ['a list over a day old', Date.now() - 90_000_000, true],
+])('the date and the update button: %s', async (_, at, shown) => {
+  await show(at, [{ id: 1, name: 'sheet', url: page(1) }]);
+  type('sheet');
+  await vi.waitFor(() => expect(status()).toBe(`${he.searchCount.message} 1`));
+  expect(root.querySelector('.search-foot button') !== null).toBe(shown);
+  expect(root.textContent!.includes(he.searchListFrom.message)).toBe(shown);
+});

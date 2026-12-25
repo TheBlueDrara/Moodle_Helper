@@ -214,6 +214,8 @@ function Cards(props: {
   line: ReturnType<typeof buildTabs>['line'];
   now: number;
   loading: boolean;
+  /** מידע-נט is not connected. */
+  unconnected: boolean;
   /** Lessons are saved and may be shown. */
   lessons: boolean;
   /** The homework list is good, or on its way: nothing to warn about. */
@@ -221,7 +223,7 @@ function Cards(props: {
   /** What a card says when it has nothing to show. No words for the lesson or the exam: no card. */
   nothing: { task: string; lesson?: string; exam?: string };
 }) {
-  const { look, line, now, loading, lessons, listed, nothing } = props;
+  const { look, line, now, loading, unconnected, lessons, listed, nothing } = props;
   const { task, late, lateOwn, lateIn, lesson, exam } = line;
   const own = !!task?.entry.own;
   // From three days ahead the large words are the days alone, and the date goes under them.
@@ -267,6 +269,15 @@ function Cards(props: {
           : { href: '#tasks', state: nothing.task }),
         marks: (
           <>
+            {task && !own && task.entry.module === 'assign' && !!task.course?.id && (
+              <a
+                class="zoom"
+                href={`#tasks/${task.course.id}`}
+                aria-label={`${t('handButton')}: ${task.entry.title}`}
+              >
+                {t('handButton')}
+              </a>
+            )}
             {/* Or it looks as if Moodle has nothing sooner. */}
             {own && !listed && <span class="pill warn">{t('lineStale')}</span>}
             {late > 0 && (
@@ -368,6 +379,13 @@ function Cards(props: {
               {t('loading')}
             </span>
           </div>
+        ) : kind === 'exam' && unconnected ? (
+          <p key={kind} class="tile exam off">
+            <a class="main wide" href="#week">
+              {t('connectLine')}
+              <span aria-hidden="true">{'\u00a0←'}</span>
+            </a>
+          </p>
         ) : (
           card && (
             <Tile
@@ -592,7 +610,7 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
           </span>
         </a>
         {news.button && (
-          <button type="button" class="seen" onClick={(e) => void news.toggle(e)}>
+          <button type="button" class="quiet seen" onClick={(e) => void news.toggle(e)}>
             {t(news.done ? 'newUndo' : 'newSeen')}
           </button>
         )}
@@ -602,6 +620,7 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
         line={tabs.line}
         now={now}
         loading={firstLoad}
+        unconnected={saved?.access === false}
         lessons={!!yedion?.lessons}
         listed={listed || tasks.loading}
         nothing={{

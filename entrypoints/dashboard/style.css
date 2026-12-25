@@ -161,6 +161,14 @@ ul {
   font-weight: 400;
 }
 
+/* Not a card with news: where the exams will be. */
+.tile.off {
+  margin: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
 /* The exam calendar: weeks of seven days, and a list in a narrow window. */
 .cal,
 .cal-head {
@@ -983,6 +991,23 @@ details .row {
   margin-block-start: var(--s5);
 }
 
+.read-at {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3) var(--s4);
+  margin-block-start: var(--s3);
+}
+
+.read-at > p {
+  margin: 0;
+}
+
+.read-at a {
+  font-size: var(--fs-s);
+}
+
+.foot > .read-at,
 .foot > p,
 .foot > details,
 .foot > section > details {
@@ -1136,6 +1161,7 @@ details .row {
 .viewbar > .dates,
 .search-foot > .dates {
   margin-block-start: 0;
+  font-size: var(--fs-m);
 }
 
 .viewbar > .dates {
@@ -2646,4 +2672,24 @@ summary:hover:not(:where(.cards summary)) {
 .sem b,
 .sem .muted {
   display: block;
+}
+
+/* The Zoom link beside the course's name, the task in one line. */
+@media (max-width: 48rem) {
+  .tile.lesson .main.wide {
+    flex: 0 1 auto;
+  }
+
+  .tile.lesson .zoom {
+    order: 1;
+  }
+
+  .tile .cut {
+    -webkit-line-clamp: 1;
+  }
+}
+
+/* The focus moves to a guide's title for a screen reader; a frame around it reads as a field. */
+#panel-help [tabindex='-1']:focus-visible {
+  outline: none;
 }

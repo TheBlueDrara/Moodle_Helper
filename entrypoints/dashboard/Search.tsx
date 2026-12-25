@@ -164,6 +164,11 @@ export function Search({ look, files, courses, extra, children }: Props) {
 
   const found = search(query, baseUrl, courses);
   const failed = courses.filter((c) => c.failed);
+  // The date and the button only when there is something to mend.
+  const stale = !!error || failed.length > 0 || (!!list && Date.now() - list.at > 86_400_000);
+  // Once shown it stays, or the pressed button would go from under the focus.
+  const mend = useRef(false);
+  mend.current ||= stale;
   // Nothing could be loaded: that is not the same as finding nothing.
   const nothing = !list || (list.at === 0 && failed.length > 0);
   const count = found ? found.screens.length + found.items.length : 0;
@@ -201,16 +206,20 @@ export function Search({ look, files, courses, extra, children }: Props) {
             onFocus={() => void load(false)}
           />
         </div>
-        {(error || list || loading || (extra && !searching)) && (
+        {(mend.current || (extra && !searching)) && (
           <div class="muted search-foot">
-            {!!list?.at && (
+            {mend.current && (
               <>
-                {t('searchListFrom')} <bdi>{fullDate(list.at)}</bdi>
+                {!!list?.at && (
+                  <>
+                    {t('searchListFrom')} <bdi>{fullDate(list.at)}</bdi>
+                  </>
+                )}
+                <button type="button" aria-disabled={loading} onClick={() => void load(true)}>
+                  {t(loading ? 'loading' : 'searchUpdate')}
+                </button>
               </>
             )}
-            <button type="button" aria-disabled={loading} onClick={() => void load(true)}>
-              {t(loading ? 'loading' : 'searchUpdate')}
-            </button>
             {!searching && extra}
           </div>
         )}

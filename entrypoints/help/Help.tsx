@@ -60,15 +60,6 @@ export function Help() {
           <p class="muted">{t('helpNoDrag')}</p>
         </Step>
       </ol>
-      <section class="card">
-        <h2>{t('helpBefore')}</h2>
-        <ul>
-          {[1, 2, 3].map((n) => (
-            <li key={n}>{t(`helpBefore${n}`)}</li>
-          ))}
-        </ul>
-      </section>
-      <p>{t('helpRecordings')}</p>
     </main>
   );
 }

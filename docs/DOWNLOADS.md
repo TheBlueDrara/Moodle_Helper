@@ -209,3 +209,4 @@ Choose someone who has not used NotebookLM. Give them the extension and one sent
 - The tip about Chrome's save windows stays, in the panel while loose files are being downloaded: a Chrome that asks where to save does open a window per file.
 - After `ux-expert` saw the pictures: a stopped or unsaved ZIP shows only its summary and buttons; names that end in a digit get an invisible mark on the screen (never in the file's name); `· תיקייה`; the limits line is indented under its choice.
 - After `help-expert` saw the built page: the opening line names the button, the pictures are shorter (612:540), and the drawn folder has the course name of picture 2.
+- The user saw the page and asked to remove the card "לפני שמעלים" and the line about recordings; "the rest is perfect". The panel still says what may be uploaded. Don't bring them back.

@@ -50,7 +50,10 @@ State on 2026-12-25. Rules for working here are in [CLAUDE.md](../CLAUDE.md); th
 - **Help page:** four steps, a picture and one sentence each, designed and reviewed by the new `help-expert` agent (`.claude/agents/help-expert.md`, asked for by the user).
 - **Checked:** 835 unit and 46 browser tests, `ux-expert`, `help-expert`, clean install. On the real site the new code read two real folders in Claude's window: four files (PDF, XLSX), Hebrew names right, and another program opened the ZIP without a fault.
 - **Not checked:** the finished button on the real Moodle from press to saved ZIP, a very big ZIP.
+- **The user, 17:49:** the help page is good, without the card "לפני שמעלים" and the line about recordings. Both are removed, still 0.35.0; the user reloads.
 - **Open: steps 3 and 4 of the help page are drawings**, marked "איור". Waiting for three screenshots of the real NotebookLM by the user (what and how: docs/DOWNLOADS.md; sample files are in `private/help-files/`). Personal data is cut out. To swap one in: replace `public/help/step3.png`, or `step4.png` and `step4.gif`, in the shape 612:540, and take "איור" out of the alt text. Check then the words "הוספת מקורות" and "העלאת מקור", and where the files are dropped.
+
+**Now (17:50): 0.36.0, friendlier empty states everywhere** (docs/BACKLOG.md). `ux-expert` designs the texts, then the `coder` builds them. Never loaded, really nothing, old or failed, and not decided yet must stay four different things.
 
 **AI question at hand-in, still not found.** Looked at four more handed-in tasks (20888, 54813, 20711, 57713): nothing about it. 26331 is not linked on its course's main page and was not opened. The user is asked for a screenshot at their next hand-in.
 

@@ -83,7 +83,9 @@ State on 2026-12-25. Rules for working here are in [CLAUDE.md](../CLAUDE.md); th
 - **Read again before the release:** all large code since the audit in 0.33.1 (downloads, ZIP, Zoom rule, semester list). Nothing to fix. `npm audit`: no known holes.
 - **Not yet tried for real:** a שעת קבלה request, handing in a file, importing the calendar, a smaller copy or sound only by the button.
 - **Waits for the user:** a screenshot of the AI question at hand-in, three NotebookLM screenshots.
-- **Next:** nothing is planned. New work starts when the user picks it (docs/BACKLOG.md).
+- **Now (19:14): 1.1.0 completes the MVP** (user: "this should be part of mvp"): final grades, extra questions at hand-in, real NotebookLM pictures. See docs/BACKLOG.md.
+- **Grades list, seen 19:14:** מידע-נט, "רשימת ציונים": `#R1C1` year (`-1` = all), `#R1C2` semester (`0` = whole year), then "ביצוע". Per semester a `details` with `h3` "שנה תשפ"ז סמסטר א", inside it `.Father > .Box_ph.card`: `h2.pagetitle` (code, name), `.InRange` (credits / hours / "מועד 1"), `.InRange` (kind), lecturer, `strong` "ציון: טרם", a button "התפלגות ציונים", "תאריך אחרון לערעור:". 28 cards, no number yet.
+- **The AI question:** not in any of the forms and tasks looked at. Task 26331 is not linked in the course sections 8 to 13 and was not opened.
 
 **AI question at hand-in, still not found.** Looked at four more handed-in tasks (20888, 54813, 20711, 57713): nothing about it. 26331 is not linked on its course's main page and was not opened. The user is asked for a screenshot at their next hand-in.
 

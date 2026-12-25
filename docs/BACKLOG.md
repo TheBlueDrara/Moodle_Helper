@@ -12,7 +12,10 @@ The one list of what is being done and what comes next, kept by the `project-man
 
 ## Next (approved by the user, in this order)
 
-Nothing. **1.0.0 was released on 2026-12-25** (user: "continue work until you implement all the tasks and than we will finally have an MVP 1.0.0 version"). New ideas wait for the user's pick.
+1. **1.1.0, completes the MVP** (user, 2026-12-25, about these three: "this should be part of mvp"). 1.0.0 went out without them.
+   - **Final grades** from מידע-נט: "רשימת ציונים", all years with one press. The college's own word is shown ("טרם", "זכוי"), and a number once there is one. Never an average of our own.
+   - **Extra questions at hand-in** (AI, name): the panel shows any standard extra field of the task's form with Moodle's own words. Nothing is chosen beforehand; the name is filled in and can be changed. The real form with the AI question was never seen.
+   - **NotebookLM guide:** real pictures for steps 3 and 4. Needs a Google login in Claude's window, or the user's own screenshots.
 
 Exact values for the look: [LOOK-VALUES.md](LOOK-VALUES.md).
 

@@ -57,3 +57,54 @@ export function yedionPage({
 ${rows.map((row) => `<div class="Father Tr row">${cells(row)}</div>`).join('\n')}
 </div></form>${script}`;
 }
+
+export const SEMESTER_HEADERS = [
+  'סמסטר',
+  'קוד קורס',
+  'שם הקורס',
+  'סוג מקצוע',
+  'שם המרצה',
+  'נקודות זכות',
+  'ש"ס',
+  'יום ושעות',
+  'חדר',
+  'קוד מקצוע',
+  'ביה"ס/חוג',
+  'אתר',
+  'סילבוס',
+];
+
+/** Semester, name, kind, day and hours (the end first, as the site writes it), room. */
+export type SemesterRow = [string, string, string, string, string];
+
+export const SEMESTER_ROWS: SemesterRow[] = [
+  ['א', 'מבוא לדוגמאות', 'שעור (<strong>מקוון</strong>)', 'יום ראשון 19:15 - 16:00', ''],
+  ['ב', 'ניתוח בדיות', 'שעור ותרגיל (<strong>פרונטלי</strong> )', 'יום שני 11:45 - 9:00', '305ב'],
+  [
+    'ב',
+    'תר` ניתוח בדיות *** יש חפיפה בשעות ***',
+    'תרגיל (<strong>פרונטלי</strong> )',
+    'יום שני 13:00 - 11:00',
+    '-',
+  ],
+  ['ב', 'סדנה לדוגמה', 'שעור (<strong>מקוון</strong>)', 'יום שני -', ''],
+  ['ב', 'פרויקט לדוגמה', 'שעור (<strong>מקוון</strong>)', '-', ''],
+];
+
+/** The timetable list's result, with the other table that the real page also has. */
+export function semestersPage(rows: SemesterRow[] = SEMESTER_ROWS, headers = SEMESTER_HEADERS) {
+  const row = ([semester, name, kind, when, room]: SemesterRow) => {
+    const values = [semester, '999999', name, kind, 'ד``ר פלונית', '3.00', '3.00', when, room];
+    values.push('99999', 'בית ספר לדוגמה - BA', 'קמפוס לדוגמה', '<button>סילבוס</button>');
+    const cells = values.map(
+      (value, i) =>
+        `<div class="col InRange"><span class="LabelIn">${SEMESTER_HEADERS[i]} :&nbsp;</span>${value}&nbsp; </div>`,
+    );
+    return `<div class="row Tr Father">${cells.join('')}</div>`;
+  };
+  return `<!doctype html><meta charset="utf-8"><h2>רשימת מערכת שעות</h2>
+<div class="Table"><div class="Th row"><div class="col">אחר</div></div></div>
+<div class="PrintAsBox Table container ncontainer WithSearch">
+<div class="row Th">${headers.map((h) => `<div class="col">${h} </div>`).join('')}</div>
+${rows.map(row).join('')}</div>`;
+}

@@ -22,7 +22,13 @@ import { checkMinutes } from '../../lib/settings';
 import { buildTabs, eventToday, savedState, TESTS_VIEWS, type TestsView } from '../../lib/tabs';
 import { useYedion } from '../../lib/useYedion';
 import type { Asked } from '../../lib/yedion/ask';
-import { examMark, type Exam, type Lesson, type Saved } from '../../lib/yedion/schedule';
+import {
+  examMark,
+  type Exam,
+  type Lesson,
+  type Saved,
+  type SemesterLesson,
+} from '../../lib/yedion/schedule';
 import { readScores } from '../../lib/yedion/score';
 import type { TestsData } from '../../lib/yedion/yedion';
 import { useAsk } from './Ask';
@@ -61,6 +67,8 @@ function address(): {
   tab: TabId;
   topic: Filter;
   view: TestsView;
+  /** The timetable's view by semester. */
+  semester: boolean;
   card?: string;
   guide?: Guide;
 } {
@@ -72,6 +80,7 @@ function address(): {
     tab: TABS.find(([id]) => id === (OLD[hash] ?? hash))?.[0] ?? 'tasks',
     topic: TOPICS.find(([id]) => id === filter)?.[0] ?? 'all',
     view: TESTS_VIEWS.find((id) => id === filter) ?? 'all',
+    semester: filter === 'semester',
     guide: GUIDES.find((g) => g.slug === filter),
   };
 }
@@ -107,9 +116,16 @@ const loadedTracker = (result: Extract<TrackerResult, { ok: true }>) => result.t
 const loadedCache = (result: Extract<RefreshResult, { ok: true }>) => result.cache;
 
 async function readSaved(baseUrl: string) {
-  const saved = (await browser.storage.local.get(['lessons', 'exams', 'tests', 'askSent'])) as {
+  const saved = (await browser.storage.local.get([
+    'lessons',
+    'exams',
+    'semesters',
+    'tests',
+    'askSent',
+  ])) as {
     lessons?: Saved<Lesson>;
     exams?: Saved<Exam>;
+    semesters?: Saved<SemesterLesson>;
     tests?: TestsData;
     askSent?: Asked;
   };
@@ -777,6 +793,9 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
               exams={yedion?.exams}
               tests={tabs.tests.blocks}
               examsView={examCalendar}
+              semesterView={tab === 'week' && nav.semester}
+              semesters={yedion?.semesters}
+              courses={courses}
             />
             <Calendar
               yedion={saved}

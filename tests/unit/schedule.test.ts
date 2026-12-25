@@ -1,6 +1,13 @@
 import { expect, test } from 'vitest';
 import {
+  SEMESTER_HEADERS,
+  SEMESTER_ROWS,
+  semestersPage,
+  type SemesterRow,
+} from '../fixtures/yedionPage';
+import {
   readExams,
+  readSemesters,
   readLessons,
   examSoon,
   noRoomsYet,
@@ -194,4 +201,62 @@ test('what it was stays, is replaced, goes back, and gets old', () => {
   expect(examMark(changed[0]!, NOW + 13 * DAY)).toBe('examRoomChanged');
   expect(examMark(changed[0]!, NOW + 14 * DAY)).toBeUndefined();
   expect(read(changed, '202', 14)[0]).not.toHaveProperty('was');
+});
+
+const semesters = (html: string) =>
+  readSemesters(new DOMParser().parseFromString(html, 'text/html'));
+
+test('the timetable list: both semesters, hours start first, and the special values', () => {
+  const none = { site: 'קמפוס לדוגמה', tutorial: false, online: false, overlap: false };
+  expect(semesters(semestersPage())).toStrictEqual([
+    {
+      ...none,
+      semester: 'א',
+      course: 'מבוא לדוגמאות',
+      online: true,
+      day: 0,
+      from: '16:00',
+      to: '19:15',
+      room: '',
+    },
+    {
+      ...none,
+      semester: 'ב',
+      course: 'ניתוח בדיות',
+      day: 1,
+      from: '09:00',
+      to: '11:45',
+      room: '305ב',
+    },
+    {
+      ...none,
+      semester: 'ב',
+      course: 'ניתוח בדיות',
+      tutorial: true,
+      overlap: true,
+      day: 1,
+      from: '11:00',
+      to: '13:00',
+      room: '',
+    },
+    { ...none, semester: 'ב', course: 'סדנה לדוגמה', online: true, day: 1, room: '' },
+    { ...none, semester: 'ב', course: 'פרויקט לדוגמה', online: true, room: '' },
+  ]);
+});
+
+test('the timetable list: not this page, a missing column, an unreadable day', () => {
+  expect(semesters('<h2>אחר</h2><div class="Table"></div>')).toBeUndefined();
+  expect(semesters('<h2>רשימת מערכת שעות</h2><form></form>')).toBeUndefined();
+  const renamed = SEMESTER_HEADERS.map((h) => (h === 'חדר' ? 'אולם' : h));
+  expect(semesters(semestersPage(SEMESTER_ROWS, renamed))).toBe('unreadable');
+  expect(semesters(semestersPage([]))).toBe('unreadable');
+  const odd: SemesterRow = ['ב', 'קורס', 'שעור', 'ימי שני ורביעי', ''];
+  expect(semesters(semestersPage([...SEMESTER_ROWS, odd]))).toBe('unreadable');
+});
+
+test('the timetable list: every day of the week, as the site writes it', () => {
+  const days = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+  const rows = days.map((d): SemesterRow => ['ב', 'קורס', 'שעור', `יום ${d} 10:30 - 08:00`, '']);
+  const read = semesters(semestersPage(rows));
+  expect(Array.isArray(read) && read.map((l) => l.day)).toEqual([0, 1, 2, 3, 4, 5, 6]);
 });

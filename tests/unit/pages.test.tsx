@@ -3697,6 +3697,7 @@ test('exam calendar: a link per exam with its words, and a dashed late sitting',
   expect(viewChips()).toEqual([
     [he.weekLessons.message, '#week', null],
     [`${he.calExams.message}2`, '#week/exams', 'true'],
+    [he.weekSemester.message, '#week/semester', null],
   ]);
   vi.mocked(Date.now).mockRestore();
 });
@@ -3904,4 +3905,127 @@ test('the header leads to asking a lecturer, from every tab', async () => {
   expect(link.textContent).toBe(he.askEntry.message);
   location.hash = 'posts/help';
   await inTab('posts', he.askWhom.message);
+});
+
+const semLesson = (course: string, more: object = {}) => ({
+  semester: 'ב',
+  course,
+  tutorial: false,
+  online: false,
+  day: 1,
+  from: '09:00',
+  to: '11:00',
+  room: '101',
+  site: 'קמפוס',
+  overlap: false,
+  ...more,
+});
+const semView = async (items?: object[], extra: object = {}) => {
+  location.hash = 'week/semester';
+  await next(items ? { semesters: saved(items, extra) } : {});
+};
+const columns = () =>
+  [...panelOf('week').querySelectorAll('.sem section')].map((s) => [
+    s.querySelector('h3')!.textContent,
+    ...[...s.querySelectorAll('li')].map((l) => l.textContent),
+  ]);
+const semChips = () => [
+  ...panelOf('week').querySelectorAll<HTMLButtonElement>('.viewbar button.chip'),
+];
+
+test('semester view: opens on ב, by day and hour, one colour per course', async () => {
+  await semView([
+    semLesson('אלגברה', { semester: 'א' }),
+    semLesson('בדיות', { from: '12:00', to: '14:00', tutorial: true, room: '', overlap: true }),
+    semLesson('בדיות', { day: 0, online: true }),
+    semLesson('לוגיקה', { day: 1, room: '7' }),
+    semLesson('סדנה', { day: 3, from: undefined, to: undefined }),
+    semLesson('פרויקט', { day: undefined, from: undefined, to: undefined }),
+  ]);
+  await vi.waitFor(() => expect(columns()).toHaveLength(3));
+  expect(columns()).toEqual([
+    ['יום א׳', `09:00–11:00בדיות${he.semOnline.message}`],
+    [
+      'יום ב׳',
+      '09:00–11:00לוגיקה7',
+      `12:00–14:00בדיות${he.semTutorial.message} · ${he.semNoRoom.message}! ${he.semOverlap.message}`,
+    ],
+    [he.semNoHours.message, 'סדנהיום ד׳', 'פרויקט'],
+  ]);
+  const colourOf = [...panelOf('week').querySelectorAll('.sem li')].map((l) => l.className);
+  expect(colourOf[0]).toMatch(/^item c\d$/);
+  expect(colourOf[2]).toBe(colourOf[0]);
+  expect(colourOf[1]).not.toBe(colourOf[0]);
+  expect(semChips().map((c) => [c.textContent, c.getAttribute('aria-current')])).toEqual([
+    [he.semA.message, null],
+    [he.semB.message, 'true'],
+  ]);
+  expect(viewChips()[2]).toEqual([he.weekSemester.message, '#week/semester', 'true']);
+  expect((await browser.storage.local.get('courseColors')).courseColors).toBeUndefined();
+  semChips()[0]!.click();
+  await vi.waitFor(() => expect(columns()).toEqual([['יום ב׳', '09:00–11:00אלגברה101']]));
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('semester view: falls back to א, an empty semester, no rooms said once', async () => {
+  await semView([
+    semLesson('אלגברה', { semester: 'א', room: '' }),
+    semLesson('לוגיקה', { semester: 'א', room: '', day: 2, site: 'אחר' }),
+  ]);
+  await vi.waitFor(() => expect(columns()).toHaveLength(2));
+  expect(semChips()[0]!.getAttribute('aria-current')).toBe('true');
+  // Two sites in the semester: each is named.
+  expect(columns()[0]![1]).toBe('09:00–11:00אלגברהקמפוס');
+  silent('week', 'semNoRoom');
+  await says('week', 'semNoRooms');
+  semChips()[1]!.click();
+  await says('week', 'semEmptyB');
+  expect(panelOf('week').querySelector('.sem')).toBeNull();
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('semester view: never loaded, the button loads the list, and the focus follows', async () => {
+  const tabs = examTabs();
+  await semView();
+  await says('week', 'semMissing');
+  expect(semChips()).toHaveLength(0);
+  const load = panelOf('week').querySelector<HTMLButtonElement>('.box .primary')!;
+  load.focus();
+  load.click();
+  load.click();
+  const line = () => panelOf('week').querySelector('[data-line="semesters-main"]')!;
+  await vi.waitFor(() => expect(line().textContent).toBe(he.semWorking.message));
+  expect(line().getAttribute('role')).toBe('status');
+  expect(load.getAttribute('aria-disabled')).toBe('true');
+  await vi.waitFor(() =>
+    expect(tabs.sendMessage).toHaveBeenLastCalledWith(
+      7,
+      expect.objectContaining({ load: 'semesters' }),
+    ),
+  );
+  expect(tabs.create).toHaveBeenCalledTimes(1);
+  await browser.storage.local.set({ semesters: saved([semLesson('אלגברה')]) });
+  await vi.waitFor(() => expect(load.isConnected).toBe(false));
+  tabs.answer('loaded');
+  await vi.waitFor(() => expect(line().textContent).toBe(he.semDone.message));
+  await vi.waitFor(() => expect(document.activeElement).toBe(line()));
+  expect(tabs.remove).toHaveBeenCalledWith(7);
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('semester view: an unreadable or old list keeps the week, with a notice', async () => {
+  await semView([semLesson('אלגברה')], { unreadable: true });
+  await says('week', 'nextUnreadable');
+  expect(columns()).toHaveLength(1);
+  expect(panelOf('week').textContent).toContain(he.semUpdate.message);
+  // A first read that failed is not "never loaded".
+  await browser.storage.local.set({ semesters: saved([], { unreadable: true }) });
+  await says('week', 'semFailed');
+  await browser.storage.local.set({
+    semesters: saved([semLesson('אלגברה')], { readAt: TODAY - 31 * 24 * hour }),
+  });
+  await says('week', 'nextOld');
+  silent('week', 'nextUnreadable');
+  expect(columns()).toHaveLength(1);
+  vi.mocked(Date.now).mockRestore();
 });

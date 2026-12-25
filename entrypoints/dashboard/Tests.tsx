@@ -1,6 +1,6 @@
 /** מבחנים וציונים: exams, the tests of מידע-נט and everything that has a grade. */
 import type { ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import { dayWords, israelDay } from '../../lib/israelTime';
 import { t } from '../../lib/page';
 import {
@@ -30,7 +30,7 @@ import {
 import { saveScore, type Score } from '../../lib/yedion/score';
 import type { Test, TestsData } from '../../lib/yedion/yedion';
 import { ALL_DATES, DateLine, useHeld } from './DateFilter';
-import { getFile, loadExams, type FileState } from './getFile';
+import { getFile, loadList, type FileState } from './getFile';
 import { Needed } from './Needed';
 import {
   Box,
@@ -55,6 +55,7 @@ import {
   type Look,
 } from './parts';
 import { ScoreForm, ScoreResult } from './Score';
+import { PressLine, usePress, type Lines } from './usePress';
 
 const FILES = [
   ['notebook', 'fileNotebook'],
@@ -69,7 +70,7 @@ const FILE_LINES: Record<FileState, string> = {
   missing: 'getMissing',
 };
 
-const EXAM_LINES: Partial<Record<FileState, string>> = {
+const EXAM_LINES: Lines = {
   working: 'examsWorking',
   login: 'examsLogin',
   done: 'examsDone',
@@ -78,21 +79,6 @@ const EXAM_LINES: Partial<Record<FileState, string>> = {
 
 /** Where an exam button is: by the box and notices, or at the bottom. Test keys have a "|". */
 type ExamPlace = 'exams-main' | 'exams-foot';
-
-function PressLine({ state, exams }: { state: FileState; exams?: boolean }) {
-  return (
-    <p class={state === 'working' || state === 'done' ? 'muted' : 'notice'}>
-      {t((exams ? EXAM_LINES[state] : FILE_LINES[state])!)}
-      {(state === 'failed' || state === 'missing') && (
-        <>
-          {' '}
-          {exams && `${t('nextExamsHint')} `}
-          <YedionLink />
-        </>
-      )}
-    </p>
-  );
-}
 
 /** A grade out of its maximum, or the site's own word for it. */
 function Grade({ grade, max }: { grade: string; max?: string | null }) {
@@ -174,33 +160,7 @@ const sitting = (value: string) =>
 
 /** The files and the score of tests, and the exam dates. One press and one score form at a time. */
 function useTestTools() {
-  // The last press. Without a state it is still asking the open tabs.
-  const [file, setFile] = useState<{ key: string; state?: FileState }>();
-  const busy = !!file && (!file.state || file.state === 'working' || file.state === 'login');
-  // Ahead of the screen, so that a second press right away does nothing.
-  const pressing = useRef(false);
-  const last = useRef<AbortController>(undefined);
-  useEffect(() => () => last.current?.abort(), []);
-  useEffect(() => {
-    if (file?.state !== 'done') return;
-    // It stays while it has the focus.
-    const timer = setInterval(() => {
-      if (!document.activeElement?.matches('[data-line]')) setFile(undefined);
-    }, 10_000);
-    return () => clearInterval(timer);
-  }, [file]);
-  // A button that is gone once its press ended passes its focus to the line. Read during the render,
-  // while the button is still on screen.
-  const pressed = useRef<HTMLElement>(undefined);
-  const lost = useRef(false);
-  const focused = !!pressed.current && document.activeElement === pressed.current;
-  useLayoutEffect(() => {
-    if (focused && !pressed.current!.isConnected) lost.current = true;
-    if (!lost.current || (file?.state !== 'done' && file?.state !== 'failed')) return;
-    lost.current = false;
-    if (document.activeElement !== document.body) return;
-    document.querySelector<HTMLElement>(`[data-line="${file.key}"]`)?.focus();
-  });
+  const { file, busy, press, button, line } = usePress();
   const [open, setOpen] = useState<string>();
   // The element to focus once it is on screen: `button:<key>` or `result:<key>`.
   const focusNext = useRef<string | undefined>(undefined);
@@ -209,25 +169,6 @@ function useTestTools() {
     focusNext.current = undefined;
     element.focus();
   };
-
-  async function press(
-    key: string,
-    run: (report: (state: FileState) => void, signal: AbortSignal) => Promise<void>,
-  ) {
-    if (pressing.current) return;
-    pressing.current = true;
-    // It may still be watching the page after "done".
-    last.current?.abort();
-    last.current = new AbortController();
-    pressed.current = undefined;
-    lost.current = false;
-    setFile({ key });
-    const report = (state: FileState) => {
-      pressing.current = state === 'working' || state === 'login';
-      setFile({ key, state });
-    };
-    await run(report, last.current.signal);
-  }
 
   const canCalculate = (test: Test) => test.solution && !isOfficial(test.grade);
 
@@ -277,7 +218,9 @@ function useTestTools() {
       <>
         {/* Always there, or a screen reader misses the first words put in it. */}
         <div role="status" class="file-line">
-          {file?.key === test.key && file.state && <PressLine state={file.state} />}
+          {file?.key === test.key && file.state && (
+            <PressLine state={file.state} lines={FILE_LINES} />
+          )}
         </div>
         {scoring(test, course, saved)}
       </>
@@ -316,29 +259,15 @@ function useTestTools() {
     );
   }
 
-  function examButton(at: ExamPlace, read: boolean, style?: 'primary' | 'quiet') {
-    return (
-      <button
-        type="button"
-        class={style}
-        aria-disabled={busy}
-        onClick={(e) => {
-          if (e.detail > 1 || pressing.current) return;
-          const button = e.currentTarget;
-          void press(at, loadExams);
-          pressed.current = button;
-        }}
-      >
-        {t(read ? 'examsUpdate' : 'examsLoad')}
-      </button>
+  const examButton = (at: ExamPlace, read: boolean, style?: 'primary' | 'quiet') =>
+    button(
+      at,
+      (report, signal) => loadList('exams', report, signal),
+      read ? 'examsUpdate' : 'examsLoad',
+      style,
     );
-  }
 
-  const examLine = (at: ExamPlace) => (
-    <div role="status" class="exam-line" data-line={at} tabIndex={-1}>
-      {file?.key === at && file.state && <PressLine state={file.state} exams />}
-    </div>
-  );
+  const examLine = (at: ExamPlace) => line(at, EXAM_LINES, 'nextExamsHint');
 
   return { buttons, under, examButton, examLine, last: file?.key };
 }

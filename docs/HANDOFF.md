@@ -74,7 +74,12 @@ State on 2026-12-25. Rules for working here are in [CLAUDE.md](../CLAUDE.md); th
 - **Courses with nothing** are cards with "אין הודעות כרגע" and the like, in four tabs.
 - **Checked:** 862 unit and 47 browser tests, `ux-expert`, real data, clean install. **Not checked:** the Zoom item's own page, a real room together with Zoom, contrast measured.
 
-**Now (18:52): 0.39.0**, next semester's timetable. The screen was found, semester ב is published, the plan and design are in docs/SEMESTER.md. The coder builds it.
+**0.39.0 is ready (19:06): the timetable by semester** (docs/SEMESTER.md). Third chip in מערכת שעות, "לפי סמסטר". "טעינת המערכת" opens מידע-נט in a tab of its own, picks "שנתי", reads both semesters and closes the tab.
+- **On the real site:** 19 lessons (8 and 11), both overlaps marked. The first try failed: Friday's name was matched wrongly, and no test had a Friday. Now every weekday is tested.
+- **Read only by the button,** never when the user has that screen open.
+- **Not checked:** the login prompt on the way (same code as the exam dates), a semester with six days.
+
+**Then 1.0.0** (user, 18:56: "continue work until you implement all the tasks and than we will finally have an MVP 1.0.0 version"). It no longer waits for the user's own checks. What only the user can try for real (a שעת קבלה request, handing in, importing the calendar) is listed as not yet tried.
 
 **AI question at hand-in, still not found.** Looked at four more handed-in tasks (20888, 54813, 20711, 57713): nothing about it. 26331 is not linked on its course's main page and was not opened. The user is asked for a screenshot at their next hand-in.
 

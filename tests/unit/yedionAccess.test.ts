@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import { YEDION_ORIGIN } from '../../lib/yedion/yedion';
-import { connectYedion } from '../../lib/yedion/yedionAccess';
+import { connectYedion, disconnectYedion } from '../../lib/yedion/yedionAccess';
 
 test.each([
   ['registers the reader', [], 'registerContentScripts'],
@@ -21,4 +21,12 @@ test.each([
   ]);
   const calls = [scripting.registerContentScripts, scripting.updateContentScripts];
   expect(calls.flatMap((c) => c.mock.calls)).toHaveLength(1);
+});
+
+test('disconnecting deletes what was read, the timetable list too', async () => {
+  Object.assign(browser, { scripting: { unregisterContentScripts: vi.fn().mockResolvedValue(0) } });
+  Object.assign(browser.permissions, { remove: vi.fn().mockResolvedValue(true) });
+  await browser.storage.local.set({ semesters: { items: [] }, lessons: {}, baseUrl: 'x' });
+  await disconnectYedion();
+  expect(await browser.storage.local.get(null)).toEqual({ baseUrl: 'x' });
 });

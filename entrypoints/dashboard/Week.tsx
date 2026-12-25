@@ -1,4 +1,4 @@
-/** מערכת שעות: the week of lessons (a column per day) or the exam calendar. */
+/** מערכת שעות: the week of lessons (a column per day), the exam calendar, or a semester's week. */
 import { useState } from 'preact/hooks';
 import { ChangeLink } from '../../components/Page';
 import { dayWords, israelDay } from '../../lib/israelTime';
@@ -9,12 +9,13 @@ import {
   savedState,
   testsView,
   type Block,
+  type Course,
   type Slot,
   type Tests,
   type Tab,
   type Week as Content,
 } from '../../lib/tabs';
-import type { Exam, Lesson, Saved } from '../../lib/yedion/schedule';
+import type { Exam, Lesson, Saved, SemesterLesson } from '../../lib/yedion/schedule';
 import { ALL_DATES, DateLine, DateStatus, useHeld } from './DateFilter';
 import { ExamCalendar, examsAhead } from './ExamCalendar';
 import {
@@ -30,6 +31,8 @@ import {
   YedionLink,
   type Look,
 } from './parts';
+import { openSemester, Semester, type SemesterName } from './Semester';
+import { usePress } from './usePress';
 
 /** Where a lesson is: its room, and its Zoom link when it has one. */
 function Place({ slot }: { slot: Slot }) {
@@ -90,9 +93,20 @@ interface Props {
   tests: Block<Tests>[];
   /** The view on screen is the exam calendar. */
   examsView: boolean;
+  /** The view on screen is a semester's week. */
+  semesterView: boolean;
+  semesters?: Saved<SemesterLesson>;
+  courses?: Course[];
 }
 
-export function Week({ look, tab, now, access, lessons, exams, tests, examsView }: Props) {
+export function Week(props: Props) {
+  const { look, tab, now, access, lessons, exams, tests, examsView } = props;
+  const { semesterView, semesters } = props;
+  // Here, so that a load goes on while another view is on screen.
+  const press = usePress();
+  // Never saved.
+  const [chosen, setChosen] = useState<SemesterName>();
+  const semester = chosen ?? openSemester(semesters?.items ?? []);
   const all = tab.blocks.flatMap((b) => [...b.lessons, ...b.later]);
   const startOn = (day: number) => all.find((s) => s.day === day)!.start;
   const today = israelDay(now);
@@ -154,34 +168,68 @@ export function Week({ look, tab, now, access, lessons, exams, tests, examsView 
   const bar = (
     <div class="viewbar">
       <nav class="bar" aria-label={t('weekViews')}>
-        {chip('#week', !examsView, 'weekLessons')}
+        {chip('#week', !examsView && !semesterView, 'weekLessons')}
         {chip('#week/exams', examsView, 'calExams', examResult.shown.length)}
+        {chip('#week/semester', semesterView, 'weekSemester')}
       </nav>
-      {examsView
-        ? ahead.length > 0 && (
-            <DateLine
-              key="exams"
-              label="examsDate"
-              direction="ahead"
-              range={examRange}
-              onChange={setExamRange}
-              result={examResult}
-            />
+      {semesterView
+        ? access &&
+          !!semesters?.items.length && (
+            <div class="bar" role="group" aria-label={t('semPick')}>
+              {(['א', 'ב'] as const).map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  class="chip"
+                  aria-current={semester === id ? 'true' : undefined}
+                  onClick={() => setChosen(id)}
+                >
+                  {t(id === 'א' ? 'semA' : 'semB')}
+                </button>
+              ))}
+            </div>
           )
-        : all.length > 0 && (
-            <DateLine
-              key="lessons"
-              label="weekDate"
-              direction="ahead"
-              all="weekAll"
-              noMonth
-              range={range}
-              onChange={setRange}
-              result={result}
-            />
-          )}
+        : examsView
+          ? ahead.length > 0 && (
+              <DateLine
+                key="exams"
+                label="examsDate"
+                direction="ahead"
+                range={examRange}
+                onChange={setExamRange}
+                result={examResult}
+              />
+            )
+          : all.length > 0 && (
+              <DateLine
+                key="lessons"
+                label="weekDate"
+                direction="ahead"
+                all="weekAll"
+                noMonth
+                range={range}
+                onChange={setRange}
+                result={result}
+              />
+            )}
     </div>
   );
+  if (semesterView) {
+    return (
+      <>
+        {bar}
+        <Semester
+          look={look}
+          now={now}
+          access={access}
+          courses={props.courses ?? []}
+          saved={semesters}
+          semester={semester}
+          press={press}
+        />
+      </>
+    );
+  }
   if (examsView) {
     return (
       <>

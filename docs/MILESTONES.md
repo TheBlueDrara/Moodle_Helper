@@ -170,7 +170,7 @@ popup (+ optional side panel) ── reads cache instantly, asks SW to refresh
    - [x] Overdue items flagged (real homework, clock moved forward, 2026-12-24)
    - [x] Badge count correct and clears (the same way, 2026-12-24)
    - [x] No duplicate notifications (unit + E2E)
-   - [ ] Browser restart: alarm still fires
+   - [x] Browser restart: the refresh alarm is there again, 30 minutes ahead (clean Chromium profile, 2026-12-25; not watched for the full 30 minutes)
    - [x] Permission revoked: clear message (real site, 2026-12-23)
    - [x] Third-party cookies blocked: fallback works (E2E; direct fetch still works, no fallback needed)
    - [x] RTL plus long mixed Hebrew/English course names (E2E screenshots)
@@ -181,7 +181,7 @@ popup (+ optional side panel) ── reads cache instantly, asks SW to refresh
 ### M8: Packaging (½ day)
 - [x] README (setup, permissions explained, privacy). 2026-12-24.
 - [x] `npm run zip`, version 0.9.0, tried as a fresh install. 1.0.0 comes after the last manual checks (M7). Personal use: load unpacked.
-- [ ] After 1.0.0: prepare for the Chrome Web Store (approved 2026-12-25), see [STORE.md](STORE.md). The user uploads, not Claude.
+- Chrome Web Store: dropped by the user, 2026-12-25.
 - [ ] CI with GitHub Actions: `.github/workflows/checks.yml` is written (2026-12-24). It can only be tried once the repo is on GitHub.
 
 ### Recon: what does the site offer? (before choosing new features)

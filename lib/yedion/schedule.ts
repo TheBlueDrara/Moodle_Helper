@@ -1,6 +1,6 @@
-/** Reading the lessons table and the exams page of מידע-נט. */
+/** Reading the lessons table, the exams page and the timetable list of מידע-נט. */
 import { israelTime, israelDay } from '../israelTime';
-import { cellText, EXAMS_HEADING } from './yedion';
+import { cellText, EXAMS_HEADING, SEMESTERS_HEADING } from './yedion';
 
 export interface Lesson {
   /** ms */
@@ -180,6 +180,86 @@ export function readExams(document: Document): Exam[] | 'unreadable' | undefined
       });
     }
     return exams;
+  }
+  return tables.length ? 'unreadable' : undefined;
+}
+
+/** A lesson of the week, from the timetable list of a whole year. It has no dates. */
+export interface SemesterLesson {
+  /** 'א' or 'ב'; anything else is kept and not shown. */
+  semester: string;
+  course: string;
+  tutorial: boolean;
+  online: boolean;
+  /** 0 is Sunday. */
+  day?: number;
+  /** 'HH:MM' */
+  from?: string;
+  to?: string;
+  room: string;
+  site: string;
+  /** The college marks it as overlapping another lesson. */
+  overlap: boolean;
+}
+
+// The starts of the header texts. The lecturer and the codes are left out on purpose.
+const SEMESTER_COLUMNS = {
+  semester: 'סמסטר',
+  course: 'שם הקורס',
+  kind: 'סוג מקצוע',
+  when: 'יום ושעות',
+  room: 'חדר',
+  site: 'אתר',
+};
+type SemesterColumn = keyof typeof SEMESTER_COLUMNS;
+
+const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שי?שי', 'שבת'];
+/** "-", "יום שני -" or "יום ראשון 19:15 - 16:00". */
+const WHEN = new RegExp(
+  `^(?:-|יום (${DAYS.join('|')}) (?:-|(\\d{1,2}:\\d{2}) - (\\d{1,2}:\\d{2})))$`,
+);
+const OVERLAP = /\s*\*{3}\s*יש חפיפה בשעות\s*\*{3}/;
+const TUTORIAL = /^תר['׳]\s*/;
+
+/** Undefined when this is not the timetable list, or has no table yet. */
+export function readSemesters(document: Document): SemesterLesson[] | 'unreadable' | undefined {
+  const headings = [...document.querySelectorAll('h1, h2, h3')];
+  if (!headings.some((h) => cellText(h).includes(SEMESTERS_HEADING))) return undefined;
+
+  const tables = [...document.querySelectorAll('.Table')];
+  for (const table of tables) {
+    // The header row is in the table, or right before it.
+    const header = table.querySelector('.Th') ?? table.previousElementSibling;
+    const headers = [...(header?.children ?? [])].map(cellText);
+    const index = (column: SemesterColumn) =>
+      headers.findIndex((h) => h.startsWith(SEMESTER_COLUMNS[column]));
+    if ((Object.keys(SEMESTER_COLUMNS) as SemesterColumn[]).some((c) => index(c) < 0)) continue;
+
+    const lessons: SemesterLesson[] = [];
+    for (const row of table.querySelectorAll(':scope > .Father.Tr')) {
+      const text = (column: SemesterColumn) => cellText(row.children[index(column)]);
+      const when = text('when').match(WHEN);
+      // Never a lesson that is silently missing.
+      if (!when) return 'unreadable';
+      const [, day, first, second] = when;
+      // The end comes first in the site's text.
+      const hours = [first, second].flatMap((h) => (h ? [h.padStart(5, '0')] : [])).sort();
+      const name = text('course');
+      const course = name.replace(OVERLAP, '').trim();
+      const known = (value: string) => (value === '-' ? '' : value);
+      lessons.push({
+        semester: text('semester').replace(/['׳]$/, ''),
+        course: course.replace(TUTORIAL, ''),
+        tutorial: TUTORIAL.test(course),
+        online: text('kind').includes('מקוון'),
+        ...(day && { day: DAYS.findIndex((d) => new RegExp(`^${d}$`).test(day)) }),
+        ...(hours.length && { from: hours[0], to: hours[1] }),
+        room: known(text('room')),
+        site: known(text('site')),
+        overlap: OVERLAP.test(name),
+      });
+    }
+    return lessons.length ? lessons : 'unreadable';
   }
   return tables.length ? 'unreadable' : undefined;
 }

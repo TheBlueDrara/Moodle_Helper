@@ -9,6 +9,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '0.39.0',
+    date: '2026-12-25',
+    items: [
+      'בלשונית מערכת שעות יש תצוגה "לפי סמסטר": השבוע של סמסטר א׳ ושל סמסטר ב׳, בלחיצה על "טעינת המערכת".',
+    ],
+  },
+  {
     version: '0.38.0',
     date: '2026-12-25',
     items: [

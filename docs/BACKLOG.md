@@ -8,7 +8,7 @@ The one list of what is being done and what comes next, kept by the `project-man
 - **0.36.0** (user, 2026-12-25): friendlier texts where data is empty, everywhere: "add devault values to emptry data that are nicer and more informatice than not loaded or missing". An empty place says what will be there and the next step. It never says "none" when the extension only doesn't know. **Done 2026-12-25.**
 - **0.37.0** (user, 2026-12-25): the messages tab goes last, with its number of new ones, and a new help tab lists all guides as blocks, with new guides for each tab and topic. Plan: [HELP-TAB.md](HELP-TAB.md). **Done 2026-12-25.**
 - **0.38.0** (user, 2026-12-25): a Zoom link on Sunday lessons, no "שיעורים נוספים", a שעת קבלה button that is easy to find, and cards for courses with nothing instead of the grey line under the list. Plan: [WEEK-ZOOM.md](WEEK-ZOOM.md). **Done 2026-12-25.**
-- **0.39.0** (user, 2026-12-25): next semester's timetable and courses. The screen was found and semester ב is published. Plan: [SEMESTER.md](SEMESTER.md).
+- **0.39.0** (user, 2026-12-25): next semester's timetable and courses. The screen was found and semester ב is published. Plan: [SEMESTER.md](SEMESTER.md). **Done 2026-12-25.**
 
 ## Next (approved by the user, in this order)
 

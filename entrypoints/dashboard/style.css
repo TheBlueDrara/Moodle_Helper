@@ -2530,3 +2530,33 @@ summary:hover:not(:where(.cards summary)) {
 .demo + p {
   margin-block-start: var(--s3);
 }
+
+/* A semester's week: a column per day with lessons. */
+.sem {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  gap: var(--s5) var(--s4);
+  margin-block-start: var(--s5);
+}
+
+.sem h3 {
+  margin-block: 0;
+  font-size: var(--fs-m);
+}
+
+.sem ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sem li {
+  margin-block-start: var(--s3);
+  padding: var(--s3) var(--s4);
+  overflow-wrap: anywhere;
+}
+
+.sem b,
+.sem .muted {
+  display: block;
+}

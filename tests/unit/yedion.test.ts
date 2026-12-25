@@ -2,7 +2,14 @@ import { expect, test, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import script from '../../entrypoints/yedion';
 import { findButton, findStep, readTests } from '../../lib/yedion/yedion';
-import { HEADERS, ROWS, SECRET_ID, SECRET_TOKEN, yedionPage } from '../fixtures/yedionPage';
+import {
+  HEADERS,
+  ROWS,
+  SECRET_ID,
+  SECRET_TOKEN,
+  yedionPage,
+  semestersPage,
+} from '../fixtures/yedionPage';
 
 const parse = (html: string) => new DOMParser().parseFromString(html, 'text/html');
 
@@ -303,4 +310,56 @@ test('a changed exam remembers what it was, through an unreadable page and a sec
   const was = await visit(examsPage('07/01/2027'));
   expect(was).toMatchObject({ start: Date.parse('2027-01-05T07:00:00Z') });
   expect(await visit(examsPage('07/01/2027'))).toEqual(was);
+});
+
+const LIST = 'רשימת מערכת שעות';
+const LIST_MENU = `<div style="display:none"><button>${LIST}</button></div>`;
+const year = (options = ['1', '2', '3', '0']) =>
+  `<select id="R1C2">${options.map((o) => `<option value="${o}">${o}</option>`).join('')}</select>`;
+const listForm = (select = year()) =>
+  `<h2>${LIST}</h2>${LIST_MENU}<button>${LIST}</button>${select}${RUN}`;
+
+test.each([
+  ['home', HOME + LIST_MENU + LIST_MENU, 'menu'],
+  ['the list before "run"', listForm(), 'run'],
+  ['the list itself', semestersPage() + LIST_MENU + RUN, undefined],
+  ['the contact form', CONTACT + LIST_MENU, undefined],
+])('the next step to the timetable list on %s', (_, html, step) => {
+  expect(findStep(parse(html), 'semesters')?.step).toBe(step);
+});
+
+test('the page script chooses the whole year before "run", or presses nothing', async () => {
+  vi.useFakeTimers();
+  const load = { load: 'semesters', steps: ['menu', 'run'] };
+  const good = await page(listForm());
+  const chosen: string[] = [];
+  document.body.addEventListener('change', (e) =>
+    chosen.push((e.target as HTMLSelectElement).value),
+  );
+  // A tab of the user's: nothing is touched.
+  expect(good.ask({ load: 'semesters' })).toBe(false);
+  expect(chosen).toEqual([]);
+  expect(good.ask(load)).toEqual({ did: 'run' });
+  expect(chosen).toEqual(['0']);
+  await vi.advanceTimersByTimeAsync(1000);
+  expect(good.clicked).toEqual(['ביצוע']);
+
+  for (const select of ['', year(['1', '2'])]) {
+    const { ask, clicked } = await page(listForm(select));
+    expect(ask(load)).toBe('unreadable');
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(clicked).toEqual([]);
+  }
+  vi.useRealTimers();
+});
+
+test('the timetable list is saved only on the way of the button', async () => {
+  const { ask } = await page(semestersPage());
+  ask('yedionPing');
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  expect(await browser.storage.local.get('semesters')).toEqual({});
+  let got: unknown;
+  ask({ load: 'semesters', steps: ['menu', 'run'] }, (value) => (got = value));
+  await vi.waitFor(() => expect(got).toBe('loaded'));
+  expect(await browser.storage.local.get('semesters')).toHaveProperty('semesters.items.length', 5);
 });

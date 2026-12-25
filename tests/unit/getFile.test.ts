@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
-import { getFile, loadExams, type FileState } from '../../entrypoints/dashboard/getFile';
+import { getFile, loadList, type FileState } from '../../entrypoints/dashboard/getFile';
 
 const send = vi.fn();
 const get = vi.fn();
@@ -141,7 +141,7 @@ test('leaving the page stops it', async () => {
 
 function load(signal = new AbortController().signal) {
   states.length = 0;
-  return loadExams((s) => states.push(s), signal);
+  return loadList('exams', (s) => states.push(s), signal);
 }
 
 test('the exam plan: always a new tab, closed once it is read', async () => {

@@ -4,7 +4,13 @@
  */
 import type { AskShown } from '../lib/yedion/ask';
 import { fillAsked, isAsked, pressAsk } from '../lib/yedion/askNote';
-import { readExams, readLessons, withChanges, type Exam } from '../lib/yedion/schedule';
+import {
+  readExams,
+  readLessons,
+  readSemesters,
+  withChanges,
+  type Exam,
+} from '../lib/yedion/schedule';
 import { findButton, findStep, readTests, type FileKind, type Step } from '../lib/yedion/yedion';
 
 /** `found` is undefined on other pages. A page that cannot be read keeps the older list. */
@@ -43,6 +49,15 @@ function waitForLessons() {
   observer.observe(table, { childList: true });
 }
 
+/** Both semesters in one list: "שנתי" in the timetable list's form. False when it is not offered. */
+function wholeYear() {
+  const select = document.querySelector<HTMLSelectElement>('select#R1C2');
+  if (!select || ![...select.options].some((option) => option.value === '0')) return false;
+  select.value = '0';
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+  return true;
+}
+
 export default defineUnlistedScript(() => {
   void save();
   waitForLessons();
@@ -63,7 +78,7 @@ export default defineUnlistedScript(() => {
       | 'yedionPing'
       | 'yedionPressed'
       | {
-          load?: 'exams';
+          load?: 'exams' | 'semesters';
           press?: FileKind;
           key: string;
           steps?: Step[];
@@ -81,11 +96,20 @@ export default defineUnlistedScript(() => {
     } else if (request?.askThere) {
       sendResponse(isAsked(request.askThere));
     } else if (request?.load) {
-      const exams = readExams(document);
-      if (!exams) return sendResponse(stepOn(findStep(document, 'exams'), request.steps));
+      const { load, steps } = request;
+      // The timetable list is read only here, never in save(): on the user's own screen it may hold
+      // another year or one semester, and would replace the full list.
+      const found = load === 'exams' ? readExams(document) : readSemesters(document);
+      if (!found) {
+        const next = findStep(document, load);
+        if (load === 'semesters' && next?.step === 'run' && steps?.includes('run') && !stepping) {
+          if (!wholeYear()) return sendResponse('unreadable');
+        }
+        return sendResponse(stepOn(next, steps));
+      }
       // Only once it is saved: the tab is closed on this answer.
-      void keep('exams', 'items', exams).then(
-        () => sendResponse(Array.isArray(exams) ? 'loaded' : 'unreadable'),
+      void keep(load, 'items', found).then(
+        () => sendResponse(Array.isArray(found) ? 'loaded' : 'unreadable'),
         () => sendResponse('unreadable'),
       );
       return true;

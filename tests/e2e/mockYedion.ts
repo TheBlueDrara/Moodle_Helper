@@ -1,6 +1,6 @@
 import { createServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
-import { yedionPage } from '../fixtures/yedionPage';
+import { semestersPage, yedionPage } from '../fixtures/yedionPage';
 import { certificate } from './mockMoodle';
 
 /** A copy of how the real site submits its form when a file button is clicked. */
@@ -60,10 +60,20 @@ ${[
 
 const HEADING = 'הצגת מחברות - בחינה';
 
+const LIST = 'רשימת מערכת שעות';
+
 /** On every page of the real site, hidden in its menu. */
 const MENU = `<form method="post" action="/yedion/fireflyweb.aspx" hidden>
 <button name="go" value="menu">${HEADING}</button>
-<button name="go" value="exams">${EXAMS}</button></form>`;
+<button name="go" value="exams">${EXAMS}</button>
+<button name="go" value="semesters">${LIST}</button></form>`;
+
+/** The timetable list before "run": the present semester is chosen. */
+const semestersForm = () => `<meta charset="utf-8"><body dir="rtl"><h2>${LIST}</h2>${MENU}
+<form method="post" action="/yedion/fireflyweb.aspx">
+<select id="R1C2" name="R1C2" style="display:none"><option value="1" selected>1</option>
+<option value="2">2</option><option value="3">3</option><option value="0">שנתי</option></select>
+<button name="go" value="semesters-run">ביצוע</button></form>`;
 
 /** The exam plan before "run": no table, its choices already made, and the menu's text twice. */
 const examsForm = () => `<meta charset="utf-8"><body dir="rtl"><h2>${EXAMS}</h2>${MENU}
@@ -140,6 +150,8 @@ export async function startYedion() {
     later: 40,
     brokenExams: false,
     plan: [] as string[],
+    /** The semester choice of every run of the timetable list. */
+    semesters: [] as string[],
   };
   /** The button argument of every POST. */
   const posts: string[] = [];
@@ -169,6 +181,11 @@ export async function startYedion() {
         if (go === 'exams-run') {
           state.plan.push(`${fields.get('year')} ${fields.get('term')}`);
           return res.end(examsPage(state, state.brokenExams ? ['אחר'] : undefined));
+        }
+        if (go === 'semesters') return res.end(semestersForm());
+        if (go === 'semesters-run') {
+          state.semesters.push(fields.get('R1C2')!);
+          return res.end(semestersPage());
         }
         const argument = fields.get('ARGUMENTS')!.split(',')[0]!;
         posts.push(argument);

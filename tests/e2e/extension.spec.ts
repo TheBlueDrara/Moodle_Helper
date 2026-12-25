@@ -2673,6 +2673,43 @@ test('a test file comes with one press, with no מידע-נט tab open', async (
   yedion.close();
 });
 
+test('the timetable of both semesters loads with one press', async ({ moodle }, info) => {
+  test.slow();
+  const yedion = await startYedion();
+  const extension = await start(info.outputPath('profile'), yedion.port);
+  const { context } = extension;
+  await login(context, moodle.url);
+  await configure(extension, moodle.url);
+  const dashboard = await context.newPage();
+  await dashboard.setViewportSize({ width: 1440, height: 800 });
+  await dashboard.goto(`chrome-extension://${extension.id}/dashboard.html#week/semester`);
+  const panel = dashboard.locator('#panel-week');
+  const load = panel.getByRole('button', { name: 'טעינת המערכת' });
+  await expect(load).toBeVisible();
+  const before = context.pages().length;
+
+  await load.click();
+  await expect(panel.locator('[data-line="semesters-main"]')).toHaveText('המערכת עודכנה.');
+  // "שנתי", not the semester that was chosen.
+  expect(yedion.state.semesters).toEqual(['0']);
+  await expect.poll(() => context.pages().length).toBe(before);
+  const lessons = panel.locator('.sem li');
+  await expect(lessons).toHaveCount(4);
+  await expect(panel.getByRole('button', { name: 'סמסטר ב׳' })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  await panel.getByRole('button', { name: 'סמסטר א׳' }).click();
+  await expect(lessons).toHaveCount(1);
+  await expect(lessons).toContainText('16:00–19:15');
+  await expect(lessons).toContainText('מקוון');
+
+  await panel.getByRole('button', { name: 'סמסטר ב׳' }).click();
+  await dashboard.setViewportSize({ width: 400, height: 700 });
+  await expect.poll(() => fitsWidth(dashboard)).toBe(true);
+  yedion.close();
+});
+
 test('the exam dates load with one press', async ({ moodle }, info) => {
   test.slow();
   const yedion = await startYedion();

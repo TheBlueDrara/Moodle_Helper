@@ -1,5 +1,5 @@
 /**
- * Downloads a test's file, or reads the exam plan, through a מידע-נט tab: one that already shows the
+ * Downloads a test's file, or reads the exam plan or the timetable list, through a מידע-נט tab: one that already shows the
  * tests, else one opened here and led there.
  */
 import { YEDION_LOGIN, YEDION_ORIGIN, type FileKind, type Step } from '../../lib/yedion/yedion';
@@ -112,7 +112,8 @@ export async function getFile(
 }
 
 /** Always a new tab: the page in an open one may be old. It is closed again, unless it was shown. */
-export async function loadExams(
+export async function loadList(
+  load: 'exams' | 'semesters',
   report: (state: FileState) => void,
   signal: AbortSignal,
 ): Promise<void> {
@@ -125,7 +126,7 @@ export async function loadExams(
   try {
     report('working');
     tab = await open();
-    const end = await lead(tab, { load: 'exams' }, login, signal);
+    const end = await lead(tab, { load }, login, signal);
     if (end !== undefined) report(end === 'loaded' ? 'done' : 'failed');
   } catch {
     if (!signal.aborted) report('failed');

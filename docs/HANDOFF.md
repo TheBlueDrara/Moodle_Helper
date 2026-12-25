@@ -20,7 +20,9 @@ State on 2026-12-24. Rules for working here are in [CLAUDE.md](../CLAUDE.md); th
 - **Not checked:** the finished button on the real site for the two new choices, from press to saved file; Chrome's setting "ask where to save each file"; the 60-second watchdog.
 - **Must stay open while it works:** the dashboard and the Moodle tab that it opens.
 
-**Next:** 0.33.0 one scale of sizes, then 0.34.0 class files to NotebookLM (docs/BACKLOG.md).
+**Now: 0.33.0**, one scale of text sizes and spacings (docs/LOOK-VALUES.md, "Scale"). `coder` builds it since 13:30, looks only, with pictures before and after; its brief is `brief-310.md` in the scratchpad. The user's loaded build stays 0.32.0 until the review.
+
+**Next:** 0.34.0 class files to NotebookLM (docs/NOTEBOOK.md). 13:33: checked on the real courses that reading files marks almost nothing as done (1 of 94 has a completion setting). It waits for the user's Google Cloud project.
 
 ## What it is
 A Chrome extension for Colman's Moodle (https://moodle.colman.ac.il). It uses the browser's normal login and never sees the password.

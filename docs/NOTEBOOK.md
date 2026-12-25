@@ -36,9 +36,21 @@ NotebookLM is now called Gemini Notebook. It has an official [API](https://devel
 - [ ] Not sent twice: remember which file went to which notebook.
 - [ ] Check in Google's rules: how long a sign-in lasts while the project is only for testing, and whether other users would need Google's review of the app.
 - [ ] Try one invented file by hand before writing the feature: does a Hebrew file and Hebrew sound come in well?
-- [ ] **Does reading a file mark it as done in Moodle?** Opening `/mod/resource/view.php` may. Look at the real courses first; if it does, say so before sending, or don't touch those files.
+- [x] **Does reading a file mark it as done in Moodle?** Almost never here (read from the nine real courses, 2026-12-25): only 1 of 94 files has a completion setting. The sign is `completionstate` in `core_courseformat_get_state`, which only such items have. **Not `istrackeduser`:** it was true for all 94, so it says something about the student and not about the file. Whether that one file is marked by viewing or by hand was not checked.
 - [ ] Which of the listed files can be sent: only files of an accepted type. Links, text pages, folders and Excel files are shown as not possible, with the reason. The type is known only from the file itself.
 - [x] `identity` can be an optional permission: it is not on Chrome's list of exceptions (read 2026-12-25). Still to try in a browser.
+
+## The Google project: steps for the user
+
+From Google's own pages (read 2026-12-25; not clicked through by us). With the personal Google account, not the college's:
+
+1. Open NotebookLM once.
+2. [console.cloud.google.com](https://console.cloud.google.com): create a project, for example "Moodle Helper".
+3. "APIs & Services", "Library": search for **Gemini Notebook API** and press "Enable".
+4. "Google Auth Platform", "Get started": app name "Moodle Helper", the same address as support and contact, audience **External**. Then "Audience", "Test users": add the same address.
+5. "Data Access", "Add or remove scopes": `https://www.googleapis.com/auth/notebook`.
+6. "Clients", "Create client", type **Web application**. Under "Authorized redirect URIs": `https://<ID>.chromiumapp.org/`, with the ID shown at the extension in `chrome://extensions` of the user's own Chrome (it can differ from the one in our test window).
+7. Give us only the **client ID** (ends in `.apps.googleusercontent.com`). The client secret is not needed: never paste it.
 
 ## Answers to the design's open points (main session, 2026-12-25, 10:58)
 
@@ -175,7 +187,7 @@ A card `NotebookLM` after מידע-נט, only when connected. Copy the pattern o
 ### Corrections to the plan
 **Must**
 1. **Never upload a web page by mistake.** A logged-out Moodle answers with an HTML page. Check the answer's address and type before every upload: a login page means "paused", any other HTML means `נפתח כדף ולא כקובץ.`
-2. **Tracking can be known before sending.** `docs/HANDOFF.md` says `core_courseformat_get_state` has `istrackeduser` for each item. Save it in `SearchItem`. It doesn't say whether viewing alone completes the item, so the text says "עלולים". An older saved list lacks it: say it about all files, without a number.
+2. **Tracking can be known before sending.** `core_courseformat_get_state` has `completionstate` only for items with a completion setting (checked, see "Before building"). Save that it is there in `SearchItem`. It doesn't say whether viewing alone completes the item, so the text says "עלולים". An older saved list lacks it: say it about all files, without a number.
 3. **Remember only** the file ID, notebook ID, date and "unknown". Don't save notebook names. Never send the study pack's notes: `lib/pack.ts` promises that.
 4. **Check the account choice of `getAuthToken`.** I believe it uses the accounts Chrome itself is signed in to. If the student's Chrome is on the college account, the feature would be refused. Test this first, before the rest is built.
 5. **Check what Google returns after an upload:** accepted, or fully processed. Without a clear yes, use the "unknown" text.

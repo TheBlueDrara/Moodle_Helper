@@ -148,7 +148,9 @@ Not checked: a screen reader, Chrome 123.
 - Real window: one test task added beside the real homework, counted, seen in the popup, ticked and deleted; no overflow at 780 and 400 px, saved data as before.
 - Not checked: a screen reader, a real reminder for an own task, Chrome 123. The same task edited in two tabs: the last save wins.
 
-**Now (10:50):** `coder` starts 0.30.0, handing in homework, with `brief-300.md` in the scratchpad (its content follows [SUBMIT.md](SUBMIT.md)). No production build before the review.
+**Now (10:50):** `coder` starts 0.30.0, handing in homework, with `brief-300.md` in the scratchpad (its content follows [SUBMIT.md](SUBMIT.md)). No production build before the review. **10:58:** the code is written and read once by the main session (one press sends once, "הוגש" only from Moodle's own page: it follows the design); four small points went to `coder`, who is writing the tests. To check in the real window, only reading: whether the page of a task that is not handed in yet is recognised.
+
+**New idea from the user (25 December, 10:54): send course material to a chosen NotebookLM notebook.** Checked in Google's documentation: there is an official API for personal accounts, for files and sound, not for MP4 video. Findings and what is needed first: [NOTEBOOK.md](NOTEBOOK.md). **10:55: the user approved it for class files** ("yes, build it for class files"): 0.32.0, after one scale of sizes and before 1.0.0. 10:58: the design by `ux-expert` is in the plan. Sign-in is by a window where the student chooses the account, because Chrome's own route could take the college account, which Google refuses.
 
 **New request (25 December, 10:39): prepare for the Chrome Web Store, after 1.0.0.** Plan: [STORE.md](STORE.md). Only preparation: the account, the upload and the submission are the user's. Not started.
 

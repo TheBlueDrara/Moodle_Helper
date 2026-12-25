@@ -1358,6 +1358,15 @@
   "weekViews": {
     "message": "תצוגת מערכת השעות"
   },
+  "roomNumber": {
+    "message": "חדר"
+  },
+  "lessonsNoMoodle": {
+    "message": "לא נמצאו ב-Moodle:"
+  },
+  "lessonsNoMoodleHint": {
+    "message": "הודעות על שינוי בהם לא יסומנו כאן."
+  },
   "weekLessons": {
     "message": "שיעורים"
   },

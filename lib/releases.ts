@@ -9,6 +9,11 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.3.0',
+    date: '2026-12-25',
+    items: ['מערכת השעות מסודרת לפי ימים: בכל יום השיעורים שלו, לפי השעה.'],
+  },
+  {
     version: '1.2.0',
     date: '2026-12-25',
     items: [

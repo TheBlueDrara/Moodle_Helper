@@ -938,9 +938,9 @@ test('filled: every item in its tab, and the line above', async () => {
     '#week',
     '#tests/exams',
   ]);
-  // One column per day, and both lessons are in sight.
-  expect(panelOf('week').querySelectorAll('.colhead .days span')).toHaveLength(2);
-  expect(panelOf('week').querySelectorAll('.slot')).toHaveLength(2);
+  // One section per day, and both lessons are in sight.
+  expect(dayLists()).toHaveLength(2);
+  expect(panelOf('week').querySelectorAll('.sem li')).toHaveLength(2);
   // The same colour for the course in every tab; an unmatched one has none.
   for (const tab of ['tasks', 'posts']) {
     expect(panelOf(tab).querySelector('.course-card')!.className).toBe('item course-card c4');
@@ -3514,8 +3514,8 @@ test('lessons by date: a short table, then the first seven days only', async () 
   await next({ lessons: saved(lessons) });
   await vi.waitFor(() => expect(pick('week')).not.toBeNull());
   expect([...pick('week').options].map((o) => o.value)).toEqual(['all', '3', '7', '14', 'dates']);
-  const columns = () => panelOf('week').querySelectorAll('.colhead .days > span').length;
-  const folded = () => panelOf('week').querySelectorAll('.later').length;
+  const columns = () => dayLists().filter(([head]) => head !== he.group_later.message).length;
+  const folded = () => dayLists().filter(([head]) => head === he.group_later.message).length;
   const before = [cardsText(), tabNumbers()];
 
   expect(pick('week').selectedOptions[0]!.textContent).toBe(he.weekAll.message);
@@ -3919,6 +3919,93 @@ test('the header leads to asking a lecturer, from every tab', async () => {
   expect(link.textContent).toBe(he.askEntry.message);
   location.hash = 'posts/help';
   await inTab('posts', he.askWhom.message);
+});
+
+/** Each section of the week: its heading, then its cards. */
+const dayLists = () =>
+  [...panelOf('week').querySelectorAll('.sem section')].map((s) => [
+    s.querySelector('h3')!.textContent,
+    ...[...s.querySelectorAll('li')].map((l) => l.textContent),
+  ]);
+
+test('lessons by day: days and hours in order, today and tomorrow marked', async () => {
+  const lesson = (hours: number, more: object = {}) => ({
+    ...lessonAt(TODAY + hours * hour),
+    ...more,
+  });
+  await next({
+    lessons: saved([
+      lesson(50, { title: 'ג', room: '305ב' }),
+      lesson(26, { title: 'ב' }),
+      lesson(2, { title: 'ב', room: '204' }),
+      lesson(0, { title: 'א', start: TODAY - hour, room: '' }),
+      lesson(2, { title: 'א', room: '', end: TODAY + 4 * hour }),
+    ]),
+  });
+  await vi.waitFor(() => expect(dayLists()).toHaveLength(3));
+  const [today, tomorrow, third] = dayLists();
+  expect(today![0]).toBe(`יום א׳, 10 בינו׳${he.group_today.message}`);
+  expect(tomorrow![0]).toBe('יום ב׳, 11 בינו׳ מחר');
+  expect(third![0]).toBe('יום ג׳, 12 בינו׳');
+  expect(today!.slice(1)).toEqual([
+    // Sunday lessons are by Zoom.
+    `09:00–11:00אZoom${he.meetingNow.message}`,
+    // The same hour: the one that ends first.
+    `12:00–13:00ב${he.roomNumber.message} 204 · Zoom`,
+    '12:00–14:00אZoom',
+  ]);
+  // Only a bare number gets the word.
+  expect(third![1]).toBe('12:00–13:00ג305ב');
+  expect(textOf('week')).toContain(
+    `${he.lessonsNoMoodle.message} א, ב, ג. ${he.lessonsNoMoodleHint.message}`,
+  );
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('lessons by day: later ones in one last section, by time; no footer line when all match', async () => {
+  const baseUrl = 'https://moodle.example.ac.il';
+  const posts = [{ id: 7, title: 'ביטול שיעור 25.1.2027', at: TODAY }];
+  const courses = [{ id: 1, name: 'שיעור לדוגמה', activities: [], posts }];
+  await browser.storage.local.set({ tracker: { baseUrl, fetchedAt: TODAY, courses } });
+  sendMessage.mockReturnValue(new Promise(() => {}));
+  const day = 24 * hour;
+  await next({ lessons: saved([1, 15].map((n) => lessonAt(TODAY + n * day))) });
+  await vi.waitFor(() => expect(dayLists()).toHaveLength(2));
+  const [, later] = dayLists();
+  expect(later![0]).toBe(he.group_later.message);
+  expect(later![1]).toContain('25 בינו׳10:00–11:00');
+  silent('week', 'lessonsNoMoodle');
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('lessons by day: the Zoom link is named with its day and hour', async () => {
+  const baseUrl = 'https://moodle.example.ac.il';
+  const courses = [{ id: 1, name: 'שיעור לדוגמה', activities: [], posts: [] }];
+  await browser.storage.local.set({ tracker: { baseUrl, fetchedAt: TODAY, courses } });
+  sendMessage.mockReturnValue(new Promise(() => {}));
+  // Sunday lessons are by Zoom.
+  await next({ lessons: saved([lessonAt(TODAY + 2 * hour)]) });
+  await vi.waitFor(() =>
+    expect(panelOf('week').querySelector('.sem li a[aria-label]')?.getAttribute('aria-label')).toBe(
+      `${he.zoomPage.message}: שיעור לדוגמה, יום א׳, 10 בינו׳ 12:00`,
+    ),
+  );
+  vi.mocked(Date.now).mockRestore();
+});
+
+test('lessons by day: the later section follows time across courses, and is absent when empty', async () => {
+  const day = 24 * hour;
+  const lesson = (title: string, n: number) => ({ ...lessonAt(TODAY + n * day), title });
+  await next({ lessons: saved([lesson('א', 1), lesson('ג', 20), lesson('ב', 15)]) });
+  await vi.waitFor(() => expect(dayLists()).toHaveLength(2));
+  expect(
+    dayLists()[1]!
+      .slice(1)
+      .map((text) => text!.replace(/.*11:00/, '')),
+  ).toEqual([`ב${he.roomNumber.message} 101`, `ג${he.roomNumber.message} 101`]);
+  await browser.storage.local.set({ lessons: saved([lesson('א', 1)]) });
+  await vi.waitFor(() => expect(dayLists()).toHaveLength(1));
+  vi.mocked(Date.now).mockRestore();
 });
 
 const semLesson = (course: string, more: object = {}) => ({

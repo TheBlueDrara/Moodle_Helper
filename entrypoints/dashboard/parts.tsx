@@ -53,16 +53,14 @@ export function Group(props: {
   look: Look;
   course?: Course;
   name: string;
-  aside?: ComponentChildren;
   children: ComponentChildren;
 }) {
-  const { look, course, name, aside, children } = props;
+  const { look, course, name, children } = props;
   return (
     <section class={`group ${colorClass(look, course)}`}>
       <div class="name">
         <h2>{course ? <CourseLink look={look} course={course} /> : <bdi>{name}</bdi>}</h2>
         {!course && <p class="muted">{t('courseUnknown')}</p>}
-        {aside}
       </div>
       <div class="body">{children}</div>
     </section>
@@ -70,17 +68,15 @@ export function Group(props: {
 }
 
 /** The column titles of a tab. Only for the eye: a narrow window and a screen reader get `Cap`. */
-export function ColHead({ titles, children }: { titles?: string[]; children?: ComponentChildren }) {
+export function ColHead({ titles }: { titles: string[] }) {
   return (
     <div class="colhead" aria-hidden="true">
       <span>{t('type_course')}</span>
-      {children ?? (
-        <div class="cols">
-          {titles!.map((key, i) => (
-            <span key={i}>{key && t(key)}</span>
-          ))}
-        </div>
-      )}
+      <div class="cols">
+        {titles.map((key, i) => (
+          <span key={i}>{key && t(key)}</span>
+        ))}
+      </div>
     </div>
   );
 }

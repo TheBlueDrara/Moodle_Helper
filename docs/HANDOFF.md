@@ -2,11 +2,17 @@
 
 State on 2026-12-25. **Newest first: read the next block, then the older ones.** Rules for working here are in [CLAUDE.md](../CLAUDE.md); the full plan is in [MILESTONES.md](MILESTONES.md).
 
-**1.2.0 is ready (20:17): sturdy and easy.** Built, committed, in `.output/chrome-mv3`; the user reloads. **Everything the user asked for is in; nothing is being built.**
+**1.3.0 is ready (23:24): lessons by day.** Built, committed, in `.output/chrome-mv3`; the user reloads. The user saw a picture and wrote "continue work", taken as a yes. **Nothing is being built.**
+- **In it:** docs/BY-DAY.md. The lessons view has a section per day with coloured cards; later lessons are under "בהמשך"; courses not found in Moodle are named once at the bottom.
+- **Checked:** 932 unit and 51 browser tests, clean install, `ux-expert` twice (nothing had to change), the real timetable at three widths. One help picture that shows the timetable was taken again.
+- **Not checked:** Windows' high-contrast colours. With more than nine courses a colour repeats.
+- **Waits for the user:** docs/BACKLOG.md.
+
+**1.2.0 is ready (20:17): sturdy and easy.** Built, committed, in `.output/chrome-mv3`; the user reloads. **Everything the user asked for until then is in.**
 - **In it:** docs/STURDY.md (all but "Later") and S10 of docs/SECURITY.md. After `ux-expert`: one date per line in the tests tab with a button only where it changes that date, and the "what next" card only right after Moodle was connected.
 - **Checked:** 928 unit and 51 browser tests, clean install, the damaged-data test, `npm run dev` starts, all help pictures taken again. Real site: a refresh and 12 views at two widths, no errors, nothing too wide.
 - **Not checked:** a real first install with Chrome's own permission question.
-- **Waits for the user:** see docs/BACKLOG.md. The NotebookLM pictures: "keep this one for later". A lessons view by day needs the user's yes to a picture first.
+- **Waits for the user:** see docs/BACKLOG.md. The NotebookLM pictures: "keep this one for later".
 
 **1.1.0 is ready (19:39): course grades, Moodle's questions at hand-in, a security check.** Built, committed, in `.output/chrome-mv3`; the user reloads.
 - **In it:** docs/MVP-REST.md A and B, the wrong "late" (S7) and changed page formats (S1) of docs/STURDY.md, and the security fixes of docs/SECURITY.md (content security policy, worker answers only our own pages).

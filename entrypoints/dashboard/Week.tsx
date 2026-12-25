@@ -1,4 +1,5 @@
-/** מערכת שעות: the week of lessons (a column per day), the exam calendar, or a semester's week. */
+/** מערכת שעות: the coming lessons by day, the exam calendar, or a semester's week. */
+import { Fragment } from 'preact';
 import { useState } from 'preact/hooks';
 import { ChangeLink } from '../../components/Page';
 import { dayWords, israelDay } from '../../lib/israelTime';
@@ -21,17 +22,18 @@ import { ExamCalendar, examsAhead } from './ExamCalendar';
 import {
   Box,
   clock,
-  ColHead,
+  colorClass,
   ConnectBox,
+  CourseLink,
+  dayAndTime,
   datedExam,
   ReadAt,
-  Group,
   Notice,
   shortDay,
   YedionLink,
   type Look,
 } from './parts';
-import { openSemester, Semester, type SemesterName } from './Semester';
+import { colours, openSemester, Semester, type SemesterName } from './Semester';
 import { usePress } from './usePress';
 
 /** Where a lesson is: its room, and its Zoom link when it has one. */
@@ -39,7 +41,10 @@ function Place({ slot }: { slot: Slot }) {
   const zoom = slot.page ? t('zoomPage') : 'Zoom';
   return (
     <span class="muted">
-      {slot.room && <bdi>{slot.room}</bdi>}
+      {slot.room && (
+        // A bare number says nothing on a card.
+        <bdi>{/^\d+$/.test(slot.room) ? `${t('roomNumber')} ${slot.room}` : slot.room}</bdi>
+      )}
       {slot.zoom && (
         <>
           {slot.room && ' · '}
@@ -48,7 +53,8 @@ function Place({ slot }: { slot: Slot }) {
               href={slot.url}
               target="_blank"
               rel="noreferrer"
-              aria-label={`${zoom}: ${slot.title}`}
+              // A course may have two of these, so the day and hour are said.
+              aria-label={`${zoom}: ${slot.title}, ${dayAndTime(slot.start)}`}
             >
               {zoom}
             </a>
@@ -61,9 +67,25 @@ function Place({ slot }: { slot: Slot }) {
   );
 }
 
-function Time({ slot }: { slot: Slot }) {
+interface Shown {
+  slot: Slot;
+  course?: Course;
+  name: string;
+}
+
+const byTime = (a: Shown, b: Shown) => a.slot.start - b.slot.start || a.slot.end - b.slot.end;
+
+/** `date`: its heading does not say the day. */
+function Card(props: { look: Look; it: Shown; colour: string; date?: boolean }) {
+  const { look, it, colour, date } = props;
+  const { slot, course, name } = it;
   return (
-    <div class="lesson">
+    <li class={`item ${colour}`}>
+      {date && (
+        <span class="muted">
+          <bdi>{shortDay(slot.start)}</bdi>
+        </span>
+      )}
       <b>
         <bdi dir="ltr">
           {clock(slot.start)}
@@ -71,14 +93,19 @@ function Time({ slot }: { slot: Slot }) {
         </bdi>
         {slot.isNew && <span class="new">{t('newMark')}</span>}
       </b>
+      {course ? <CourseLink look={look} course={course} /> : <bdi>{name}</bdi>}
       <Place slot={slot} />
-      {slot.running && <span class="pill now-on">{t('meetingNow')}</span>}
+      {slot.running && (
+        <div class="change-line">
+          <span class="pill now-on">{t('meetingNow')}</span>
+        </div>
+      )}
       {slot.change && (
         <div class="change-line">
           <ChangeLink change={slot.change} />
         </div>
       )}
-    </div>
+    </li>
   );
 }
 
@@ -108,7 +135,6 @@ export function Week(props: Props) {
   const [chosen, setChosen] = useState<SemesterName>();
   const semester = chosen ?? openSemester(semesters?.items ?? []);
   const all = tab.blocks.flatMap((b) => [...b.lessons, ...b.later]);
-  const startOn = (day: number) => all.find((s) => s.day === day)!.start;
   const today = israelDay(now);
   const wasNew = useHeld(all);
   // Never saved: a forgotten filter must not hide anything after a reload.
@@ -144,8 +170,33 @@ export function Week(props: Props) {
   const past =
     range.choice === 'dates' &&
     dateEnds(range).some((at) => at !== undefined && israelDay(at) < today);
-  const columns = { '--n': String(days.length) };
-  const column = days.indexOf(today) + 1;
+  const slots = blocks
+    .flatMap(({ course, name, lessons }) => lessons.map((slot) => ({ slot, course, name })))
+    .sort(byTime);
+  // After the days: the next one of a course that has none in them, and what has a warning.
+  const after = blocks
+    .flatMap(({ course, name, lessons, later }) =>
+      later
+        .filter((s, i) => (!i && !lessons.length) || s.change || s.isNew)
+        .map((slot) => ({ slot, course, name })),
+    )
+    .sort(byTime);
+  const unmatched = [...new Set([...slots, ...after].filter((s) => !s.course).map((s) => s.name))];
+  // The semester's courses first, so they get the colour that view gives them.
+  const colour = colours(
+    [...(semesters?.items ?? []), ...[...slots, ...after].map((s) => ({ course: s.name }))],
+    look,
+    props.courses ?? [],
+  );
+  const card = (it: Shown, date?: boolean) => (
+    <Card
+      key={it.slot.key}
+      look={look}
+      it={it}
+      colour={it.course ? colorClass(look, it.course) : colour(it.name)}
+      date={date}
+    />
+  );
   const state = savedState(
     lessons,
     (lessons?.items ?? []).filter((l) => l.end > now),
@@ -279,65 +330,36 @@ export function Week(props: Props) {
       {cut && <p class="muted range">{t('weekFirstDays')}</p>}
       {all.length > 0 && !result.shown.length && <Box text="datesEmpty" />}
       {zoomOnly && blocks.length > 0 && <h3 class="zoom-only">{t('weekZoomOnly')}</h3>}
-      {days.length > 0 && (
-        <ColHead>
-          <div class="days" style={columns}>
-            {days.map((day) => (
-              <span key={day} class={day === today ? 'today' : undefined}>
-                <bdi>{shortDay(startOn(day))}</bdi>
-              </span>
-            ))}
-          </div>
-        </ColHead>
+      {slots.length + after.length > 0 && (
+        <div class="sem">
+          {days.map((day) => {
+            const own = slots.filter((s) => s.slot.day === day);
+            return (
+              own.length > 0 && (
+                <section key={day}>
+                  <h3>
+                    <bdi>{shortDay(own[0]!.slot.start)}</bdi>
+                    {day === today && <span class="pill cal-today">{t('group_today')}</span>}
+                    {day === today + 1 && (
+                      <span class="muted">
+                        {' '}
+                        {dayWords(own[0]!.slot.start, now, t('locale')).day}
+                      </span>
+                    )}
+                  </h3>
+                  <ul>{own.map((it) => card(it))}</ul>
+                </section>
+              )
+            );
+          })}
+          {after.length > 0 && (
+            <section key="later">
+              <h3>{t('group_later')}</h3>
+              <ul>{after.map((it) => card(it, true))}</ul>
+            </section>
+          )}
+        </div>
       )}
-      {blocks.map((block) => {
-        const first = block.lessons[0] ?? block.later[0]!;
-        const own = [...new Set(block.lessons.map((s) => s.day))];
-        // After the columns: the next one of a course that has none in them, and what has a warning.
-        const after = block.later.filter(
-          (s, i) => (!i && !block.lessons.length) || s.change || s.isNew,
-        );
-        return (
-          <Group
-            key={block.key}
-            look={look}
-            course={block.course}
-            name={block.name}
-            aside={<p class="muted">{dayWords(first.start, now, t('locale')).day}</p>}
-          >
-            <ul
-              class={column ? 'days has-today' : 'days'}
-              style={{ ...columns, '--today': String(column) }}
-            >
-              {own.map((day) => (
-                <li
-                  class={day === today ? 'slot num today' : 'slot num'}
-                  key={day}
-                  style={{ '--d': String(days.indexOf(day) + 1) }}
-                >
-                  <span class="day">
-                    <bdi>{shortDay(startOn(day))}</bdi>
-                  </span>
-                  {block.lessons
-                    .filter((s) => s.day === day)
-                    .map((slot) => (
-                      <Time key={slot.key} slot={slot} />
-                    ))}
-                </li>
-              ))}
-            </ul>
-            {after.length > 0 && (
-              <ul>
-                {after.map((slot) => (
-                  <li class="later num" key={slot.key}>
-                    <bdi>{shortDay(slot.start)}</bdi> <Time slot={slot} />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Group>
-        );
-      })}
       {!tab.blocks.length && lessons && !lessons.unreadable && !lessons.items.length && (
         <Box text="nextNoLessons" />
       )}
@@ -345,6 +367,18 @@ export function Week(props: Props) {
         <div class="foot">
           {/* Also with no mark on screen: that must never read as "nothing changed". */}
           {tab.blocks.length > 0 && <p class="muted">{t('lessonChangeHint')}</p>}
+          {unmatched.length > 0 && (
+            <p class="muted">
+              {t('lessonsNoMoodle')}{' '}
+              {unmatched.map((name, i) => (
+                <Fragment key={name}>
+                  {i > 0 && ', '}
+                  <bdi>{name}</bdi>
+                </Fragment>
+              ))}
+              . {t('lessonsNoMoodleHint')}
+            </p>
+          )}
           {read && (
             <ReadAt at={lessons.readAt}>
               <YedionLink />

@@ -832,9 +832,9 @@ test(`what's next`, async ({ moodle }, info) => {
     });
     return saved;
   });
-  await expect(week.locator('.colhead .days span')).toHaveCount(6);
+  await expect(week.locator('.sem section')).toHaveCount(6);
   // What does not fit in the seven days is not listed.
-  await expect(week.locator('.later')).toHaveCount(0);
+  await expect(week.locator('.sem section h3', { hasText: 'בהמשך' })).toHaveCount(0);
   await openFolds(dashboard);
   await shootWidths(dashboard, info, 'week-long', [1600, 1100, 800, 700, 400, 360]);
   await expect(line.locator('b')).toHaveCount(3);
@@ -1435,11 +1435,11 @@ test(`two lessons on one day stay apart in a narrow window`, async ({ moodle }, 
   const page = await extension.context.newPage();
   await page.setViewportSize({ width: 400, height: 700 });
   await page.goto(`chrome-extension://${extension.id}/dashboard.html#week`);
-  const slot = page.locator('#panel-week .slot').filter({ hasText: '101' });
-  await expect(slot.locator('b')).toHaveCount(2);
+  const day = page.locator('#panel-week .sem section').filter({ hasText: '101' });
+  await expect(day.locator('li b')).toHaveCount(2);
   const [room, second] = await Promise.all([
-    slot.getByText('101').first().boundingBox(),
-    slot.locator('b').nth(1).boundingBox(),
+    day.getByText('101').first().boundingBox(),
+    day.locator('li b').nth(1).boundingBox(),
   ]);
   expect(second!.y).toBeGreaterThanOrEqual(room!.y + room!.height - 1);
 });
@@ -1487,9 +1487,11 @@ test(`dashboard tabs`, async ({ moodle }, info) => {
   await expect(page.locator('#panel-week .pill.now-on')).toBeAttached();
   await expect(page.locator('.now')).toContainText('מתקיים עכשיו');
   // The meeting during the lesson is its link, not a second lesson.
-  const first = page.locator('#panel-week .group').first();
-  await expect(first.locator('.slot a')).toHaveCount(1);
-  await expect(first.locator('.slot')).toHaveCount(1);
+  const first = page.locator('#panel-week .sem section').first().locator('li').first();
+  await expect(first.locator('a[href*="/mod/zoom/"]')).toHaveCount(1);
+  await expect(
+    page.locator('#panel-week .sem li', { has: page.locator('a[href$="view.php?id=1"]') }),
+  ).toHaveCount(1);
   await shootTabs('filled', [1600, 1100, 400]);
 
   // One colour per course, in every tab.
@@ -1497,7 +1499,7 @@ test(`dashboard tabs`, async ({ moodle }, info) => {
     Promise.all(
       TABS.map((tab) =>
         (tab === 'week'
-          ? page.locator('#panel-week .group').filter({ has: page.locator(`h2 a[href$="id=1"]`) })
+          ? page.locator('#panel-week .sem li').filter({ has: page.locator(`a[href$="id=1"]`) })
           : page.locator(`#panel-${tab} .course-card[data-course="1"]`)
         )
           .first()
@@ -1508,7 +1510,7 @@ test(`dashboard tabs`, async ({ moodle }, info) => {
   expect(await classes()).toEqual([
     ...Array(3).fill('item course-card c1'),
     'item course-card c1 flat',
-    'group c1',
+    'item c1',
     'item course-card c1',
   ]);
 
@@ -1702,23 +1704,22 @@ test(`the look: titles over tiles, no sideways scroll, a steady refresh button`,
   await page.setViewportSize({ width: 1440, height: 800 });
   await page.goto(`chrome-extension://${extension.id}/dashboard.html#week`);
   const week = page.locator('#panel-week');
-  await expect(week.locator('.slot .lesson').first()).toBeVisible();
+  await expect(week.locator('.sem li').first()).toBeVisible();
 
-  // Each day's title stands right over its lessons, and today has its band.
+  // Each lesson is inside its own day's section, under its title.
   const lined = () =>
-    week.evaluate((panel) => {
-      const titles = [...panel.querySelectorAll('.colhead .days span')].map((e) =>
-        e.getBoundingClientRect(),
-      );
-      return [...panel.querySelectorAll<HTMLElement>('.slot')].map((slot) => {
-        const title = titles[Number(slot.style.getPropertyValue('--d')) - 1]!;
-        const box = slot.getBoundingClientRect();
-        return Math.round(Math.abs(box.left - title.left) + Math.abs(box.width - title.width));
-      });
-    });
+    week.evaluate((panel) =>
+      [...panel.querySelectorAll('.sem section')].flatMap((section) => {
+        const title = section.querySelector('h3')!.getBoundingClientRect();
+        return [...section.querySelectorAll('li')].map((card) => {
+          const box = card.getBoundingClientRect();
+          return box.top >= title.bottom && Math.round(Math.abs(box.left - title.left)) === 0;
+        });
+      }),
+    );
   for (const width of [1920, 1440, 1000]) {
     await page.setViewportSize({ width, height: 800 });
-    expect(new Set(await lined()), `at ${width}`).toEqual(new Set([0]));
+    expect(new Set(await lined()), `at ${width}`).toEqual(new Set([true]));
   }
   // An exam's date and time left are on one line when there is room.
   await openTab(page, 'tests');
@@ -1736,8 +1737,7 @@ test(`the look: titles over tiles, no sideways scroll, a steady refresh button`,
   expect(oneLine.length).toBeGreaterThan(0);
   expect(oneLine).not.toContain(false);
   await openTab(page, 'week');
-  await expect(week.locator('.slot.today')).toHaveCount(1);
-  await expect(week.locator('ul.days.has-today').first()).toBeAttached();
+  await expect(week.locator('.sem h3 .cal-today')).toHaveCount(1);
 
   for (const tab of TABS) {
     await openTab(page, tab);
@@ -2908,14 +2908,17 @@ test('a lesson with a message about it, and an exam that moved', async ({ moodle
 
   const week = dashboard.locator('#panel-week');
   // Tomorrow's lesson, not the one after it.
-  const mark = week.locator('ul.days a.changed');
+  // The last section is "בהמשך".
+  const mark = week.locator('.sem section:not(:last-child) a.changed');
   await expect(mark).toHaveCount(1);
   await expect(mark).toHaveText('יש הודעה על שינוי');
   await expect(mark).toHaveAttribute('href', href);
   await expect(mark).toHaveAttribute('title', title);
   await expect(mark).toHaveAttribute('aria-label', `יש הודעה על שינוי: ${title}`);
   // A lesson after the columns keeps its line for the message about it.
-  await expect(week.locator('.later a.changed')).toHaveCount(1);
+  await expect(week.locator('.sem section', { hasText: 'בהמשך' }).locator('a.changed')).toHaveCount(
+    1,
+  );
   await expect(week.locator('div.foot')).toContainText('לפי כותרת ההודעה בלבד');
   const line = dashboard.locator('.now');
   await expect(line.locator('a.changed')).toHaveAttribute('href', href);
@@ -3383,7 +3386,7 @@ test('a days filter in every tab', async ({ moodle }, info) => {
   await openTab(page, 'week');
   await pick('week').selectOption('7');
   // The lesson in 20 days is out; the mock's Zoom meeting may be in.
-  await expect(page.locator('#panel-week .lesson', { hasText: '101' })).toHaveCount(1);
+  await expect(page.locator('#panel-week .sem li', { hasText: '101' })).toHaveCount(1);
   await fits();
 
   // Each tab kept its own choice, and the numbers of the tabs never moved.

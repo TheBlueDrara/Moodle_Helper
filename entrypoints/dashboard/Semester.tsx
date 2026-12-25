@@ -31,7 +31,7 @@ const dayName = (day: number) =>
  * A colour class per course name. A course matched in Moodle keeps its colour; the others get free
  * ones for this view only.
  */
-function colours(items: SemesterLesson[], look: Look, courses: Course[]) {
+export function colours(items: { course: string }[], look: Look, courses: Course[]) {
   const full = courses.map((c) => ({ id: c.id, name: c.fullName ?? c.name }));
   const ids = new Map<string, number>();
   const listed = new Map<number, { id: number; name: string }>();

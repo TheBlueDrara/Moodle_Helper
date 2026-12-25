@@ -46,4 +46,4 @@ Good and not to be touched: the three top cards, one colour per course, course c
 | U9 | Tests: without the lines `testsOnlyGrades` and `testsOnlyExams`; `averageHint` only under "ציונים"; no numbers in the filter chips. Timetable: the chip `מבחנים` becomes `לוח מבחנים` |
 | U10 | 400 px: the Zoom link beside the course name, the task in one line |
 | U11 | `סימון הכול כנצפה` is a quiet button. No heavy frame around a guide's title |
-| Later | The lessons view by day, like "לפי סמסטר". It changes a familiar screen, so the user sees a picture first |
+| Later | The lessons view by day, like "לפי סמסטר". It changes a familiar screen, so the user saw a picture first (25 December). Now built as 1.3.0: docs/BY-DAY.md |

@@ -32,7 +32,12 @@ State on 2026-12-24. Rules for working here are in [CLAUDE.md](../CLAUDE.md); th
 - **Read again in full:** everything in `lib/` except `moodleUrl.ts`, `marathons.ts` and `topics.ts`; the worker, the injected scripts, and of the dashboard `App`, `HandIn`, `OwnTasks`, `Recordings`, `JobBar`, `getFile`, `getVideo`, `DateFilter`. **Not read again:** the other tabs, the popup and the CSS, which were reviewed when they were built.
 - **After 0.34.0** only its own changes need a review.
 
-**Next:** 0.34.0 class files to NotebookLM (docs/NOTEBOOK.md). 13:33: checked on the real courses that reading files marks almost nothing as done (1 of 94 has a completion setting). It waits for the user's Google Cloud project.
+**Next:** 0.34.0 class files to NotebookLM (docs/NOTEBOOK.md). 13:33: checked on the real courses that reading files marks almost nothing as done (1 of 94 has a completion setting). It goes live with the user's Google Cloud project.
+
+**Now (16:34): 0.34.0 against a pretend Google** (user: "start NotebookLM with the pretend Google").
+- **Plan:** docs/NOTEBOOK.md, "Build plan": Google's exact formats and what differs from the design. The `coder` builds it; afterwards review, `ux-expert`, clean install, commit.
+- **Until the client ID is in** the normal build shows nothing of it. The ID needs the user's Google project (steps in docs/NOTEBOOK.md).
+- **Only a real account can answer:** whether Google's sign-in accepts the extension, what a full notebook answers, whether one notebook has its own web address, whether Hebrew files come in well.
 
 ## What it is
 A Chrome extension for Colman's Moodle (https://moodle.colman.ac.il). It uses the browser's normal login and never sees the password.

@@ -4,7 +4,7 @@ The one list of what is being done and what comes next, kept by the `project-man
 
 ## Now
 
-- **0.34.0**, below. Waits for the user's Google client ID. The audit for 1.0.0 is done (0.33.1)
+- **0.34.0**, below. Being built against a pretend Google; the real one needs the user's client ID. The audit for 1.0.0 is done (0.33.1)
 
 ## Next (approved by the user, in this order)
 

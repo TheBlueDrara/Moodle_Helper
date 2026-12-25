@@ -58,6 +58,32 @@ From Google's own pages (read 2026-12-25; not clicked through by us). With the p
 - Point 4: right, `getAuthToken` would not let the student choose. See "Sign-in".
 - Point 5: an upload returns a source with a state: `PROCESSING`, `ACTIVE` or `FAILED`. "נוסף" only for `ACTIVE`; ask again a few times, then "still being processed".
 
+## Build plan (main session, 2026-12-25). Where it differs from the design below, this wins
+
+Built against a pretend Google first; the real client ID comes later.
+
+**Google's API, exactly** (read 2026-12-25). Base `https://notebook.googleapis.com`, `Authorization: Bearer <token>`, no `x-goog-user-project` (that is only for gcloud tokens).
+- `GET /v1/notebooks?pageSize=100&pageToken=…&filter=notebook.is_owner = true` (encoded) → `{notebooks?: [{name: "notebooks/<uuid>", displayName?, createTime}], nextPageToken?}`.
+- `POST /v1/notebooks` with `{"display_name": "…"}` (up to 500 characters) → the notebook.
+- `GET /v1/notebooks/<uuid>/sources?pageSize=100&pageToken=…` → `{sources?: [{name, displayName?, mimeType, state, createTime, error?}], nextPageToken?}`. State: `PROCESSING`, `ACTIVE`, `FAILED`, `DELETING`.
+- `POST /upload/v1/notebooks/<uuid>/sources:upload?uploadType=multipart`, `Content-Type: multipart/related; boundary=…`: a JSON part `{"source": {"displayName": "…"}}`, then the file with its own `Content-Type` → `{source: {…, state: "PROCESSING"}}`. Up to 209,715,200 bytes.
+- Errors: `{error: {code, message, status, details?}}`. 401 expired; 403 with `WORKSPACE_ACCOUNT_NOT_SUPPORTED` somewhere in the body: a college account; 404 `Account not found for user.`: NotebookLM never opened; 400: file refused; 429 with a detail that has `retryDelay: "3s"`: wait that long and start the upload again.
+- Accepted types: PDF, DOCX, PPTX, ODT, EPUB, RTF (`application/rtf`, `text/rtf`), CSV, plain text, Markdown, `audio/*`, `application/x-ogg`, `video/3gpp`, `video/3gpp2`, and images (avif, bmp, gif, heic, heif, jp2, jpeg, png, tiff, vnd.microsoft.icon, webp, x-icon).
+
+**Client ID:** one constant in the code. It is empty in the normal build, and then **nothing of this feature is shown**. The `e2e` build has an invented one.
+
+**Decisions**
+1. **Already sent** comes only from the notebook's own list, by name. Nothing about files is saved, so there is no "earlier upload with no clear answer" text. Saved in `storage.local`: `notebook: {last: {<courseId>: "notebooks/<uuid>"}}`; that it exists means "connected". A source that is `FAILED` or `DELETING` does not count as sent.
+2. **The name at Google:** the file's name in Moodle; when two files of the course have the same name, `<section> – <name>`.
+3. **"נוסף"** only for `ACTIVE`. After the last upload read the notebook's list every few seconds, up to 2 minutes, with `בודקים שהקבצים נקלטו…`. `FAILED`: `Google לא קיבלה את הקובץ.`
+4. **An upload without a clear answer** (network, 5xx): read the list once. The name is there and was not before: it arrived. Otherwise "unknown". Never upload the same file again by itself.
+5. **Full notebook:** Google does not document its error. Call it full only when an upload is refused with 429 without `retryDelay`, or 400 `FAILED_PRECONDITION`, and the notebook has at least 50 sources.
+6. **Waiting for Google (429):** `Google מבקשת להמתין. ממשיכים לבד בעוד זמן קצר.` "עצירה" works at once there. At most 5 waits for one file, then "Google refused".
+7. **Links** go to `https://notebook.google.com/` with `פתיחת NotebookLM`, also after sending: the address of one notebook is not documented.
+8. **Disconnect:** forget the token and `notebook`, give back the two permissions, and tell Google's `https://oauth2.googleapis.com/revoke` (POST, `mode: 'no-cors'`) when there is a live token. Its answer cannot be read without one more permission, so never say that it worked. Text before: `הניתוק מוחק מהתוסף את החיבור. המחברות והקבצים נשארים ב-Google, ושם מוחקים אותם.` After, always: `התוסף נותק. את ההרשאה עצמה אפשר לבטל בחשבון Google.` with a link to `https://myaccount.google.com/connections`.
+9. **Sign-in window:** `prompt=select_account`, only from a press. Quietly: `interactive: false` with `prompt=none`. Check `state`, and that `scope` in the answer holds the notebook permission (Google lets people untick it). The access is checked by listing the notebooks.
+10. **Reading a file from Moodle:** follow redirects. It is a file only when the final address is on Moodle's own origin and its path starts with `/pluginfile.php/`. Anything else, or a failed request: ask `/my/` whether the login is still there; no login means "paused".
+
 ## Design by `ux-expert`, 2026-12-25
 
 **Verdict: good to build, once these are checked.** The first three can change the design:

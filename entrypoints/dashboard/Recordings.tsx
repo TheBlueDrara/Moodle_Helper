@@ -9,6 +9,7 @@ import { t } from '../../lib/page';
 import { filterByDate, type Course } from '../../lib/tabs';
 import { ALL_DATES, DateLine, DateStatus } from './DateFilter';
 import { getVideo, type VideoEnd } from './getVideo';
+import type { useLongJob } from './JobBar';
 import { Box, Cap, ColHead, CourseCard, fullDate, Notice, Row, Title, type Look } from './parts';
 
 /** `tried`: an update failed, and this is what was read before it. */
@@ -97,15 +98,23 @@ const linksOf = (r: Recording) => r.links.filter((l): l is Link => !!l.url);
 /** The one download that was asked for: its lesson, by the first link, and where it stands. */
 interface Job {
   key: string;
-  step: 'access' | 'which' | 'working' | 'refused' | VideoEnd;
+  step: 'access' | 'choose' | 'working' | 'refused' | VideoEnd;
   /** The video page that was tried. */
   page?: string;
 }
 
-function useDownload() {
+function useDownload(long: ReturnType<typeof useLongJob>) {
   const [job, setJob] = useState<Job>();
   const running = useRef(false);
   const trigger = useRef<HTMLElement | undefined>(undefined);
+
+  const nameOf = (r: Recording, course: Course, link: Link, small?: boolean) => [
+    course.name,
+    // Noon in Israel, so the same date in UTC.
+    r.day === undefined ? r.name : new Date(r.day).toISOString().slice(0, 10),
+    link.view && viewWords(link.view),
+    small ? t('recSuffixSmall') : undefined,
+  ];
 
   async function run(r: Recording, course: Course, link: Link) {
     if (running.current) return;
@@ -113,37 +122,42 @@ function useDownload() {
     const key = linksOf(r)[0]!.url;
     setJob({ key, step: 'working' });
     trigger.current?.focus();
-    const name = videoName([
-      course.name,
-      // Noon in Israel, so the same date in UTC.
-      r.day === undefined ? r.name : new Date(r.day).toISOString().slice(0, 10),
-      link.view && viewWords(link.view),
-    ]);
+    const name = videoName(nameOf(r, course, link));
     const step = await getVideo(link.url, name);
     setJob({ key, step, page: link.url });
     running.current = false;
   }
 
-  /** Asks which view, when there are two. */
-  function choose(r: Recording, course: Course) {
-    const links = linksOf(r);
-    if (links.length > 1) setJob({ key: links[0]!.url, step: 'which' });
-    else void run(r, course, links[0]!);
-  }
+  const choose = (r: Recording) => setJob({ key: linksOf(r)[0]!.url, step: 'choose' });
 
   return {
     job,
-    run,
+    long,
+    start(r: Recording, course: Course, link: Link, quality: Quality) {
+      if (quality === 'full') return void run(r, course, link);
+      const sound = quality === 'sound';
+      setJob(undefined);
+      void long.start(
+        {
+          kind: quality,
+          title: `${course.name} · ${titleOf(r)}`,
+          pageUrl: link.url,
+          name: videoName(nameOf(r, course, link, !sound), sound ? 'm4a' : 'mp4'),
+          fullName: videoName(nameOf(r, course, link)),
+        },
+        trigger.current,
+      );
+    },
     async press(r: Recording, course: Course, button: HTMLElement) {
       if (running.current) return;
       trigger.current = button;
-      if (await browser.permissions.contains({ origins: [VIDEO_ORIGIN] })) choose(r, course);
+      if (await browser.permissions.contains({ origins: [VIDEO_ORIGIN] })) choose(r);
       else setJob({ key: linksOf(r)[0]!.url, step: 'access' });
     },
-    async allow(r: Recording, course: Course) {
+    async allow(r: Recording) {
       // Straight from the press, or Chrome refuses to ask.
       const ok = await browser.permissions.request({ origins: [VIDEO_ORIGIN] }).catch(() => false);
-      if (ok) choose(r, course);
+      if (ok) choose(r);
       else setJob({ key: linksOf(r)[0]!.url, step: 'refused' });
     },
     cancel() {
@@ -161,8 +175,73 @@ const SAID = {
   noVideo: 'recNoVideo',
   failed: 'recFailed',
   access: 'recAccess',
-  which: 'recWhich',
 };
+
+type Quality = 'full' | 'small' | 'sound';
+
+const HINTS = { full: 'recHintFull', small: 'recHintSmall', sound: 'recHintSound' };
+
+/** The panel under the row: the quality, the view when there are two, and the start. */
+function Choose(props: { r: Recording; course: Course; download: ReturnType<typeof useDownload> }) {
+  const { r, course, download } = props;
+  const links = linksOf(r);
+  const [quality, setQuality] = useState<Quality>('full');
+  const [view, setView] = useState(0);
+  const first = useRef<HTMLSelectElement>(null);
+  useEffect(() => first.current?.focus(), []);
+  const hint = useId();
+  const wait = useId();
+  const busy = quality !== 'full' && download.long.running;
+  return (
+    <div class="video-job" onKeyDown={(e) => e.key === 'Escape' && download.cancel()}>
+      <div class="video-choice">
+        <label>
+          {t('recQuality')}
+          <select
+            ref={first}
+            value={quality}
+            aria-describedby={hint}
+            onChange={(e) => setQuality(e.currentTarget.value as Quality)}
+          >
+            <option value="full">{t('recFull')}</option>
+            <option value="small">{t('recSmall')}</option>
+            <option value="sound">{t('recSound')}</option>
+          </select>
+        </label>
+        <p id={hint} class="muted">
+          {t(HINTS[quality])}
+        </p>
+        {links.length > 1 && (
+          <label>
+            {t('recView')}
+            <select value={view} onChange={(e) => setView(Number(e.currentTarget.value))}>
+              {links.map((l, i) => (
+                <option key={l.url} value={i}>
+                  {viewWords(l.view)}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
+      {busy && <p id={wait}>{t('recBusy')}</p>}
+      <div class="ask-acts">
+        <button
+          type="button"
+          class="primary"
+          aria-disabled={busy}
+          aria-describedby={busy ? wait : undefined}
+          onClick={() => !busy && download.start(r, course, links[view]!, quality)}
+        >
+          {t('recStart')}
+        </button>
+        <button type="button" onClick={download.cancel}>
+          {t('cancel')}
+        </button>
+      </div>
+    </div>
+  );
+}
 
 /** Under the lesson's row: the question, or what became of the press. */
 function Download(props: {
@@ -174,40 +253,26 @@ function Download(props: {
   const { r, course, job, download } = props;
   const { step } = job;
   const said = useId();
-  const asks = step === 'access' || step === 'which';
+  const asks = step === 'access';
   const focus = (button: HTMLButtonElement | null) => button?.focus();
   const link = step === 'refused' ? linksOf(r)[0]!.url : job.page;
+  if (step === 'choose') return <Choose r={r} course={course} download={download} />;
   return (
     <div class="video-job" onKeyDown={(e) => e.key === 'Escape' && asks && download.cancel()}>
       <p id={said} role="status">
-        {t(SAID[step])}
+        {t(SAID[step as keyof typeof SAID])}
       </p>
       {asks && (
         <div class="ask-acts">
-          {step === 'access' ? (
-            <button
-              key="go"
-              type="button"
-              class="primary"
-              ref={focus}
-              aria-describedby={said}
-              onClick={() => void download.allow(r, course)}
-            >
-              {t('handContinue')}
-            </button>
-          ) : (
-            linksOf(r).map((l, i) => (
-              <button
-                key={l.url}
-                type="button"
-                ref={i ? undefined : focus}
-                aria-describedby={i ? undefined : said}
-                onClick={() => void download.run(r, course, l)}
-              >
-                {viewWords(l.view)}
-              </button>
-            ))
-          )}
+          <button
+            type="button"
+            class="primary"
+            ref={focus}
+            aria-describedby={said}
+            onClick={() => void download.allow(r)}
+          >
+            {t('handContinue')}
+          </button>
           <button type="button" onClick={download.cancel}>
             {t('cancel')}
           </button>
@@ -265,6 +330,7 @@ function row(r: Recording, i: number, course: Course, download: ReturnType<typeo
             <button
               type="button"
               aria-disabled={download.job?.step === 'working'}
+              aria-expanded={job?.step === 'choose'}
               aria-label={[`${t('recDownload')}: ${title}`, minutes(r.length)]
                 .filter(Boolean)
                 .join(', ')}
@@ -289,12 +355,13 @@ export function Recordings(props: {
   open: boolean;
   /** What the notice above the tabs already says. */
   appError?: MoodleErrorCode;
+  long: ReturnType<typeof useLongJob>;
 }) {
   const { look, courses = [], loaded, open, appError } = props;
   const ids = courses.map((c) => c.id);
   const { results, progress, at, update } = useRecordings(look.baseUrl, open, ids);
   const opened = useRef(new Set<string>()).current;
-  const download = useDownload();
+  const download = useDownload(props.long);
   // Never saved: a forgotten filter must not hide anything after a reload.
   const [range, setRange] = useState(ALL_DATES);
 

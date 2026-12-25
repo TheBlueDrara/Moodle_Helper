@@ -1,4 +1,4 @@
-# Send class files to NotebookLM (0.32.0)
+# Send class files to NotebookLM (0.34.0)
 
 Asked by the user on 2026-12-25: after downloading a video, pass it to a chosen notebook in their NotebookLM, "so we can pass all the classes sources straight to NotebookLM".
 
@@ -14,7 +14,7 @@ NotebookLM is now called Gemini Notebook. It has an official [API](https://devel
 
 ## Decided (user, 2026-12-25: "yes, build it for class files")
 
-**In 0.32.0:** in חומרי לימוד, a button in a course's card: choose files, choose a notebook (or a new one with the course's name), send. Only on a press, with a list of what was sent and what was not.
+**In 0.34.0:** in חומרי לימוד, a button in a course's card: choose files, choose a notebook (or a new one with the course's name), send. Only on a press, with a list of what was sent and what was not.
 
 **Not in it:** recordings. Later, as sound, and only if the college allows downloads ([VIDEO.md](VIDEO.md)). No sending by itself in the background, no updating or deleting in the notebook, no chat with it.
 

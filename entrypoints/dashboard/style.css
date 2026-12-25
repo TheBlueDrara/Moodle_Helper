@@ -1541,6 +1541,63 @@ ul.days.has-today::before {
   }
 }
 
+html:has(.job-bar) {
+  scroll-padding-block-end: 8rem;
+}
+
+.video-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s4);
+}
+
+.video-choice label {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+
+.video-choice > p {
+  flex-basis: 100%;
+}
+
+@media (max-width: 48rem) {
+  .video-choice,
+  .video-choice label {
+    flex-direction: column;
+    align-items: stretch;
+    align-self: stretch;
+  }
+  .video-choice > p {
+    flex-basis: auto;
+  }
+  html:has(.job-bar) {
+    scroll-padding-block-end: 12rem;
+  }
+}
+
+/* The long job, at the bottom of the window over every tab. */
+.job-bar {
+  position: sticky;
+  inset-block-end: 0;
+  z-index: 2;
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s3) var(--s4);
+  border-block-start: 1px solid var(--control);
+  background: var(--surface);
+}
+
+.job-bar.amber {
+  border-block-start: 4px solid var(--warn);
+}
+
+.job-bar progress {
+  inline-size: 100%;
+  accent-color: var(--ink);
+}
+
 .video-job {
   display: flex;
   flex-direction: column;

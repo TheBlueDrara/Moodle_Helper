@@ -487,12 +487,36 @@ export async function startVideos() {
     slow: false,
     /** The connection drops before any answer. */
     cut: false,
+    /** The file that is served, in parts when asked; without one, empty bytes. */
+    file: undefined as Buffer | undefined,
+    /** Holds back each part of it, in ms. */
+    delay: 0,
+    /** Bytes of it that were sent. */
+    sent: 0,
   };
   const server = createServer(certificate(), (req, res) => {
     const { referer, origin } = req.headers;
     state.requests.push({ path: req.url!, referer, origin });
     if (state.cut) return req.socket.destroy();
     if (!referer?.startsWith('https://mock.colman.ac.il')) return res.writeHead(403).end('no');
+    const file = state.file;
+    if (file) {
+      const [, from, to] = /^bytes=(\d+)-(\d*)/.exec(req.headers.range ?? '') ?? [];
+      const start = Number(from ?? 0);
+      const end = to ? Math.min(Number(to), file.length - 1) : file.length - 1;
+      const part = file.subarray(start, end + 1);
+      setTimeout(() => {
+        state.sent += part.length;
+        res
+          .writeHead(from ? 206 : 200, {
+            'Content-Type': 'video/mp4',
+            'Content-Length': part.length,
+            ...(from && { 'Content-Range': `bytes ${start}-${end}/${file.length}` }),
+          })
+          .end(part);
+      }, state.delay);
+      return;
+    }
     const headers = { 'Content-Type': 'video/mp4', 'Content-Length': VIDEO_SIZE };
     if (!state.slow) return res.writeHead(200, headers).end(Buffer.alloc(VIDEO_SIZE));
     setTimeout(() => {

@@ -33,9 +33,15 @@ Access to `https://colmanstreaming.openapp.co.il/*` is optional and asked at the
 - Slides and handwriting stayed readable at the rate that this length needs.
 - **The encoder overshoots:** aimed at 185 MB, one minute of it pointed to 211 MB for the lesson. So: a trial piece first, correct the rate by what came out, aim well below 200 MB, and check the real size at the end.
 
+**Built and measured on the same recording (0.32.0, 13:25, the test file is deleted):**
+
+- 442 MB became 166 MB in 2 minutes with the tab in sight: 5 frames per second, picture 61 kbps. A hidden tab was 2 to 2.5 times slower in the tests. In the one frame looked at, slides and handwriting were readable, slightly softer; faint grey small print was lost.
+- The sound is copied: a test compares its packets with the source, byte for byte.
+- The first real run gave 200.2 MB: the sound's rate was taken from the first seconds (63 kbps, really 76). Now the whole sound is measured, and a file over the limit is made once more by what the first one came out at. Tried on the real recording: the second pass gave 165.1 MB. If it is still over, the bar says so.
+
 ### The drop-down: design by `ux-expert`, 2026-12-25 (0.32.0)
 
-Decided from it: one bar for a long job, in `App`, the same in all tabs; full downloads of other lessons do not wait; 1 MB = 1,000,000 bytes everywhere; "נשמר" only when it is known; too long to fit is said before starting; the names end with `מוקטן`. The aim stays 170 MB, because the encoder overshot by 14% in the measurement. With `רק קול` the view select stays: that both views have the same sound was never checked.
+Decided from it: one bar for a long job, in `App`, the same in all tabs; full downloads of other lessons do not wait; 1 MB = 1,000,000 bytes everywhere; "נשמר" only when it is known; too long to fit is said before starting; the names end with `מוקטן`. The aim is 165 MB, because the encoder overshoots. With `רק קול` the view select stays: that both views have the same sound was never checked.
 
 #### The panel under the row
 
@@ -49,7 +55,7 @@ Decided from it: one bar for a long job, in `App`, the same in all tabs; full do
 | Choice | Hint |
 | --- | --- |
 | `איכות מלאה` | `הקובץ המקורי. הגודל לא ידוע מראש.` |
-| `מוקטן, עד 200 MB` | `התנועה בתמונה פחות חלקה. בשיעור ארוך זה לוקח בערך 5 עד 10 דקות.` |
+| `מוקטן, עד 200 MB` | `התנועה בתמונה פחות חלקה. בשיעור ארוך זה לוקח כמה דקות.` |
 | `רק קול` | `קובץ קול בלי תמונה. לוקח עד 2 דקות בערך.` |
 | Smaller copy or sound, while another runs | `אפשר להתחיל רק אחרי שהפעולה הנוכחית תסתיים.` The start button is `aria-disabled` and points to this line |
 

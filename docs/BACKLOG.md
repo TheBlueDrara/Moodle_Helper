@@ -4,13 +4,12 @@ The one list of what is being done and what comes next, kept by the `project-man
 
 ## Now
 
-- **0.32.0** Recordings: a drop-down with full quality (done in 0.31.0, the user: "it works well"), a copy under 200 MB and sound only. Plan: [VIDEO.md](VIDEO.md)
+- **0.33.0** One scale of text sizes and spacings (idea 18)
 
 ## Next (approved by the user, in this order)
 
-1. **0.33.0** One scale of text sizes and spacings (idea 18)
-2. **0.34.0** Send class files to a chosen NotebookLM notebook, only on a press (user, 2026-12-25). Recordings wait for the college. Plan: [NOTEBOOK.md](NOTEBOOK.md)
-3. **1.0.0** After a restart of the user's Chrome, one calendar import and one real request, and `ponytail:ponytail-audit`
+1. **0.34.0** Send class files to a chosen NotebookLM notebook, only on a press (user, 2026-12-25). Recordings wait for the college. Plan: [NOTEBOOK.md](NOTEBOOK.md)
+2. **1.0.0** After a restart of the user's Chrome, one calendar import and one real request, and `ponytail:ponytail-audit`
 
 Exact values for the look: [LOOK-VALUES.md](LOOK-VALUES.md).
 

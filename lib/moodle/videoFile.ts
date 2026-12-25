@@ -15,7 +15,7 @@ export function videoAddress(src: unknown) {
 }
 
 /** `course - date - view.mp4`, without what a file name can't hold. */
-export function videoName(parts: (string | undefined)[]) {
+export function videoName(parts: (string | undefined)[], extension = 'mp4') {
   const name = parts
     .map((part) =>
       (part ?? '')
@@ -27,7 +27,7 @@ export function videoName(parts: (string | undefined)[]) {
     .filter(Boolean)
     .join(' - ')
     .replace(/^[. ]+/, '');
-  return `${[...name].slice(0, 150).join('') || 'video'}.mp4`;
+  return `${[...name].slice(0, 150).join('') || 'video'}.${extension}`;
 }
 
 /** The header that makes Chrome save the file under this name. */

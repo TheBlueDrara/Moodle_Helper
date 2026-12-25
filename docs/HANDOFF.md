@@ -15,11 +15,10 @@ State on 2026-12-24. Rules for working here are in [CLAUDE.md](../CLAUDE.md); th
 
 **The user, 12:10: "it works well".** So the finished button is confirmed on the real site.
 
-**Now: 0.32.0**, a drop-down with `איכות מלאה`, `מוקטן, עד 200 MB`, `רק קול`. Measured, planned and designed in docs/VIDEO.md ("The drop-down: design"). No production build before the review: 0.31.0 stays loaded.
-- **13:01:** `coder` was stopped by the usage limit after installing `mediabunny` 1.66.8 (package.json and the lock, uncommitted; no code yet), and goes on since the reset at 13:00. Its brief is `brief-small.md` in the scratchpad and follows docs/VIDEO.md.
-- **13:05:** step 1 is written and read by the main session: `entrypoints/video-job.ts` (injected into the Moodle tab), `lib/moodle/videoConvert.ts` (mediabunny), `lib/moodle/videoRate.ts` (the numbers). One change asked: the trial pieces may only lower the rate. Open: the proof in a hidden tab. Steps 2 and 3 are not started.
-- **Order:** the injected script with a proof in a hidden tab, then the panel and the bar, then tests and pictures. The sound is copied as it is (the user asked twice): a test compares its packets with the source.
-- **After it:** review, `ux-expert`, all tests, one real recording made smaller in my window, clean install, commit, the user reloads.
+**0.32.0 is ready (13:28): the drop-down for recordings.** `איכות מלאה`, `מוקטן, עד 200 MB`, `רק קול`. Built, committed, in `.output/chrome-mv3`; the user reloads and tries the two new choices.
+- **Checked:** 788 unit and 45 browser tests, clean install, `ux-expert`. A real lesson of 2:35 hours: 442 MB became 166 MB in 2 minutes, by the built script in my window; the second pass was tried too (docs/VIDEO.md).
+- **Not checked:** the finished button on the real site for the two new choices, from press to saved file; Chrome's setting "ask where to save each file"; the 60-second watchdog.
+- **Must stay open while it works:** the dashboard and the Moodle tab that it opens.
 
 **Next:** 0.33.0 one scale of sizes, then 0.34.0 class files to NotebookLM (docs/BACKLOG.md).
 

@@ -1373,8 +1373,110 @@
   "recRefused": {
     "message": "ההרשאה לא אושרה, ולכן הסרטון לא הורד. אפשר לצפות בו ב-Moodle."
   },
-  "recWhich": {
-    "message": "איזו תצוגה להוריד?"
+  "recQuality": {
+    "message": "איכות"
+  },
+  "recFull": {
+    "message": "איכות מלאה"
+  },
+  "recSmall": {
+    "message": "מוקטן, עד \u200e200 MB"
+  },
+  "recSound": {
+    "message": "רק קול"
+  },
+  "recView": {
+    "message": "תצוגה"
+  },
+  "recHintFull": {
+    "message": "הקובץ המקורי. הגודל לא ידוע מראש."
+  },
+  "recHintSmall": {
+    "message": "התנועה בתמונה פחות חלקה. בשיעור ארוך זה לוקח כמה דקות."
+  },
+  "recHintSound": {
+    "message": "קובץ קול בלי תמונה. לוקח עד 2 דקות בערך."
+  },
+  "recBusy": {
+    "message": "אפשר להתחיל רק אחרי שהפעולה הנוכחית תסתיים."
+  },
+  "recStart": {
+    "message": "התחלת ההורדה"
+  },
+  "recSuffixSmall": {
+    "message": "מוקטן"
+  },
+  "jobReading": {
+    "message": "קוראים את הסרטון…"
+  },
+  "jobSmall": {
+    "message": "מקטינים את הסרטון"
+  },
+  "jobSound": {
+    "message": "שומרים את הקול"
+  },
+  "jobUnknown": {
+    "message": "עוד לא ידוע כמה זמן נשאר."
+  },
+  "jobLeft": {
+    "message": "נשארו בערך"
+  },
+  "jobMinutes": {
+    "message": "דקות."
+  },
+  "jobOneMinute": {
+    "message": "נשארה בערך דקה."
+  },
+  "jobUnderMinute": {
+    "message": "נשארה פחות מדקה."
+  },
+  "jobKeep": {
+    "message": "צריך להשאיר פתוחים את הדף הזה ואת לשונית Moodle שנפתחה."
+  },
+  "jobDoneSmall": {
+    "message": "הסרטון המוקטן מוכן:"
+  },
+  "jobDoneSound": {
+    "message": "קובץ הקול מוכן:"
+  },
+  "jobShould": {
+    "message": "הוא אמור להופיע בהורדות של Chrome."
+  },
+  "jobAlready": {
+    "message": "ההקלטה כבר קטנה מ-\u200e200 MB\u200f:"
+  },
+  "jobAsIs": {
+    "message": "לכן היא יורדת כמו שהיא, בלי הקטנה. ההתקדמות נמצאת בהורדות של Chrome."
+  },
+  "jobOver": {
+    "message": "הסרטון הוקטן, אבל הקובץ עדיין גדול מ-\u200e200 MB\u200f:"
+  },
+  "jobTooLong": {
+    "message": "ההקלטה ארוכה מדי להקטנה עד \u200e200 MB. אפשר להוריד באיכות מלאה או רק את הקול."
+  },
+  "jobCancelled": {
+    "message": "הפעולה בוטלה. לא נשמר קובץ."
+  },
+  "jobFailedSmall": {
+    "message": "ההקטנה נכשלה. לא נשמר קובץ. אפשר לנסות שוב או להוריד באיכות מלאה."
+  },
+  "jobFailedSound": {
+    "message": "שמירת הקול נכשלה. לא נשמר קובץ."
+  },
+  "jobClosed": {
+    "message": "לשונית Moodle נסגרה, ולכן הפעולה נעצרה. לא נשמר קובץ."
+  },
+  "jobNoSound": {
+    "message": "לא נמצא בסרטון קול שאפשר לשמור."
+  },
+  "jobUnsupported": {
+    "message": "הדפדפן הזה לא יכול להקטין את הסרטון. אפשר להוריד באיכות מלאה."
+  },
+  "jobRetry": {
+    "message": "ניסיון נוסף"
+  },
+  "jobClose": {
+    "message": "סגירה"
   },
   "recWorking": {
     "message": "מכינים את ההורדה… לשונית של Moodle נפתחת ברקע ותיסגר לבד."

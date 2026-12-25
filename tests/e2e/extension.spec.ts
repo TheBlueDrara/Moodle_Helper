@@ -18,6 +18,7 @@ import {
   startVideos,
   VIDEO_SIZE,
 } from './mockMoodle';
+import { makeVideo, padded, readVideo } from './testVideo';
 import { newContact, startYedion } from './mockYedion';
 import { sheet } from '../fixtures/xlsx';
 
@@ -3847,14 +3848,14 @@ test('a recording is saved through the video page, with its name', async ({ mood
     Object.assign(chrome.permissions, (window as unknown as { real: object }).real),
   );
 
-  // Two views: a question, then a slow file, pressed twice.
+  // Two views: the panel, then a slow file, pressed twice.
   await pair.click();
-  await expect(status).toHaveText('איזו תצוגה להוריד?');
-  await shot('which');
+  await expect(card.getByLabel('איכות')).toBeFocused();
+  await expect(card.getByLabel('תצוגה')).toBeVisible();
   videos.state.slow = true;
   // In one go: the second press comes while the first still runs.
   await card.evaluate((el) => {
-    el.querySelector<HTMLButtonElement>('.video-job button')!.click();
+    el.querySelector<HTMLButtonElement>('.video-job .primary')!.click();
     el.querySelector<HTMLButtonElement>('.row button')!.click();
   });
   await expect(status).toContainText('Chrome אמור להתחיל להוריד');
@@ -3881,6 +3882,7 @@ test('a recording is saved through the video page, with its name', async ({ mood
       .nth(1)
       .getByRole('button', { name: /^הורדה/ })
       .click();
+    await card.getByRole('button', { name: 'התחלת ההורדה' }).click();
     await expect(card.locator('.video-job [role="status"]')).toContainText(words);
     await clean();
   };
@@ -3897,5 +3899,227 @@ test('a recording is saved through the video page, with its name', async ({ mood
   await context.clearCookies();
   await press('דף הסרטון לא נפתח');
   expect(downloads).toHaveLength(1);
+  videos.close();
+});
+
+test('the smaller copy and the sound are made in the video tab', async ({ moodle }, info) => {
+  test.setTimeout(120_000);
+  const videos = await startVideos();
+  const extension = await start(info.outputPath('profile'), 1, [], 'he', videos.port);
+  const { context, worker } = extension;
+  await login(context, moodle.url);
+  await configure(extension, moodle.url);
+  const maker = await context.newPage();
+  await maker.goto(`${moodle.url}/login`);
+  const source = await makeVideo(maker, { seconds: 30 });
+  const silent = await makeVideo(maker, { seconds: 2, silent: true });
+  const original = await readVideo(maker, source);
+  const long = padded(source, 201_000_000);
+
+  const downloads: { name: string; path: Promise<string> }[] = [];
+  context.on('page', (page) =>
+    page.on('download', (download) =>
+      downloads.push({ name: download.suggestedFilename(), path: download.path() }),
+    ),
+  );
+  const dashboard = await context.newPage();
+  await dashboard.setViewportSize({ width: 1440, height: 900 });
+  await dashboard.goto(`chrome-extension://${extension.id}/dashboard.html#recordings`);
+  const card = dashboard.locator('#panel-recordings [data-course="101"]');
+  await card.locator('summary').click();
+  const rows = card.locator('.row');
+  const bar = dashboard.locator('.job-bar');
+  const panel = card.locator('.video-job');
+  const tabs = () => context.pages().filter((p) => p.url().includes('viewvideo'));
+  const clean = async () => {
+    await expect
+      .poll(() => worker.evaluate(() => chrome.declarativeNetRequest.getSessionRules()), {
+        timeout: 15_000,
+      })
+      .toEqual([]);
+    await expect.poll(() => tabs().length, { timeout: 15_000 }).toBe(0);
+  };
+  const shot = async (name: string, all = false) => {
+    const sizes = [
+      [1440, 'light'],
+      [1440, 'dark'],
+      [400, 'light'],
+    ] as const;
+    for (const [width, colorScheme] of all ? sizes : sizes.slice(0, 1)) {
+      await dashboard.setViewportSize({ width, height: 900 });
+      await dashboard.emulateMedia({ colorScheme });
+      expect(await fitsWidth(dashboard)).toBe(true);
+      await dashboard.screenshot({
+        path: info.outputPath(`small-${name}-${width}-${colorScheme}.png`),
+      });
+    }
+    await dashboard.setViewportSize({ width: 1440, height: 900 });
+    await dashboard.emulateMedia({ colorScheme: 'light' });
+  };
+  const open = async (row: number, quality: string) => {
+    await rows
+      .nth(row)
+      .getByRole('button', { name: /^הורדה/ })
+      .click();
+    await panel.getByLabel('איכות').selectOption({ label: quality });
+  };
+  const begin = () => panel.getByRole('button', { name: 'התחלת ההורדה' }).click();
+  const run = async (quality: string) => {
+    await open(1, quality);
+    await begin();
+  };
+  const SMALL = 'מוקטן, עד \u200e200 MB';
+
+  // The panel, with one view and with two.
+  for (const [row, name] of [
+    [1, 'panel-one'],
+    [0, 'panel-two'],
+  ] as const) {
+    await open(row, SMALL);
+    for (const width of [1440, 400]) {
+      await dashboard.setViewportSize({ width, height: 900 });
+      await panel.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+      await dashboard.screenshot({ path: info.outputPath(`small-${name}-${width}-light.png`) });
+    }
+    await dashboard.setViewportSize({ width: 1440, height: 900 });
+    await panel.getByRole('button', { name: 'ביטול' }).click();
+  }
+
+  // Already small: the file as it is.
+  videos.state.file = source;
+  await run(SMALL);
+  await expect(bar).toContainText('ההקלטה כבר קטנה');
+  await clean();
+  await expect.poll(() => downloads.length).toBe(1);
+  expect(downloads[0]!.name).not.toContain('מוקטן');
+  expect(readFileSync(await downloads[0]!.path).equals(source)).toBe(true);
+  await shot('already');
+
+  // The smaller copy. Parts come slowly, so that the bar can be seen.
+  videos.state.file = long;
+  videos.state.delay = 700;
+  videos.state.requests.length = 0;
+  await run(SMALL);
+  await expect(bar.locator('> div[tabindex]')).toBeFocused();
+  expect(
+    await dashboard.evaluate(
+      () => !window.dispatchEvent(new Event('beforeunload', { cancelable: true })),
+    ),
+  ).toBe(true);
+  await shot('reading');
+  // Another one waits, and so says the panel.
+  await open(1, 'רק קול');
+  await expect(panel).toContainText('אפשר להתחיל רק אחרי');
+  await panel.getByRole('button', { name: 'ביטול' }).click();
+  await dashboard.locator('nav a[href="#tasks"]').click();
+  // The list itself is there too, once the tab has faded in.
+  await expect(dashboard.locator('#panel-tasks .course-card').first()).toBeVisible();
+  await expect
+    .poll(() =>
+      dashboard.locator('#panel-tasks').evaluate((x) => x.getAnimations({ subtree: true }).length),
+    )
+    .toBe(0);
+  await shot('other-tab');
+  await dashboard.locator('nav a[href="#recordings"]').click();
+  videos.state.delay = 0;
+  await expect(bar).toContainText('הסרטון המוקטן מוכן', { timeout: 60_000 });
+  await shot('done', true);
+  await expect.poll(() => downloads.length).toBe(2);
+  expect(downloads[1]!.name).toMatch(/ - מוקטן\.mp4$/);
+  const small = readFileSync(await downloads[1]!.path);
+  expect(small.length).toBeLessThan(long.length);
+  const copy = await readVideo(maker, small);
+  expect(Math.abs(copy.seconds - original.seconds)).toBeLessThan(0.5);
+  expect(copy.video!.width).toBe(original.video!.width);
+  expect(copy.video!.fps).toBeLessThan(11);
+  // The sound as it was: every packet, byte for byte.
+  expect(copy.audio).toEqual(original.audio);
+  // The page's own requests.
+  expect(new Set(videos.state.requests.map((r) => r.referer))).toEqual(new Set([`${moodle.url}/`]));
+  await clean();
+  await bar.getByRole('button', { name: 'סגירה' }).click();
+  await expect(bar).toHaveCount(0);
+  await expect(rows.nth(1).getByRole('button', { name: /^הורדה/ })).toBeFocused();
+
+  // Only the sound.
+  await run('רק קול');
+  await expect(bar).toContainText('קובץ הקול מוכן', { timeout: 30_000 });
+  await expect.poll(() => downloads.length).toBe(3);
+  expect(downloads[2]!.name).toMatch(/\.m4a$/);
+  const sound = await readVideo(maker, readFileSync(await downloads[2]!.path));
+  expect(sound.video).toBeNull();
+  expect(sound.audio).toEqual(original.audio);
+  await clean();
+
+  videos.state.file = silent;
+  await run('רק קול');
+  await expect(bar).toContainText('לא נמצא בסרטון קול');
+  await clean();
+
+  // Cancelled: nothing more is read, and nothing is saved.
+  videos.state.file = long;
+  videos.state.delay = 1500;
+  await run(SMALL);
+  await expect.poll(() => tabs().length).toBe(1);
+  await expect.poll(() => videos.state.requests.at(-1)?.path).toBeTruthy();
+  await dashboard.waitForTimeout(2500);
+  await bar.getByRole('button', { name: 'ביטול' }).click();
+  await expect(bar).toContainText('הפעולה בוטלה');
+  await clean();
+  const asked = videos.state.requests.length;
+  await dashboard.waitForTimeout(2500);
+  expect(videos.state.requests.length).toBe(asked);
+  await shot('cancelled');
+
+  // The Moodle tab closed by the student.
+  await run(SMALL);
+  await dashboard.waitForTimeout(2500);
+  await tabs()[0]!.close();
+  await expect(bar).toContainText('לשונית Moodle נסגרה');
+  await clean();
+  await shot('closed');
+
+  // The dashboard closed: the tab and the rule go.
+  const other = await context.newPage();
+  await other.goto(`chrome-extension://${extension.id}/dashboard.html#recordings`);
+  await other.locator('#panel-recordings [data-course="101"] summary').click();
+  await other
+    .locator('#panel-recordings [data-course="101"] .row')
+    .nth(1)
+    .getByRole('button', { name: /^הורדה/ })
+    .click();
+  await other.getByLabel('איכות').selectOption({ label: SMALL });
+  await other.getByRole('button', { name: 'התחלת ההורדה' }).click();
+  await expect.poll(() => tabs().length).toBe(1);
+  await other.waitForTimeout(2500);
+  await other.close({ runBeforeUnload: false });
+  await clean();
+  expect(downloads).toHaveLength(3);
+
+  // States that a test file can't reach, with a script that only says them.
+  videos.state.delay = 0;
+  const say = (note: object) =>
+    dashboard.evaluate((note) => {
+      chrome.tabs.connect = (() => ({
+        onMessage: {
+          addListener: (f: (n: object) => void) => setTimeout(() => f(note), 100),
+        },
+        onDisconnect: { addListener: () => {} },
+        postMessage: () => {},
+        disconnect: () => {},
+      })) as unknown as typeof chrome.tabs.connect;
+    }, note);
+  for (const [name, note, words] of [
+    ['over', { type: 'done', bytes: 212_000_001 }, /עדיין גדול מ-.?200 MB.: 213 MB/],
+    ['too-long', { type: 'tooLong' }, 'ארוכה מדי'],
+    ['failed', { type: 'failed' }, 'ההקטנה נכשלה'],
+    ['unsupported', { type: 'unsupported' }, 'הדפדפן הזה לא יכול'],
+    ['working', { type: 'progress', done: 0.34 }, '34%'],
+  ] as const) {
+    await say(note);
+    await run(SMALL);
+    await expect(bar).toContainText(words);
+    await shot(name, name === 'working');
+  }
   videos.close();
 });

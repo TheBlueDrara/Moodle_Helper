@@ -27,6 +27,7 @@ import type { TestsData } from '../../lib/yedion/yedion';
 import { useAsk } from './Ask';
 import { Calendar } from './Calendar';
 import { Files } from './Files';
+import { JobBar, useLongJob } from './JobBar';
 import { clock, colorClass, CourseLink, dayAndTime, fullDate, shortDay, type Look } from './parts';
 import { Posts, TOPICS, type Filter } from './Posts';
 import { Recordings } from './Recordings';
@@ -357,6 +358,7 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
   const saved = useYedion(useCallback(() => readSaved(baseUrl), [baseUrl]));
   const asking = useAsk(saved);
   const files = useSearchList(baseUrl);
+  const long = useLongJob();
   const nav = useAddress();
   const { tab, topic, view, moved } = nav;
   // Marked as done since the tasks tab was opened: they stay where they are.
@@ -694,6 +696,7 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
             loaded={!!tracker}
             open={tab === 'recordings'}
             appError={error}
+            long={long}
           />,
         )}
         {content(
@@ -722,6 +725,7 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
           </>,
         )}
       </div>
+      <JobBar long={long} />
     </>
   );
 }

@@ -9,6 +9,11 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.7.0',
+    date: '2026-12-26',
+    items: ['הורדת קבצים נפרדים שומרת הכול, גם Excel. מה ש-NotebookLM לא מקבל מסומן אחרי ההורדה.'],
+  },
+  {
     version: '1.6.1',
     date: '2026-12-26',
     items: ['לחיצה על קישור ל-Zoom של שיעור נכנסת ישר למפגש, בלי לעבור בדף של Moodle.'],

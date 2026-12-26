@@ -1980,7 +1980,7 @@
     "message": "לא קובץ"
   },
   "nbKinds": {
-    "message": "רק PDF, Word, PowerPoint, טקסט, תמונות וקול, עד ‎200 MB לקובץ."
+    "message": "כל מה שסומן יורד. NotebookLM מקבל רק PDF, Word, PowerPoint, טקסט, תמונות וקול, עד ‎200 MB לקובץ."
   },
   "nbHow": {
     "message": "איך להוריד?"
@@ -1989,7 +1989,7 @@
     "message": "קובץ ZIP אחד"
   },
   "nbLoose": {
-    "message": "קבצים נפרדים, לגרירה ל-NotebookLM"
+    "message": "קבצים נפרדים"
   },
   "nbTracked": {
     "message": "ההורדה עלולה לסמן"
@@ -2112,7 +2112,7 @@
     "message": "שם הקובץ:"
   },
   "nbNoZip": {
-    "message": "NotebookLM לא מקבל ZIP. צריך לחלץ אותו קודם, או להוריד כקבצים נפרדים."
+    "message": "NotebookLM לא מקבל ZIP. צריך לחלץ אותו קודם, או להוריד כקבצים נפרדים. קובצי Excel לא יתקבלו גם אחרי החילוץ."
   },
   "nbWhereMany": {
     "message": "הם בתיקיית ההורדות, בתוך Moodle Helper, בתיקייה"
@@ -2153,15 +2153,6 @@
   "nbDoneList": {
     "message": "ירדו"
   },
-  "nbNo_type": {
-    "message": "NotebookLM לא מקבל קבצים מסוג"
-  },
-  "nbNo_big": {
-    "message": "גדול מדי:"
-  },
-  "nbNo_bigMax": {
-    "message": "אפשר עד ‎200 MB."
-  },
   "nbNo_page": {
     "message": "נפתח כדף ולא כקובץ."
   },
@@ -2179,6 +2170,24 @@
   },
   "nbNo_stopped": {
     "message": "לא ירד: ההורדה נעצרה."
+  },
+  "nbFitList": {
+    "message": "מתאימים ל-NotebookLM"
+  },
+  "nbUnfitMany": {
+    "message": "ירדו, אבל NotebookLM לא מקבל אותם"
+  },
+  "nbUnfitOne": {
+    "message": "ירד, אבל NotebookLM לא מקבל אותו"
+  },
+  "nbUnfit_type": {
+    "message": "קובץ"
+  },
+  "nbUnfit_unknown": {
+    "message": "סוג לא ידוע"
+  },
+  "nbUnfit_big": {
+    "message": "גדול מ-‎200 MB"
   },
   "nbFileName": {
     "message": "קובץ"

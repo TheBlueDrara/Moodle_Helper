@@ -37,7 +37,7 @@ You need Google Chrome 123 or newer on a computer.
 ## Class files and NotebookLM
 1. In the course files tab, open a course and press **הורדת קבצים**.
 2. Tick files and folders. Several of them download as one ZIP, in `Moodle Helper/`; a single file is saved as it is. Chrome asks once to let the extension manage downloads.
-3. For NotebookLM, which does not take a ZIP, choose **קבצים נפרדים**: the files land in `Moodle Helper/<course>/`, and **הצגת התיקייה** opens it.
+3. For NotebookLM, which does not take a ZIP, choose **קבצים נפרדים**: the files land in `Moodle Helper/<course>/`, and **הצגת התיקייה** opens it. Every type is saved; the result marks those NotebookLM does not take (Excel, for example, or over 200 MB).
 4. In [NotebookLM](https://notebook.google.com/), open a notebook, press **הוספת מקורות** and drag the files in, or choose them with **העלאת מקור**.
 
 The extension does not connect to NotebookLM or to Google, and does not know what you added. The help tab of the dashboard has a short guide for it, linked from the panel. If Chrome's "Ask where to save each file" is on, Chrome may ask for every file.

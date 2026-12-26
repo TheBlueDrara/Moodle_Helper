@@ -2,6 +2,12 @@
 
 State on 2026-12-26. **Newest first: read the next block, then the older ones.** Rules for working here are in [CLAUDE.md](../CLAUDE.md); the full plan is in [MILESTONES.md](MILESTONES.md).
 
+**1.7.0 waits for the user's yes (26 December, 14:24): separate files save every type, also Excel.** Branch `feature/download-all-files`, pushed, **not merged**; it is what `.output/chrome-mv3` holds now.
+- **In it:** docs/DOWNLOADS.md, last two sections. Files NotebookLM does not take are saved and listed with the reason.
+- **Checked:** 1013 unit and 54 browser tests, `ux-expert`, clean install. **Not checked:** a download from the real Moodle (my window's login had run out).
+- **Next, planned and designed:** 1.8.0, all recordings of a course in one go (docs/VIDEO.md, last two sections), on `feature/download-course-recordings`.
+- **Also waiting for a yes:** branch `fix/github-checks`: browser tests on Israel's clock, checks on every branch, failed tests named. GitHub's checks pass there; on `main` two browser tests fail only because of the clock.
+
 **On GitHub since 26 December, 13:24:** `git@github.com:TheBlueDrara/Moodle_Helper.git`, public. Before the first push the whole history was compared with the real lecturers' names and all committed pictures were looked at: nothing personal. **From now on each feature has its own branch and is merged only after the user confirms it** (CLAUDE.md, "Branches"). 1.6.1 was already on `main` and still waits for the first real press.
 
 **1.6.1 is ready (26 December, 13:06): a lesson's Zoom link joins the meeting.** Built, committed, in `.output/chrome-mv3`; the user reloads. **Nothing is being built.**

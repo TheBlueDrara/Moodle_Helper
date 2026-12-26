@@ -4450,7 +4450,7 @@ test('class files are downloaded: one ZIP, loose files, or a single one', async 
   const summary = panel.locator('[data-at="nb-summary"]');
   const said = page.locator('#panel-files [role="status"]').filter({ hasText: /./ });
   const zipRadio = panel.getByRole('radio', { name: 'קובץ ZIP אחד' });
-  const looseRadio = panel.getByRole('radio', { name: 'קבצים נפרדים, לגרירה ל-NotebookLM' });
+  const looseRadio = panel.getByRole('radio', { name: 'קבצים נפרדים' });
   const all = panel.getByRole('checkbox', { name: 'בחירת הכול (7)' });
   const box = (name: string) => panel.getByRole('checkbox', { name });
   const retry = panel.getByRole('button', { name: 'ניסיון נוסף' });
@@ -4569,7 +4569,7 @@ test('class files are downloaded: one ZIP, loose files, or a single one', async 
   await picture(page, 'result-zip-all');
   await panel.getByRole('button', { name: 'סגירה' }).click();
 
-  // Loose files, flat, only what NotebookLM takes.
+  // Loose files, flat: every type, with a note on what NotebookLM does not take.
   await button.click();
   await all.check();
   await looseRadio.check();
@@ -4579,19 +4579,61 @@ test('class files are downloaded: one ZIP, loose files, or a single one', async 
   await expect(panel).toContainText('נפתח חלון שמירה לכל קובץ?');
   release();
   state.holdFile = undefined;
-  await expect(summary).toContainText('ירדו 4 מתוך 7 קבצים.');
-  await expect(panel).toContainText('NotebookLM לא מקבל קבצים מסוג \u2068XLSX\u2069.');
-  await expect(panel).toContainText('NotebookLM לא מקבל קבצים מסוג \u2068HTML\u2069.');
-  await expect(panel.getByRole('link', { name: 'תרגולים – פתרון \u200e1.xlsx' })).toBeVisible();
-  await panel.getByText('ירדו (4)').click();
+  await expect(summary).toContainText('✓ 7 קבצים ירדו למחשב.');
+  await expect(panel).toContainText('ירדו, אבל NotebookLM לא מקבל אותם (3)');
+  await expect(panel.locator('li', { hasText: 'נתוני תרגיל' })).toContainText('קובץ XLSX');
+  await expect(panel.locator('li', { hasText: 'דף הנחיות' })).toContainText('קובץ HTML');
+  await expect(panel).toContainText('תרגולים – פתרון \u200e1.xlsx');
+  await expect(panel).not.toContainText('לא ירדו');
+  await panel.getByText('מתאימים ל-NotebookLM (4)').click();
   await expect(panel).toContainText('תרגיל \u200e1.pdf');
   await picture(page, 'result-loose');
   const name = course!.replace(/( \(\d+\))?\.zip$/, '');
-  await expect(panel).toContainText(`בתיקייה ${name}.`);
+  await expect(panel).toContainText(`בתיקייה ${name}. עדיין לא נוספו ל-NotebookLM.`);
   expect(readdirSync(join(inCourse, name)).sort()).toEqual(
-    ['דף עבודה.docx', 'מצגת 1.pdf', 'חומרי עזר – סיכום.pdf', 'תרגולים – תרגיל 1.pdf'].sort(),
+    [
+      'דף הנחיות.html',
+      'דף עבודה.docx',
+      'מצגת 1.pdf',
+      'נתוני תרגיל.xlsx',
+      'חומרי עזר – סיכום.pdf',
+      'תרגולים – פתרון 1.xlsx',
+      'תרגולים – תרגיל 1.pdf',
+    ].sort(),
   );
   await panel.getByRole('button', { name: 'סגירה' }).click();
+
+  // One of each: said in the singular.
+  await button.click();
+  await box('נתוני תרגיל').check();
+  await box('דף עבודה').check();
+  await looseRadio.check();
+  await main.click();
+  await expect(panel).toContainText('ירד, אבל NotebookLM לא מקבל אותו (1)');
+  await expect(panel).toContainText('עדיין לא נוסף ל-NotebookLM.');
+  await expect(panel).toContainText('מתאימים ל-NotebookLM (1)');
+  await panel.getByRole('button', { name: 'סגירה' }).click();
+
+  // None that NotebookLM takes: nothing about it but the note.
+  await button.click();
+  await box('נתוני תרגיל').check();
+  await box('דף הנחיות').check();
+  await looseRadio.check();
+  await main.click();
+  await expect(summary).toContainText('✓ 2 קבצים ירדו למחשב.');
+  await expect(panel).toContainText('ירדו, אבל NotebookLM לא מקבל אותם (2)');
+  await expect(panel).toContainText(`בתיקייה ${name}.`);
+  await expect(panel).not.toContainText('עדיין לא');
+  await expect(panel).not.toContainText('אם כבר הורדת');
+  await expect(panel.locator('details')).toHaveCount(0);
+  await expect(panel.getByRole('link')).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: 'הצגת התיקייה' })).toBeVisible();
+  await picture(page, 'result-loose-none');
+  await panel.getByRole('button', { name: 'סגירה' }).click();
+  // Or Chrome would number the next one.
+  for (const file of readdirSync(join(inCourse, name))) {
+    if (file.startsWith('נתוני תרגיל')) rmSync(join(inCourse, name, file));
+  }
 
   // A single Excel file is saved as it is.
   await button.click();

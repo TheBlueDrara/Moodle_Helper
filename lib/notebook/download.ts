@@ -1,7 +1,7 @@
 /**
  * Saving a course's class files together, as one ZIP (docs/DOWNLOADS.md) or as loose files to be
- * dragged into NotebookLM (docs/NOTEBOOK.md): read from Moodle one at a time, check, and hand to
- * Chrome. Nothing about it is saved.
+ * dragged into NotebookLM (docs/NOTEBOOK.md): read from Moodle one at a time and hand to Chrome.
+ * Nothing about it is saved.
  */
 import { MoodleError, request } from '../moodle/moodleClient';
 import { zip } from '../zip';
@@ -66,12 +66,13 @@ export function fileNames(files: { id: number; name: string; section?: string }[
   );
 }
 
-export type Problem =
-  | { kind: 'type'; type: string }
-  | { kind: 'big'; size: number }
-  | { kind: 'page' | 'download' | 'folder' | 'full' };
+/** Why NotebookLM does not take a file. `type`: '' when there is no ending. */
+export type Unfit = { kind: 'type'; type: string } | { kind: 'big' };
 
-export type Result = { kind: 'done'; id: number } | { kind: 'save' | 'stopped' } | Problem;
+export type Problem = { kind: 'page' | 'download' | 'folder' | 'full' };
+
+export type Result =
+  { kind: 'done'; id: number; unfit?: Unfit } | { kind: 'save' | 'stopped' } | Problem;
 
 async function loggedIn(baseUrl: string): Promise<boolean> {
   try {
@@ -82,16 +83,14 @@ async function loggedIn(baseUrl: string): Promise<boolean> {
   }
 }
 
-/**
- * A file only when Moodle's own file address answered. `forNotebook`: only what NotebookLM takes,
- * by type and size.
- */
+/** A file only when Moodle's own file address answered. `notebook`: why NotebookLM won't take it. */
 export async function readFile(
   baseUrl: string,
   url: string,
   stop: AbortSignal,
-  forNotebook: boolean,
-): Promise<{ file: Blob; ending: string } | Problem | { kind: 'login' | 'stopped' }> {
+): Promise<
+  { file: Blob; ending: string; notebook?: Unfit } | Problem | { kind: 'login' | 'stopped' }
+> {
   const not = async (kind: 'page' | 'download') =>
     (await loggedIn(baseUrl)) ? { kind } : { kind: 'login' as const };
   if (!url.startsWith(`${baseUrl}/`)) return { kind: 'download' };
@@ -100,26 +99,21 @@ export async function readFile(
       credentials: 'include',
       signal: AbortSignal.any([stop, AbortSignal.timeout(600_000)]),
     });
-    // An unread body keeps the connection.
-    const drop = () => response.body?.cancel();
     if (!response.ok || !response.url.startsWith(`${baseUrl}/pluginfile.php/`)) {
-      await drop();
+      // An unread body keeps the connection.
+      await response.body?.cancel();
       return await not(response.ok ? 'page' : 'download');
     }
     const ending = endingOf(new URL(response.url).pathname.split('/').at(-1)!);
-    if (!forNotebook) return { file: await response.blob(), ending };
-    const type = response.headers.get('Content-Type')?.split(';')[0]!.trim().toLowerCase() ?? '';
-    if (type === 'text/html' || !accepted(ending)) {
-      await drop();
-      return { kind: 'type', type: type === 'text/html' ? 'HTML' : ending.toUpperCase() || type };
-    }
-    const size = Number(response.headers.get('Content-Length'));
-    if (size > MAX_BYTES) {
-      await drop();
-      return { kind: 'big', size };
-    }
+    const type = response.headers.get('Content-Type')?.split(';')[0]!.trim().toLowerCase();
     const file = await response.blob();
-    return file.size > MAX_BYTES ? { kind: 'big', size: file.size } : { file, ending };
+    const notebook: Unfit | undefined =
+      type === 'text/html' || !accepted(ending)
+        ? { kind: 'type', type: type === 'text/html' ? 'HTML' : ending.toUpperCase() }
+        : file.size > MAX_BYTES
+          ? { kind: 'big' }
+          : undefined;
+    return { file, ending, notebook };
   } catch {
     return stop.aborted ? { kind: 'stopped' } : await not('download');
   }
@@ -244,7 +238,7 @@ export interface Download {
   baseUrl: string;
   /** What was ticked: files, and folders, under the name each gets, without an ending. */
   items: { url: string; name: string; folder?: boolean }[];
-  /** One ZIP, loose files for NotebookLM, or a single file as it is. */
+  /** One ZIP, loose files (with a note for NotebookLM), or a single file as it is. */
   mode: 'zip' | 'loose' | 'single';
   /** The course's name, safe: the folder of the files, or the ZIP's name. */
   course: string;
@@ -328,13 +322,15 @@ async function run(to: Download): Promise<Outcome> {
   for (const [i, unit] of files.entries()) {
     if (paused || to.stop.aborted) break;
     to.onFile(i, files.length, unit.name);
-    const got = await ask(() => readFile(to.baseUrl, unit.url, to.stop, to.mode === 'loose'));
+    const got = await ask(() => readFile(to.baseUrl, unit.url, to.stop));
     if (!got) break;
     if ('kind' in got) unit.result = got as Result;
     else if (to.mode === 'zip') read.push({ unit, blob: got.file, ending: got.ending });
     else {
       const name = fileName(unit.name, got.ending, to.fallback);
-      unit.result = await save(got.file, `Moodle Helper/${to.course}/${name}`, to.stop);
+      const result = await save(got.file, `Moodle Helper/${to.course}/${name}`, to.stop);
+      unit.result =
+        to.mode === 'loose' && result.kind === 'done' ? { ...result, unfit: got.notebook } : result;
     }
   }
 

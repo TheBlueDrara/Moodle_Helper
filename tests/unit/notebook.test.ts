@@ -200,46 +200,33 @@ describe('names', () => {
 });
 
 describe('reading from Moodle', () => {
-  const read = (forNotebook = true) =>
-    readFile(BASE, file(1).url, new AbortController().signal, forNotebook);
+  const read = () => readFile(BASE, file(1).url, new AbortController().signal);
 
   it('goes by the ending of the real file', async () => {
     moodle({ files: { 1: ['a%20b.pdf', 'application/x-forcedownload'] } });
-    expect(await read()).toMatchObject({ ending: 'pdf' });
+    expect(await read()).toMatchObject({ ending: 'pdf', notebook: undefined });
     moodle({ files: { 1: ['a.xlsx', 'application/pdf'] } });
-    expect(await read()).toEqual({ kind: 'type', type: 'XLSX' });
+    expect(await read()).toMatchObject({ ending: 'xlsx', notebook: { type: 'XLSX' } });
   });
 
-  it('refuses a web page and another address', async () => {
-    // A real HTML file: fine in a ZIP, not for NotebookLM.
+  it('reads a web page file, and refuses another address', async () => {
     moodle({ files: { 1: ['a.html', 'text/html; charset=utf-8'] } });
-    expect(await read()).toEqual({ kind: 'type', type: 'HTML' });
-    expect(await read(false)).toMatchObject({ ending: 'html' });
+    expect(await read()).toMatchObject({ ending: 'html', notebook: { type: 'HTML' } });
     vi.stubGlobal('fetch', async (url: string) =>
       url.endsWith('/my/') ? answer(url, '"userId":7') : answer(`${BASE}/course/a.pdf`, 'x'),
     );
     expect(await read()).toEqual({ kind: 'page' });
-    expect(await read(false)).toEqual({ kind: 'page' });
   });
 
-  it('refuses a file that is too big, by the header and by its real size', async () => {
-    const header = { 'Content-Length': String(MAX_BYTES + 1) };
-    moodle({ files: { 1: ['a.pdf', 'application/pdf', header] } });
-    expect(await read()).toEqual({ kind: 'big', size: MAX_BYTES + 1 });
+  it('marks a file that is too big by its real size, and one without an ending', async () => {
     vi.stubGlobal('fetch', async () => {
       const response = answer(`${BASE}/pluginfile.php/1/a.pdf`, 'x');
-      response.blob = async () => ({ size: MAX_BYTES + 2 }) as Blob;
+      response.blob = async () => ({ size: MAX_BYTES + 1 }) as Blob;
       return response;
     });
-    expect(await read()).toEqual({ kind: 'big', size: MAX_BYTES + 2 });
-  });
-
-  it('takes any type and size when it is not for NotebookLM', async () => {
-    const header = { 'Content-Length': String(MAX_BYTES + 1) };
-    moodle({ files: { 1: ['a.xlsx', 'application/pdf', header] } });
-    expect(await read(false)).toMatchObject({ ending: 'xlsx' });
+    expect(await read()).toMatchObject({ ending: 'pdf', notebook: { kind: 'big' } });
     moodle({ files: { 1: ['README', 'application/pdf'] } });
-    expect(await read(false)).toMatchObject({ ending: '' });
+    expect(await read()).toMatchObject({ ending: '', notebook: { kind: 'type', type: '' } });
     expect(fileName('קרא אותי', '', 'f')).toBe('קרא אותי');
   });
 
@@ -253,15 +240,27 @@ describe('a downloading', () => {
   it('saves each file under the folder, and counts only what Chrome completed', async () => {
     moodle({ files: { 1: ['a.pdf'], 2: ['b.pdf'], 3: ['c.xlsx'] } });
     ends = ['complete', 'interrupted'];
-    expect(await kinds(run({ items: [file(1), file(2), file(3)] }))).toEqual([
-      'done',
-      'save',
-      'type',
+    const done = await outcome(run({ items: [file(1), file(2), file(3)] }));
+    expect(done.rows.map((r) => r.result)).toEqual([
+      { kind: 'done', id: 1 },
+      { kind: 'save' },
+      { kind: 'done', id: 3, unfit: { kind: 'type', type: 'XLSX' } },
     ]);
     expect(saved.map((d) => d.filename)).toEqual([
       'Moodle Helper/course/f1.pdf',
       'Moodle Helper/course/f2.pdf',
+      'Moodle Helper/course/f3.xlsx',
     ]);
+  });
+
+  it('has no note on a failed save, a ZIP or a single file', async () => {
+    moodle({ files: { 1: ['c.xlsx'] } });
+    ends = ['interrupted'];
+    expect((await outcome(run())).rows[0]!.result).toEqual({ kind: 'save' });
+    for (const mode of ['zip', 'single'] as const) {
+      const [row] = (await outcome(run({ mode }))).rows;
+      expect(row!.result).toEqual({ kind: 'done', id: expect.any(Number) });
+    }
   });
 
   it('pauses when the login is gone, and goes on with the rest', async () => {
@@ -355,7 +354,7 @@ describe('a folder', () => {
     expect(await kinds(run({ items: [folder(9), file(1)] }))).toEqual(['stopped', 'stopped']);
   });
 
-  it('gives loose files flat, under its name, and only what NotebookLM takes', async () => {
+  it('gives loose files flat, under its name, and notes what NotebookLM does not take', async () => {
     moodle({
       files: {},
       folders: { 9: folderPage(content('in/a.pdf'), content('b.html')), 8: folderPage() },
@@ -363,10 +362,14 @@ describe('a folder', () => {
     const done = await outcome(run({ items: [folder(9, 'תרגול'), folder(8, 'ריקה')] }));
     expect(done.rows.map((r) => [r.name, r.result.kind])).toEqual([
       ['תרגול – a.pdf', 'done'],
-      ['תרגול – b.html', 'type'],
+      ['תרגול – b.html', 'done'],
     ]);
+    expect(done.rows[1]!.result).toMatchObject({ unfit: { kind: 'type', type: 'HTML' } });
     expect(done.empty).toEqual(['ריקה']);
-    expect(saved.map((d) => d.filename)).toEqual(['Moodle Helper/course/תרגול – a.pdf']);
+    expect(saved.map((d) => d.filename)).toEqual([
+      'Moodle Helper/course/תרגול – a.pdf',
+      'Moodle Helper/course/תרגול – b.html',
+    ]);
   });
 });
 

@@ -28,9 +28,8 @@ All 18 ideas were approved on 2026-12-24 ("yes, build all the ideas"). For idea 
 Idea 14 replaces the thin top line.
 
 ## Waiting for the user
-- The first real hand-in
+- The first real hand-in, also of a task with the college's declaration (1.5.0)
 - "טעינת מועדי המבחנים" in their own Chrome (0.18.0), also when not logged in to מידע-נט
-- One real import of the calendar file
 - A look at the side panel: is the name shown above it?
 - Seen by itself in their Chrome: the notification for a new grade, the homework reminder, the late homework mark, the icon number, the exam reminder of 2 January
 - Ask the college whether class files may be put in NotebookLM
@@ -38,7 +37,7 @@ Idea 14 replaces the thin top line.
 
 ## Waiting for something else
 - Final grades: until מידע-נט shows the first number. Look again after the January exams
-- GitHub checks: until the repo is on GitHub. Before any push, a lecturer's name must be removed from the history (needs the user's yes)
+- GitHub checks: until the repo is on GitHub. The history was cleaned of personal details on 2026-12-25
 
 ## The five features (approved by the user, 2026-12-24)
 

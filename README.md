@@ -11,14 +11,14 @@ It is a personal project and is not connected to the college. The screens are in
 - **Dashboard with seven tabs:** homework, messages by topic, tests and grades (with filters for each), course files with search and what was added lately, lesson recordings with links to Moodle, the timetable with Zoom links for Sunday lessons, a calendar of the exams and each semester's week, and help with short guides in pictures. Courses are cards that open on a press, each in its own colour.
 - **Changes you can't miss:** a lesson is marked "יש הודעה על שינוי" when a message's title says something about its day (only the title is read), and an exam says when its date, hour or room changed in מידע-נט.
 - **Reminders:** before a homework deadline, an exam or the last day to appeal a test (you choose 1, 2, 3, 5 or 7 days; 3 at first), and when a new grade is published in Moodle. Both can be turned off.
-- **Handing in one file:** from a homework row, only when you press "הגשת הקובץ". "הוגש" is said only when Moodle's own page shows it. Moodle's own simple questions (a choice, a list, a tick, a short or long text) and the submission statement are answered there, with Moodle's words; nothing is chosen for you, and the answers are not saved. Anything unusual (typed text, a group, a time limit, a question that depends on another, an earlier submission) is left to Moodle.
+- **Handing in one file:** from a homework row, only when you press "הגשת הקובץ". "הוגש" is said only when Moodle's own page shows it. Moodle's own simple questions (a choice, a list, a tick, a short or long text) and the submission statement are answered there, with Moodle's words; nothing is chosen for you, and the answers are not saved. The college's AI declaration and originality tick are filled in there too and sent before the file; a declaration form the extension does not know is filled in on Moodle. Anything unusual (typed text, a group, a time limit, a question that depends on another, an earlier submission) is left to Moodle.
 - **Final course grades:** from מידע-נט, in each course's card on the tests and grades tab, when you press "טעינת ציוני הקורס". Shown as the college wrote them, never an average.
 - **Your own tasks:** a title, a course and a date, listed, counted and announced with the homework, and always marked as yours.
 - **Study pack:** star course files to keep them at the top of their course, each with a short note.
 - **Calendar file:** deadlines and exams as an `.ics` file for any calendar.
 - **שעת קבלה:** fills in the college's own form for asking a lecturer for a session, and shows the lecturer, your email and phones, and the message to edit. It is sent only when you press "שליחה" (or send it on the form yourself). "מייל למרצה" opens the same form empty. The button "שעת קבלה ומייל למרצה" at the top of the dashboard leads there.
 
-The extension sends two things only, each after your press: a file you hand in, and this form.
+The extension sends two things only, each after your press: a file you hand in (with your answers and declaration), and this form.
 
 ## Install
 You need Google Chrome 123 or newer on a computer.
@@ -66,7 +66,7 @@ The smaller copy and the sound are made on this computer with [Mediabunny](https
   uses your Chrome profile can see it.
 - **Messages are never opened,** because lecturers sometimes post other students' grades in them. Only their titles are read.
 - **Class files for NotebookLM** are only saved to your computer. The extension sends them nowhere; adding them to NotebookLM is your own step, and Google then keeps them.
-- **A file you hand in** goes only to your Moodle, only after your press, and is not saved by the extension. The same for your answers to Moodle's questions.
+- **A file you hand in** goes only to your Moodle, only after your press, and is not saved by the extension. The same for your answers to Moodle's questions and for your AI declaration.
 - **The answer sheet of a test** is read on your computer. Only your own result is saved.
 - **To delete it:** "ניתוק ומחיקה" in the settings deletes the מידע-נט data. Removing the extension deletes everything, your notes and your own tasks too.
 

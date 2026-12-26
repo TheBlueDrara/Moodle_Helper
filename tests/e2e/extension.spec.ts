@@ -4745,3 +4745,108 @@ test('the help tab: blocks, a guide and back, without Moodle', async ({ moodle }
     }
   }
 });
+
+test("handing in: the college's declaration goes after the upload and before the save", async ({
+  moodle,
+}, info) => {
+  const { hand } = moodle.state;
+  hand.edit = { declaration: true, originality: true };
+  const { panel, button, file, send } = await handInPage(moodle, info);
+  await button.click();
+  await expect(panel.getByRole('heading', { name: 'הצהרה לפני הגשת מטלה' })).toBeVisible();
+  await expect(panel.getByRole('heading', { name: 'שאלות של Moodle' })).toHaveCount(0);
+  const ai = panel.getByRole('group', { name: 'האם השתמשת בכלי בינה מלאכותית?' });
+  const purposes = panel.getByRole('group', { name: /עבור אילו מטרות/ });
+  await expect(ai.locator('input:checked')).toHaveCount(0);
+  await expect(purposes).toHaveCount(0);
+  await ai.getByLabel('כן').check();
+  await expect(panel.getByLabel('שימוש אחר')).toHaveCount(0);
+  await purposes.getByLabel('אחר').check();
+  await purposes.getByLabel('ניסוח').check();
+  await panel.getByLabel('שימוש אחר').fill('תרגום');
+  await expect(panel.getByRole('group', { name: /באילו כלים/ })).toBeVisible();
+  // "No" hides all four, and "yes" brings them back as they were.
+  await ai.getByLabel('לא').check();
+  await expect(purposes).toHaveCount(0);
+  await expect(panel.getByRole('group', { name: /באילו כלים/ })).toHaveCount(0);
+  await expect(panel.getByLabel('שימוש אחר')).toHaveCount(0);
+  await ai.getByLabel('כן').check();
+  await expect(purposes.getByLabel('ניסוח')).toBeChecked();
+  await expect(panel.getByLabel('שימוש אחר')).toHaveValue('תרגום');
+  await ai.getByLabel('לא').check();
+
+  await file.setInputFiles(report);
+  await expect(panel).toContainText('ההצהרה שלמעלה תישלח ל-Moodle בשמך, לפני הקובץ.');
+  await expect(panel).not.toContainText('התשובות שלמעלה');
+  await send.click();
+  await expect(panel).toContainText('צריך לסמן כדי להגיש.');
+  expect(hand.order).toEqual([]);
+  await panel.getByRole('checkbox', { name: /היא תיבדק/ }).check();
+  await send.click();
+  await expect(panel).toContainText('✓ הוגש לפי Moodle');
+  expect(hand.order).toEqual(['upload', 'declare', 'save']);
+  const [{ form, formdata }] = hand.declarations as [{ form: string; formdata: string }];
+  expect(form).toBe('\\local_declaration\\local\\declaration_options_form');
+  const multi = '_qf__force_multiselect_submission';
+  expect([...new URLSearchParams(formdata)]).toEqual([
+    ['originality-checkbox-form', 'true'],
+    ['id', String(HAND_CMID)],
+    ['sesskey', moodle.state.sesskey],
+    ['_qf__local_declaration_local_declaration_options_form', '1'],
+    ['ai_assistance', '0'],
+    ['ai_purposes', multi],
+    ['ai_tools_used', multi],
+    ['studentname', 'סטודנט {לדוגמה} "x" \\'],
+    ['cmid', String(HAND_CMID)],
+  ]);
+  const saved = [...new URLSearchParams(hand.saves[0])];
+  expect(saved[0]).toEqual(['originality-checkbox-form', 'true']);
+  expect(saved.filter(([name]) => /^(ai_|other_|studentname|_qf__local)/.test(name))).toEqual([]);
+});
+
+test('handing in: a declaration that is refused or lost sends no save', async ({
+  moodle,
+}, info) => {
+  const { hand } = moodle.state;
+  hand.edit = { declaration: true };
+  hand.declare = 'refuse';
+  const { panel, button, file, send } = await handInPage(moodle, info);
+  await button.click();
+  await panel.getByLabel('לא').check();
+  await file.setInputFiles(report);
+  await send.click();
+  await expect(panel).toContainText('Moodle לא קיבל את ההצהרה. הקובץ לא הוגש.');
+  await expect(panel).toContainText('התשובה של Moodle: חסר שם');
+  await expect(panel.getByRole('link', { name: 'פתיחת המטלה ב-Moodle' })).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'ביטול' })).toBeVisible();
+  expect(hand.saves).toEqual([]);
+  await panel.getByRole('button', { name: 'חזרה להצהרה' }).click();
+  await expect(panel.locator('input[type=radio]').first()).toBeFocused();
+  // Back to the panel, with the answers and the file: sending needs a new press.
+  await expect(panel.getByLabel('לא')).toBeChecked();
+  await expect(send).toBeVisible();
+  expect(hand.declarations).toHaveLength(1);
+
+  hand.declare = 'drop';
+  await send.click();
+  await expect(panel).toContainText('לא ידוע אם ההצהרה נקלטה ב-Moodle. הקובץ לא הוגש.');
+  await expect(panel.getByRole('link', { name: 'פתיחת המטלה ב-Moodle' })).toHaveClass(/primary/);
+  await expect(panel.getByRole('button', { name: 'ביטול' })).toBeVisible();
+  expect(hand.saves).toEqual([]);
+
+  // Taken this time, and then the answer of the save is lost.
+  await panel.getByRole('button', { name: 'חזרה להצהרה' }).click();
+  await expect(panel.locator('input[type=radio]').first()).toBeFocused();
+  hand.declare = 'accept';
+  hand.lose = true;
+  await send.click();
+  const unclear = 'ההצהרה נשלחה, אבל לא ידוע אם הקובץ הוגש.';
+  await expect(panel).toContainText(unclear);
+  await expect(panel.getByRole('button', { name: /ניסיון נוסף|חזרה להצהרה/ })).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: 'סגירה' })).toBeVisible();
+  const reads = hand.reads.length;
+  await panel.getByRole('button', { name: 'בדיקה חוזרת' }).click();
+  await expect.poll(() => hand.reads.length).toBeGreaterThan(reads);
+  await expect(panel).toContainText(unclear);
+  expect(hand.saves).toHaveLength(1);
+});

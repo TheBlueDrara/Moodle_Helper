@@ -9,6 +9,8 @@ User, 2026-12-25: "when we send a file it also asks if we used AI we need to cho
 - On save, the page's script sends the declaration first, by Moodle's `core_form_dynamic_form` (`form`: `local_declaration\\local\\declaration_options_form`, `formdata`: the fields), and only when that succeeds the submission form.
 - `#originality-checkbox` (add-on `plagiarism_originality`): without the tick the page refuses to save. With it, the submission form gets `originality-checkbox-form=true`.
 
+- Read again as the extension gets it (26 December, before any script ran): the same fields, outside Moodle's form, and either add-on can stand alone. Ticking the originality box adds its hidden field to both forms.
+
 ## Rules
 
 - Nothing is chosen beforehand, also not Moodle's "כן". The student answers for themselves at each hand-in; answers are never saved or logged.
@@ -27,9 +29,8 @@ User, 2026-12-25: "when we send a file it also asks if we used AI we need to cho
 
 | Case | Text | Buttons |
 |---|---|---|
-| Refused | `Moodle לא קיבל את ההצהרה. הקובץ לא הוגש.` + `handAnswer` | ניסיון נוסף, פתיחת המטלה ב-Moodle, ביטול |
-| Unclear | `לא ידוע אם ההצהרה נקלטה ב-Moodle. הקובץ לא הוגש.` | פתיחת המטלה ב-Moodle (primary), ניסיון נוסף, ביטול |
-| Sent, save refused | `ההצהרה נשלחה, אבל Moodle לא קיבל את הקובץ. הקובץ לא הוגש.` | as refused |
+| Refused | `Moodle לא קיבל את ההצהרה. הקובץ לא הוגש.` + `handAnswer` | חזרה להצהרה, פתיחת המטלה ב-Moodle, ביטול |
+| Unclear | `לא ידוע אם ההצהרה נקלטה ב-Moodle. הקובץ לא הוגש.` | פתיחת המטלה ב-Moodle (primary), חזרה להצהרה, ביטול |
 | Sent, save unclear | `ההצהרה נשלחה, אבל לא ידוע אם הקובץ הוגש. צריך לבדוק ב-Moodle לפני שמגישים שוב.` | as `unknown` today |
 
 A retry only goes back to the panel, with answers and file kept; sending needs a new press.

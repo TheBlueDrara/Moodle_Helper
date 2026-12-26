@@ -1,4 +1,5 @@
 /** Handing in one file from a homework row (docs/SUBMIT.md): the button, the panel, the marks. */
+import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { dayWords } from '../../lib/israelTime';
 import {
@@ -15,7 +16,9 @@ import {
 import {
   keptAnswers,
   missingAnswers,
+  isShown,
   type Answers,
+  type Piece,
   type Question,
 } from '../../lib/moodle/handInQuestions';
 import { MoodleError } from '../../lib/moodle/moodleClient';
@@ -98,7 +101,11 @@ function resultText(out: Outcome, pressed?: boolean, file?: File) {
     case 'draft':
       return t('handDraft');
     case 'unknown':
-      return t('handUnknown');
+      return t(out.declared ? 'handDeclSaveUnknown' : 'handUnknown');
+    case 'declRefused':
+      return t('handDeclRefused');
+    case 'declUnknown':
+      return t('handDeclUnknown');
     case 'refused':
       return t('handRefused');
     case 'cut':
@@ -124,6 +131,18 @@ function resultText(out: Outcome, pressed?: boolean, file?: File) {
   }
 }
 
+/** Moodle's words, with only their links kept. */
+const linked = (text: Piece[]) =>
+  text.map((piece, i) =>
+    piece.href ? (
+      <a key={i} href={piece.href} target="_blank" rel="noreferrer">
+        {piece.text}
+      </a>
+    ) : (
+      piece.text
+    ),
+  );
+
 /** One of Moodle's questions, with Moodle's own words. `at`: what the focus is sent to. */
 function Asked(props: {
   q: Question;
@@ -134,12 +153,26 @@ function Asked(props: {
 }) {
   const { q, at, value, error, set } = props;
   const id = `hand-${at}`;
-  const described = [q.help && `${id}-help`, q.named && `${id}-named`, error && `${id}-error`];
+  const described = [
+    q.before && `${id}-before`,
+    q.help && `${id}-help`,
+    q.named && `${id}-named`,
+    error && `${id}-error`,
+  ];
   const field = {
     'aria-invalid': !!error,
     'aria-describedby': described.filter(Boolean).join(' ') || undefined,
   };
   const optional = !q.required && <span class="muted"> {t('handOptional')}</span>;
+  const before = q.before && (
+    <div class="before" id={`${id}-before`}>
+      {q.before.map((text, i) => (
+        <p key={i} dir="auto">
+          {linked(text)}
+        </p>
+      ))}
+    </div>
+  );
   const under = (
     <>
       {q.help && (
@@ -182,9 +215,42 @@ function Asked(props: {
       </fieldset>
     );
   }
+  if (q.kind === 'many') {
+    const picked = value?.split(',') ?? [];
+    return (
+      <fieldset>
+        <legend dir="auto">
+          {q.label}
+          {optional}
+        </legend>
+        <div class="opts grid">
+          {q.options!.map((option, i) => (
+            <label key={option.value}>
+              <input
+                type="checkbox"
+                data-at={i ? undefined : at}
+                checked={picked.includes(option.value)}
+                onChange={(e) => {
+                  const { checked } = e.currentTarget;
+                  const now = q.options!.filter((o) =>
+                    o === option ? checked : picked.includes(o.value),
+                  );
+                  set(now.map((o) => o.value).join(','));
+                }}
+                {...field}
+              />
+              <span dir="auto">{option.label}</span>
+            </label>
+          ))}
+        </div>
+        {under}
+      </fieldset>
+    );
+  }
   if (q.kind === 'tick') {
     return (
       <div>
+        {before}
         {q.label && (
           <p dir="auto">
             <strong>{q.label}</strong>
@@ -199,15 +265,7 @@ function Asked(props: {
             {...field}
           />
           <span dir="auto">
-            {q.text!.map((piece, i) =>
-              piece.href ? (
-                <a key={i} href={piece.href} target="_blank" rel="noreferrer">
-                  {piece.text}
-                </a>
-              ) : (
-                piece.text
-              ),
-            )}
+            {linked(q.text!)}
             {optional}
           </span>
         </label>
@@ -227,6 +285,7 @@ function Asked(props: {
   };
   return (
     <div>
+      {before}
       <label for={id}>
         <span dir="auto">{q.label}</span>
         {optional}
@@ -247,7 +306,7 @@ function Asked(props: {
           ))}
         </select>
       ) : q.kind === 'long' ? (
-        <textarea rows={4} {...typed} />
+        <textarea rows={q.when ? 2 : 4} {...typed} />
       ) : (
         <input type="text" {...typed} />
       )}
@@ -442,6 +501,7 @@ export function useHandIn({ baseUrl, shown, onHandedIn }: Props) {
     update({ step: 'check', cancelled: false, lateNow: false, changed: false, errors });
     setStatus(t('handChecking'));
     focus('hand-progress');
+    let saving = false;
     const out = await handIn({
       baseUrl,
       cmid,
@@ -453,13 +513,15 @@ export function useHandIn({ baseUrl, shown, onHandedIn }: Props) {
       signal: mine.controller.signal,
       newlyLate: () => !toldLate && task.due !== undefined && task.due < Date.now(),
       onStep(step) {
-        if (step === 'save') mine.sent = true;
+        if (step === 'declare' || step === 'save') mine.sent = true;
+        if (step === 'save') saving = true;
         update({ step });
         setStatus(
           t(
             {
               check: 'handChecking',
               upload: 'handUploadStart',
+              declare: 'handDeclaring',
               save: 'handSaving',
               result: 'handJudging',
             }[step],
@@ -469,7 +531,10 @@ export function useHandIn({ baseUrl, shown, onHandedIn }: Props) {
       onProgress: (loaded, total) => update({ progress: [loaded, total] }),
     }).catch((error): Outcome => {
       console.warn('Hand in failed', error instanceof Error ? error.name : '');
-      return mine.sent ? { kind: 'unknown', name: file!.name } : { kind: 'load' };
+      if (!mine.sent) return { kind: 'load' };
+      if (!saving) return { kind: 'declUnknown' };
+      const declared = form!.declaration && ({ declared: true } as const);
+      return { kind: 'unknown', name: file!.name, ...declared };
     });
     if (run.current !== mine) return;
     mine.busy = false;
@@ -480,10 +545,12 @@ export function useHandIn({ baseUrl, shown, onHandedIn }: Props) {
     if (run.current.busy) return;
     const mine = begin();
     mine.sent = true;
+    const before = panel!.out as { declared?: true };
     update({ step: 'result' });
     setStatus(t('handJudging'));
     focus('hand-progress');
-    const out = await readResult(baseUrl, panel!.cmid, name);
+    let out = await readResult(baseUrl, panel!.cmid, name);
+    if (out.kind === 'unknown' && before.declared) out = { ...out, declared: true };
     if (run.current !== mine) return;
     mine.busy = false;
     finish(out, true);
@@ -492,9 +559,11 @@ export function useHandIn({ baseUrl, shown, onHandedIn }: Props) {
   /** Only back to choosing: sending always needs a new press on the sending button. */
   function retry() {
     if (!panel!.form) return void read(panel!);
+    // The declaration's first question.
+    const declared = ['declRefused', 'declUnknown'].includes(panel!.out!.kind);
     update({ out: undefined });
     setStatus('');
-    focus('hand-file');
+    focus(declared ? 'q0' : 'hand-file');
   }
 
   function setAnswer(name: string, value: string) {
@@ -518,17 +587,25 @@ export function useHandIn({ baseUrl, shown, onHandedIn }: Props) {
             <p>{t('handQuestionsChanged')}</p>
           </div>
         )}
-        {form!.questions.length > 0 && <h4>{t('handQuestions')}</h4>}
-        {form!.questions.map((q, i) => (
-          <Asked
-            key={q.name}
-            q={q}
-            at={`q${i}`}
-            value={answers[q.name]}
-            error={errors?.[q.name]}
-            set={(value) => setAnswer(q.name, value)}
-          />
-        ))}
+        {form!.questions.map((q, i) => {
+          const head = !q.part
+            ? (i === 0 || form!.questions[i - 1]!.part) && 'handQuestions'
+            : i === 0 && 'handDeclHead';
+          return (
+            isShown(q, form!.questions, answers) && (
+              <Fragment key={q.name}>
+                {head && <h4>{t(head)}</h4>}
+                <Asked
+                  q={q}
+                  at={`q${i}`}
+                  value={answers[q.name]}
+                  error={errors?.[q.name]}
+                  set={(value) => setAnswer(q.name, value)}
+                />
+              </Fragment>
+            )
+          );
+        })}
       </>
     );
   }
@@ -566,6 +643,9 @@ export function useHandIn({ baseUrl, shown, onHandedIn }: Props) {
   function fileBox() {
     const { form, file, problem, task, course, cancelled, errors } = panel!;
     const asks = form!.questions.length > 0;
+    const { declaration } = form!;
+    // The declaration has its own line.
+    const theirs = form!.questions.some((q) => !declaration || !q.part);
     const { max, types, many } = form!.limits;
     const late = task.due !== undefined && task.due < Date.now();
     const names = types.map((type) => type.slice(1).toUpperCase()).join(', ');
@@ -650,10 +730,16 @@ export function useHandIn({ baseUrl, shown, onHandedIn }: Props) {
               </strong>
               <br />
               {t('handChange')}
-              {asks && (
+              {theirs && (
                 <>
                   <br />
                   {t('handAnswersSent')}
+                </>
+              )}
+              {declaration && (
+                <>
+                  <br />
+                  {t('handDeclSent')}
                 </>
               )}
             </p>
@@ -696,6 +782,7 @@ export function useHandIn({ baseUrl, shown, onHandedIn }: Props) {
                 <bdi>{mb(total)} MB</bdi>).
               </>
             )}
+            {step === 'declare' && t('handDeclaring')}
             {step === 'save' && t('handSaving')}
             {step === 'result' && t('handJudging')}
           </p>
@@ -779,13 +866,21 @@ export function useHandIn({ baseUrl, shown, onHandedIn }: Props) {
             )}
           </>
         );
+      case 'declUnknown':
+        return (
+          <>
+            {amber()}
+            {acts(link(true), button('handDeclBack', retry), button('cancel', close))}
+          </>
+        );
+      case 'declRefused':
       case 'refused': {
         const { text: answer } = out as { text?: string };
         return (
           <>
             {result(
               <>
-                <p>{text}</p>
+                <Notice>{text}</Notice>
                 {answer && (
                   <p>
                     {t('handAnswer')} <bdi>{answer}</bdi>
@@ -793,7 +888,11 @@ export function useHandIn({ baseUrl, shown, onHandedIn }: Props) {
                 )}
               </>,
             )}
-            {acts(button('handRetry', retry), link(), button('cancel', close))}
+            {acts(
+              button(out!.kind === 'refused' ? 'handRetry' : 'handDeclBack', retry),
+              link(),
+              button('cancel', close),
+            )}
           </>
         );
       }
@@ -818,7 +917,11 @@ export function useHandIn({ baseUrl, shown, onHandedIn }: Props) {
   function box() {
     const { reading, step, out, file } = panel!;
     const title =
-      step === 'save' || step === 'result' || out ? 'handTitle' : reading ? '' : 'handTitleNot';
+      step === 'declare' || step === 'save' || step === 'result' || out
+        ? 'handTitle'
+        : reading
+          ? ''
+          : 'handTitleNot';
     return (
       <div
         class="panelbox hand-in"

@@ -2687,6 +2687,27 @@
   "courseGradesOld": {
     "message": "ציוני הקורס לא עודכנו לאחרונה. ייתכן שפורסם ציון חדש."
   },
+  "handDeclHead": {
+    "message": "הצהרה לפני הגשת מטלה"
+  },
+  "handDeclSent": {
+    "message": "ההצהרה שלמעלה תישלח ל-Moodle בשמך, לפני הקובץ."
+  },
+  "handDeclaring": {
+    "message": "שולחים את ההצהרה. את השלב הזה אי אפשר לבטל."
+  },
+  "handDeclBack": {
+    "message": "חזרה להצהרה"
+  },
+  "handDeclRefused": {
+    "message": "Moodle לא קיבל את ההצהרה. הקובץ לא הוגש."
+  },
+  "handDeclUnknown": {
+    "message": "לא ידוע אם ההצהרה נקלטה ב-Moodle. הקובץ לא הוגש."
+  },
+  "handDeclSaveUnknown": {
+    "message": "ההצהרה נשלחה, אבל לא ידוע אם הקובץ הוגש. צריך לבדוק ב-Moodle לפני שמגישים שוב."
+  },
   "handQuestions": {
     "message": "שאלות של Moodle"
   },

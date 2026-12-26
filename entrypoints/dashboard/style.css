@@ -1201,6 +1201,30 @@ details .row {
   gap: 0 var(--s5);
 }
 
+.hand-in .opts.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+}
+
+/* The college's words above a field, at a width that can be read. */
+.hand-in .before {
+  max-inline-size: 65ch;
+  margin-block-end: var(--s3);
+}
+
+.hand-in .before > p {
+  /* Or a short English line stands at the block's far end. */
+  inline-size: fit-content;
+}
+
+.panelbox.hand-in > div:has(> .before) {
+  margin-block-start: var(--s5);
+}
+
+.hand-in .before > p + p {
+  margin-block-start: var(--s3);
+}
+
 .panelbox.hand-in .opts label,
 .panelbox.hand-in label.tick {
   display: flex;
@@ -1221,6 +1245,7 @@ details .row {
   min-block-size: 20px;
   margin: 0;
   padding: 0;
+  accent-color: var(--ink);
 }
 
 .panelbox.hand-in :is(input[type='text'], select) {
@@ -1246,7 +1271,7 @@ details .row {
   border: 2px solid var(--bad);
 }
 
-.hand-in fieldset:has([aria-invalid='true']) {
+.hand-in :is(fieldset, label.tick):has([aria-invalid='true']) {
   padding-inline-start: var(--s3);
   border-inline-start: 2px solid var(--bad);
 }

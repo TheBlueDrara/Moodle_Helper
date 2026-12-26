@@ -3,16 +3,18 @@
  * judging what Moodle then shows. The file, its name and the form's values are never saved or logged.
  */
 import { z } from 'zod';
+import { declarationData, DECLARATION_FORM, readCollege } from './declaration';
 import {
   answerFields,
   cutObject,
   readQuestions,
   sameQuestions,
+  words,
   type Answers,
   type Question,
 } from './handInQuestions';
 import { normalize, plainText } from './items';
-import { MoodleError, request } from './moodleClient';
+import { call, MoodleError, request } from './moodleClient';
 
 /** Why a task is handed in on Moodle itself. */
 export type Why =
@@ -39,8 +41,10 @@ export interface HandForm {
   userId: string;
   /** The form's hidden fields and its save button, exactly as read. */
   fields: [string, string][];
-  /** Moodle's own questions, which the student answers. */
+  /** What the student answers: the college's declaration and tick, then Moodle's own. */
   questions: Question[];
+  /** The declaration form's hidden fields. Missing: there is none. */
+  declaration?: [string, string][];
   /** What the upload is sent with. */
   upload: Record<string, string>;
   limits: Limits;
@@ -146,24 +150,9 @@ const ALLOWED =
   /^(id|action|lastmodified|userid|sesskey|_qf__mod_assign_submission_form|mform_isexpanded_id_\w+|files_filemanager|submitbutton|cancel)$/;
 
 /**
- * Something to fill in outside the form: the college's add-ons put an AI declaration and an
- * originality tick there, and only their own scripts ask for them. Without this the file would be
- * handed in with neither.
+ * The submission form. Only one with one file field, plain standard questions and, outside it, the
+ * college's known declaration is filled in.
  */
-const asksOutside = (doc: Document, form: Element) =>
-  [
-    ...doc.querySelectorAll(
-      '[role="main"] :is(input, select, textarea), .declaration-form, #originality-checkbox',
-    ),
-  ].some(
-    (x) =>
-      !form.contains(x) &&
-      !/^(hidden|submit|button|search)$/.test(x.getAttribute('type') ?? '') &&
-      // "Jump to...", the list of the course's activities.
-      x.getAttribute('name') !== 'jump',
-  );
-
-/** The submission form. Only one with one file field and plain standard questions is filled in. */
 export function parseForm(
   html: string,
   baseUrl: string,
@@ -180,7 +169,6 @@ export function parseForm(
   if (names.some((n) => n.startsWith('onlinetext_editor'))) {
     return names.includes('files_filemanager') ? 'textFile' : 'textOnly';
   }
-  if (asksOutside(doc, form)) return 'declaration';
   const asked = [...new Set(names.filter((n) => !ALLOWED.test(n)))];
 
   const named = (name: string) => all.find((field) => field.getAttribute('name') === name);
@@ -212,12 +200,16 @@ export function parseForm(
   if (types.some((type) => !type.startsWith('.'))) return 'unknown';
   const sizes = [s.maxbytes, s.areamaxbytes].filter((n) => n > 0);
 
-  const questions = readQuestions(form, asked, s.author, baseUrl);
-  if (!questions) return 'unknown';
+  const college = readCollege(doc, form, baseUrl, cmid, sesskey, s.author);
+  // One name for two questions would share one answer.
+  if (!college || college.questions.some((q) => asked.includes(q.name))) return 'declaration';
+  const own = readQuestions(form, asked, s.author, baseUrl);
+  if (!own) return 'unknown';
 
   return {
     userId: value(named('userid')),
-    questions,
+    questions: [...college.questions, ...own],
+    ...(college.fields && { declaration: college.fields }),
     fields: [
       ...all
         .filter(
@@ -269,7 +261,12 @@ export async function checkFile(file: File, limits: Limits): Promise<FileProblem
   return name.lastIndexOf('.') > 0 ? 'type' : 'noEnding';
 }
 
-export type Judged = { kind: 'done' | 'draft' | 'unknown'; name: string };
+export type Judged = {
+  kind: 'done' | 'draft' | 'unknown';
+  name: string;
+  /** Not known, and the declaration was already sent. */
+  declared?: true;
+};
 
 /** What the task's page says after the save. Handed in: its state and the file, both. */
 export function judgeResult(html: string, baseUrl: string, cmid: number, name: string): Judged {
@@ -331,15 +328,15 @@ export async function readResult(baseUrl: string, cmid: number, name: string): P
   }
 }
 
-export type Step = 'check' | 'upload' | 'save' | 'result';
+export type Step = 'check' | 'upload' | 'declare' | 'save' | 'result';
 
 export type Outcome =
   | Judged
   | { kind: 'case'; why: Why }
   | { kind: 'file'; problem: FileProblem; form: HandForm }
   | { kind: 'questions'; form: HandForm }
-  | { kind: 'refused'; text?: string }
-  | { kind: 'late' | 'login' | 'load' | 'cut' | 'cancelled' | 'busy' };
+  | { kind: 'refused' | 'declRefused'; text?: string }
+  | { kind: 'late' | 'login' | 'load' | 'cut' | 'cancelled' | 'busy' | 'declUnknown' };
 
 /** The name Moodle gave the file in the draft area, or why there is none. */
 function upload(
@@ -383,6 +380,29 @@ function upload(
     xhr.withCredentials = true;
     xhr.send(data);
   });
+}
+
+const declared = z.discriminatedUnion('submitted', [
+  z.object({ submitted: z.literal(true) }),
+  z.object({ submitted: z.literal(false), html: z.string() }),
+]);
+
+/** Sends the declaration once, as Moodle's page does before the save. Undefined: Moodle took it. */
+// shortcut: `request` uses keepalive, so a body over 64 KiB (some 10,000 Hebrew letters in "other")
+// ends as "not known"; turn keepalive off for this call if that ever happens.
+async function declare(baseUrl: string, formdata: string): Promise<Outcome | undefined> {
+  try {
+    const answer = declared.parse(
+      await call(baseUrl, 'core_form_dynamic_form', { form: DECLARATION_FORM, formdata }),
+    );
+    if (answer.submitted) return undefined;
+    const doc = new DOMParser().parseFromString(answer.html, 'text/html');
+    const text = [...doc.querySelectorAll('.invalid-feedback')].map(words).filter(Boolean);
+    return { kind: 'declRefused', text: text.join(' ') || undefined };
+  } catch (error) {
+    const out = error instanceof MoodleError && error.code === 'NOT_LOGGED_IN';
+    return { kind: out ? 'login' : 'declUnknown' };
+  }
 }
 
 interface Send {
@@ -430,15 +450,26 @@ async function send(to: Send): Promise<Outcome> {
     if (!(error instanceof MoodleError)) throw error;
     return { kind: error.code === 'NOT_LOGGED_IN' ? 'login' : 'load' };
   }
-  // From here nothing stops it, and only Moodle's page says what happened.
+  // From here nothing stops it, and only Moodle says what happened.
+  if (form.declaration) {
+    to.onStep('declare');
+    const stopped = await declare(baseUrl, declarationData(form.declaration, to.answers, cmid));
+    if (stopped) return stopped;
+  }
   to.onStep('save');
+  const ticked = form.questions.some((q) => q.part === 'originality' && to.answers[q.name]);
   await request(`${baseUrl}/mod/assign/view.php`, {
     method: 'POST',
-    body: new URLSearchParams([...form.fields, ...answerFields(form.questions, to.answers)]),
+    body: new URLSearchParams([
+      ...(ticked ? [['originality-checkbox-form', 'true'] as [string, string]] : []),
+      ...form.fields,
+      ...answerFields(form.questions, to.answers),
+    ]),
     signal: AbortSignal.timeout(60_000),
   }).catch(() => undefined);
   to.onStep('result');
-  return readResult(baseUrl, cmid, name);
+  const judged = await readResult(baseUrl, cmid, name);
+  return form.declaration && judged.kind === 'unknown' ? { ...judged, declared: true } : judged;
 }
 
 /** Once. One lock for all the dashboard tabs, or two of them could hand in the same task twice. */

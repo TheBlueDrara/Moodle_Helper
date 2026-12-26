@@ -2,11 +2,16 @@
 
 State on 2026-12-26. **Newest first: read the next block, then the older ones.** Rules for working here are in [CLAUDE.md](../CLAUDE.md); the full plan is in [MILESTONES.md](MILESTONES.md).
 
+**1.5.0 is ready (26 December, 11:23): the college's declaration in the hand-in panel.** Built, committed, in `.output/chrome-mv3`; the user reloads. **Nothing is being built.**
+- **In it:** docs/DECLARATION.md. Nothing is chosen for the student; the declaration goes after the upload and before the save; refused or unclear means the file is not handed in. Any other form leads to Moodle.
+- **Checked:** 1010 unit and 53 browser tests, `ux-expert`, clean install. The reading of the declaration was run on a saved copy of the real page.
+- **Not checked:** the finished panel on the real site (my window's Moodle login had run out), and whether the real Moodle accepts the declaration as we send it. The first real one is the user's.
+- **Waits for the user:** docs/BACKLOG.md.
+
 **1.4.0 is ready (26 December, 00:37): tests from Moodle in the exam calendar.** Built, committed, in `.output/chrome-mv3`; the user reloads.
 - **In it:** docs/MOODLE-TESTS.md, and the user's real NotebookLM pictures in the guide.
 - **Checked:** 965 unit and 51 browser tests, `ux-expert`, clean install. Real courses: "בוחן 2" in law is on 10 January 2027, and the next exam (5 January) is right.
 - **Known limit:** only titles are read. A test named only inside a message's text is not found.
-- **Next:** 1.5.0, docs/DECLARATION.md.
 
 **1.3.2 is ready (26 December, 00:19): a safety stop at hand-in.** Built, committed, in `.output/chrome-mv3`; the user reloads before handing in anything.
 - **Why:** the user's pictures showed the AI declaration. It is a second form that a college add-on puts above Moodle's own, with an originality tick, so the extension did not see it. It would have sent the file with neither. Now such a task leads to Moodle.

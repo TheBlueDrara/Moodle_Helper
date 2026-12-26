@@ -9,6 +9,13 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.5.0',
+    date: '2026-12-26',
+    items: [
+      'מטלה עם הצהרת AI או הצהרת מקוריות מוגשת מהתוסף: ממלאים את ההצהרה כאן, והיא נשלחת לפני הקובץ.',
+    ],
+  },
+  {
     version: '1.4.0',
     date: '2026-12-26',
     items: [

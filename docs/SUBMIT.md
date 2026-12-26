@@ -41,6 +41,8 @@ The user says that handing in a file also asks whether AI was used (their answer
 
 A failure in step 3 before the form is saved leaves only a private draft that Moodle removes by itself. After the form was sent and no answer came: never send again, read the page and say what it shows.
 
+Since 1.5.0 the college's AI declaration and originality tick are filled in the panel and sent before the save: [DECLARATION.md](DECLARATION.md).
+
 ## First version: only the simple case
 
 One new submission with files. In every other case the button leads to Moodle and says why:

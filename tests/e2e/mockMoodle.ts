@@ -104,6 +104,9 @@ export interface EditPage {
   userId?: number;
   itemid?: number;
   settings?: Record<string, unknown>;
+  /** The college's add-ons, which stand outside and before Moodle's form. */
+  declaration?: boolean;
+  originality?: boolean;
 }
 
 /** One field of a Moodle form, as Moodle 4 writes it. */
@@ -131,6 +134,32 @@ export const QUESTIONS =
     '1',
   ) + fitem('fullname', 'שם מלא', '<input type="text" name="fullname" id="id_fullname" value="">');
 
+const options = (words: string[], selected = -1) =>
+  words
+    .map((w, i) => `<option value="${i}"${i === selected ? ' selected=""' : ''}>${w}</option>`)
+    .join('');
+
+/** A list of several answers: a hidden field of the same name stands before it. */
+const several = (name: string, label: string, words: string[]) =>
+  fitem(
+    name,
+    label,
+    `<input type="hidden" name="${name}" value="_qf__force_multiselect_submission"><select name="${name}[]" id="id_${name}" multiple="">${options(words)}</select>`,
+  );
+
+const area = (name: string, label: string, more = '') =>
+  fitem(name, label, `<textarea name="${name}" id="id_${name}" ${more}></textarea>`);
+
+/** The college's AI declaration, shaped as its page writes it. The words are invented. */
+export function declarationForm(cmid = HAND_CMID, sesskey = 'key1') {
+  const hidden = (name: string, value: string | number) =>
+    `<input name="${name}" type="hidden" value="${value}">`;
+  return `<div class="box py-3 boxaligncenter declaration-form"><h3>הצהרה לפני הגשת מטלה</h3><form id="mform2_mock" class="mform" method="post" action="/mod/assign/view.php?id=${cmid}&amp;amp;action=editsubmission"><div style="display: none;">${hidden('id', cmid)}${hidden('sesskey', sesskey)}${hidden('_qf__local_declaration_local_declaration_options_form', 1)}</div>${fitem('ai_assistance', 'האם השתמשת בכלי בינה מלאכותית?', `<select name="ai_assistance" id="id_ai_assistance">${options(['לא', 'כן'], 1)}</select>`)}${several('ai_purposes', 'עבור אילו מטרות?', ['אחר', 'גיבוש רעיונות', 'ניסוח'])}${area('other_use', 'שימוש אחר')}${several('ai_tools_used', 'באילו כלים?', ['אחר', 'ChatGPT', 'Claude'])}${area('other_ai_tool', 'כלי אחר')}<div class="declaration-text">I confirm that this is an example.</div>${area('studentname', 'שם', 'aria-required="true"')}<input type="submit" class="btn hidden" name="submitbutton" value="שמירה"></form></div><script>M.form.initFormDependencies(Y, "mform2_mock", {"ai_assistance":{"eq":[[["ai_purposes[]","other_use","ai_tools_used[]","other_ai_tool"]]]}});require(['local_declaration/submit_declaration'], function(amd) {amd.init(${cmid});});</script>`;
+}
+
+/** The originality tick: a box with no name. */
+export const ORIGINALITY_BOX = `<div id="boxoriginalitydisclosure"><div class="originality-disclosure"><span class="disclosure"><div class="checkbox"><input type="checkbox" id="originality-checkbox"><label for="originality-checkbox">ללא סימון אי אפשר להגיש.<br>העבודה שלי.<br><br>היא תיבדק, ואני מסכים <a href="https://www.originality.co.il/termsOfUse.html" target="_blank">לתנאים</a>.</label></div></span></div><div class="core-notification" style="display: none;"><msg>x</msg><btn>x</btn></div></div><script>require(['plagiarism_originality/submissions'], function(amd) {amd.submissions();});</script>`;
+
 export function assignEdit(page: EditPage = {}) {
   const { cmid = HAND_CMID, title = 'מטלה להגשה', sesskey = 'key1', itemid = 111 } = page;
   const hidden = (name: string, value: string | number) =>
@@ -155,7 +184,10 @@ export function assignEdit(page: EditPage = {}) {
   const file = page.noFile
     ? ''
     : `${hidden('files_filemanager', itemid)}<script>Y.use("core_filemanager", function() {M.form_filemanager.init(Y, ${JSON.stringify(settings)});});</script>`;
-  return `<!DOCTYPE html><title>${title}</title><body id="page-mod-assign-editsubmission" class="cmid-${cmid}"><h1>${title}</h1><form action="/mod/assign/view.php" method="post">${[
+  const college =
+    (page.declaration ? declarationForm(cmid, sesskey) : '') +
+    (page.originality ? ORIGINALITY_BOX : '');
+  return `<!DOCTYPE html><title>${title}</title><body id="page-mod-assign-editsubmission" class="cmid-${cmid}"><h1>${title}</h1>${college && `<div role="main">${college}</div>`}<form action="/mod/assign/view.php" method="post">${[
     hidden('lastmodified', 0),
     hidden('id', cmid),
     hidden('userid', page.userId ?? 7),
@@ -193,6 +225,11 @@ const handState = () => ({
   reads: [] as string[],
   uploads: 0,
   saves: [] as string[],
+  /** What the declaration's web service got, and what it does with it. */
+  declarations: [] as { form: string; formdata: string }[],
+  declare: 'accept' as 'accept' | 'refuse' | 'drop',
+  /** Uploads, declarations and saves, as they came. */
+  order: [] as string[],
   uploaded: '',
   draft: 111,
 });
@@ -381,6 +418,7 @@ export async function startMoodle() {
     } else if (url.pathname === '/repository/repository_ajax.php') {
       const { hand } = state;
       hand.uploads++;
+      hand.order.push('upload');
       if (hand.cut) return req.socket.destroy();
       const chunks: Buffer[] = [];
       req.on('data', (chunk) => chunks.push(chunk));
@@ -403,7 +441,11 @@ export async function startMoodle() {
       req.on('end', async () => {
         const { hand } = state;
         hand.saves.push(body);
+        hand.order.push('save');
         await hand.holdSave;
+        // As Moodle's page: without the originality tick nothing is saved.
+        const ticked = new URLSearchParams(body).get('originality-checkbox-form') === 'true';
+        if (hand.edit.originality && !ticked) return res.end('<p>x</p>');
         hand.view = { ...hand.view, state: hand.after, file: hand.uploaded, button: '' };
         // Headers first, or the browser may send the request again by itself.
         if (hand.lose) {
@@ -530,6 +572,20 @@ export async function startMoodle() {
               { id: '2', title: 'שבוע 1' },
             ];
             return json([{ error: false, data: JSON.stringify({ section, cm }) }]);
+          }
+          case 'core_form_dynamic_form': {
+            const { hand } = state;
+            hand.declarations.push(args);
+            hand.order.push('declare');
+            if (hand.declare === 'drop') return req.socket.destroy();
+            const data =
+              hand.declare === 'accept'
+                ? { submitted: true, data: '{}' }
+                : {
+                    submitted: false,
+                    html: '<form><div class="invalid-feedback"> </div><div class="invalid-feedback">חסר <b>שם</b></div></form>',
+                  };
+            return json([{ error: false, data }]);
           }
           default:
             return json(fixture('error-servicenotavailable'));

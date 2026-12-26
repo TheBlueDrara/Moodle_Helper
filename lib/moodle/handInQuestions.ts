@@ -12,10 +12,17 @@ export interface Piece {
 
 export interface Question {
   name: string;
-  kind: 'radio' | 'select' | 'tick' | 'text' | 'long';
+  /** 'many': several answers, and the answer is their values joined with ",". */
+  kind: 'radio' | 'select' | 'tick' | 'many' | 'text' | 'long';
+  /** The college's declaration or originality tick (declaration.ts), not Moodle's own question. */
+  part?: 'declaration' | 'originality';
+  /** Shown only while that question is shown and its answer has this value. */
+  when?: { name: string; value: string };
+  /** Paragraphs above the question. */
+  before?: Piece[][];
   /** Moodle's words. A tick may have none besides `text`. */
   label: string;
-  /** Radio and select. */
+  /** Radio, select and many. */
   options?: { value: string; label: string }[];
   /** Tick: the words beside the box. */
   text?: Piece[];
@@ -37,7 +44,7 @@ export type Answers = Record<string, string>;
 const NAME_LABEL = /^(שם|שם מלא|שם הסטודנט)\s*[:：]?\s*\*?$/;
 // Date pickers, editors, file fields and lists with several answers.
 const COMPOUND = /\[(day|month|year|hour|minute|enabled|text|format|itemid|)\]$/;
-const ITEM = '[id^="fitem_"], [id^="fgroup_"], [data-groupname], .row.fitem';
+export const ITEM = '[id^="fitem_"], [id^="fgroup_"], [data-groupname], .row.fitem';
 const UNSEEN =
   '.sr-only, .visually-hidden, .accesshide, .form-label-addon, script, style, input, select, textarea, button';
 const REQUIRED = /^\s*(required|נדרש|חובה|שדה חובה)/i;
@@ -45,14 +52,14 @@ const REQUIRED = /^\s*(required|נדרש|חובה|שדה חובה)/i;
 const squash = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 /** The words of an element, without icons, fields and what only a screen reader is told. */
-function words(element: Element | null | undefined): string {
+export function words(element: Element | null | undefined): string {
   if (!element) return '';
   const copy = element.cloneNode(true) as Element;
   copy.querySelectorAll(UNSEEN).forEach((x) => x.remove());
   return squash(copy.textContent ?? '');
 }
 
-function pieces(element: Element, baseUrl: string): Piece[] {
+export function pieces(element: Element, baseUrl: string): Piece[] {
   const found: Piece[] = [];
   const walk = (node: Node, href?: string) => {
     if (node.nodeType === Node.TEXT_NODE) {
@@ -88,7 +95,7 @@ const beside = (form: Element, field: Element) =>
   );
 
 /** The field's title, as the form writes it above or beside the field. */
-const title = (item: Element | null) =>
+export const title = (item: Element | null) =>
   words(
     item?.querySelector('legend') ??
       item?.querySelector('.col-form-label label, .col-form-label p, .col-form-label span') ??
@@ -275,7 +282,19 @@ export const initialAnswers = (questions: Question[]): Answers =>
   Object.fromEntries(questions.flatMap((q) => (q.initial ? [[q.name, q.initial]] : [])));
 
 const asked = (q: Question) =>
-  JSON.stringify([q.name, q.kind, q.label, q.text, q.required, q.options, q.on, q.off]);
+  JSON.stringify([
+    q.name,
+    q.kind,
+    q.label,
+    q.text,
+    q.required,
+    q.options,
+    q.on,
+    q.off,
+    q.part,
+    q.when,
+    q.before,
+  ]);
 
 export const sameQuestions = (a: Question[], b: Question[]) =>
   a.length === b.length && a.every((q, i) => asked(q) === asked(b[i]!));
@@ -291,21 +310,31 @@ export function keptAnswers(older: Question[], answers: Answers, newer: Question
   return kept;
 }
 
+export function isShown(q: Question, questions: Question[], answers: Answers): boolean {
+  if (!q.when) return true;
+  const { name, value } = q.when;
+  const parent = questions.find((p) => p.name === name);
+  return (
+    !!parent && isShown(parent, questions, answers) && !!answers[name]?.split(',').includes(value)
+  );
+}
+
 /** What is still missing, by field name, as a message name. */
 export function missingAnswers(questions: Question[], answers: Answers): Record<string, string> {
   return Object.fromEntries(
     questions.flatMap((q) => {
       const value = answers[q.name];
-      if (!q.required || value?.trim()) return [];
+      if (!q.required || value?.trim() || !isShown(q, questions, answers)) return [];
       if (q.kind === 'radio' || q.kind === 'select') return [[q.name, 'handPickAnswer']];
       return [[q.name, q.kind === 'tick' ? 'handTickIt' : 'handFill']];
     }),
   );
 }
 
-/** What the form sends for the questions, as a browser would. */
+/** What the submission form sends for Moodle's own questions, as a browser would. */
 export function answerFields(questions: Question[], answers: Answers): [string, string][] {
   return questions.flatMap((q): [string, string][] => {
+    if (q.part) return [];
     const value = q.kind === 'tick' ? (answers[q.name] ? q.on : q.off) : (answers[q.name] ?? '');
     return value === undefined ? [] : [[q.name, value]];
   });

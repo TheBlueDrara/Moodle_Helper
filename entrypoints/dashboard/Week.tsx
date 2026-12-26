@@ -17,6 +17,7 @@ import {
   type Week as Content,
 } from '../../lib/tabs';
 import type { MoodleTest } from '../../lib/moodle/moodleTests';
+import { joinUrl } from '../../lib/zoomLink';
 import {
   examSoon,
   type Exam,
@@ -57,7 +58,7 @@ function Place({ slot }: { slot: Slot }) {
           {slot.room && ' · '}
           {slot.url ? (
             <a
-              href={slot.url}
+              href={joinUrl(slot.url)}
               target="_blank"
               rel="noreferrer"
               // A course may have two of these, so the day and hour are said.

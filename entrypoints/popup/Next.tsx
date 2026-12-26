@@ -7,6 +7,7 @@ import { dayWords, israelDate, israelDay } from '../../lib/israelTime';
 import type { Item } from '../../lib/moodle/items';
 import { withFinished, type Tracker } from '../../lib/moodle/tracker';
 import { t } from '../../lib/page';
+import { joinUrl } from '../../lib/zoomLink';
 import { ToldSource } from '../../components/ToldSource';
 import type { SearchList } from '../../lib/moodle/search';
 import { buildTabs, savedState, type Course } from '../../lib/tabs';
@@ -160,7 +161,7 @@ export function Next({ baseUrl, saved, items, itemsAt, courses, now, meetingRow 
       </a>
     </p>
   );
-  const link = zoom?.page ? undefined : zoom?.url;
+  const link = zoom?.url && !zoom.page ? joinUrl(zoom.url) : undefined;
 
   return (
     <>

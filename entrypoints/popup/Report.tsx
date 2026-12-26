@@ -28,6 +28,7 @@ import { readTracker } from '../../lib/moodle/tracker';
 import { ownDay, ownItems, readOwn } from '../../lib/ownTasks';
 import { t } from '../../lib/page';
 import { useYedion } from '../../lib/useYedion';
+import { joinUrl } from '../../lib/zoomLink';
 import type { Exam, Lesson, Saved } from '../../lib/yedion/schedule';
 import { useCourseFilter } from './CourseFilter';
 import { Courses, DashboardLink, QuickLinks } from './Links';
@@ -70,7 +71,7 @@ function Row(props: { item: Item; course: string; colors: Colors; now: number })
     <li>
       <a
         class={`item ${colorClass(colors, item.course.id)}`}
-        href={item.url}
+        href={item.kind === 'meeting' ? joinUrl(item.url) : item.url}
         title={short ? item.title : item.course.name}
         target="_blank"
         rel="noreferrer"

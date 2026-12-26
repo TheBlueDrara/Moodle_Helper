@@ -9,6 +9,11 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.6.1',
+    date: '2026-12-26',
+    items: ['לחיצה על קישור ל-Zoom של שיעור נכנסת ישר למפגש, בלי לעבור בדף של Moodle.'],
+  },
+  {
     version: '1.6.0',
     date: '2026-12-26',
     items: ['אפשר לבחור מצב כהה: פועל, כבוי או לפי המחשב. בהגדרות, תחת "תצוגה".'],

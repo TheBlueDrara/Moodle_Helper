@@ -21,6 +21,7 @@ import { t } from '../../lib/page';
 import { checkMinutes } from '../../lib/settings';
 import { buildTabs, eventToday, savedState, TESTS_VIEWS, type TestsView } from '../../lib/tabs';
 import { useYedion } from '../../lib/useYedion';
+import { joinUrl } from '../../lib/zoomLink';
 import type { Asked } from '../../lib/yedion/ask';
 import {
   examMark,
@@ -334,7 +335,7 @@ function Cards(props: {
                 {lesson.entry.url && (
                   <a
                     class="zoom"
-                    href={lesson.entry.url}
+                    href={joinUrl(lesson.entry.url)}
                     target="_blank"
                     rel="noreferrer"
                     aria-label={`${zoom}: ${lesson.course?.name ?? lesson.name}`}

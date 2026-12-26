@@ -27,6 +27,13 @@ const notLessons = (name: string) =>
   /^\s*ה?הקלט/.test(name) ||
   (/הקלט(?:ה|ות)/.test(name) && !/שיעור|שעור|הרצא|תרגול/.test(name));
 
+/**
+ * What the join button of a Zoom item's page opens, so one press enters the class. Too early, Moodle
+ * itself leads back to that page and says when. Any other address stays as it is.
+ */
+export const joinUrl = (url: string) =>
+  url.replace(/\/mod\/zoom\/view\.php(?=\?id=\d+$)/, '/mod/zoom/loadmeeting.php');
+
 /** Undefined unless exactly one item fits: never a guess. */
 export function zoomLink(items: SearchItem[], start: number): string | undefined {
   const day = (israelDay(start) + 4) % 7;

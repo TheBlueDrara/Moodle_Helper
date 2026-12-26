@@ -77,3 +77,6 @@ Asked by the user on 2026-12-25, with two pictures of the timetable: "here in th
 
 **Not checked:** header width at 400 and 780 in Segoe UI, contrast of muted text on the calm cards (paler than today's, so I expect it to pass), and the real Zoom item page. After building, send pictures of the header at 1440, 780 and 400, a Sunday card with and without a certain link, and calm cards in light and dark.
 
+## Straight into the meeting (1.6.1)
+
+User, 2026-12-26. Every lesson's Zoom link, and a Zoom meeting's row in the popup, opens `/mod/zoom/loadmeeting.php?id=`, what the join button of the item's page opens. Moodle counts it as a press on that button. Too early, it leads back to the page. `Zoom בדף הקורס` stays: there the item is not certain.

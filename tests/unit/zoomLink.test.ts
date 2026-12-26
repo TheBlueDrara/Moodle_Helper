@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { byZoom, zoomLink } from '../../lib/zoomLink';
+import { byZoom, joinUrl, zoomLink } from '../../lib/zoomLink';
 
 const at = (time: string) => Date.parse(`2027-01-${time}:00+02:00`);
 /** A Sunday evening. */
@@ -52,4 +52,10 @@ test('a locked item, or another module, does not count', () => {
   const course = 'https://moodle.example.ac.il/course/view.php?id=1';
   expect(zoomLink([{ ...item!, url: course }], SUNDAY)).toBeUndefined();
   expect(zoomLink([{ ...item!, module: 'url' }], SUNDAY)).toBeUndefined();
+});
+
+test('a press joins the meeting; any other address stays as it is', () => {
+  expect(joinUrl(url(5))).toBe('https://moodle.example.ac.il/mod/zoom/loadmeeting.php?id=5');
+  const course = 'https://moodle.example.ac.il/course/view.php?id=5';
+  expect(joinUrl(course)).toBe(course);
 });

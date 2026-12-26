@@ -2521,7 +2521,7 @@ test('popup next: a lesson with its Zoom meeting is one row, an exam with no hou
   // The course was matched by its name, and has its colour.
   expect(lesson!.className).toBe('item c4');
   expect(lesson!.querySelector('b')!.textContent).toBe('אלגברה');
-  expect(lesson!.getAttribute('href')).toBe(zoomUrl);
+  expect(lesson!.getAttribute('href')).toBe(zoomUrl.replace('view.php', 'loadmeeting.php'));
   expect(lesson!.getAttribute('title')).toBe(`${FULL} · אלגברה - תגבור`);
   expect(lesson!.querySelector('.muted')!.textContent).toMatch(
     /10:00 · מיקום: 101 · קישור ל-Zoom$/,

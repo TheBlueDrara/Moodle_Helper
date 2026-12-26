@@ -29,6 +29,7 @@ All 18 ideas were approved on 2026-12-24 ("yes, build all the ideas"). For idea 
 Idea 14 replaces the thin top line.
 
 ## Waiting for the user
+- The first press on a lesson's Zoom link that joins the meeting (1.6.1)
 - The first real hand-in, also of a task with the college's declaration (1.5.0)
 - A look at the side panel: is the name shown above it?
 - Seen by itself in their Chrome: the notification for a new grade, the homework reminder, the late homework mark, the icon number, the exam reminder of 2 January

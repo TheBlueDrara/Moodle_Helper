@@ -2,7 +2,13 @@
 
 State on 2026-12-26. **Newest first: read the next block, then the older ones.** Rules for working here are in [CLAUDE.md](../CLAUDE.md); the full plan is in [MILESTONES.md](MILESTONES.md).
 
-**1.6.0 is ready (26 December, 12:13): dark mode on, off or as the computer.** Built, committed, in `.output/chrome-mv3`; the user reloads. **Nothing is being built.**
+**1.6.1 is ready (26 December, 13:06): a lesson's Zoom link joins the meeting.** Built, committed, in `.output/chrome-mv3`; the user reloads. **Nothing is being built.**
+- **Why** (user): "i want the press of the butten to take me striught to the zoom link not to the page where i find it".
+- **How:** `joinUrl` in lib/zoomLink.ts turns the item's page into Moodle's own `loadmeeting.php?id=`. Colman's join form is a plain GET with only `id` (11 of 11 pages in the capture of 22 December).
+- **Not checked:** a real join. The user's first press is tomorrow's law lesson, 27 December 16:00. How early Colman lets students in is not known.
+- The popup showed a wrong "next Zoom" while מידע-נט was not connected in the user's Chrome; connected again it is right. Offered, not answered: the heading "לפי Moodle" without מידע-נט, and a Zoom button in the popup.
+
+**1.6.0 is ready (26 December, 12:13): dark mode on, off or as the computer.** Built, committed, in `.output/chrome-mv3`; the user reloads.
 - **In it:** docs/THEME.md. The choice is in the settings, card "תצוגה".
 - **Checked:** 1012 unit and 54 browser tests, `ux-expert` (nothing to change), clean install, every tab and page on the real data in dark and back.
 - **Not checked:** whether Chrome's own popup window flashes white before a dark popup.

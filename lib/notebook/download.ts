@@ -74,7 +74,7 @@ export type Problem = { kind: 'page' | 'download' | 'folder' | 'full' };
 export type Result =
   { kind: 'done'; id: number; unfit?: Unfit } | { kind: 'save' | 'stopped' } | Problem;
 
-async function loggedIn(baseUrl: string): Promise<boolean> {
+export async function loggedIn(baseUrl: string): Promise<boolean> {
   try {
     const html = await request(`${baseUrl}/my/`);
     return Number(/"userId":"?(\d+)/.exec(html)?.[1]) > 0;
@@ -194,20 +194,12 @@ export function uniquePaths(paths: string[]): string[] {
   });
 }
 
-/** Over only when Chrome says so. A stop cancels, and Chrome removes the partial file. */
-async function save(file: Blob, filename: string, stop: AbortSignal): Promise<Result> {
-  const url = URL.createObjectURL(file);
+/** How Chrome says it ended. A stop cancels, and Chrome removes the partial file. */
+export async function settled(id: number, stop: AbortSignal): Promise<string> {
   let listener: Parameters<typeof browser.downloads.onChanged.addListener>[0] | undefined;
   let cancel: (() => void) | undefined;
   try {
-    const id = await browser.downloads.download({
-      url,
-      filename,
-      // Or a Chrome that asks where to save would open a window for every file.
-      saveAs: false,
-      conflictAction: 'uniquify',
-    });
-    const state = await new Promise<string>((resolve) => {
+    return await new Promise<string>((resolve) => {
       // A small file may be over before anyone listens: then only the search knows.
       const look = () =>
         void browser.downloads.search({ id }).then(([item]) => {
@@ -223,13 +215,28 @@ async function save(file: Blob, filename: string, stop: AbortSignal): Promise<Re
       if (stop.aborted) cancel();
       else look();
     });
-    if (state === 'complete') return { kind: 'done', id };
+  } finally {
+    if (listener) browser.downloads.onChanged.removeListener(listener);
+    if (cancel) stop.removeEventListener('abort', cancel);
+  }
+}
+
+/** Over only when Chrome says so. */
+async function save(file: Blob, filename: string, stop: AbortSignal): Promise<Result> {
+  const url = URL.createObjectURL(file);
+  try {
+    const id = await browser.downloads.download({
+      url,
+      filename,
+      // Or a Chrome that asks where to save would open a window for every file.
+      saveAs: false,
+      conflictAction: 'uniquify',
+    });
+    if ((await settled(id, stop)) === 'complete') return { kind: 'done', id };
     return { kind: stop.aborted ? 'stopped' : 'save' };
   } catch {
     return { kind: stop.aborted ? 'stopped' : 'save' };
   } finally {
-    if (listener) browser.downloads.onChanged.removeListener(listener);
-    if (cancel) stop.removeEventListener('abort', cancel);
     URL.revokeObjectURL(url);
   }
 }

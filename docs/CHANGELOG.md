@@ -6,6 +6,7 @@ Built from 22 to 25 December 2026. Before 0.9.0 nothing was numbered.
 
 ## 26 December 2026
 
+- **1.8.0** All the recordings of a course, or the chosen ones, are downloaded one after another in one quality, from a button in the course's card ([VIDEO.md](VIDEO.md)). The next starts only after Chrome has the last file; one failure does not stop the rest, and a lost login pauses. Not yet tried on the real site.
 - **1.7.0** Downloading separate files saves every file, also a type NotebookLM does not take (Excel) or over 200 MB, as the ZIP already did; the result lists these with the reason ([DOWNLOADS.md](DOWNLOADS.md)).
 - **1.6.1** The Zoom link of a lesson joins the meeting itself (Moodle's `loadmeeting.php`) instead of opening its Moodle page ([WEEK-ZOOM.md](WEEK-ZOOM.md)). Too early, Moodle leads back to that page and says when.
 - **1.6.0** Dark mode can be chosen in the settings: as the computer (the default), on or off, for all the extension's pages ([THEME.md](THEME.md)). The choice is kept on this computer and open pages follow it. Moodle's own pages do not change.

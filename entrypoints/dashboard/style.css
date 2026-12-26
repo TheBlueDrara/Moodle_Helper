@@ -1671,6 +1671,29 @@ html:has(.job-bar) {
   accent-color: var(--ink);
 }
 
+/* The queue's bar is taller, and its list of what did not come scrolls. */
+html:has(.job-bar.queue) {
+  scroll-padding-block-end: 18rem;
+}
+
+.job-bar ul {
+  max-block-size: 8rem;
+  overflow-y: auto;
+  padding-inline-start: var(--s6);
+  list-style: disc;
+  overflow-wrap: anywhere;
+}
+
+/* The panel breaks long names anywhere, but never the words beside a select. */
+.rec-all .video-choice label {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
+.rec-all .nb-files {
+  max-block-size: 16rem;
+}
+
 .video-job {
   display: flex;
   flex-direction: column;

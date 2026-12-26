@@ -2,10 +2,14 @@
 
 State on 2026-12-26. **Newest first: read the next block, then the older ones.** Rules for working here are in [CLAUDE.md](../CLAUDE.md); the full plan is in [MILESTONES.md](MILESTONES.md).
 
-**1.7.0 waits for the user's yes (26 December, 14:24): separate files save every type, also Excel.** Branch `feature/download-all-files`, pushed, **not merged**; it is what `.output/chrome-mv3` holds now.
+**1.8.0 waits for the user's yes (26 December, 14:41): all the recordings of a course in one go.** Branch `feature/download-course-recordings`, on top of 1.7.0, pushed, **not merged**; `.output/chrome-mv3` holds it (with 1.7.0 in it). Merge 1.7.0 first.
+- **In it:** docs/VIDEO.md, last sections. The queue is in `JobBar.tsx`, `followDownload.ts` and `lib/moodle/videoQueue.ts`. A file counts only when Chrome says it is complete; tested for small and sound files too.
+- **Hidden page:** Chrome stretches a hidden page's timers to a minute, so the wait for a video page looks once more before it gives up and wakes when a tab changes. The dashboard holds a lock and is not discarded during a queue.
+- **Checked:** 1020 unit and 56 browser tests, `ux-expert`, clean install. **Not checked:** the real site (try two short recordings first), Chrome's "ask where to save" window, a queue of an hour, the real permission question.
+
+**1.7.0 waits for the user's yes (26 December, 14:24): separate files save every type, also Excel.** Branch `feature/download-all-files`, pushed, **not merged**.
 - **In it:** docs/DOWNLOADS.md, last two sections. Files NotebookLM does not take are saved and listed with the reason.
 - **Checked:** 1013 unit and 54 browser tests, `ux-expert`, clean install. **Not checked:** a download from the real Moodle (my window's login had run out).
-- **Next, planned and designed:** 1.8.0, all recordings of a course in one go (docs/VIDEO.md, last two sections), on `feature/download-course-recordings`.
 - **Also waiting for a yes:** branch `fix/github-checks`: browser tests on Israel's clock, checks on every branch, failed tests named. GitHub's checks pass there; on `main` two browser tests fail only because of the clock.
 
 **On GitHub since 26 December, 13:24:** `git@github.com:TheBlueDrara/Moodle_Helper.git`, public. Before the first push the whole history was compared with the real lecturers' names and all committed pictures were looked at: nothing personal. **From now on each feature has its own branch and is merged only after the user confirms it** (CLAUDE.md, "Branches"). 1.6.1 was already on `main` and still waits for the first real press.

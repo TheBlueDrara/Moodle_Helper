@@ -39,16 +39,29 @@ export async function openVideo(pageUrl: string, tab: { id?: number }) {
 
 /** Throws after the time limit, and once the tab is closed. */
 function waiter(tab: { id?: number }) {
-  const end = Date.now() + LIMIT;
   return async (done: (t: Browser.tabs.Tab) => boolean) => {
-    while (Date.now() < end) {
+    const end = Date.now() + LIMIT;
+    for (;;) {
       const now = await browser.tabs.get(tab.id!);
       if (done(now)) return now;
-      await new Promise((resolve) => setTimeout(resolve, TICK));
+      // After the look: in a hidden dashboard Chrome may stretch the pause to a minute.
+      if (Date.now() >= end) throw new Error('timeout');
+      await pause();
     }
-    throw new Error('timeout');
   };
 }
+
+/** A tick, or sooner when a tab changes: Chrome slows the timers of a hidden page, not its events. */
+const pause = () =>
+  new Promise<void>((resolve) => {
+    const go = () => {
+      clearTimeout(timer);
+      browser.tabs.onUpdated.removeListener(go);
+      resolve();
+    };
+    const timer = setTimeout(go, TICK);
+    browser.tabs.onUpdated.addListener(go);
+  });
 
 /** The tab and its rule, both gone. */
 export async function closeVideo(id: number | undefined) {
@@ -60,11 +73,12 @@ export async function closeVideo(id: number | undefined) {
   ]);
 }
 
-/** `stopped`: cancelled before the file was asked for. */
+/** `stopped`: cancelled before the file was asked for. `asked`: it is being asked for, at `url`. */
 export async function getVideo(
   pageUrl: string,
   name: string,
   stopped = () => false,
+  asked?: (url: string) => void,
 ): Promise<VideoEnd> {
   const tab: { id?: number } = {};
   const clean = () => closeVideo(tab.id);
@@ -95,6 +109,7 @@ export async function getVideo(
       ],
     });
     if (stopped()) return 'failed';
+    asked?.(url);
     await browser.scripting.executeScript({
       target: { tabId: id },
       func: (href: string) => {

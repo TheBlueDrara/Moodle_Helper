@@ -2782,5 +2782,119 @@
   },
   "opensNewTab": {
     "message": "נפתח בלשונית חדשה"
+  },
+  "recAllButton": {
+    "message": "הורדת הקלטות"
+  },
+  "recAllOneView": {
+    "message": "כשיש רק תצוגה אחת, היא תרד."
+  },
+  "recAllFiltered": {
+    "message": "לפי סינון התאריכים:"
+  },
+  "recAllMany": {
+    "message": "יש הרבה קבצים, ולכן זה ייקח זמן"
+  },
+  "recAllLong": {
+    "message": "זה ייקח זמן"
+  },
+  "recAllAbout": {
+    "message": "בערך"
+  },
+  "recAllAtLeast": {
+    "message": "לפחות"
+  },
+  "recAllUpTo": {
+    "message": "עד"
+  },
+  "recAllTwoHours": {
+    "message": "שעתיים"
+  },
+  "recAllHours": {
+    "message": "שעות"
+  },
+  "recAllAccess": {
+    "message": "Chrome יבקש אישור לנהל הורדות ולגשת לאתר ההקלטות: colmanstreaming.openapp.co.il‏."
+  },
+  "recAllGetOne": {
+    "message": "הורדת הקלטה אחת"
+  },
+  "recAllPick": {
+    "message": "צריך לבחור לפחות הקלטה אחת."
+  },
+  "recAllItem": {
+    "message": "הקלטה"
+  },
+  "recAllDownloading": {
+    "message": "מורידים את ההקלטה"
+  },
+  "recAllKeep": {
+    "message": "צריך להשאיר את הדף הזה פתוח ואת המחשב דולק."
+  },
+  "recAllKeepTab": {
+    "message": "צריך להשאיר פתוחים את הדף הזה ואת לשונית Moodle שנפתחה, ואת המחשב דולק."
+  },
+  "recAllPaused": {
+    "message": "צריך להתחבר ל-Moodle ואז ללחוץ על \"המשך\"."
+  },
+  "recAllWaitOne": {
+    "message": "הקלטה אחת מחכה."
+  },
+  "recAllWaitMany": {
+    "message": "הקלטות מחכות."
+  },
+  "recAllOpen": {
+    "message": "פתיחת Moodle"
+  },
+  "recAllGotOne": {
+    "message": "✓ ההקלטה ירדה למחשב."
+  },
+  "recAllGotMany": {
+    "message": "הקלטות ירדו למחשב."
+  },
+  "recAllSome": {
+    "message": "ירדו"
+  },
+  "recAllOneOf": {
+    "message": "ירדה הקלטה אחת מתוך"
+  },
+  "recAllGotNone": {
+    "message": "לא ירדה אף הקלטה."
+  },
+  "recAllStopped": {
+    "message": "ההורדה נעצרה."
+  },
+  "recAllMissing": {
+    "message": "לא ירדו"
+  },
+  "recAllWhyPage": {
+    "message": "דף הסרטון לא נפתח."
+  },
+  "recAllWhyVideo": {
+    "message": "לא נמצא קובץ וידאו."
+  },
+  "recAllWhySound": {
+    "message": "אין קול שאפשר לשמור."
+  },
+  "recAllWhyLong": {
+    "message": "ארוכה מדי להקטנה. אפשר באיכות מלאה."
+  },
+  "recAllWhySave": {
+    "message": "הקובץ לא נשמר."
+  },
+  "recAllWhyFailed": {
+    "message": "ההורדה נכשלה."
+  },
+  "recAllAgain": {
+    "message": "ניסיון נוסף ל-"
+  },
+  "recAllAgainOne": {
+    "message": "ניסיון נוסף להקלטה אחת"
+  },
+  "recAllOverOne": {
+    "message": "אחת מהן גדולה מ-‎200 MB."
+  },
+  "recAllOverMany": {
+    "message": "מהן גדולות מ-‎200 MB."
   }
 }

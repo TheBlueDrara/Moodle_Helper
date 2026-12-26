@@ -4360,7 +4360,7 @@ const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.doc
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 /** Chrome saves downloads by its own rules and into `folder`, not the way Playwright takes them. */
-async function startWithDownloads(info: TestInfo, folder: string) {
+async function startWithDownloads(info: TestInfo, folder: string, videoPort = 1) {
   const profile = info.outputPath('profile');
   mkdirSync(join(profile, 'Default'), { recursive: true });
   writeFileSync(
@@ -4368,7 +4368,7 @@ async function startWithDownloads(info: TestInfo, folder: string) {
     // Chrome's "ask where to save" stays off: headless has no window to answer it (docs/NOTEBOOK.md).
     JSON.stringify({ download: { default_directory: folder, prompt_for_download: false } }),
   );
-  const extension = await start(profile);
+  const extension = await start(profile, 1, [], 'he', videoPort);
   // The folder was there already, so `start` did not wait for the page that opens on install.
   await expect
     .poll(() => extension.context.pages().some((p) => p.url().endsWith('/options.html')))
@@ -4966,4 +4966,229 @@ test('dark mode: chosen in the settings, for every page, from the first paint', 
   await expect.poll(async () => [await background(dashboard), await cardColor()]).toEqual(dark);
   await dashboard.emulateMedia({ colorScheme: 'light' });
   await expect.poll(async () => [await background(dashboard), await cardColor()]).toEqual(light);
+});
+
+/** A course's card with its "all recordings" panel, and what Chrome saved. */
+async function recordingsQueue(info: TestInfo, moodle: Moodle) {
+  const videos = await startVideos();
+  const folder = info.outputPath('downloads');
+  mkdirSync(folder, { recursive: true });
+  const extension = await startWithDownloads(info, folder, videos.port);
+  const { context, worker } = extension;
+  await login(context, moodle.url);
+  await configure(extension, moodle.url);
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`chrome-extension://${extension.id}/dashboard.html#recordings`);
+  const card = page.locator('#panel-recordings [data-course="101"]');
+  await card.locator('summary').first().click();
+  const button = card.getByRole('button', { name: /^הורדת הקלטות:/ });
+  const panel = card.locator('.panelbox.rec-all');
+  const bar = page.locator('.job-bar');
+  const tabs = () => context.pages().filter((p) => p.url().includes('viewvideo'));
+  const clean = async () => {
+    await expect
+      .poll(() => worker.evaluate(() => chrome.declarativeNetRequest.getSessionRules()), {
+        timeout: 15_000,
+      })
+      .toEqual([]);
+    await expect.poll(() => tabs().length, { timeout: 15_000 }).toBe(0);
+  };
+  /** Finished files only, and whether a partial one is left. */
+  const files = () => readdirSync(folder).sort();
+  const shot = async (name: string, widths = [1440, 780, 400]) => {
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme });
+        const into = (await bar.count()) ? bar : panel;
+        await into.evaluate((e) => e.scrollIntoView({ block: 'end' }));
+        expect(await fitsWidth(page), `${name} at ${width}`).toBe(true);
+        await page.screenshot({ path: info.outputPath(`all-${name}-${width}-${colorScheme}.png`) });
+      }
+    }
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.setViewportSize({ width: 1440, height: 900 });
+  };
+  return { videos, folder, context, page, card, button, panel, bar, tabs, clean, files, shot };
+}
+
+test('all the recordings of a course: one after another, one fails, a stop, a lost login', async ({
+  moodle,
+}, info) => {
+  test.setTimeout(150_000);
+  const q = await recordingsQueue(info, moodle);
+  const { videos, context, page, card, button, panel, bar, clean, files, shot } = q;
+  const main = panel.locator('.ask-acts .primary');
+
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  await button.click();
+  await expect(panel.locator('h3')).toBeFocused();
+  await expect(main).toHaveText('הורדת 4 הקלטות');
+  await expect(panel).toContainText('כשיש רק תצוגה אחת, היא תרד.');
+  await expect(panel).toContainText(/זה ייקח זמן: (לפחות|בערך)/);
+  await shot('panel');
+  await panel.getByLabel('בחירת הכול').uncheck();
+  await expect(main).toHaveText('הורדה');
+  await main.click();
+  await expect(panel).toContainText('צריך לבחור לפחות הקלטה אחת.');
+  // Escape does not throw away a choice that was changed.
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeVisible();
+  await panel.locator('.nb-files input').first().check();
+  await expect(main).toHaveText('הורדת הקלטה אחת');
+  await shot('few');
+  await panel.getByRole('button', { name: 'ביטול' }).click();
+  await expect(button).toBeFocused();
+
+  // The permission, refused: the panel and the ticks stay, and nothing is asked of Moodle.
+  await page.evaluate(() => {
+    const { contains, request } = chrome.permissions;
+    Object.assign(window, { real: { contains, request } });
+    chrome.permissions.contains = (async () => false) as typeof contains;
+    chrome.permissions.request = (async () => false) as typeof request;
+  });
+  await button.click();
+  await expect(panel).toContainText('Chrome יבקש אישור לנהל הורדות ולגשת');
+  await panel.locator('.nb-files input').nth(3).uncheck();
+  await main.click();
+  await expect(panel).toContainText('ההרשאה לא אושרה');
+  await expect(main).toHaveText('הורדת 3 הקלטות');
+  expect(moodle.state.videoViews).toBe(0);
+  await page.evaluate(() =>
+    Object.assign(chrome.permissions, (window as unknown as { real: object }).real),
+  );
+  await panel.locator('.nb-files input').nth(3).check();
+
+  // The second one fails, and the rest go on. Slowly, so that the bar is seen.
+  moodle.state.videoBroken = ['3'];
+  videos.state.slow = true;
+  await main.click();
+  await expect(panel).toHaveCount(0);
+  await expect(bar.locator('> div[tabindex]')).toBeFocused();
+  await expect(bar).toContainText(/הקלטה 1 מתוך 4/);
+  await expect(bar).toContainText('מורידים את ההקלטה:', { timeout: 15_000 });
+  await shot('running-full', [1440, 780, 400, 320]);
+  // A row's own panel waits, in full quality too.
+  await card
+    .locator('.row')
+    .first()
+    .getByRole('button', { name: /^הורדה/ })
+    .click();
+  await expect(card.locator('.video-job')).toContainText('אפשר להתחיל רק אחרי');
+  await card.locator('.video-job').getByRole('button', { name: 'ביטול' }).click();
+  await button.click();
+  await expect(bar.locator('> div[tabindex]')).toBeFocused();
+  await expect(panel).toHaveCount(0);
+  await page.locator('nav a[href="#tasks"]').click();
+  await expect(bar).toContainText(/הקלטה 3 מתוך 4/, { timeout: 30_000 });
+  // The next one started only after the one before it was whole.
+  expect(files().filter((f) => f.endsWith('.mp4'))).toHaveLength(1);
+  await page.locator('nav a[href="#recordings"]').click();
+  await expect(bar).toContainText('ירדו 3 מתוך 4 הקלטות.', { timeout: 60_000 });
+  await bar.locator('summary').click();
+  await expect(bar).toContainText('לא נמצא קובץ וידאו.');
+  await shot('some-missing');
+  await clean();
+  expect(files()).toHaveLength(3);
+  for (const file of files()) {
+    expect(file).toMatch(/ - (\d{4}-\d\d-\d\d - מסך משותף.*|סרטון הדרכה בלי תאריך)\.mp4$/);
+    expect(statSync(join(q.folder, file)).size).toBe(VIDEO_SIZE);
+  }
+
+  // Once more, for that one only.
+  moodle.state.videoBroken = [];
+  videos.state.slow = false;
+  await bar.getByRole('button', { name: 'ניסיון נוסף להקלטה אחת' }).click();
+  await expect(bar).toContainText('ההקלטה ירדה למחשב.', { timeout: 30_000 });
+  expect(files()).toHaveLength(4);
+  await shot('done');
+  await bar.getByRole('button', { name: 'סגירה' }).click();
+  await expect(button).toBeFocused();
+
+  // Stopped in the middle of the second: the first stays, and nothing partial.
+  const before = files().length;
+  await button.click();
+  await panel.getByLabel('תצוגה').selectOption({ label: 'תצוגת דובר' });
+  await main.click();
+  await expect.poll(() => files().length, { timeout: 30_000 }).toBeGreaterThan(before);
+  videos.state.slow = true;
+  await expect(bar).toContainText(/הקלטה 2 מתוך 4/);
+  await expect(bar).toContainText('מורידים את ההקלטה:', { timeout: 15_000 });
+  await bar.getByRole('button', { name: 'עצירה' }).click();
+  await expect(bar).toContainText('ההורדה נעצרה. ירדה הקלטה אחת מתוך 4.');
+  await expect(bar.getByRole('button', { name: /ניסיון/ })).toHaveCount(0);
+  await shot('stopped');
+  await clean();
+  await page.waitForTimeout(4000);
+  expect(files()).toHaveLength(before + 1);
+  expect(files().filter((f) => !f.endsWith('.mp4'))).toEqual([]);
+  await bar.getByRole('button', { name: 'סגירה' }).click();
+  videos.state.slow = false;
+
+  // The login is lost: a pause, and the same recording again.
+  await context.clearCookies();
+  await button.click();
+  await main.click();
+  await expect(bar).toContainText('4 הקלטות מחכות.', { timeout: 30_000 });
+  await expect(bar.getByRole('link', { name: 'פתיחת Moodle' })).toBeVisible();
+  await shot('paused');
+  await login(context, moodle.url);
+  await bar.getByRole('button', { name: 'המשך' }).click();
+  await expect(bar).toContainText('✓ 4 הקלטות ירדו למחשב.', { timeout: 60_000 });
+  await clean();
+  await bar.getByRole('button', { name: 'סגירה' }).click();
+
+  // Only what the date filter shows.
+  await page.getByLabel('הוקלטו או הועלו:').selectOption({ value: '7' });
+  await button.click();
+  await expect(panel).toContainText('לפי סינון התאריכים: 3 מתוך 4 הקלטות.');
+  await expect(main).toHaveText('הורדת 3 הקלטות');
+  videos.close();
+});
+
+test('all the recordings of a course, made small and as sound, saved from Moodle’s tab', async ({
+  moodle,
+}, info) => {
+  test.setTimeout(180_000);
+  const q = await recordingsQueue(info, moodle);
+  const { videos, context, page, button, panel, bar, clean, files, shot } = q;
+  const main = panel.locator('.ask-acts .primary');
+  const maker = await context.newPage();
+  await maker.goto(`${moodle.url}/login`);
+  const source = await makeVideo(maker, { seconds: 30 });
+  await maker.close();
+  await page.bringToFront();
+  const two = async (quality: string) => {
+    await button.click();
+    await panel.getByLabel('איכות').selectOption({ label: quality });
+    await panel.locator('.nb-files input').nth(2).uncheck();
+    await panel.locator('.nb-files input').nth(3).uncheck();
+    await main.click();
+  };
+
+  videos.state.file = source;
+  await two('רק קול');
+  await expect(bar).toContainText('✓ 2 הקלטות ירדו למחשב.', { timeout: 60_000 });
+  await clean();
+  expect(files()).toHaveLength(2);
+  expect(files().every((f) => f.endsWith('.m4a'))).toBe(true);
+  await bar.getByRole('button', { name: 'סגירה' }).click();
+
+  videos.state.file = padded(source, 201_000_000);
+  videos.state.delay = 700;
+  await two('מוקטן, עד \u200e200 MB');
+  await expect(bar).toContainText('מקטינים את הסרטון:', { timeout: 30_000 });
+  await expect(bar).toContainText('ואת לשונית Moodle שנפתחה');
+  await shot('running-small');
+  videos.state.delay = 0;
+  await expect(bar).toContainText('✓ 2 הקלטות ירדו למחשב.', { timeout: 90_000 });
+  await clean();
+  const made = files().filter((f) => f.endsWith('.mp4'));
+  expect(made).toHaveLength(2);
+  for (const file of made) {
+    expect(file).toContain('מוקטן');
+    expect(statSync(join(q.folder, file)).size).toBeLessThan(10_000_000);
+  }
+  videos.close();
 });

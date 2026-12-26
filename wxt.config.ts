@@ -2,7 +2,12 @@ import { defineConfig } from 'wxt';
 
 export default defineConfig({
   // JSX for Preact, without its Vite plugin: the plugin's dev extras are not used.
-  vite: () => ({ oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } } }),
+  vite: () => ({
+    oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
+    // As minimum_chrome_version. An older target rewrites light-dark() into a media query, which
+    // follows the computer past the choice of dark mode.
+    build: { cssTarget: 'chrome123' },
+  }),
   // The user opens their own Chrome and loads .output/chrome-mv3-dev unpacked (WSL has no browser).
   webExt: { disabled: true },
   manifest: ({ mode, command }) => ({

@@ -1986,12 +1986,7 @@ summary:hover:not(:where(.cards summary)) {
 /* A course with nothing is quieter than the others. */
 .course-card.calm {
   --soft: 8%;
-}
-
-@media (prefers-color-scheme: dark) {
-  .course-card.calm {
-    --soft: 12%;
-  }
+  --soft-dark: 12%;
 }
 
 .ask-whom {
@@ -2192,7 +2187,7 @@ summary:hover:not(:where(.cards summary)) {
   min-block-size: 4rem;
   border-radius: 0;
   box-shadow: 0 1px 0 var(--line);
-  background-color: color-mix(in oklab, var(--c, var(--surface)) var(--soft), var(--mix));
+  background-color: var(--tint);
 }
 
 .cards .none [open] > summary {

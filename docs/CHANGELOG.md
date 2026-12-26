@@ -6,6 +6,7 @@ Built from 22 to 25 December 2026. Before 0.9.0 nothing was numbered.
 
 ## 26 December 2026
 
+- **1.6.0** Dark mode can be chosen in the settings: as the computer (the default), on or off, for all the extension's pages ([THEME.md](THEME.md)). The choice is kept on this computer and open pages follow it. Moodle's own pages do not change.
 - **1.5.0** A task with the college's AI declaration and originality tick is handed in from the panel ([DECLARATION.md](DECLARATION.md)). Nothing is chosen beforehand, the declaration is sent only after the press on the sending button and before the file is saved, and if Moodle refuses it or does not answer the file is not handed in. Any other form, field or rule still leads to Moodle. Not yet tried on the real site.
 - **1.4.0** Tests that only Moodle announces are in the exam calendar, and in the "next exam" card of the dashboard and the popup when earliest ([MOODLE-TESTS.md](MOODLE-TESTS.md)). They are read from the titles of board messages and of tasks and quizzes, marked with their source, and open it on Moodle; the message itself is never requested. The NotebookLM guide has real pictures.
 - **1.3.2** Safety: a task with something to fill in outside Moodle's own form (the college's AI declaration and originality tick) is handed in on Moodle. Before, the extension did not see them and would have sent the file without them.

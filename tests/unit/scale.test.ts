@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 
 const FILES = [
@@ -37,4 +37,13 @@ test('the check finds what is off the scale', () => {
 
 test.each(FILES)('%s: text sizes and spacings come from the scale', (file) => {
   expect(offScale(readFileSync(file, 'utf8'))).toEqual([]);
+});
+
+// Dark mode is chosen in the settings: a media query would follow the computer instead.
+test('no colour rule follows the computer past the choice', () => {
+  for (const dir of ['components', 'entrypoints'])
+    for (const file of readdirSync(dir, { recursive: true, encoding: 'utf8' })) {
+      if (/\.(css|tsx?|html)$/.test(file))
+        expect(readFileSync(`${dir}/${file}`, 'utf8'), file).not.toContain('prefers-color-scheme');
+    }
 });

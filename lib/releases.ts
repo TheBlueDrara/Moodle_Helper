@@ -9,6 +9,11 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.6.0',
+    date: '2026-12-26',
+    items: ['אפשר לבחור מצב כהה: פועל, כבוי או לפי המחשב. בהגדרות, תחת "תצוגה".'],
+  },
+  {
     version: '1.5.0',
     date: '2026-12-26',
     items: [

@@ -363,17 +363,16 @@ input[type='checkbox'] {
 .group,
 .item {
   --soft: 17%;
+  --soft-dark: 30%;
+  /* light-dark() takes only colours, so the whole mix is in it. */
+  --tint: light-dark(
+    color-mix(in oklab, var(--c, var(--surface)) var(--soft), var(--mix)),
+    color-mix(in oklab, var(--c, var(--surface)) var(--soft-dark), var(--mix))
+  );
 
   border-inline-start: 7px solid var(--edge, var(--c, var(--control)));
   border-radius: 6px;
-  background: color-mix(in oklab, var(--c, var(--surface)) var(--soft), var(--mix));
-}
-
-@media (prefers-color-scheme: dark) {
-  .group,
-  .item {
-    --soft: 30%;
-  }
+  background: var(--tint);
 }
 
 @media (forced-colors: active) {

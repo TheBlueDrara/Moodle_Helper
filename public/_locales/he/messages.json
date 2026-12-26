@@ -1028,6 +1028,21 @@
   "filesUpdated": {
     "message": "עודכן לאחרונה"
   },
+  "settingsDisplay": {
+    "message": "תצוגה"
+  },
+  "themeLabel": {
+    "message": "מצב כהה"
+  },
+  "themeAuto": {
+    "message": "לפי המחשב"
+  },
+  "themeDark": {
+    "message": "פועל"
+  },
+  "themeLight": {
+    "message": "כבוי"
+  },
   "reminderLead": {
     "message": "כמה זמן לפני המועד"
   },

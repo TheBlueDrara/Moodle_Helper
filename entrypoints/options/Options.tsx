@@ -42,6 +42,7 @@ function useSaved() {
       </span>
     ),
     said: () => setSaid({ ok: true }),
+    failed: () => setSaid({ ok: false }),
     clear: () => setSaid(undefined),
     save: (values: Record<string, unknown>) =>
       void browser.storage.local.set(values).then(
@@ -210,6 +211,58 @@ function GradeAlerts() {
         </p>
       )}
     </>
+  );
+}
+
+/** The choice of dark mode, '' as the computer. public/theme.js says why it is in localStorage. */
+function savedTheme() {
+  try {
+    const theme = localStorage.getItem('theme');
+    return theme === 'dark' || theme === 'light' ? theme : '';
+  } catch {
+    return '';
+  }
+}
+
+function Display() {
+  const mark = useSaved();
+  const [theme, setTheme] = useState(savedTheme);
+  useEffect(() => {
+    const again = () => setTheme(savedTheme());
+    addEventListener('storage', again);
+    return () => removeEventListener('storage', again);
+  }, []);
+  return (
+    <section class="card">
+      <h2>{t('settingsDisplay')}</h2>
+      <div class="set">
+        <label class="toggle">
+          {t('themeLabel')}
+          <select
+            value={theme}
+            onChange={(e) => {
+              const chosen = e.currentTarget.value;
+              try {
+                if (chosen) localStorage.setItem('theme', chosen);
+                else localStorage.removeItem('theme');
+              } catch {
+                e.currentTarget.value = theme;
+                mark.failed();
+                return;
+              }
+              // Applies it here: a page does not hear of its own writes.
+              dispatchEvent(new StorageEvent('storage', { key: 'theme' }));
+              mark.said();
+            }}
+          >
+            <option value="">{t('themeAuto')}</option>
+            <option value="dark">{t('themeDark')}</option>
+            <option value="light">{t('themeLight')}</option>
+          </select>
+        </label>
+        {mark.mark}
+      </div>
+    </section>
   );
 }
 
@@ -405,6 +458,7 @@ export function Options() {
       <GradeAlerts />
     </section>
   );
+  const display = <Display key="display" />;
   const card = <Yedion key="yedion" access={yedion} />;
   const welcome = (
     <section class="card" key="welcome">
@@ -424,10 +478,10 @@ export function Options() {
       <h1>{t('settingsTitle')}</h1>
       {/* What people come to change is first; a missing connection comes before it. */}
       {!connected
-        ? [moodle, reminders, card]
+        ? [moodle, reminders, display, card]
         : fresh && yedion === false
-          ? [welcome, card, reminders, moodle]
-          : [reminders, moodle, card]}
+          ? [welcome, card, reminders, display, moodle]
+          : [reminders, display, moodle, card]}
       <p key="help">
         <a href="dashboard.html#help" target="_blank">
           {t('helpAll')}

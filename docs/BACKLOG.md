@@ -21,6 +21,7 @@ The one list of what is being done and what comes next, kept by the `project-man
 4. **1.3.2, safety stop at hand-in. Done 2026-12-26.**
 5. **1.4.0**, done 2026-12-26 (user, 2026-12-26, with pictures): tests announced only in Moodle, in the exam calendar ([MOODLE-TESTS.md](MOODLE-TESTS.md)), real NotebookLM pictures in the guide.
 6. **1.5.0**, done 2026-12-26, first real hand-in is the user's (user, 2026-12-25 and 26): the AI declaration in the hand-in panel ([DECLARATION.md](DECLARATION.md)).
+7. **1.6.0**, done 2026-12-26 (user, 2026-12-26: "option for dark mode on or off"): light, dark or as the computer, for all pages ([THEME.md](THEME.md)).
 
 Exact values for the look: [LOOK-VALUES.md](LOOK-VALUES.md).
 
@@ -29,7 +30,6 @@ Idea 14 replaces the thin top line.
 
 ## Waiting for the user
 - The first real hand-in, also of a task with the college's declaration (1.5.0)
-- "טעינת מועדי המבחנים" in their own Chrome (0.18.0), also when not logged in to מידע-נט
 - A look at the side panel: is the name shown above it?
 - Seen by itself in their Chrome: the notification for a new grade, the homework reminder, the late homework mark, the icon number, the exam reminder of 2 January
 - Ask the college whether class files may be put in NotebookLM

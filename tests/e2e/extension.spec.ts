@@ -4850,3 +4850,78 @@ test('handing in: a declaration that is refused or lost sends no save', async ({
   await expect(panel).toContainText(unclear);
   expect(hand.saves).toHaveLength(1);
 });
+
+test('dark mode: chosen in the settings, for every page, from the first paint', async ({
+  moodle,
+}, info) => {
+  const extension = await start(info.outputPath('profile'));
+  const { context, id, worker } = extension;
+  await worker.evaluate((data) => chrome.storage.local.set(data), tabsData(moodle.url));
+  const url = `chrome-extension://${id}`;
+  const newPage = async () => {
+    const page = await context.newPage();
+    // What the root element says when the page's first module script runs: after it would flash.
+    await page.addInitScript(() =>
+      new MutationObserver((_, observer) => {
+        const module = document.querySelector('script[type=module]');
+        if (!module) return;
+        observer.disconnect();
+        const theme = document.querySelector('head > script[src="/theme.js"]:not([type])');
+        Object.assign(window, {
+          atStart: [!!theme, document.documentElement.style.colorScheme],
+        });
+      }).observe(document, { childList: true, subtree: true }),
+    );
+    await page.emulateMedia({ colorScheme: 'light' });
+    return page;
+  };
+  const dashboard = await newPage();
+  await dashboard.goto(`${url}/dashboard.html`);
+  const card = dashboard.locator('#panel-tasks .course-card').first();
+  await expect(card).toBeVisible();
+  const background = (page: Page, selector = 'body') =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((e) => getComputedStyle(e).backgroundColor);
+  const cardColor = () => background(dashboard, '#panel-tasks .course-card');
+  const light = [await background(dashboard), await cardColor()];
+  await dashboard.emulateMedia({ colorScheme: 'dark' });
+  const dark = [await background(dashboard), await cardColor()];
+  expect(dark).not.toEqual(light);
+  await dashboard.emulateMedia({ colorScheme: 'light' });
+
+  const options = await newPage();
+  await options.goto(`${url}/options.html`);
+  const choice = options.getByLabel('מצב כהה');
+  await expect(choice).toHaveValue('');
+  await choice.selectOption('dark');
+  await expect(options.getByText('✓ נשמר')).toBeVisible();
+  await expect.poll(() => background(options)).toBe(dark[0]);
+  // The open dashboard hears of it by itself.
+  await expect.poll(async () => [await background(dashboard), await cardColor()]).toEqual(dark);
+  await dashboard.reload();
+  await expect(card).toBeVisible();
+  expect([await background(dashboard), await cardColor()]).toEqual(dark);
+  for (const name of ['dashboard', 'popup', 'sidepanel', 'options', 'releases']) {
+    const page = await newPage();
+    await page.goto(`${url}/${name}.html`);
+    await expect.poll(() => page.evaluate('window.atStart'), name).toEqual([true, 'dark']);
+    expect(await background(page), name).toBe(dark[0]);
+    await page.close();
+  }
+
+  // A computer in dark mode, and the choice off.
+  await dashboard.emulateMedia({ colorScheme: 'dark' });
+  await choice.selectOption('light');
+  await expect.poll(async () => [await background(dashboard), await cardColor()]).toEqual(light);
+  // Changed in another tab: an open settings page shows it.
+  const other = await newPage();
+  await other.goto(`${url}/options.html`);
+  await other.getByLabel('מצב כהה').selectOption('');
+  await expect(choice).toHaveValue('');
+  expect(await options.evaluate(() => localStorage.getItem('theme'))).toBeNull();
+  await expect.poll(async () => [await background(dashboard), await cardColor()]).toEqual(dark);
+  await dashboard.emulateMedia({ colorScheme: 'light' });
+  await expect.poll(async () => [await background(dashboard), await cardColor()]).toEqual(light);
+});

@@ -2,7 +2,14 @@
 
 State on 2026-12-26. **Newest first: read the next block, then the older ones.** Rules for working here are in [CLAUDE.md](../CLAUDE.md); the full plan is in [MILESTONES.md](MILESTONES.md).
 
-**1.5.0 is ready (26 December, 11:23): the college's declaration in the hand-in panel.** Built, committed, in `.output/chrome-mv3`; the user reloads. **Nothing is being built.**
+**1.6.0 is ready (26 December, 12:13): dark mode on, off or as the computer.** Built, committed, in `.output/chrome-mv3`; the user reloads. **Nothing is being built.**
+- **In it:** docs/THEME.md. The choice is in the settings, card "תצוגה".
+- **Checked:** 1012 unit and 54 browser tests, `ux-expert` (nothing to change), clean install, every tab and page on the real data in dark and back.
+- **Not checked:** whether Chrome's own popup window flashes white before a dark popup.
+- **Video:** the user films a demo for a NotebookLM video. The guide and script are in `private/video/` (real data, git-ignored).
+- **Waits for the user:** docs/BACKLOG.md.
+
+**1.5.0 is ready (26 December, 11:23): the college's declaration in the hand-in panel.** Built, committed, in `.output/chrome-mv3`; the user reloads.
 - **In it:** docs/DECLARATION.md. Nothing is chosen for the student; the declaration goes after the upload and before the save; refused or unclear means the file is not handed in. Any other form leads to Moodle.
 - **Checked:** 1010 unit and 53 browser tests, `ux-expert`, clean install. The reading of the declaration was run on a saved copy of the real page.
 - **Not checked:** the finished panel on the real site (my window's Moodle login had run out), and whether the real Moodle accepts the declaration as we send it. The first real one is the user's.

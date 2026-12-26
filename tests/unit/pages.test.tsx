@@ -78,15 +78,30 @@ test('settings page saves the prefilled Colman address', async () => {
 const headings = () => [...root.querySelectorAll('h2')].map((h) => h.textContent);
 
 test('settings page: what people change comes first, a missing connection before it', async () => {
-  const { settingsReminders: reminders, settingsConnection: moodle, settingsYedion } = he;
+  const {
+    settingsReminders: reminders,
+    settingsDisplay: display,
+    settingsConnection: moodle,
+    settingsYedion,
+  } = he;
   render(<Options />, root);
   await shows(he.settingsTitle.message);
   await vi.waitFor(() =>
-    expect(headings()).toEqual([moodle.message, reminders.message, settingsYedion.message]),
+    expect(headings()).toEqual([
+      moodle.message,
+      reminders.message,
+      display.message,
+      settingsYedion.message,
+    ]),
   );
   await browser.storage.local.set({ baseUrl: 'https://moodle.colman.ac.il' });
   await vi.waitFor(() =>
-    expect(headings()).toEqual([reminders.message, moodle.message, settingsYedion.message]),
+    expect(headings()).toEqual([
+      reminders.message,
+      display.message,
+      moodle.message,
+      settingsYedion.message,
+    ]),
   );
   expect(root.querySelector('form')).toBeNull();
   root.querySelector<HTMLButtonElement>('button.change')!.click();
@@ -127,6 +142,20 @@ test('settings page: saved is said only when it was, a failure stays', async () 
   expect(said()).toBe(he.saveFailed.message);
   set.mockRestore();
   vi.useRealTimers();
+});
+
+test('settings page: a dark mode choice that cannot be kept is not said to be saved', async () => {
+  vi.spyOn(localStorage, 'setItem').mockImplementationOnce(() => {
+    throw new Error('full');
+  });
+  render(<Options />, root);
+  await shows(he.themeLabel.message);
+  const select = [...root.querySelectorAll('select')].find((s) => s.textContent!.includes('פועל'))!;
+  select.value = 'dark';
+  select.dispatchEvent(new Event('change'));
+  await shows(he.saveFailed.message);
+  expect(select.value).toBe('');
+  expect(select.closest('.set')!.textContent).not.toContain('✓');
 });
 
 test('settings page explains a denied prompt', async () => {
@@ -4376,19 +4405,20 @@ test('settings right after connecting Moodle: what to do next; on later visits t
   await shows(he.saveButton.message);
   root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
   await shows(he.moodleConnected.message);
-  const [reminders, moodle, yedion] = [
+  const [reminders, display, moodle, yedion] = [
     he.settingsReminders.message,
+    he.settingsDisplay.message,
     he.settingsConnection.message,
     he.settingsYedion.message,
   ];
-  expect(headings()).toEqual([yedion, reminders, moodle]);
+  expect(headings()).toEqual([yedion, reminders, display, moodle]);
   const open = root.querySelector('main > .card a.primary')!;
   expect(open.getAttribute('href')).toBe('dashboard.html');
   await vi.waitFor(() => expect(document.activeElement).toBe(open));
 
   render(null, root);
   render(<Options />, root);
-  await vi.waitFor(() => expect(headings()).toEqual([reminders, moodle, yedion]));
+  await vi.waitFor(() => expect(headings()).toEqual([reminders, display, moodle, yedion]));
   expect(root.textContent).not.toContain(he.moodleConnected.message);
 });
 

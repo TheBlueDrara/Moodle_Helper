@@ -2,6 +2,8 @@
 
 State on 2026-12-26. **Newest first: read the next block, then the older ones.** Rules for working here are in [CLAUDE.md](../CLAUDE.md); the full plan is in [MILESTONES.md](MILESTONES.md).
 
+**On GitHub since 26 December, 13:24:** `git@github.com:TheBlueDrara/Moodle_Helper.git`, public. Before the first push the whole history was compared with the real lecturers' names and all committed pictures were looked at: nothing personal. **From now on each feature has its own branch and is merged only after the user confirms it** (CLAUDE.md, "Branches"). 1.6.1 was already on `main` and still waits for the first real press.
+
 **1.6.1 is ready (26 December, 13:06): a lesson's Zoom link joins the meeting.** Built, committed, in `.output/chrome-mv3`; the user reloads. **Nothing is being built.**
 - **Why** (user): "i want the press of the butten to take me striught to the zoom link not to the page where i find it".
 - **How:** `joinUrl` in lib/zoomLink.ts turns the item's page into Moodle's own `loadmeeting.php?id=`. Colman's join form is a plain GET with only `id` (11 of 11 pages in the capture of 22 December).

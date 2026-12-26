@@ -38,7 +38,6 @@ Idea 14 replaces the thin top line.
 
 ## Waiting for something else
 - Final grades: until מידע-נט shows the first number. Look again after the January exams
-- GitHub checks: until the repo is on GitHub. The history was cleaned of personal details on 2026-12-25
 
 ## The five features (approved by the user, 2026-12-24)
 

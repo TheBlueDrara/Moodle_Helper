@@ -5,5 +5,6 @@ export default defineConfig({
   fullyParallel: true,
   workers: 4,
   timeout: 20_000,
-  reporter: 'list',
+  // On GitHub the failed tests are named on the page of the run, also without signing in.
+  reporter: process.env.CI ? [['list'], ['github']] : 'list',
 });

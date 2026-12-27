@@ -25,7 +25,6 @@ The one list of what is being done and what comes next, kept by the `project-man
 8. **1.7.0**, built 2026-12-26, waits for the user's yes (user, 2026-12-26), branch `feature/download-all-files`: separate files save every type, also Excel, with a note for those NotebookLM does not take ([DOWNLOADS.md](DOWNLOADS.md)).
 9. **1.8.0**, built 2026-12-26, waits for the user's yes (user, 2026-12-26), branch `feature/download-course-recordings`: all the recordings of a course in one go, choosing which ones and the quality, with a note that it takes long ([VIDEO.md](VIDEO.md)).
 10. **1.9.0**, built 2026-12-27, waits for the user's yes (user, 2026-12-27, with a picture of "ההקלטה ארוכה מדי להקטנה": "need to somehow solve this"), branch `feature/split-long-recordings` on top of 1.8.0: a very long lesson is made smaller in two or more parts, each under 200 MB ([VIDEO.md](VIDEO.md)).
-11. **Planned, not started** (found in tests, 2026-12-27): sound only sometimes stops at 100% (seen twice in about 25 test runs, on a busy computer, never on the real site). The script in the video tab sends no end and Chrome gets no file; after a minute the bar says it failed and offers another try. Find where the conversion stops, then fix it. The smaller copy may have it too.
 
 Exact values for the look: [LOOK-VALUES.md](LOOK-VALUES.md).
 
@@ -52,6 +51,10 @@ Idea 14 replaces the thin top line.
 3. **Own tasks**, done in 0.29.0 (medium): a title, a course and a date, in the same list, reminder and icon number. New data in `storage.local`, lost when the extension is removed.
 4. **A reminder before the last day to appeal** (small): `tests[].appealBy`, shown today. Says how old the reading is. Never touches the appeal button.
 5. **Dropped by the user on 2026-12-25, not to be built:** one course at a time. A course now opens on a press, which does most of it. It was: all tabs show one course until "כל הקורסים". Not saved, very visible, and late work of other courses still shows.
+
+## Planned, not started
+
+What the user wants next is in [PLANNED.md](PLANNED.md).
 
 ## Ideas (not approved, the user picks)
 

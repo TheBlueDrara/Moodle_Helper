@@ -9,6 +9,11 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '1.9.0',
+    date: '2026-12-27',
+    items: ['הקלטה ארוכה מדי לקובץ אחד עד 200 MB מוקטנת לכמה חלקים, במקום לא להיות מוקטנת בכלל.'],
+  },
+  {
     version: '1.8.0',
     date: '2026-12-26',
     items: [

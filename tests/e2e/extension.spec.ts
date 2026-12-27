@@ -4320,8 +4320,11 @@ test('the smaller copy and the sound are made in the video tab', async ({ moodle
       })) as unknown as typeof chrome.tabs.connect;
     }, note);
   for (const [name, note, words] of [
-    ['over', { type: 'done', bytes: 212_000_001 }, /עדיין גדול מ-.?200 MB.: 213 MB/],
-    ['too-long', { type: 'tooLong' }, 'ארוכה מדי'],
+    [
+      'over',
+      { type: 'done', bytes: 212_000_001, part: 1, of: 1 },
+      /עדיין גדול מ-.?200 MB.: 213\sMB/,
+    ],
     ['failed', { type: 'failed' }, 'ההקטנה נכשלה'],
     ['unsupported', { type: 'unsupported' }, 'הדפדפן הזה לא יכול'],
     ['working', { type: 'progress', done: 0.34 }, '34%'],
@@ -5190,5 +5193,234 @@ test('all the recordings of a course, made small and as sound, saved from Moodle
     expect(file).toContain('מוקטן');
     expect(statSync(join(q.folder, file)).size).toBeLessThan(10_000_000);
   }
+  videos.close();
+});
+
+/**
+ * A lesson too long for one file. The split needs `seconds * (sound + 40 kbps)` over the 165 MB that
+ * are aimed at, so instead of a switch in the code the video is ten hours long, with a picture every
+ * 10 seconds and a sound packet every 7, which also puts the cut inside a picture.
+ */
+test('a long lesson is saved in parts, and goes on from the missing one', async ({
+  moodle,
+}, info) => {
+  test.setTimeout(240_000);
+  const q = await recordingsQueue(info, moodle);
+  const { videos, context, page, card, button, panel, bar, clean, files } = q;
+  const maker = await context.newPage();
+  await maker.goto(`${moodle.url}/login`);
+  const source = await makeVideo(maker, {
+    seconds: 36_000,
+    width: 128,
+    height: 72,
+    frame: 10,
+    sound: 7,
+  });
+  const original = await readVideo(maker, source);
+  videos.state.file = padded(source, 201_000_000);
+  await page.bringToFront();
+
+  // The real script, unless a part is given other words to say, or none.
+  await page.evaluate(() => {
+    const real = chrome.tabs.connect.bind(chrome.tabs);
+    const w = window as unknown as { started: number[]; fake: Record<number, object | null> };
+    w.started = [];
+    w.fake = {};
+    chrome.tabs.connect = ((id: number, info: Parameters<typeof chrome.tabs.connect>[1]) => {
+      const heard: ((note: object) => void)[] = [];
+      const gone: (() => void)[] = [];
+      let port: ReturnType<typeof chrome.tabs.connect> | undefined;
+      return {
+        onMessage: { addListener: (f: (note: object) => void) => heard.push(f) },
+        onDisconnect: { addListener: (f: () => void) => gone.push(f) },
+        postMessage(start: { part: number }) {
+          w.started.push(start.part);
+          const note = w.fake[start.part];
+          if (note !== undefined) {
+            if (note) setTimeout(() => heard.forEach((f) => f(note)), 100);
+            return;
+          }
+          port = real(id, info);
+          heard.forEach((f) => port!.onMessage.addListener(f));
+          gone.forEach((f) => port!.onDisconnect.addListener(f));
+          port.postMessage(start);
+        },
+        disconnect: () => port?.disconnect(),
+      };
+    }) as unknown as typeof chrome.tabs.connect;
+  });
+  const fake = (notes: Record<number, object | null>) =>
+    page.evaluate((notes) => Object.assign(window, { fake: notes, started: [] }), notes);
+  const started = () =>
+    page.evaluate(() => (window as unknown as { started: number[] }).started.join());
+  const working = (part: number, done: number) => ({ type: 'progress', done, part, of: 2 });
+
+  const status = bar.locator('.sr[role="status"]');
+  const stopButton = bar.getByRole('button', { name: 'ביטול' });
+  const resume = bar.getByRole('button', { name: 'המשך מחלק 2' });
+  const close = () => bar.getByRole('button', { name: 'סגירה' }).click();
+  const run = async () => {
+    await card
+      .locator('.row')
+      .nth(1)
+      .getByRole('button', { name: /^הורדה/ })
+      .click();
+    await card.getByLabel('איכות').selectOption({ label: 'מוקטן, עד \u200e200 MB' });
+    await card.getByRole('button', { name: 'התחלת ההורדה' }).click();
+  };
+  const picture = async (name: string) => {
+    if (!SHOTS) return;
+    for (const width of [1440, 400, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const colorScheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme });
+        await bar.evaluate((e) => e.scrollIntoView({ block: 'end' }));
+        expect(await fitsWidth(page), `${name} at ${width}`).toBe(true);
+        await page.screenshot({ path: join(SHOTS, `${name}-${width}-${colorScheme}.png`) });
+      }
+    }
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.setViewportSize({ width: 1440, height: 900 });
+  };
+
+  // In the first part, as the script says it.
+  await fake({ 1: working(1, 0.23) });
+  await run();
+  await expect(bar).toContainText('ההקלטה ארוכה, ולכן היא נשמרת בשני חלקים. עכשיו חלק 1.');
+  await expect(bar).toContainText('ואת לשוניות Moodle שנפתחות.');
+  await expect(status).toHaveText('ההקלטה ארוכה, ולכן היא נשמרת בשני חלקים. עכשיו חלק 1.');
+  await picture('part-1');
+  await stopButton.click();
+  // Nothing was saved: as before.
+  await expect(bar).toContainText('הפעולה בוטלה. לא נשמר קובץ.');
+  await clean();
+  await close();
+
+  // Between the parts and in the second, then cancelled.
+  await fake({ 2: null });
+  await run();
+  await expect(bar).toContainText('עכשיו חלק 2.', { timeout: 60_000 });
+  await expect(bar).toContainText('מקטינים את הסרטון: 50%.');
+  await expect(bar).not.toContainText('קוראים את הסרטון');
+  await expect(status).toHaveText('עכשיו חלק 2 מתוך 2.');
+  await picture('part-2');
+  await stopButton.click();
+  await expect(bar).toContainText('הפעולה בוטלה. חלק 1 מתוך 2 כבר אמור להופיע בהורדות של Chrome.');
+  await expect(bar).toHaveClass(/amber/);
+  await expect(resume).toBeVisible();
+  await picture('cancelled');
+  await clean();
+  await close();
+  for (const file of files()) rmSync(join(q.folder, file));
+
+  // The second part fails, and the next try makes only that one.
+  await fake({ 2: { type: 'failed' } });
+  await run();
+  await expect(bar).toContainText('ההקטנה נכשלה. חלק 1 מתוך 2 כבר אמור להופיע בהורדות של Chrome.', {
+    timeout: 60_000,
+  });
+  await expect(bar).not.toContainText('לא נשמר קובץ');
+  await picture('failed');
+  await clean();
+  await fake({});
+  await resume.click();
+  await expect(bar).toContainText('הסרטון המוקטן מוכן בשני חלקים:', { timeout: 60_000 });
+  await expect(bar).toContainText(/: \d+\sMB, \d+\sMB\. הם אמורים להופיע בהורדות של Chrome\./);
+  await expect(status).toContainText('מוכן בשני חלקים');
+  expect(await started()).toBe('2');
+  await picture('done');
+  await clean();
+  await expect.poll(() => files().length).toBe(2);
+  expect(files().map((f) => f.replace(/^.* - /, ''))).toEqual([
+    'חלק 1 מתוך 2.mp4',
+    'חלק 2 מתוך 2.mp4',
+  ]);
+  expect(files()[0]).toContain('מוקטן - חלק');
+  const parts = [];
+  for (const file of files()) {
+    parts.push(await readVideo(maker, readFileSync(join(q.folder, file))));
+  }
+  // Every sound packet, byte for byte, in exactly one part.
+  expect([...parts[0]!.audio, ...parts[1]!.audio]).toEqual(original.audio);
+  expect(Math.abs(parts[0]!.seconds + parts[1]!.seconds - original.seconds)).toBeLessThan(0.5);
+  // The cut is at the sound packet of 17,997 s. The picture that plays then ends 3 s later.
+  expect(parts[1]!.soundAt).toEqual([0, 7, 14]);
+  expect(parts[1]!.pictureAt).toEqual([0, 3, 13]);
+  await close();
+
+  // Over the limit, both parts, which only words can show.
+  const big = (part: number) => ({ type: 'done', bytes: 212_000_000, part, of: 2 });
+  await fake({ 1: big(1), 2: big(2) });
+  await run();
+  await expect(bar).toContainText('212 MB, 212 MB. הם אמורים');
+  await expect(bar).toContainText(/לפחות חלק אחד גדול מ-.?200\sMB\./);
+  await expect(bar).toHaveClass(/amber/);
+  await clean();
+  await close();
+  for (const file of files()) rmSync(join(q.folder, file));
+
+  // A queue: one recording, two files.
+  const queue = async () => {
+    await button.click();
+    await panel.getByLabel('איכות').selectOption({ label: 'מוקטן, עד \u200e200 MB' });
+    for (const i of [1, 2, 3]) await panel.locator('.nb-files input').nth(i).uncheck();
+    await panel.locator('.ask-acts .primary').click();
+  };
+  const stop = bar.getByRole('button', { name: 'עצירה' });
+  await fake({ 1: working(1, 0.23) });
+  await queue();
+  await expect(bar).toContainText('מקטינים את הסרטון: 23%. חלק 1 מתוך 2.');
+  await expect(bar).toContainText('ואת לשוניות Moodle שנפתחות, ואת המחשב דולק.');
+  await expect(bar).not.toContainText('ההקלטה ארוכה');
+  await picture('queue-working');
+  await stop.click();
+  await expect(bar).toContainText('ההורדה נעצרה.');
+  await close();
+
+  await fake({ 2: null });
+  await queue();
+  await expect(bar).toContainText('50%. חלק 2 מתוך 2.', { timeout: 60_000 });
+  await stop.click();
+  await expect(bar).toContainText('לא ירדה אף הקלטה במלואה.');
+  await expect(bar).toContainText('מההקלטה האחרונה ירד רק חלק 1 מתוך 2.');
+  await clean();
+  // It goes on after the part that is saved.
+  await fake({});
+  await bar.getByRole('button', { name: 'המשך מחלק 2' }).click();
+  await expect(bar).toContainText('✓ ההקלטה ירדה למחשב.', { timeout: 60_000 });
+  expect(await started()).toBe('2');
+  expect(files()).toHaveLength(2);
+  await close();
+  await clean();
+  for (const file of files()) rmSync(join(q.folder, file));
+
+  await fake({ 2: { type: 'failed' } });
+  await queue();
+  await expect(bar).toContainText('לא ירדה אף הקלטה במלואה.', { timeout: 60_000 });
+  await expect(bar.locator('summary')).toContainText('לא ירדו במלואן (1)');
+  await bar.locator('summary').click();
+  await expect(bar).toContainText('ירד רק חלק 1 מתוך 2.');
+  await expect(bar).not.toContainText('ההורדה נכשלה');
+  await picture('queue-partial');
+  await clean();
+  await fake({});
+  await bar.getByRole('button', { name: 'המשך מחלק 2' }).click();
+  await expect(bar).toContainText('✓ ההקלטה ירדה למחשב.', { timeout: 60_000 });
+  expect(await started()).toBe('2');
+  await clean();
+  expect(files()).toHaveLength(2);
+  await close();
+  for (const file of files()) rmSync(join(q.folder, file));
+
+  // And straight through.
+  await fake({});
+  await queue();
+  await expect(bar).toContainText('✓ ההקלטה ירדה למחשב.', { timeout: 90_000 });
+  expect(await started()).toBe('1,2');
+  await clean();
+  expect(files().map((f) => f.replace(/^.* - /, ''))).toEqual([
+    'חלק 1 מתוך 2.mp4',
+    'חלק 2 מתוך 2.mp4',
+  ]);
   videos.close();
 });

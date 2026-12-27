@@ -1502,8 +1502,65 @@
   "jobOver": {
     "message": "הסרטון הוקטן, אבל הקובץ עדיין גדול מ-‎200 MB‏:"
   },
-  "jobTooLong": {
-    "message": "ההקלטה ארוכה מדי להקטנה עד ‎200 MB. אפשר להוריד באיכות מלאה או רק את הקול."
+  "jobLong": {
+    "message": "ההקלטה ארוכה, ולכן היא נשמרת"
+  },
+  "jobTwoParts": {
+    "message": "בשני חלקים"
+  },
+  "jobIn": {
+    "message": "ב-"
+  },
+  "jobParts": {
+    "message": "חלקים"
+  },
+  "jobPart": {
+    "message": "חלק"
+  },
+  "jobNow": {
+    "message": "עכשיו חלק"
+  },
+  "jobDoneParts": {
+    "message": "הסרטון המוקטן מוכן"
+  },
+  "jobShouldMany": {
+    "message": "הם אמורים להופיע בהורדות של Chrome."
+  },
+  "jobPartOver": {
+    "message": "לפחות חלק אחד גדול מ-‎200 MB."
+  },
+  "jobKeepParts": {
+    "message": "צריך להשאיר פתוחים את הדף הזה ואת לשוניות Moodle שנפתחות."
+  },
+  "recAllKeepTabs": {
+    "message": "צריך להשאיר פתוחים את הדף הזה ואת לשוניות Moodle שנפתחות, ואת המחשב דולק."
+  },
+  "jobStopped": {
+    "message": "הפעולה בוטלה."
+  },
+  "jobStoppedFailed": {
+    "message": "ההקטנה נכשלה."
+  },
+  "jobStoppedClosed": {
+    "message": "לשונית Moodle נסגרה, ולכן הפעולה נעצרה."
+  },
+  "jobGotOne": {
+    "message": "כבר אמור להופיע בהורדות של Chrome."
+  },
+  "jobGotMany": {
+    "message": "כבר אמורים להופיע בהורדות של Chrome."
+  },
+  "jobResume": {
+    "message": "המשך מחלק"
+  },
+  "jobOnlyOne": {
+    "message": "ירד רק חלק"
+  },
+  "jobOnlyMany": {
+    "message": "ירדו רק חלקים"
+  },
+  "recAllLastCut": {
+    "message": "מההקלטה האחרונה"
   },
   "jobCancelled": {
     "message": "הפעולה בוטלה. לא נשמר קובץ."
@@ -2858,6 +2915,12 @@
   "recAllOneOf": {
     "message": "ירדה הקלטה אחת מתוך"
   },
+  "recAllGotNoneWhole": {
+    "message": "לא ירדה אף הקלטה במלואה."
+  },
+  "recAllMissingWhole": {
+    "message": "לא ירדו במלואן"
+  },
   "recAllGotNone": {
     "message": "לא ירדה אף הקלטה."
   },
@@ -2875,9 +2938,6 @@
   },
   "recAllWhySound": {
     "message": "אין קול שאפשר לשמור."
-  },
-  "recAllWhyLong": {
-    "message": "ארוכה מדי להקטנה. אפשר באיכות מלאה."
   },
   "recAllWhySave": {
     "message": "הקובץ לא נשמר."

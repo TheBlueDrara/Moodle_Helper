@@ -3,7 +3,16 @@
  * the bottom of the window (docs/VIDEO.md). The state lives in `App`, so it goes on over every tab.
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { came, canRetry, summary, type End, type Quality } from '../../lib/moodle/videoQueue';
+import {
+  came,
+  canRetry,
+  onlyParts,
+  savedParts,
+  summary,
+  type End,
+  type Quality,
+  type Saved,
+} from '../../lib/moodle/videoQueue';
 import {
   LIMIT,
   megabytes,
@@ -32,6 +41,8 @@ export interface Request {
   name: string;
   /** For a file that is already small, and saved as it is. */
   fullName: string;
+  /** Parts of a long lesson that are saved already: another try goes on after them. */
+  saved?: Saved;
 }
 
 /** All the recordings that were chosen in one course. */
@@ -39,7 +50,7 @@ export interface Queue {
   kind: Quality;
   course: string;
   baseUrl: string;
-  items: { label: string; pageUrl: string; name: string; fullName: string }[];
+  items: { label: string; pageUrl: string; name: string; fullName: string; saved?: Saved }[];
 }
 
 interface Batch {
@@ -48,15 +59,21 @@ interface Batch {
   phase: 'running' | 'paused' | 'done';
   /** The recording that runs now, and how far it is. */
   at: number;
-  part?: { doing: Quality; done: number };
+  part?: { doing: Quality; done: number } & Which;
   ends: End[];
   stopped?: boolean;
+}
+
+/** Which part of a long lesson runs, of how many. Empty when it is saved in one. */
+interface Which {
+  part?: number;
+  of?: number;
 }
 
 /** A queued download: how to stop it, and where its progress goes. */
 interface Follow {
   stop: AbortSignal;
-  progress: (doing: Quality, done: number) => void;
+  progress: (doing: Quality, done: number, which?: Which) => void;
 }
 
 /** Chrome neither freezes nor drops this page, also when it is hidden. Returns how to end that. */
@@ -97,22 +114,25 @@ async function full(pageUrl: string, name: string, to: Follow): Promise<End> {
   }
 }
 
-type Ended =
-  | { state: 'done' | 'small' | 'over'; bytes: number }
-  | {
-      state:
-        | 'tooLong'
-        | 'cancelled'
-        | 'failed'
-        | 'closed'
-        | 'page'
-        | 'noVideo'
-        | 'noSound'
-        | 'unsupported'
-        /** Only in a queue, which waits for Chrome. */
-        | 'save';
-    };
-type State = Ended | { state: 'reading' } | { state: 'working'; done: number; left?: number };
+type Ended = { saved?: Saved } &
+  /** `of`: from one run. `sizes`: of the whole, one for each part. */
+  (
+    | { state: 'done' | 'small' | 'over'; bytes: number; of?: number; sizes?: number[] }
+    | {
+        state:
+          | 'cancelled'
+          | 'failed'
+          | 'closed'
+          | 'page'
+          | 'noVideo'
+          | 'noSound'
+          | 'unsupported'
+          /** Only in a queue, which waits for Chrome. */
+          | 'save';
+      }
+  );
+type State =
+  Ended | { state: 'reading' } | ({ state: 'working'; done: number; left?: number } & Which);
 type Job = State & { request: Request; seq: number };
 
 const running = (job?: State) => job?.state === 'reading' || job?.state === 'working';
@@ -136,10 +156,13 @@ export function useLongJob() {
     return () => removeEventListener('beforeunload', ask);
   }, [active]);
 
+  /** One run in a tab of its own: the whole file, or one part of it. */
   async function work(
     request: Request,
+    part: number,
     show: (state: State) => void,
     cancelled: Promise<Ended>,
+    speed: { left?: number },
     queued?: Follow,
   ) {
     const { kind, pageUrl, name, fullName } = request;
@@ -155,7 +178,11 @@ export function useLongJob() {
       const video = await openVideo(pageUrl, tab);
       if (typeof video === 'string') return { state: video };
       const id = tab.id!;
-      if (over) return { state: 'cancelled' };
+      // A cancel that came while the tab was opening found none to close.
+      if (over) {
+        await clean();
+        return { state: 'cancelled' };
+      }
       await browser.tabs.update(id, { autoDiscardable: false });
       const origin = new URL(pageUrl).origin;
       // Lets Moodle's own page read the parts it asks for. Only the answer's headers change.
@@ -203,16 +230,17 @@ export function useLongJob() {
         };
         /** The first progress of the whole, to tell the speed from. */
         let first: { at: number; done: number } | undefined;
-        let left: number | undefined;
+        let left = speed.left;
         let told = 0;
         port!.onMessage.addListener((got: Note) => {
           if (got.type !== 'progress') return resolve(got);
           watch();
-          const { done } = got;
+          const { done, of } = got;
           const now = Date.now();
           // Less than before: it is made once more, because it came out too big.
           if (first && done < first.done) first = left = undefined;
-          if (done > 0) first ??= { at: now, done };
+          // From the start of this part on: the parts before it were made by other runs.
+          if (done > (of ? (got.part! - 1) / of : 0)) first ??= { at: now, done };
           if (
             first &&
             now - first.at >= 10_000 &&
@@ -220,12 +248,12 @@ export function useLongJob() {
             now - told >= 10_000
           ) {
             told = now;
-            left = (((now - first.at) / 1000) * (1 - done)) / (done - first.done);
+            left = speed.left = (((now - first.at) / 1000) * (1 - done)) / (done - first.done);
           }
-          show({ state: 'working', done, left });
+          show({ state: 'working', done, left, part: got.part, of });
         });
         port!.onDisconnect.addListener(() => resolve('gone'));
-        const start: Start = { kind, url, name, limit: LIMIT };
+        const start: Start = { kind, url, name, limit: LIMIT, part };
         watch();
         port!.postMessage(start);
       });
@@ -251,13 +279,13 @@ export function useLongJob() {
         if (blob) {
           // The tab is closed only once Chrome has the whole file.
           const file = await blob.within(ARRIVE);
-          const whole =
-            file !== undefined &&
-            (await follow(file, queued!.stop, (d) => queued!.progress(kind, d)));
+          // With parts, the percent is of the whole lesson and must not fall back.
+          const report = (d: number) => !(note.of > 1) && queued!.progress(kind, d);
+          const whole = file !== undefined && (await follow(file, queued!.stop, report));
           if (!whole) return { state: 'save' };
         } else later = true;
         const big = kind === 'small' && note.bytes > LIMIT;
-        return { state: big ? 'over' : 'done', bytes: note.bytes };
+        return { state: big ? 'over' : 'done', bytes: note.bytes, of: note.of };
       }
       return { state: note.type === 'progress' ? 'failed' : note.type };
     }
@@ -285,6 +313,34 @@ export function useLongJob() {
     return end;
   }
 
+  /** All the runs that a recording needs, from the first part that is missing. */
+  async function all(
+    request: Request,
+    show: (state: State) => void,
+    cancelled: Promise<Ended>,
+    stopped: () => boolean,
+    queued?: Follow,
+  ): Promise<Ended> {
+    const sizes = [...(request.saved?.sizes ?? [])];
+    let of = request.saved?.of ?? 1;
+    const speed: { left?: number } = {};
+    for (;;) {
+      const end = await work(request, sizes.length + 1, show, cancelled, speed, queued);
+      if (end.state !== 'done' && end.state !== 'over') {
+        return { ...end, saved: sizes.length ? { of, sizes } : undefined };
+      }
+      of = end.of ?? 1;
+      sizes.push(end.bytes);
+      if (sizes.length >= of) {
+        const big = request.kind === 'small' && sizes.some((bytes) => bytes > LIMIT);
+        return { state: big ? 'over' : 'done', bytes: end.bytes, sizes };
+      }
+      if (stopped()) return { state: 'cancelled', saved: { of, sizes } };
+      const done = sizes.length / of;
+      show({ state: 'working', done, left: speed.left, part: sizes.length + 1, of });
+    }
+  }
+
   /** One recording of a queue. */
   async function one(
     queue: Queue,
@@ -301,9 +357,12 @@ export function useLongJob() {
       ]);
     }
     const show = (state: State) => {
-      if (state.state === 'working') to.progress(kind, state.done);
+      if (state.state === 'working') to.progress(kind, state.done, state);
     };
-    const { state } = await work({ kind, title: item.label, ...item }, show, stopped, to);
+    const request = { kind, title: item.label, ...item };
+    const { state, saved } = await all(request, show, stopped, () => to.stop.aborted, to);
+    // Kept on the item itself: a pause or another try goes on from the missing part.
+    item.saved = saved;
     if (state === 'small') return 'done';
     if (state === 'closed') return 'failed';
     return state;
@@ -333,9 +392,10 @@ export function useLongJob() {
       show({ phase: 'running', at, part: undefined });
       const to: Follow = {
         stop: abort.signal,
-        progress: (doing, done) => {
+        progress: (doing, done, which) => {
           // Nothing of a recording that is over.
-          if (ends.length === at && !abort.signal.aborted) show({ part: { doing, done } });
+          if (ends.length !== at || abort.signal.aborted) return;
+          show({ part: { doing, done, part: which?.part, of: which?.of } });
         },
       };
       const end = await one(queue, queue.items[at]!, to, stopped).catch(() => 'failed' as const);
@@ -377,7 +437,9 @@ export function useLongJob() {
       };
     });
     show({ state: 'reading' });
-    const end = await work(request, show, cancelled);
+    // A cancel takes `stop` away.
+    const stopped = () => !stop.current || seq.current !== n;
+    const end = await all(request, show, cancelled, stopped);
     if (seq.current !== n) return;
     stop.current = undefined;
     show(end);
@@ -403,7 +465,12 @@ export function useLongJob() {
   };
 }
 
-const Amount = ({ bytes }: { bytes: number }) => <bdi dir="ltr">{megabytes(bytes)} MB</bdi>;
+const Amount = ({ bytes }: { bytes: number }) => (
+  <bdi dir="ltr">
+    {megabytes(bytes)}
+    {'\u00a0'}MB
+  </bdi>
+);
 
 function timeLeft(seconds?: number) {
   if (seconds === undefined) return t('jobUnknown');
@@ -412,9 +479,66 @@ function timeLeft(seconds?: number) {
   return `${t('jobLeft')} ${minutes} ${t('jobMinutes')}`;
 }
 
+/** "בשני חלקים", or "ב-3 חלקים". */
+const InParts = ({ of }: { of: number }) =>
+  of === 2 ? (
+    <>{t('jobTwoParts')}</>
+  ) : (
+    <>
+      {t('jobIn')}
+      <bdi>{of}</bdi> {t('jobParts')}
+    </>
+  );
+
+/** The line under the title while a long lesson runs. */
+const Split = ({ part, of }: { part: number; of: number }) => (
+  <>
+    {t('jobLong')} <InParts of={of} />. {t('jobNow')} <bdi>{part}</bdi>.
+  </>
+);
+
+const Resume = ({ saved }: { saved: Saved }) => (
+  <>
+    {t('jobResume')} <bdi>{saved.sizes.length + 1}</bdi>
+  </>
+);
+
+/** What it says when it ended with only some of the parts saved. */
+function cutShort(job: Job, saved: Saved) {
+  const first =
+    {
+      cancelled: 'jobStopped',
+      failed: 'jobStoppedFailed',
+      closed: 'jobStoppedClosed',
+      page: 'recNoPage',
+      noVideo: 'recNoVideo',
+    }[job.state as string] ?? 'jobUnsupported';
+  return (
+    <>
+      {t(first)} <bdi>{savedParts(saved)}</bdi>{' '}
+      {t(saved.sizes.length === 1 ? 'jobGotOne' : 'jobGotMany')}
+    </>
+  );
+}
+
 function said(job: Job) {
   const sound = job.request.kind === 'sound';
   const doing = t(sound ? 'jobSound' : 'jobSmall');
+  if ('saved' in job && job.saved) return cutShort(job, job.saved);
+  if ((job.state === 'done' || job.state === 'over') && (job.sizes?.length ?? 0) > 1) {
+    return (
+      <>
+        {t('jobDoneParts')} <InParts of={job.sizes!.length} />:{' '}
+        {job.sizes!.map((bytes, i) => (
+          <>
+            {i > 0 && ', '}
+            <Amount bytes={bytes} />
+          </>
+        ))}
+        . {t('jobShouldMany')} {job.state === 'over' && t('jobPartOver')}
+      </>
+    );
+  }
   switch (job.state) {
     case 'reading':
       return t('jobReading');
@@ -453,7 +577,6 @@ function said(job: Job) {
     default:
       return t(
         {
-          tooLong: 'jobTooLong',
           cancelled: 'jobCancelled',
           closed: 'jobClosed',
           noSound: 'jobNoSound',
@@ -464,14 +587,13 @@ function said(job: Job) {
   }
 }
 
-const AMBER = ['over', 'tooLong', 'failed', 'closed', 'page', 'noVideo', 'noSound', 'unsupported'];
+const AMBER = ['over', 'failed', 'closed', 'page', 'noVideo', 'noSound', 'unsupported'];
 const AGAIN = ['failed', 'closed', 'page'];
 
 const WHY = {
   page: 'recAllWhyPage',
   noVideo: 'recAllWhyVideo',
   noSound: 'recAllWhySound',
-  tooLong: 'recAllWhyLong',
   save: 'recAllWhySave',
   failed: 'recAllWhyFailed',
   unsupported: 'recAllWhyFailed',
@@ -489,12 +611,19 @@ function QueueBar({ long, batch }: { long: ReturnType<typeof useLongJob>; batch:
   const active = phase !== 'done';
   const waiting = items.length - at;
   const paused = `${t('recAllPaused')} ${waiting === 1 ? t('recAllWaitOne') : `${waiting} ${t('recAllWaitMany')}`}`;
-  const result = active ? '' : summary(ends, items.length, !!stopped);
+  const cut = stopped ? items[ends.length]?.saved : undefined;
   const missed = items.flatMap((item, i) => {
     const end = ends[i];
     return end && !came(end) ? [{ ...item, end }] : [];
   });
-  const again = missed.filter((m) => canRetry(m.end));
+  const some = !!cut || missed.some((m) => m.saved);
+  const result = active ? '' : summary(ends, items.length, !!stopped, cut, some);
+  // After a stop in the middle of a long lesson: that one, and those after it.
+  const again = stopped
+    ? cut
+      ? items.slice(ends.length)
+      : []
+    : missed.filter((m) => canRetry(m.end));
   const amber = phase === 'paused' || (!active && ends.some((e) => e !== 'done'));
   const short = !active && ends.filter(came).length < items.length;
   return (
@@ -518,6 +647,12 @@ function QueueBar({ long, batch }: { long: ReturnType<typeof useLongJob>; batch:
               {part ? (
                 <>
                   {t(DOING[part.doing])}: <bdi dir="ltr">{Math.round(part.done * 100)}%</bdi>.
+                  {part.of && (
+                    <>
+                      {' '}
+                      {t('jobPart')} <bdi>{part.part}</bdi> {t('recOf')} <bdi>{part.of}</bdi>.
+                    </>
+                  )}
                 </>
               ) : (
                 t('jobReading')
@@ -535,7 +670,9 @@ function QueueBar({ long, batch }: { long: ReturnType<typeof useLongJob>; batch:
             value={at + (part?.done ?? 0)}
             aria-label={t('recAllButton')}
           />
-          <p class="muted">{t(kind === 'full' ? 'recAllKeep' : 'recAllKeepTab')}</p>
+          <p class="muted">
+            {t(kind === 'full' ? 'recAllKeep' : part?.of ? 'recAllKeepTabs' : 'recAllKeepTab')}
+          </p>
           {phase === 'running' && kind === 'full' && items.length > 1 && (
             <p class="muted">{t('nbAskEach')}</p>
           )}
@@ -545,7 +682,7 @@ function QueueBar({ long, batch }: { long: ReturnType<typeof useLongJob>; batch:
         missed.length > 0 && (
           <details>
             <summary>
-              {t('recAllMissing')} (<bdi>{missed.length}</bdi>)
+              {t(some ? 'recAllMissingWhole' : 'recAllMissing')} (<bdi>{missed.length}</bdi>)
             </summary>
             <ul>
               {missed.map((m) => (
@@ -553,7 +690,9 @@ function QueueBar({ long, batch }: { long: ReturnType<typeof useLongJob>; batch:
                   <a href={m.pageUrl} target="_blank" rel="noreferrer">
                     <bdi>{m.label}</bdi>
                   </a>{' '}
-                  <span class="muted">{t(WHY[m.end as keyof typeof WHY])}</span>
+                  <span class="muted">
+                    {m.saved ? onlyParts(m.saved) : t(WHY[m.end as keyof typeof WHY])}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -589,13 +728,15 @@ function QueueBar({ long, batch }: { long: ReturnType<typeof useLongJob>; batch:
           </button>
         ) : (
           <>
-            {!stopped && again.length > 0 && (
+            {again.length > 0 && (
               <button
                 key="again"
                 type="button"
                 onClick={() => void long.startQueue({ ...queue, items: again })}
               >
-                {again.length === 1 ? (
+                {again[0]!.saved && (stopped || again.length === 1) ? (
+                  <Resume saved={again[0]!.saved} />
+                ) : again.length === 1 ? (
                   t('recAllAgainOne')
                 ) : (
                   <>
@@ -624,11 +765,23 @@ export function JobBar({ long }: { long: ReturnType<typeof useLongJob> }) {
   if (!job) return null;
   const active = running(job);
   const doing = t(job.request.kind === 'sound' ? 'jobSound' : 'jobSmall');
+  const split = job.state === 'working' && job.of ? { part: job.part!, of: job.of } : undefined;
+  const saved = 'saved' in job ? job.saved : undefined;
   return (
-    <div class={AMBER.includes(job.state) ? 'job-bar amber' : 'job-bar'}>
+    <div class={saved || AMBER.includes(job.state) ? 'job-bar amber' : 'job-bar'}>
       {/* Only the start and the result are said, never the percent. */}
       <span class="sr" role="status">
-        {active ? doing : said(job)}
+        {!active ? (
+          said(job)
+        ) : !split ? (
+          doing
+        ) : split.part === 1 ? (
+          <Split {...split} />
+        ) : (
+          <>
+            {t('jobNow')} <bdi>{split.part}</bdi> {t('recOf')} <bdi>{split.of}</bdi>.
+          </>
+        )}
       </span>
       <div ref={text} tabIndex={-1}>
         <p>
@@ -637,6 +790,11 @@ export function JobBar({ long }: { long: ReturnType<typeof useLongJob> }) {
           </strong>
         </p>
         <p>{said(job)}</p>
+        {split && (
+          <p>
+            <Split {...split} />
+          </p>
+        )}
       </div>
       {active && (
         <>
@@ -645,7 +803,7 @@ export function JobBar({ long }: { long: ReturnType<typeof useLongJob> }) {
             value={job.state === 'working' ? job.done : undefined}
             aria-label={doing}
           />
-          <p class="muted">{t('jobKeep')}</p>
+          <p class="muted">{t(split ? 'jobKeepParts' : 'jobKeep')}</p>
         </>
       )}
       <div class="ask-acts">
@@ -662,9 +820,13 @@ export function JobBar({ long }: { long: ReturnType<typeof useLongJob> }) {
           </button>
         ) : (
           <>
-            {AGAIN.includes(job.state) && (
-              <button key="again" type="button" onClick={() => void long.start(job.request)}>
-                {t('jobRetry')}
+            {(saved || AGAIN.includes(job.state)) && (
+              <button
+                key="again"
+                type="button"
+                onClick={() => void long.start({ ...job.request, saved })}
+              >
+                {saved ? <Resume saved={saved} /> : t('jobRetry')}
               </button>
             )}
             <button key="close" type="button" onClick={long.close}>

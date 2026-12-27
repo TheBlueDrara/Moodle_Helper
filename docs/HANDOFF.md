@@ -2,7 +2,12 @@
 
 State on 2026-12-27. **Newest first: read the next block, then the older ones.** Rules for working here are in [CLAUDE.md](../CLAUDE.md); the full plan is in [MILESTONES.md](MILESTONES.md).
 
-**27 December, 19:21: 1.9.0 started** (user: "ההקלטה ארוכה מדי להקטנה" must be solved). Long lessons are split into parts under 200 MB, plan at the end of [VIDEO.md](VIDEO.md). Branch `feature/split-long-recordings`, on top of 1.8.0, so it is merged after it. 1.7.0, 1.8.0 and `fix/github-checks` still wait for the user's yes.
+**1.9.0 waits for the user's yes (27 December, 19:52): long lessons are made smaller in parts.** Branch `feature/split-long-recordings`, on top of 1.8.0, **not merged**. `.output/chrome-mv3` still holds 1.8.0. **Nothing is being built: the user asked to finish this and stop, and to only plan from here.**
+- **In it:** the end of [VIDEO.md](VIDEO.md). `partsOf` in `videoRate.ts`, the cut in `videoConvert.ts`, the loop `all()` in `JobBar.tsx`.
+- **Checked:** 1022 unit tests, 57 browser tests, `ux-expert`. **Not checked:** a real long recording, a login lost in the middle of one, three parts on screen.
+- **Known:** sound only sometimes stops at 100% in tests (BACKLOG, item 11). Older than 1.9.0.
+- **Seen by the user on the real site:** the "חדש" mark on a new class file works.
+- **Order of merging, each after a yes:** `fix/github-checks`, 1.7.0, 1.8.0, 1.9.0.
 
 **1.8.0 waits for the user's yes (26 December, 14:41): all the recordings of a course in one go.** Branch `feature/download-course-recordings`, on top of 1.7.0, pushed, **not merged**; `.output/chrome-mv3` holds it (with 1.7.0 in it). Merge 1.7.0 first.
 - **In it:** docs/VIDEO.md, last sections. The queue is in `JobBar.tsx`, `followDownload.ts` and `lib/moodle/videoQueue.ts`. A file counts only when Chrome says it is complete; tested for small and sound files too.

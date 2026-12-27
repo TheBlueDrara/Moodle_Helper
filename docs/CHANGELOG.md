@@ -4,6 +4,10 @@ What each version added. The Hebrew list for students is in [lib/releases.ts](..
 
 Built from 22 to 25 December 2026. Before 0.9.0 nothing was numbered.
 
+## 27 December 2026
+
+- **1.9.0** A lesson too long for one file under 200 MB is made smaller in the fewest equal parts that fit, each a video of its own, with the sound copied as it is ([VIDEO.md](VIDEO.md)). Each part runs in a Moodle tab of its own. After a failure or a cancel, the next try goes on from the missing part. Not yet tried on the real site.
+
 ## 26 December 2026
 
 - **1.8.0** All the recordings of a course, or the chosen ones, are downloaded one after another in one quality, from a button in the course's card ([VIDEO.md](VIDEO.md)). The next starts only after Chrome has the last file; one failure does not stop the rest, and a lost login pauses. Not yet tried on the real site.

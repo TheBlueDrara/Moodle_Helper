@@ -1,5 +1,12 @@
 import { expect, test } from 'vitest';
-import { corrected, megabytes, minutesLeft, pieces, plan } from '../../lib/moodle/videoRate';
+import {
+  corrected,
+  megabytes,
+  minutesLeft,
+  partsOf,
+  pieces,
+  plan,
+} from '../../lib/moodle/videoRate';
 
 const lesson = { seconds: 9300, bytes: 442_000_000, audioRate: 63_000, fps: 25 };
 
@@ -17,9 +24,23 @@ test('the rate aims well under the limit', () => {
   });
 });
 
-test('a lesson that cannot fit is said to be too long', () => {
-  expect(plan({ ...lesson, seconds: 12_000 })).toBeDefined();
-  expect(plan({ ...lesson, seconds: 14_000, bytes: 900_000_000 })).toBeUndefined();
+test('a long lesson is split into the fewest equal parts that fit', () => {
+  // 165 MB hold 40 kbps of picture with 60 kbps of sound for 13,200 seconds.
+  expect(partsOf({ seconds: 13_200, audioRate: 60_000 })).toBe(1);
+  expect(partsOf({ seconds: 13_201, audioRate: 60_000 })).toBe(2);
+  expect(partsOf({ seconds: 26_401, audioRate: 60_000 })).toBe(3);
+  expect(partsOf({ seconds: 33_000, audioRate: 0 })).toBe(1);
+  expect(partsOf({ seconds: 33_001, audioRate: 0 })).toBe(2);
+  expect(partsOf({ seconds: 0, audioRate: 0 })).toBe(1);
+});
+
+test('there is always a rate, never under the floor', () => {
+  // Too long for one file, and a source whose own picture is under the floor.
+  expect(plan({ ...lesson, seconds: 14_000, bytes: 900_000_000 }).bitrate).toBe(40_000);
+  expect(plan({ seconds: 1000, bytes: 10_000_000, audioRate: 60_000, fps: 25 })).toEqual({
+    bitrate: 40_000,
+    frameRate: 5,
+  });
 });
 
 test('the correction only lowers the rate, and not under the floor', () => {

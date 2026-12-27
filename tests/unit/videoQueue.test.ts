@@ -4,6 +4,8 @@ import { browser } from 'wxt/browser';
 import {
   canRetry,
   estimate,
+  onlyParts,
+  savedParts,
   pickLink,
   queueNames,
   summary,
@@ -71,7 +73,7 @@ test('the view that was asked for, or the only one with a link', () => {
 });
 
 test('what can be tried again', () => {
-  const ends: End[] = ['page', 'noVideo', 'save', 'failed', 'tooLong', 'noSound', 'unsupported'];
+  const ends: End[] = ['page', 'noVideo', 'save', 'failed', 'noSound', 'unsupported'];
   expect(ends.filter(canRetry)).toEqual(['page', 'noVideo', 'save', 'failed']);
   expect(canRetry('done')).toBe(false);
   expect(canRetry('over')).toBe(false);
@@ -85,4 +87,18 @@ test('the words of the end, for one and for many', () => {
   expect(summary(['save'], 1, false)).toBe('לא ירדה אף הקלטה.');
   expect(plain(summary(['over', 'done'], 2, false))).toContain('אחת מהן גדולה מ-\u200e200 MB.');
   expect(summary(['over', 'over'], 2, false)).toContain('2 מהן גדולות');
+});
+
+test('what was saved of a long lesson, also in the words of a stopped queue', () => {
+  const one = { of: 2, sizes: [1] };
+  const two = { of: 3, sizes: [1, 1] };
+  expect(savedParts(one)).toBe('חלק 1 מתוך 2');
+  expect(savedParts(two)).toBe('חלקים 1 עד 2 מתוך 3');
+  expect(onlyParts(one)).toBe('ירד רק חלק 1 מתוך 2.');
+  expect(onlyParts(two)).toBe('ירדו רק חלקים 1 עד 2 מתוך 3.');
+  expect(summary(['done'], 3, true, one)).toBe(
+    'ההורדה נעצרה. ירדה הקלטה אחת מתוך 3. מההקלטה האחרונה ירד רק חלק 1 מתוך 2.',
+  );
+  expect(summary([], 1, true, two)).toContain('לא ירדה אף הקלטה במלואה.');
+  expect(summary([], 1, true, two)).toContain('מההקלטה האחרונה ירדו רק חלקים 1 עד 2 מתוך 3.');
 });

@@ -47,7 +47,7 @@ The extension does not connect to NotebookLM or to Google, and does not know wha
 |---|---|
 | Access to your Moodle address | Reads your courses, homework, grades and message titles with your normal login. Asked for on the settings page |
 | Access to `wwwi.colman.ac.il` (optional) | Reads tests, exams and lessons on the מידע-נט pages that you, or a button you press, open. Asked for only when you connect it |
-| Access to `colmanstreaming.openapp.co.il` (optional) | Saves a lesson's video, a smaller copy of it (under 200 MB) or only its sound, only after a press. Asked for at the first download |
+| Access to `colmanstreaming.openapp.co.il` (optional) | Saves a lesson's video, a smaller copy of it (under 200 MB, in parts for a very long lesson) or only its sound, only after a press. Asked for at the first download |
 | `declarativeNetRequestWithHostAccess` | Gives a downloaded video its name, or lets Moodle's own video page read it for the smaller copy and the sound, by changing the headers of the video server's answer |
 | `downloads` (optional) | Saves the class files you tick together in one folder, and shows that folder. Asked for at the first such download |
 | `storage` | Keeps your settings and the last loaded data on this computer |

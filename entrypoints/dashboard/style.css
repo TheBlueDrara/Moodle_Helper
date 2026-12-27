@@ -1615,7 +1615,7 @@ details .row {
 }
 
 html:has(.job-bar) {
-  scroll-padding-block-end: 8rem;
+  scroll-padding-block-end: 11rem;
 }
 
 .video-choice {
@@ -1646,7 +1646,7 @@ html:has(.job-bar) {
     flex-basis: auto;
   }
   html:has(.job-bar) {
-    scroll-padding-block-end: 12rem;
+    scroll-padding-block-end: 15rem;
   }
 }
 

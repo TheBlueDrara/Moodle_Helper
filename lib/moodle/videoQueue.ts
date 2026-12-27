@@ -7,11 +7,16 @@ export type Quality = 'full' | 'small' | 'sound';
 
 /** How one recording of the queue ended. All but `done` and `over` are why it did not come. */
 export type End =
-  'done' | 'over' | 'page' | 'noVideo' | 'noSound' | 'tooLong' | 'save' | 'failed' | 'unsupported';
+  'done' | 'over' | 'page' | 'noVideo' | 'noSound' | 'save' | 'failed' | 'unsupported';
+
+/** The parts of a long lesson that were saved, and in how many it is made. */
+export interface Saved {
+  of: number;
+  sizes: number[];
+}
 
 export const came = (end: End) => end === 'done' || end === 'over';
-export const canRetry = (end: End) =>
-  !came(end) && !['tooLong', 'noSound', 'unsupported'].includes(end);
+export const canRetry = (end: End) => !came(end) && !['noSound', 'unsupported'].includes(end);
 
 /** The asked view, and a lesson without it gives the one it has. */
 export function pickLink(links: Recording['links'], view: View) {
@@ -66,8 +71,22 @@ export function queueNames(
   );
 }
 
-/** What the end of the queue says, sentence by sentence. */
-export function summary(ends: End[], total: number, stopped: boolean) {
+/** "1 מתוך 2", or "1 עד 2 מתוך 3": which parts of a long lesson were saved. */
+const range = ({ of, sizes }: Saved) =>
+  `${sizes.length === 1 ? 1 : `1 ${t('recAllUpTo')} ${sizes.length}`} ${t('recOf')} ${of}`;
+
+export const savedParts = (saved: Saved) =>
+  `${t(saved.sizes.length === 1 ? 'jobPart' : 'jobParts')} ${range(saved)}`;
+
+/** Why a recording that was saved only in part is among those that did not come. */
+export const onlyParts = (saved: Saved) =>
+  `${t(saved.sizes.length === 1 ? 'jobOnlyOne' : 'jobOnlyMany')} ${range(saved)}.`;
+
+/**
+ * What the end of the queue says, sentence by sentence. `cut`: of the one that a stop broke.
+ * `some`: of a recording, only some parts were saved.
+ */
+export function summary(ends: End[], total: number, stopped: boolean, cut?: Saved, some = !!cut) {
   const done = ends.filter(came).length;
   const over = ends.filter((e) => e === 'over').length;
   const all = done === total;
@@ -77,7 +96,7 @@ export function summary(ends: End[], total: number, stopped: boolean) {
       : all
         ? `✓ ${total} ${t('recAllGotMany')}`
         : !done
-          ? t('recAllGotNone')
+          ? t(some ? 'recAllGotNoneWhole' : 'recAllGotNone')
           : done === 1
             ? `${t('recAllOneOf')} ${total}.`
             : `${t('recAllSome')} ${done} ${t('recOf')} ${total} ${t('recCount')}.`;
@@ -85,6 +104,7 @@ export function summary(ends: End[], total: number, stopped: boolean) {
     stopped && !all && t('recAllStopped'),
     count,
     over === 1 ? t('recAllOverOne') : over > 1 && `${over} ${t('recAllOverMany')}`,
+    stopped && cut && `${t('recAllLastCut')} ${onlyParts(cut)}`,
   ]
     .filter(Boolean)
     .join(' ');

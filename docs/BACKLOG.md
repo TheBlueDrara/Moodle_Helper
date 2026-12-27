@@ -24,6 +24,7 @@ The one list of what is being done and what comes next, kept by the `project-man
 7. **1.6.0**, done 2026-12-26 (user, 2026-12-26: "option for dark mode on or off"): light, dark or as the computer, for all pages ([THEME.md](THEME.md)).
 8. **1.7.0**, built 2026-12-26, waits for the user's yes (user, 2026-12-26), branch `feature/download-all-files`: separate files save every type, also Excel, with a note for those NotebookLM does not take ([DOWNLOADS.md](DOWNLOADS.md)).
 9. **1.8.0**, built 2026-12-26, waits for the user's yes (user, 2026-12-26), branch `feature/download-course-recordings`: all the recordings of a course in one go, choosing which ones and the quality, with a note that it takes long ([VIDEO.md](VIDEO.md)).
+10. **1.9.0**, in work (user, 2026-12-27, with a picture of "ההקלטה ארוכה מדי להקטנה": "need to somehow solve this"), branch `feature/split-long-recordings` on top of 1.8.0: a very long lesson is made smaller in two or more parts, each under 200 MB ([VIDEO.md](VIDEO.md)).
 
 Exact values for the look: [LOOK-VALUES.md](LOOK-VALUES.md).
 

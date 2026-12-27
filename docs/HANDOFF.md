@@ -1,6 +1,8 @@
 # Handoff: Moodle Helper
 
-State on 2026-12-26. **Newest first: read the next block, then the older ones.** Rules for working here are in [CLAUDE.md](../CLAUDE.md); the full plan is in [MILESTONES.md](MILESTONES.md).
+State on 2026-12-27. **Newest first: read the next block, then the older ones.** Rules for working here are in [CLAUDE.md](../CLAUDE.md); the full plan is in [MILESTONES.md](MILESTONES.md).
+
+**27 December, 19:21: 1.9.0 started** (user: "ההקלטה ארוכה מדי להקטנה" must be solved). Long lessons are split into parts under 200 MB, plan at the end of [VIDEO.md](VIDEO.md). Branch `feature/split-long-recordings`, on top of 1.8.0, so it is merged after it. 1.7.0, 1.8.0 and `fix/github-checks` still wait for the user's yes.
 
 **1.8.0 waits for the user's yes (26 December, 14:41): all the recordings of a course in one go.** Branch `feature/download-course-recordings`, on top of 1.7.0, pushed, **not merged**; `.output/chrome-mv3` holds it (with 1.7.0 in it). Merge 1.7.0 first.
 - **In it:** docs/VIDEO.md, last sections. The queue is in `JobBar.tsx`, `followDownload.ts` and `lib/moodle/videoQueue.ts`. A file counts only when Chrome says it is complete; tested for small and sound files too.

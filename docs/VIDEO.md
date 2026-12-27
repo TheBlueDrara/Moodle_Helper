@@ -310,3 +310,19 @@ User, 2026-12-26: "I don't want to download one by one, I want another option to
 **Found while building:** Chrome reports small and sound files as complete too, so `ירדו` is said for them as well.
 
 **Later:** both views at once. **Must solve:** two groups on one day get the same file name; Chrome numbers them, so add the group to the name.
+
+## Long lessons in parts (1.9.0)
+
+User, 2026-12-27, about "ההקלטה ארוכה מדי להקטנה עד 200 MB": "add to the plan, need to somehow solve this".
+
+**Cause:** the sound is copied as it is and the picture needs at least 40 kbps. With sound of 76 kbps, a lesson above about 190 minutes does not fit in the 165 MB that are aimed at; with louder sound even earlier.
+
+**Solution:** split it into the fewest equal parts that fit, each a video of its own under 200 MB. The sound stays untouched and the picture gets more bits than in one file. NotebookLM takes each part as a source.
+
+Not chosen: sound encoded again (worse voice, and not every Chrome can encode AAC), a picture under 40 kbps (text gets hard to read).
+
+- The cut is at the edge of a sound packet, so no sound is lost or doubled between parts.
+- **Each part is a run of its own, in a new Moodle tab:** Chrome may ask before a second download from the same tab, and that tab is hidden. It also keeps only one part in memory.
+- Names end with the part and how many there are. The bar shows which part runs, and one progress for the whole lesson.
+- Stopped or failed after a part was saved: the bar says that this part is saved, never "לא נשמר קובץ". Another try goes on from the missing part.
+- "Too long" is gone, also from the queue of a course.

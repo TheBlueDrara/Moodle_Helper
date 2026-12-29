@@ -2,7 +2,7 @@
 
 State on 2026-12-29. **Newest first: read the next block, then the older ones.** Rules for working here are in [CLAUDE.md](../CLAUDE.md); the full plan is in [MILESTONES.md](MILESTONES.md).
 
-**29 December, 21:10: 2.0.0, the restyle, waits for the user's yes.** Branch `feature/restyle`, **not merged**, in `.output/chrome-mv3`. To go back: `.output/moodle-helper-1.9.2-chrome.zip`.
+**29 December, 21:10: 2.0.0, the restyle, is in `main`** (user: "it works, merge 2.0.0 into main"). In `.output/chrome-mv3`. To go back: `.output/moodle-helper-1.9.2-chrome.zip`.
 - **In it:** [PLANNED.md](PLANNED.md), item 4, approved from pictures. New: `components/Icon.tsx` (Lucide), `components/CourseMark.tsx`, `Skeleton` in `Page.tsx`. New help pictures.
 - **Checked:** 1022 unit and 60 browser tests, `ux-expert` before and after, its 6 "must" and 7 "should" fixed. **Not checked:** the real site, forced colours, pictures of the semester view, late and Moodle-only exams, hand-in errors.
 - **Known:** text in a clickable row can't be selected by dragging. Two open download questions in the recordings show two primary buttons.

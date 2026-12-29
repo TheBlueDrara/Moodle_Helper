@@ -35,7 +35,7 @@ Seen twice in tests on 2026-12-27, on a busy computer, never on the real site. S
 
 **Approved by the user (2026-12-29), from before and after pictures.** All four: neutral tabs, without the folder
 colours of D8; plain cards, without the course tint of D8; two course colours (3 and 9) a little darker in light mode;
-one page width (80rem) everywhere, settings in two columns. Built on `feature/restyle` as 2.0.0, waits for the user's yes.
+one page width (80rem) everywhere, settings in two columns. Done: 2.0.0, merged 2026-12-29.
 
 User, 2026-12-29: "in the next version restyle everything according to this rules". The rules are in [ux-expert.md](../.claude/agents/ux-expert.md), "Style rules".
 

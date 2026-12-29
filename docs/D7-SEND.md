@@ -92,6 +92,6 @@ The user says that a lecturer got only the word "מסר". It is not in our code,
 
 - **How the form really sends:** "ביצוע" is `#submit_button`. The page's own script checks the box, then submits the whole form with `PRGNAME=Send_TO_MAZKERUT`; the message goes as `R1C4`, as HTML.
 - **Tried on 2026-12-29** in an offline copy of the real page, with the real editor and scripts, and nothing sent to the college: our code sends the whole message, as offered and as edited. An empty box is refused by the page.
-- **The only difference from typing by hand:** ours is one paragraph with `<br>`, typing gives a `<p>` for each line. Whether the college's server minds is not known.
+- **The only difference from typing by hand** was one paragraph with `<br>`, where typing gives a `<p>` for each line. Since 1.9.2 (user: "make it send exactly like typed by hand") ours is the same. Whether the college's server minded is not known.
 - "מעקב אחרי פניות" does not list requests to lecturers.
 - **Needed:** what exactly the lecturer saw, and how it was sent.

@@ -1034,7 +1034,7 @@ test(`ask for a session`, async ({ moodle }, info) => {
   await pictures('ready');
   await expect(first.getByRole('status')).toContainText('עוזר Moodle');
   await expect(first.getByRole('status')).toContainText(name);
-  expect((await message(first)).split('\n')).toHaveLength(4);
+  await expect(first.locator('#editor > p')).toHaveCount(4);
   await shootWidths(first, info, 'ask-note-filled');
   // Only the dashboard that asked shows the form.
   await expect(other.locator('.ask')).toHaveCount(0);
@@ -1066,7 +1066,10 @@ test(`ask for a session`, async ({ moodle }, info) => {
   await expect.poll(active).toContain('/yedion/');
   await expect(second.locator('p')).toHaveText('תשובת האתר');
   expect(yedion.sent[0]!.R1C4).toContain('טקסט ערוך וארוך מאוד.');
-  expect(yedion.sent[0]!.R1C4).toContain('&lt;b&gt;לא תגית&lt;/b&gt;');
+  // As typed by hand: a paragraph for each line.
+  expect(yedion.sent[0]!.R1C4).toMatch(
+    /^<p>שלום רב,<\/p><p>&nbsp;<\/p><p>[^<]+<\/p><p>&lt;b&gt;לא תגית&lt;\/b&gt; &amp; "מרכאות"<\/p><p>תודה<\/p>$/,
+  );
   expect(await dashboard.evaluate(() => getSelection()!.toString())).toBe('');
   await expect(dashboard.locator('.ask-date')).toHaveCount(0);
   await pictures('pressed');

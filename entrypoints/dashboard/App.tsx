@@ -1,3 +1,5 @@
+import { CourseMark } from '../../components/CourseMark';
+import { Icon, Onward } from '../../components/Icon';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import {
   ChangeLink,
@@ -6,6 +8,7 @@ import {
   OpenSettings,
   Page,
   useMoodleData,
+  Skeleton,
 } from '../../components/Page';
 import { readCourseColors } from '../../lib/courseColor';
 import { readHidden, readPack } from '../../lib/pack';
@@ -202,8 +205,9 @@ function Tile({
         </span>
         {/* There is something to do there. */}
         {(waits || state === 'lineOld' || state?.endsWith('Past')) && (
-          // Never on a line of its own.
-          <span aria-hidden="true">{'\u00a0←'}</span>
+          <span class="onward">
+            <Icon name="arrow-left" />
+          </span>
         )}
       </a>
     </div>
@@ -234,8 +238,11 @@ function Cards(props: {
     `${dayWords(at, now, t('locale')).day}${timed && !far(at) ? `, ${clock(at)}` : ''}`;
   const date = (at: number, timed = true) =>
     far(at) && then(timed ? dayAndTime(at) : shortDay(at), 'date');
-  const named = (it: { course?: { name: string }; name: string }) => (
-    <bdi>{it.course?.name ?? it.name}</bdi>
+  const named = (it: { course?: { id: number; name: string }; name: string }) => (
+    <>
+      <CourseMark colour={colorClass(look, it.course)} />
+      <bdi>{it.course?.name ?? it.name}</bdi>
+    </>
   );
   const then = (text: string, kind?: string) =>
     text && (
@@ -285,7 +292,7 @@ function Cards(props: {
             {late > 0 && (
               <a href={lateIn === undefined ? '#tasks' : `#tasks/${lateIn}`} class="late">
                 <span class="pill bad">
-                  !{' '}
+                  <Icon name="circle-alert" />
                   {lateOwn < late ? (
                     <>
                       <bdi>{late}</bdi> {t('lineOverdue')}
@@ -404,8 +411,7 @@ function Cards(props: {
         ) : kind === 'exam' && unconnected ? (
           <p key={kind} class="tile exam off">
             <a class="main wide" href="#week">
-              {t('connectLine')}
-              <span aria-hidden="true">{'\u00a0←'}</span>
+              <Onward text={t('connectLine')} />
             </a>
           </p>
         ) : (
@@ -417,7 +423,7 @@ function Cards(props: {
               label={
                 label === 'lineNextOwn' ? (
                   <>
-                    <span aria-hidden="true">✎ </span>
+                    <Icon name="pencil" />
                     {t(label)}
                   </>
                 ) : (
@@ -599,13 +605,7 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
   const content = (id: TabId, children: preact.ComponentChildren) => (
     <div {...panel(id)}>
       <h2 class="sr">{tabName(id)}</h2>
-      {firstLoad ? (
-        <div class="box quiet">
-          <p>{t('loading')}</p>
-        </div>
-      ) : (
-        children
-      )}
+      {firstLoad ? <Skeleton /> : children}
     </div>
   );
 
@@ -676,8 +676,8 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
                 title={t(label)}
                 aria-current={tab === id ? 'page' : undefined}
               >
-                <span class="q" aria-hidden="true">
-                  ?
+                <span class="q">
+                  <Icon name="circle-help" />
                 </span>
                 <span class="help-word">{t(label)}</span>
               </a>
@@ -695,7 +695,8 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
                 <>
                   {' '}
                   <span class="is-today">
-                    <span aria-hidden="true">◷</span> <span class="word">{t('group_today')}</span>
+                    <Icon name="clock" />
+                    <span class="word">{t('group_today')}</span>
                   </span>
                 </>
               )}
@@ -842,6 +843,13 @@ function Dashboard({ baseUrl }: { baseUrl: string }) {
               courses={courses}
             />
             <Calendar
+              // Connect, or open מידע-נט, comes before adding dates.
+              plain={
+                saved?.access === false ||
+                (!examCalendar &&
+                  !!saved &&
+                  !(nav.semester ? saved.semesters?.items.length : saved.lessons))
+              }
               yedion={saved}
               items={tasks.data?.items}
               own={saved?.own}

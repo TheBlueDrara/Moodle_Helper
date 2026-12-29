@@ -6,6 +6,7 @@ Built from 22 to 25 December 2026. Before 0.9.0 nothing was numbered.
 
 ## 29 December 2026
 
+- **2.0.0** A new look, with nothing changed in what the screens do: plain cards with a small mark in the course's colour instead of coloured strips and tints, quiet tabs, icons instead of signs, whole task rows and lesson blocks that open their link, one page width, two columns of settings, one placeholder while loading and one form for a date with an hour. Some texts are shorter.
 - **1.9.2** The שעת קבלה message is written into the college's form as typing by hand does it, a paragraph for each line instead of one with line breaks ([D7-SEND.md](D7-SEND.md), last section). A lecturer is said to have got one word only; that this was the cause is not proven. A message with "&" or "<" is no longer refused.
 - **1.9.1** A smaller copy or a sound-only file that goes silent for a minute is started again by itself, once, in a new tab ([VIDEO.md](VIDEO.md)). Before, it failed and waited for a press. Why it goes silent is not known.
 

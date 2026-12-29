@@ -196,7 +196,7 @@ test('first run: settings, login, then the homework report', async ({ moodle }, 
   await options.getByLabel('כתובת ה-Moodle').fill(`${moodle.url}/my/`);
   await options.getByRole('button', { name: 'שמירה ואישור גישה' }).click();
   await expect(options.locator('.connected')).toContainText(`מחובר ל-${moodle.url}`);
-  await expect(options.locator('.connected')).toContainText('✓ נשמר');
+  await expect(options.locator('.connected')).toContainText('נשמר');
 
   const popup = await openPage(extension, 'popup');
   await expect(popup.getByRole('alert')).toContainText('להתחבר ל-Moodle');
@@ -428,7 +428,7 @@ test(`popup states`, async ({ moodle }, info) => {
   await show('first-load', undefined, { mode: 'firstLoad' });
   // "None" only of a fresh list that worked.
   await show('empty', []);
-  await expect(page.getByText('אין מטלות פתוחות 🎉')).toBeVisible();
+  await expect(page.getByText('אין מטלות פתוחות')).toBeVisible();
   await show('empty-old', [], { cache: { baseUrl, items: [], courses, fetchedAt: now - 2 * day } });
   await expect(page.getByText('רשימת המטלות לא עדכנית')).toBeVisible();
 });
@@ -694,7 +694,7 @@ test(`what's new`, async ({ moodle }, info) => {
   await expect(marks).toHaveCount(0);
   expect(await places()).toEqual(before);
   await expect(counts).toHaveCount(0);
-  await expect(dashboard.locator('header .said')).toContainText('✓ סומן כנצפה');
+  await expect(dashboard.locator('header .said')).toContainText('סומן כנצפה');
   await expect(button).toBeFocused();
   await shootWidths(dashboard, info, 'posts-seen');
   await button.click();
@@ -938,7 +938,9 @@ test(`grade calculator and exam reminder hint`, async ({ moodle }, info) => {
   await shootWidths(dashboard, info, 'tests-calculator-weights');
 
   const options = await openPage(extension, 'options');
-  await expect(options.getByRole('checkbox').first()).toHaveAccessibleDescription(/מועדי המבחנים/);
+  await expect(options.getByRole('checkbox').first()).toHaveAccessibleDescription(
+    /מועדי מבחנים וערעורים/,
+  );
   await shoot(options, info, `options-reminders`);
   await options.getByLabel('כמה זמן לפני המועד').selectOption({ label: 'שבוע' });
   await options.reload();
@@ -997,7 +999,7 @@ test(`ask for a session`, async ({ moodle }, info) => {
   await pictures('buttons');
 
   const panel = dashboard.locator('.ask');
-  const send = panel.getByRole('button', { name: 'שליחה' });
+  const send = panel.getByRole('button', { name: 'שליחת הבקשה' });
   const cancel = panel.getByRole('button', { name: 'ביטול' });
   const box = panel.getByRole('textbox');
   const active = () =>
@@ -1105,7 +1107,7 @@ test(`ask for a session`, async ({ moodle }, info) => {
     await dashboard.bringToFront();
     await send.click();
     await expect(panel, change).toContainText('לא נשלח מכאן כלום');
-    await expect(dashboard.locator('.ask-date'), change).toContainText('לחצת על "שליחה"');
+    await expect(dashboard.locator('.ask-date'), change).toContainText('לחצת על "שליחת הבקשה"');
     await expect(panel.getByRole('button', { name: 'מעבר לטופס' }), change).toHaveCount(
       change === 'closed' ? 0 : 1,
     );
@@ -1630,7 +1632,7 @@ test(`dashboard tabs`, async ({ moodle }, info) => {
   await worker.evaluate(() => chrome.storage.local.remove(['tracker', 'cache', 'searchIndex']));
   await set({ mode: 'firstLoad' });
   await page.reload();
-  await expect(page.locator('.panel .box.quiet')).toHaveCount(6);
+  await expect(page.locator('.panel .skeleton')).toHaveCount(6);
   await expect(page.locator('.count')).toHaveCount(0);
   await expect(page.locator('header .seen')).toHaveCount(0);
   await shootTabs('first-load', [1100]);
@@ -1753,7 +1755,7 @@ test(`the look: titles over tiles, no sideways scroll, a steady refresh button`,
   }
 
   await page.setViewportSize({ width: 1920, height: 800 });
-  expect((await page.locator('main').boundingBox())!.width).toBe(96 * 16);
+  expect((await page.locator('main').boundingBox())!.width).toBe(80 * 16);
   // The sheet starts right under the line of the tabs, also with a notice on it.
   const [tabs, sheet] = await Promise.all([
     page.locator('.tabs').boundingBox(),
@@ -1790,7 +1792,7 @@ test(`the look: titles over tiles, no sideways scroll, a steady refresh button`,
     expect(await headerHeight(), `header while loading at ${width}`).toBe(height);
     await shoot(page, info, `refresh-ring-${width}`);
     await page.evaluate(() => Object.assign(window, { hold: false }));
-    await expect(page.locator('header .said')).toHaveText('✓ Moodle עודכן עכשיו');
+    await expect(page.locator('header .said')).toHaveText('Moodle עודכן עכשיו');
     const after = (await button.boundingBox())!;
     expect([after.x, after.width]).toEqual([before.x, before.width]);
     expect(await headerHeight(), `header after at ${width}`).toBe(height);
@@ -1963,7 +1965,7 @@ test(`study pack`, async ({ moodle }, info) => {
 
   await show();
   await openFirst();
-  await expect(panel).toContainText('לחיצה על ☆');
+  await expect(panel).toContainText('לחיצה על הכוכב');
   await pictures('none');
 
   // It survives a reload.
@@ -2155,7 +2157,7 @@ test(`calendar file`, async ({ moodle }, info) => {
   await page.bringToFront();
   const card = page.locator('section.calendar-fold');
   const summary = card.locator('summary');
-  const save = card.locator('button.primary');
+  const save = card.locator('button.cal-save');
   const name = 'הורדת קובץ ליומן';
   const noExams = 'בקובץ לא יהיו מבחנים.';
   const rows = (of: Page, group: 'tasks' | 'exams') =>
@@ -2164,7 +2166,7 @@ test(`calendar file`, async ({ moodle }, info) => {
   /** Downloads, and returns the file's name and text with the folded lines joined. */
   const download = async (of: Page) => {
     const started = of.waitForEvent('download');
-    await of.locator('section.calendar-fold button.primary').click();
+    await of.locator('section.calendar-fold button.cal-save').click();
     const file = await started;
     const text = readFileSync(await file.path(), 'utf8').replace(/\r\n /g, '');
     return { file: file.suggestedFilename(), text };
@@ -2240,7 +2242,7 @@ test(`calendar file`, async ({ moodle }, info) => {
   await unconnected.goto(url);
   await unconnected.locator('section.calendar-fold summary').click();
   await expect(unconnected.locator('section.calendar-fold')).toContainText(noExams);
-  await expect(unconnected.locator('section.calendar-fold button.primary')).toBeEnabled();
+  await expect(unconnected.locator('section.calendar-fold button.cal-save')).toBeEnabled();
   await shootBoth(unconnected, 'unconnected');
   const without = await download(unconnected);
   expect(without.text).toContain('UID:moodle-');
@@ -2923,7 +2925,7 @@ test('a lesson with a message about it, and an exam that moved', async ({ moodle
   await expect(week.locator('.sem section', { hasText: 'בהמשך' }).locator('a.changed')).toHaveCount(
     1,
   );
-  await expect(week.locator('div.foot')).toContainText('לפי כותרת ההודעה בלבד');
+  await expect(week.locator('div.foot')).toContainText('לפי הכותרת בלבד');
   const line = dashboard.locator('.now');
   await expect(line.locator('a.changed')).toHaveAttribute('href', href);
   await expect(line.locator('a.changed')).toHaveText('יש הודעה');
@@ -2956,7 +2958,7 @@ test('a lesson with a message about it, and an exam that moved', async ({ moodle
   await shoot(popup, info, 'popup');
 
   const options = await openPage(extension, 'options');
-  await expect(options.getByText('התאריך האחרון לערעור מתעדכן')).toBeVisible();
+  await expect(options.getByText('מועדי מבחנים וערעורים מתעדכנים')).toBeVisible();
   await shootWidths(options, info, 'settings', [1440, 400]);
   yedion.close();
 });
@@ -3189,10 +3191,10 @@ test('narrower windows: cards, header, settings and the popup keep their places'
       );
   const time = page.locator('.now .tile.exam b');
   for (const [width, count, size] of [
-    [1440, 3, '22px'],
-    [780, 3, '22px'],
-    [760, 1, '18px'],
-    [400, 1, '18px'],
+    [1440, 3, '20px'],
+    [780, 3, '20px'],
+    [760, 1, '20px'],
+    [400, 1, '20px'],
   ] as const) {
     await page.setViewportSize({ width, height: 700 });
     expect(await columns(), `at ${width}`).toBe(count);
@@ -3749,8 +3751,8 @@ test('handing in: one press sends once, and "handed in" comes from Moodle', asyn
   // As on Moodle: the list drops it once it is handed in.
   moodle.state.events = [];
   saved();
-  await expect(panel).toContainText('✓ הוגש לפי Moodle: עבודה סופית.pdf');
-  await expect(row.locator('.pill.ok')).toHaveText('✓ הוגש');
+  await expect(panel).toContainText('הוגש לפי Moodle: עבודה סופית.pdf');
+  await expect(row.locator('.pill.ok')).toHaveText('הוגש');
   await expect(button).toHaveCount(0);
   expect(hand.uploads).toBe(1);
   expect(hand.saves).toHaveLength(1);
@@ -3795,7 +3797,7 @@ test('handing in: a lost answer is "not known", and is never sent again', async 
 
   hand.lose = false;
   await panel.getByRole('button', { name: 'בדיקה חוזרת' }).click();
-  await expect(panel).toContainText('✓ הוגש לפי Moodle');
+  await expect(panel).toContainText('הוגש לפי Moodle');
   expect(hand.saves).toHaveLength(1);
 });
 
@@ -3886,7 +3888,7 @@ test('handing in: late at the press waits for a new one, and two tabs send once'
   });
   await first.send.click();
   await expect(first.panel).toContainText('המועד עבר בינתיים, ולכן עדיין לא נשלח כלום.');
-  await expect(first.page.locator('#panel-tasks')).toContainText('! באיחור');
+  await expect(first.page.locator('#panel-tasks')).toContainText('באיחור');
   await expect(first.send).toBeVisible();
   expect(hand.uploads).toBe(0);
 
@@ -3900,7 +3902,7 @@ test('handing in: late at the press waits for a new one, and two tabs send once'
   await second.send.click();
   await expect(second.panel).toContainText('בלשונית אחרת');
   release();
-  await expect(first.panel).toContainText('✓ הוגש לפי Moodle');
+  await expect(first.panel).toContainText('הוגש לפי Moodle');
   expect(hand.uploads).toBe(1);
   expect(hand.saves).toHaveLength(1);
 });
@@ -3966,7 +3968,7 @@ test("handing in: Moodle's questions are answered here, and its own choice is ig
   await send.click();
   await expect(panel).toContainText('השאלות ב-Moodle השתנו.');
   await send.click();
-  await expect(panel).toContainText('✓ הוגש לפי Moodle');
+  await expect(panel).toContainText('הוגש לפי Moodle');
   expect(hand.saves).toHaveLength(1);
   const sent = new URLSearchParams(hand.saves[0]);
   expect(sent.getAll('aiused')).toEqual(['0']);
@@ -4564,14 +4566,14 @@ test('class files are downloaded: one ZIP, loose files, or a single one', async 
   await expect(panel.getByRole('checkbox', { checked: true })).toHaveCount(1);
   await expect(main).toHaveText('הורדת תיקייה אחת');
   await main.click();
-  await expect(summary).toContainText('✓ קובץ ZIP עם קובץ אחד ירד למחשב.');
+  await expect(summary).toContainText('קובץ ZIP עם קובץ אחד ירד למחשב.');
   await panel.getByRole('button', { name: 'סגירה' }).click();
   await expect(button).toBeFocused();
 
   await button.click();
   await all.check();
   await main.click();
-  await expect(summary).toContainText('✓ קובץ ZIP עם 7 קבצים ירד למחשב.');
+  await expect(summary).toContainText('קובץ ZIP עם 7 קבצים ירד למחשב.');
   await picture(page, 'result-zip-all');
   await panel.getByRole('button', { name: 'סגירה' }).click();
 
@@ -4585,7 +4587,7 @@ test('class files are downloaded: one ZIP, loose files, or a single one', async 
   await expect(panel).toContainText('נפתח חלון שמירה לכל קובץ?');
   release();
   state.holdFile = undefined;
-  await expect(summary).toContainText('✓ 7 קבצים ירדו למחשב.');
+  await expect(summary).toContainText('7 קבצים ירדו למחשב.');
   await expect(panel).toContainText('ירדו, אבל NotebookLM לא מקבל אותם (3)');
   await expect(panel.locator('li', { hasText: 'נתוני תרגיל' })).toContainText('קובץ XLSX');
   await expect(panel.locator('li', { hasText: 'דף הנחיות' })).toContainText('קובץ HTML');
@@ -4626,7 +4628,7 @@ test('class files are downloaded: one ZIP, loose files, or a single one', async 
   await box('דף הנחיות').check();
   await looseRadio.check();
   await main.click();
-  await expect(summary).toContainText('✓ 2 קבצים ירדו למחשב.');
+  await expect(summary).toContainText('2 קבצים ירדו למחשב.');
   await expect(panel).toContainText('ירדו, אבל NotebookLM לא מקבל אותם (2)');
   await expect(panel).toContainText(`בתיקייה ${name}.`);
   await expect(panel).not.toContainText('עדיין לא');
@@ -4645,7 +4647,7 @@ test('class files are downloaded: one ZIP, loose files, or a single one', async 
   await button.click();
   await box('נתוני תרגיל').check();
   await main.click();
-  await expect(summary).toContainText('✓ הקובץ ירד למחשב.');
+  await expect(summary).toContainText('הקובץ ירד למחשב.');
   await expect(panel).toContainText('נתוני תרגיל.xlsx');
   await expect(panel.getByRole('button', { name: 'הצגת הקובץ' })).toBeVisible();
   expect(readFileSync(join(inCourse, name, 'נתוני תרגיל.xlsx'), 'utf8')).toBe('PK xlsx');
@@ -4657,7 +4659,7 @@ test('class files are downloaded: one ZIP, loose files, or a single one', async 
   rmSync(join(inCourse, name, 'מצגת 1.pdf'));
   await main.click();
   await expect(panel).toContainText('מצגת \u200e1.pdf');
-  await expect(summary).toContainText('✓ הקובץ ירד למחשב.');
+  await expect(summary).toContainText('הקובץ ירד למחשב.');
   await picture(page, 'result-name');
   expect(readdirSync(join(inCourse, name)).filter((f) => f.includes('\u200e'))).toEqual([]);
 
@@ -4831,7 +4833,7 @@ test("handing in: the college's declaration goes after the upload and before the
   expect(hand.order).toEqual([]);
   await panel.getByRole('checkbox', { name: /היא תיבדק/ }).check();
   await send.click();
-  await expect(panel).toContainText('✓ הוגש לפי Moodle');
+  await expect(panel).toContainText('הוגש לפי Moodle');
   expect(hand.order).toEqual(['upload', 'declare', 'save']);
   const [{ form, formdata }] = hand.declarations as [{ form: string; formdata: string }];
   expect(form).toBe('\\local_declaration\\local\\declaration_options_form');
@@ -4944,7 +4946,7 @@ test('dark mode: chosen in the settings, for every page, from the first paint', 
   const choice = options.getByLabel('מצב כהה');
   await expect(choice).toHaveValue('');
   await choice.selectOption('dark');
-  await expect(options.getByText('✓ נשמר')).toBeVisible();
+  await expect(options.getByText('נשמר')).toBeVisible();
   await expect.poll(() => background(options)).toBe(dark[0]);
   // The open dashboard hears of it by itself.
   await expect.poll(async () => [await background(dashboard), await cardColor()]).toEqual(dark);
@@ -5141,7 +5143,7 @@ test('all the recordings of a course: one after another, one fails, a stop, a lo
   await shot('paused');
   await login(context, moodle.url);
   await bar.getByRole('button', { name: 'המשך' }).click();
-  await expect(bar).toContainText('✓ 4 הקלטות ירדו למחשב.', { timeout: 60_000 });
+  await expect(bar).toContainText('4 הקלטות ירדו למחשב.', { timeout: 60_000 });
   await clean();
   await bar.getByRole('button', { name: 'סגירה' }).click();
 
@@ -5175,7 +5177,7 @@ test('all the recordings of a course, made small and as sound, saved from Moodle
 
   videos.state.file = source;
   await two('רק קול');
-  await expect(bar).toContainText('✓ 2 הקלטות ירדו למחשב.', { timeout: 60_000 });
+  await expect(bar).toContainText('2 הקלטות ירדו למחשב.', { timeout: 60_000 });
   await clean();
   expect(files()).toHaveLength(2);
   expect(files().every((f) => f.endsWith('.m4a'))).toBe(true);
@@ -5188,7 +5190,7 @@ test('all the recordings of a course, made small and as sound, saved from Moodle
   await expect(bar).toContainText('ואת לשונית Moodle שנפתחה');
   await shot('running-small');
   videos.state.delay = 0;
-  await expect(bar).toContainText('✓ 2 הקלטות ירדו למחשב.', { timeout: 90_000 });
+  await expect(bar).toContainText('2 הקלטות ירדו למחשב.', { timeout: 90_000 });
   await clean();
   const made = files().filter((f) => f.endsWith('.mp4'));
   expect(made).toHaveLength(2);
@@ -5243,7 +5245,7 @@ test('a conversion that goes silent is started again by itself, once', async ({ 
   await panel.locator('.nb-files input').nth(3).uncheck();
   await panel.locator('.ask-acts .primary').click();
   await expect(bar).toContainText('שומרים את הקול: 100%.');
-  await expect(bar).toContainText('✓ 2 הקלטות ירדו למחשב.', { timeout: 30_000 });
+  await expect(bar).toContainText('2 הקלטות ירדו למחשב.', { timeout: 30_000 });
   expect(await runs()).toBe(3);
   await clean();
   expect(files()).toHaveLength(2);
@@ -5470,7 +5472,7 @@ test('a long lesson is saved in parts, and goes on from the missing one', async 
   // It goes on after the part that is saved.
   await fake({});
   await bar.getByRole('button', { name: 'המשך מחלק 2' }).click();
-  await expect(bar).toContainText('✓ ההקלטה ירדה למחשב.', { timeout: 60_000 });
+  await expect(bar).toContainText('ההקלטה ירדה למחשב.', { timeout: 60_000 });
   expect(await started()).toBe('2');
   expect(files()).toHaveLength(2);
   await close();
@@ -5488,7 +5490,7 @@ test('a long lesson is saved in parts, and goes on from the missing one', async 
   await clean();
   await fake({});
   await bar.getByRole('button', { name: 'המשך מחלק 2' }).click();
-  await expect(bar).toContainText('✓ ההקלטה ירדה למחשב.', { timeout: 60_000 });
+  await expect(bar).toContainText('ההקלטה ירדה למחשב.', { timeout: 60_000 });
   expect(await started()).toBe('2');
   await clean();
   expect(files()).toHaveLength(2);
@@ -5498,7 +5500,7 @@ test('a long lesson is saved in parts, and goes on from the missing one', async 
   // And straight through.
   await fake({});
   await queue();
-  await expect(bar).toContainText('✓ ההקלטה ירדה למחשב.', { timeout: 90_000 });
+  await expect(bar).toContainText('ההקלטה ירדה למחשב.', { timeout: 90_000 });
   expect(await started()).toBe('1,2');
   await clean();
   expect(files().map((f) => f.replace(/^.* - /, ''))).toEqual([
@@ -5506,4 +5508,104 @@ test('a long lesson is saved in parts, and goes on from the missing one', async 
     'חלק 2 מתוך 2.mp4',
   ]);
   videos.close();
+});
+
+/** A dashboard on `tabsData`, where the saved data is the whole story. */
+async function savedDashboard(moodle: Moodle, info: TestInfo) {
+  const extension = await start(info.outputPath('profile'));
+  await configure(extension, moodle.url);
+  await extension.worker.evaluate((data) => chrome.storage.local.set(data), tabsData(moodle.url));
+  const page = await extension.context.newPage();
+  await page.addInitScript(() => {
+    const real = chrome.runtime.sendMessage.bind(chrome.runtime);
+    chrome.runtime.sendMessage = (async (message: unknown) => {
+      if (message !== 'tracker' && message !== 'refresh') return real(message);
+      const saved = await chrome.storage.local.get(['tracker', 'cache']);
+      return message === 'tracker'
+        ? { ok: true, tracker: saved.tracker }
+        : { ok: true, cache: saved.cache };
+    }) as typeof chrome.runtime.sendMessage;
+  });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`chrome-extension://${extension.id}/dashboard.html`);
+  return { extension, page };
+}
+
+test('a whole row or lesson opens its link, and its own controls still do their thing', async ({
+  moodle,
+}, info) => {
+  const { extension, page } = await savedDashboard(moodle, info);
+  const { context } = extension;
+  /** An empty part, away from the words and the controls: `across` the block, at its top. */
+  const opens = async (block: ReturnType<Page['locator']>, across: number, address: string) => {
+    const { width } = (await block.boundingBox())!;
+    // By the request: where the mock leads afterwards is not the point.
+    const asked = context.waitForEvent('request', (request) => request.url().includes(address));
+    const opened = context.waitForEvent('page');
+    await block.click({ position: { x: width * across, y: 6 } });
+    await asked;
+    await (await opened).close();
+  };
+  await expect(page.locator('#panel-tasks .course-card').first()).toBeVisible();
+  await openCards(page);
+  const row = page.locator('#panel-tasks .row').filter({ hasText: 'מטלה 1' });
+  await opens(row, 0.5, '/mod/assign/view.php?id=11');
+  const tabs = context.pages().length;
+  await row.getByRole('button', { name: /^הגשה/ }).click();
+  await expect(row.locator('.hand-in')).toBeVisible();
+  // One primary button: the open panel has it.
+  await expect(page.locator('#panel-tasks .own-add')).not.toHaveClass(/primary/);
+  expect(context.pages()).toHaveLength(tabs);
+
+  await openTab(page, 'files');
+  await openCards(page);
+  const star = page.locator('#panel-files .sect .star').first();
+  await star.click();
+  await expect(star).toHaveAttribute('aria-pressed', 'true');
+  expect(context.pages()).toHaveLength(tabs);
+
+  await openTab(page, 'week');
+  const lesson = page
+    .locator('#panel-week .sem li')
+    .filter({ has: page.locator('a[href*="/mod/zoom/"]') });
+  await opens(lesson, 0.05, '/course/view.php?id=1');
+  const meeting = context.waitForEvent('request', (r) => r.url().includes('/mod/zoom/'));
+  await lesson.locator('a[href*="/mod/zoom/"]').click();
+  await meeting;
+});
+
+test('cards have no side strip, the course mark is there, and the tabs keep their height', async ({
+  moodle,
+}, info) => {
+  const { page } = await savedDashboard(moodle, info);
+  await openCards(page);
+  const strips = () =>
+    page.locator('main *').evaluateAll((all) =>
+      all
+        .filter((element) => {
+          const { borderTopWidth, borderLeftWidth, borderRightWidth } = getComputedStyle(element);
+          return borderLeftWidth !== borderTopWidth || borderRightWidth !== borderTopWidth;
+        })
+        .map((element) => element.className),
+    );
+  await expect(page.locator('.now .tile.task .mark')).toHaveCount(1);
+  await expect(page.locator('#panel-tasks .course-card h2 .mark').first()).toBeVisible();
+  expect(await strips()).toEqual([]);
+  await openTab(page, 'week');
+  await expect(page.locator('#panel-week .sem .item .mark').first()).toBeVisible();
+  expect(await strips()).toEqual([]);
+  await page.locator('#panel-week .chip[href="#week/exams"]').click();
+  await expect(page.locator('#panel-week .cal .exam .mark').first()).toBeVisible();
+  expect(await strips()).toEqual([]);
+  // What sticks under the tabs counts on these heights.
+  for (const [width, height] of [
+    [1280, 65],
+    [400, 71],
+    [360, 133],
+  ] as const) {
+    await page.setViewportSize({ width, height: 700 });
+    await expect
+      .poll(async () => (await page.locator('.tabs').boundingBox())!.height, `at ${width}`)
+      .toBe(height);
+  }
 });

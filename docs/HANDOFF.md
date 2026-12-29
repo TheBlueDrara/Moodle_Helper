@@ -2,6 +2,11 @@
 
 State on 2026-12-29. **Newest first: read the next block, then the older ones.** Rules for working here are in [CLAUDE.md](../CLAUDE.md); the full plan is in [MILESTONES.md](MILESTONES.md).
 
+**29 December, 21:10: 2.0.0, the restyle, waits for the user's yes.** Branch `feature/restyle`, **not merged**, in `.output/chrome-mv3`. To go back: `.output/moodle-helper-1.9.2-chrome.zip`.
+- **In it:** [PLANNED.md](PLANNED.md), item 4, approved from pictures. New: `components/Icon.tsx` (Lucide), `components/CourseMark.tsx`, `Skeleton` in `Page.tsx`. New help pictures.
+- **Checked:** 1022 unit and 60 browser tests, `ux-expert` before and after, its 6 "must" and 7 "should" fixed. **Not checked:** the real site, forced colours, pictures of the semester view, late and Moodle-only exams, hand-in errors.
+- **Known:** text in a clickable row can't be selected by dragging. Two open download questions in the recordings show two primary buttons.
+
 **29 December, merged: everything up to 1.9.2 is in `main`** (user: "it works, merge everything into main"), with `fix/github-checks`. The merged branches are deleted, so "not merged" and "waits for the user's yes" in the blocks below are history. **Next:** the restyle by the 30 rules ([PLANNED.md](PLANNED.md), item 4), when the user says so.
 
 **29 December, last: 1.9.2 waits for the user's yes.** Branch `fix/ask-as-typed`, on top of 1.9.1, **not merged**, in `.output/chrome-mv3`. The שעת קבלה message gets a paragraph for each line, as when typed. **Not proven to be the cause** of the one-word message: that takes a real request ([D7-SEND.md](D7-SEND.md), last section).

@@ -1,4 +1,6 @@
 /** The week of a whole semester, from the timetable list of מידע-נט: days and hours, no dates. */
+import { CourseMark } from '../../components/CourseMark';
+import { Icon } from '../../components/Icon';
 import { assignSlots } from '../../lib/courseColor';
 import { findCourse } from '../../lib/courseName';
 import { israelDay } from '../../lib/israelTime';
@@ -75,7 +77,12 @@ export function Semester({ look, now, access, courses, saved, semester, press }:
     press.button(at, (report, signal) => loadList('semesters', report, signal), label, style);
 
   const overlap = (l: SemesterLesson) =>
-    l.overlap && <span class="pill warn">! {t('semOverlap')}</span>;
+    l.overlap && (
+      <span class="pill warn">
+        <Icon name="circle-alert" />
+        {t('semOverlap')}
+      </span>
+    );
   const place = (l: SemesterLesson) =>
     [
       l.tutorial && t('semTutorial'),
@@ -115,6 +122,7 @@ export function Semester({ look, now, access, courses, saved, semester, press }:
                           {l.from}–{l.to}
                         </bdi>
                       </b>
+                      <CourseMark colour={colour(l.course)} />
                       <bdi>{l.course}</bdi>
                       <span class="muted">{place(l)}</span>
                       {overlap(l)}
@@ -129,6 +137,7 @@ export function Semester({ look, now, access, courses, saved, semester, press }:
               <ul>
                 {untimed.map((l, i) => (
                   <li key={i} class={`item ${colour(l.course)}`}>
+                    <CourseMark colour={colour(l.course)} />
                     <bdi>{l.course}</bdi>
                     <span class="muted">
                       {[l.tutorial && t('semTutorial'), l.day !== undefined && dayName(l.day)]

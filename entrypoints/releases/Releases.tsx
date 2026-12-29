@@ -17,7 +17,7 @@ export function Releases() {
             <div class="release" key={version}>
               <h3>
                 {t('releasesVersion')} <bdi>{version}</bdi>{' '}
-                {version === mine && <span class="pill now-on">{t('releasesMine')}</span>}
+                {version === mine && <span class="mine">{t('releasesMine')}</span>}
               </h3>
               <ul>
                 {items.map((item) => (

@@ -1,4 +1,5 @@
 /** Downloading a course's class files (docs/DOWNLOADS.md, docs/NOTEBOOK.md): the button and its panel. */
+import { Icon } from '../../components/Icon';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import {
@@ -76,6 +77,9 @@ const unfitReason = (unfit: Unfit) =>
 
 const came = (rows: Outcome['rows']) => rows.filter((r) => r.result.kind === 'done').length;
 
+/** Everything that was to come came. */
+const success = ({ rows }: Outcome) => rows.length > 0 && came(rows) === rows.length;
+
 /** `stopped`: the user pressed "עצירה", or left the pause. */
 function summary({ rows, empty }: Outcome, mode: Download['mode']) {
   const done = came(rows);
@@ -83,7 +87,7 @@ function summary({ rows, empty }: Outcome, mode: Download['mode']) {
   if (!rows.length && empty.length) return t('nbOnlyEmpty');
   if (mode === 'zip') {
     if (done && !missing) {
-      return done === 1 ? `✓ ${t('nbZipOne')}` : `✓ ${t('nbZipMany')} ${done} ${t('nbZipManyEnd')}`;
+      return done === 1 ? t('nbZipOne') : `${t('nbZipMany')} ${done} ${t('nbZipManyEnd')}`;
     }
     if (done) {
       return missing === 1
@@ -96,7 +100,7 @@ function summary({ rows, empty }: Outcome, mode: Download['mode']) {
   if (!done) return t('nbNoneDown');
   if (missing)
     return `${t('nbSomeDown')} ${done} ${t('nbOutOf')} ${rows.length} ${t('nbFilesEnd')}`;
-  return done === 1 ? `✓ ${t('nbOneDown')}` : `✓ ${done} ${t('nbAllDown')}`;
+  return done === 1 ? t('nbOneDown') : `${done} ${t('nbAllDown')}`;
 }
 
 export function useNotebook(baseUrl: string) {
@@ -316,7 +320,7 @@ export function useNotebook(baseUrl: string) {
                       <span>
                         {file.packed && (
                           <>
-                            <span aria-hidden="true">★ </span>
+                            <Icon name="star" full />
                             <span class="sr">{t('nbStarred')} </span>
                           </>
                         )}
@@ -510,10 +514,16 @@ export function useNotebook(baseUrl: string) {
         {title}
         <div data-at="nb-summary" tabIndex={-1}>
           {rest.length || !done.length ? (
-            <Notice>{summary(outcome, mode)}</Notice>
+            <Notice>
+              {success(outcome) && <Icon name="check" />}
+              {summary(outcome, mode)}
+            </Notice>
           ) : (
             <p>
-              <strong>{summary(outcome, mode)}</strong>
+              <strong>
+                {success(outcome) && <Icon name="check" />}
+                {summary(outcome, mode)}
+              </strong>
             </p>
           )}
         </div>

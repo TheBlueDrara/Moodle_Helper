@@ -21,7 +21,7 @@ const OUT = join(ROOT, 'public/help');
 /** A picture, in CSS pixels; it is taken at twice that. */
 const [W, H] = [306, 270];
 /** A window in which the content of the dashboard and of the settings is as wide as a picture. */
-const WINDOW = 370;
+const WINDOW = 346;
 const DAY = 86_400_000;
 
 const test = base.extend<{ app: Awaited<ReturnType<typeof launch>> }>({
@@ -492,7 +492,7 @@ test('asking for a session', async ({ app }) => {
   await opened;
   await page.bringToFront();
   const panel = page.locator('.ask');
-  const send = panel.getByRole('button', { name: 'שליחה' });
+  const send = panel.getByRole('button', { name: 'שליחת הבקשה' });
   await expect(send).toBeVisible({ timeout: 20_000 });
   await shot(page, 'ask-3', { target: send, at: 0.8 });
   await send.click();

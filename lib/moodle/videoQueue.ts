@@ -94,7 +94,7 @@ export function summary(ends: End[], total: number, stopped: boolean, cut?: Save
     all && total === 1
       ? t('recAllGotOne')
       : all
-        ? `✓ ${total} ${t('recAllGotMany')}`
+        ? `${total} ${t('recAllGotMany')}`
         : !done
           ? t(some ? 'recAllGotNoneWhole' : 'recAllGotNone')
           : done === 1

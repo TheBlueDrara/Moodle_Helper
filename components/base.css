@@ -16,13 +16,11 @@
   --warn-bg: light-dark(#ffecc7, #4a3508);
   --ok: light-dark(#14582f, #a4e5b9);
   --ok-bg: light-dark(#dcf2e3, #17412a);
-  --mix: light-dark(#ffffff, #1b1c20);
-  --hover: light-dark(#ffffff80, #00000030);
+  --hover: light-dark(#1b1d220f, #ffffff14);
   /* The scale of text and spacing: tests/unit/scale.test.ts. */
   --fs-s: 0.8125rem;
   --fs-m: 0.9375rem;
-  --fs-l: 1.125rem;
-  --fs-xl: 1.375rem;
+  --fs-l: 1.25rem;
   --s1: 2px;
   --s2: 4px;
   --s3: 8px;
@@ -32,7 +30,7 @@
   --s7: 32px;
 }
 
-/* Course colours. One value per course; the tint is mixed from --c. */
+/* Course colours. One value per course; --edge where the mark needs another one to be seen. */
 .c1 {
   --c: #d556ce;
 }
@@ -44,6 +42,7 @@
 
 .c3 {
   --c: #61c3f9;
+  --edge: light-dark(#2a9bd8, var(--c));
 }
 
 .c4 {
@@ -71,6 +70,7 @@
 
 .c9 {
   --c: #a7a1b5;
+  --edge: light-dark(#8f88a0, var(--c));
 }
 
 * {
@@ -269,7 +269,7 @@ input[type='checkbox'] {
 .card {
   margin-block-start: var(--s4);
   padding: var(--s5);
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--surface);
 }
 
@@ -286,8 +286,7 @@ input[type='checkbox'] {
 .notice {
   margin-block-start: var(--s4);
   padding: var(--s3) var(--s4);
-  border-inline-start: 4px solid var(--warn);
-  border-radius: 4px;
+  border-radius: 8px;
   background: var(--warn-bg);
   color: var(--text);
   font-size: var(--fs-m);
@@ -310,11 +309,11 @@ input[type='checkbox'] {
   white-space: nowrap;
 }
 
-/* An outline in the text's colour, or a mark melts into its block. The height stays. */
+/* The outline is seen in forced colours only. The height stays. */
 .pill.warn,
 .pill.ok,
 .pill.bad {
-  border: 1px solid currentcolor;
+  border: 1px solid transparent;
   padding-block: calc(var(--s1) - 1px);
 }
 
@@ -359,28 +358,63 @@ input[type='checkbox'] {
   color: var(--on-ink);
 }
 
-/* Something of one course: its colour at the edge and as a light tint; grey without one. */
+/* Something of one course. */
 .group,
 .item {
-  --soft: 17%;
-  --soft-dark: 30%;
-  /* light-dark() takes only colours, so the whole mix is in it. */
-  --tint: light-dark(
-    color-mix(in oklab, var(--c, var(--surface)) var(--soft), var(--mix)),
-    color-mix(in oklab, var(--c, var(--surface)) var(--soft-dark), var(--mix))
-  );
-
-  border-inline-start: 7px solid var(--edge, var(--c, var(--control)));
-  border-radius: 6px;
-  background: var(--tint);
+  border-radius: 8px;
+  background: var(--surface);
 }
 
 @media (forced-colors: active) {
   .group,
-  .item {
+  .item,
+  .tile,
+  .guide {
     border: 1px solid;
-    border-inline-start-width: 7px;
   }
+}
+
+/* The course's colour, before its name (components/CourseMark.tsx). */
+.mark {
+  display: inline-block;
+  inline-size: 12px;
+  block-size: 12px;
+  margin-inline-end: var(--s3);
+  border-radius: 3px;
+  background: var(--edge, var(--c));
+  forced-color-adjust: none;
+}
+
+.icon {
+  inline-size: 16px;
+  block-size: 16px;
+  margin-inline-end: var(--s2);
+  vertical-align: -3px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon.full {
+  fill: currentcolor;
+}
+
+.keep {
+  white-space: nowrap;
+}
+
+.onward > .icon {
+  margin-inline: var(--s2) 0;
+}
+
+/* The one placeholder while a list is being read. */
+.skeleton > div {
+  block-size: 72px;
+  margin-block-start: var(--s3);
+  border-radius: 8px;
+  background: var(--surface);
 }
 
 button.quiet {

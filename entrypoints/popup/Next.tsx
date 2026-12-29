@@ -1,9 +1,11 @@
 /** The next lesson and the next exam, for someone who connected מידע-נט. */
+import { CourseMark } from '../../components/CourseMark';
+import { Icon } from '../../components/Icon';
 import type { ComponentChildren } from 'preact';
 import { ChangeLink } from '../../components/Page';
 import { colorClass } from '../../lib/courseColor';
 import { onlyNamesCourse } from '../../lib/courseName';
-import { dayWords, israelDate, israelDay } from '../../lib/israelTime';
+import { dayAndTime, dayWords, israelDate, israelDay } from '../../lib/israelTime';
 import type { Item } from '../../lib/moodle/items';
 import { withFinished, type Tracker } from '../../lib/moodle/tracker';
 import { t } from '../../lib/page';
@@ -24,6 +26,7 @@ import {
 const place = (room = '') => (room && !room.includes(' ') ? `${t('nextWhere')} ${room}` : room);
 
 const HOUR = { hour: '2-digit', minute: '2-digit' } as const;
+const DATE = { weekday: 'short', day: 'numeric', month: 'short' } as const;
 
 interface Props {
   baseUrl: string;
@@ -104,17 +107,13 @@ export function Next({ baseUrl, saved, items, itemsAt, courses, now, meetingRow 
           rel="noreferrer"
         >
           <b>
+            {it.course && <CourseMark colour={colorClass(colors, it.course.id)} />}
             <bdi>{it.course?.name ?? it.name}</bdi>
           </b>
           {side}
           <span class="muted">
             <time dateTime={new Date(at).toISOString()}>
-              {israelDate(at, t('locale'), {
-                weekday: 'short',
-                day: 'numeric',
-                month: 'short',
-                ...(timed && { hour: '2-digit', minute: '2-digit' }),
-              })}
+              {timed ? dayAndTime(at, t('locale')) : israelDate(at, t('locale'), DATE)}
             </time>
             {more.filter(Boolean).map((text) => (
               <span key={text}>
@@ -213,7 +212,10 @@ export function Next({ baseUrl, saved, items, itemsAt, courses, now, meetingRow 
             told.start,
             false,
             examSoon(told.start, now) ? (
-              <span class="pill warn">◷ {day(told.start)}</span>
+              <span class="pill warn">
+                <Icon name="clock" />
+                {day(told.start)}
+              </span>
             ) : (
               <span class="rel">{day(told.start)}</span>
             ),
@@ -235,7 +237,10 @@ export function Next({ baseUrl, saved, items, itemsAt, courses, now, meetingRow 
             exam.entry.exam.start,
             exam.entry.exam.timed,
             soon ? (
-              <span class="pill warn">◷ {day(exam.entry.exam.start)}</span>
+              <span class="pill warn">
+                <Icon name="clock" />
+                {day(exam.entry.exam.start)}
+              </span>
             ) : (
               <span class="rel">{day(exam.entry.exam.start)}</span>
             ),

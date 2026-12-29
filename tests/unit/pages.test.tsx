@@ -69,7 +69,8 @@ test('settings page saves the prefilled Colman address', async () => {
   root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
   // Asked for in the submit itself, or Chrome would show no prompt.
   expect(request).toHaveBeenCalledOnce();
-  await shows(`✓ ${he.savedMark.message}`);
+  await shows(he.savedMark.message);
+  expect(root.querySelector('.ok-mark .icon')).not.toBeNull();
   // The form gives way to one line.
   await shows(`${he.connectedTo.message}https://moodle.colman.ac.il`);
   expect(root.querySelector('form')).toBeNull();
@@ -111,7 +112,7 @@ test('settings page: what people change comes first, a missing connection before
   root.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
   await shows(he.accessDenied.message);
   expect(root.querySelector('form')).not.toBeNull();
-  expect(root.textContent).not.toContain(`✓ ${he.savedMark.message}`);
+  expect(root.querySelector('.connected [role=status]')!.textContent).toBe('');
 });
 
 test('settings page: without access the address form is open', async () => {
@@ -132,7 +133,7 @@ test('settings page: saved is said only when it was, a failure stays', async () 
   await vi.waitFor(() => expect(box()?.disabled).toBe(false));
   expect(said()).toBe('');
   box().click();
-  await vi.waitFor(() => expect(said()).toBe(`✓ ${he.savedMark.message}`));
+  await vi.waitFor(() => expect(said()).toBe(he.savedMark.message));
   await vi.advanceTimersByTimeAsync(3000);
   await vi.waitFor(() => expect(said()).toBe(''));
   set.mockRejectedValueOnce(new Error('full'));
@@ -155,7 +156,7 @@ test('settings page: a dark mode choice that cannot be kept is not said to be sa
   select.dispatchEvent(new Event('change'));
   await shows(he.saveFailed.message);
   expect(select.value).toBe('');
-  expect(select.closest('.set')!.textContent).not.toContain('✓');
+  expect(select.closest('.set')!.querySelector('.icon')).toBeNull();
 });
 
 test('settings page explains a denied prompt', async () => {
@@ -185,7 +186,7 @@ test('popup celebrates an empty list', async () => {
   await browser.storage.local.set({ baseUrl });
   sendMessage.mockResolvedValue({ ok: true, cache: { baseUrl, items: [], fetchedAt: Date.now() } });
   render(<App />, root);
-  await shows(`${he.noOpenHomework.message} 🎉`);
+  await shows(he.noOpenHomework.message);
   expect(root.textContent).not.toContain(he.tasksUnknown.message);
 });
 
@@ -324,8 +325,8 @@ test('popup: what stands beside the title', async () => {
     'rel',
     'pill now-on',
   ]);
-  expect(end(1).textContent).toMatch(/^! /);
-  expect(end(3).textContent).toMatch(/^◷ /);
+  expect(end(1).querySelector('.icon')).not.toBeNull();
+  expect(end(3).querySelector('.icon')).not.toBeNull();
   expect(end(5).textContent).toBe(he.meetingNow.message);
   // A meeting that has not begun is plain, however soon.
   await show([popupItem(6, now + 3_600_000, meeting)]);
@@ -611,7 +612,8 @@ test.each([
   await inTab('posts', he.marathonOn.message);
   const sub = panelOf('posts').querySelector('.row .sub')!;
   const found = sub.querySelector('.pill.warn')?.textContent;
-  expect(found).toBe(pill ? `◷ ${ahead ? 'מחר' : 'היום'}` : undefined);
+  expect(found).toBe(pill ? (ahead ? 'מחר' : 'היום') : undefined);
+  expect(!!sub.querySelector('.pill.warn .icon')).toBe(pill);
   if (!pill) expect(sub.textContent).not.toContain('לפני');
   vi.mocked(Date.now).mockRestore();
 });
@@ -830,7 +832,7 @@ test('new: every mark is counted, the files are five in sight, then Seen and Und
   toggle.dispatchEvent(new MouseEvent('click', { detail: 1 }));
   await vi.waitFor(() => expect(toggle.textContent).toBe(he.newUndo.message));
   expect(marks()).toHaveLength(0);
-  expect(root.querySelector('header .said')!.textContent).toBe(`✓ ${he.newSeenDone.message}`);
+  expect(root.querySelector('header .said')!.textContent).toBe(he.newSeenDone.message);
   toggle.click();
   await vi.waitFor(() => expect(badge('tests')).toBe(`12 ${he.newCount.message}`));
   expect(button()).toBe(toggle);
@@ -976,7 +978,7 @@ test('filled: every item in its tab, and the line above', async () => {
   }
   expect(panelOf('tests').querySelector('.course-card')!.className).toBe('item course-card none');
   expect(panelOf('tasks').querySelector('.row .pill.bad')!.textContent).toBe(
-    `! ${he.lineOverdue.message}`,
+    `${he.lineOverdue.message}`,
   );
   silent('week', 'nextOld');
   silent('tests', 'nextExamsPast');
@@ -1626,7 +1628,7 @@ const boxes = (group: 'tasks' | 'exams') => [
   ...calendar().querySelectorAll<HTMLInputElement>(`ul[aria-labelledby=cal-${group}] input`),
 ];
 const all = () => calendar().querySelector<HTMLInputElement>('.cal-all input')!;
-const save = () => calendar().querySelector<HTMLButtonElement>('button.primary')!;
+const save = () => calendar().querySelector<HTMLButtonElement>('button.cal-save')!;
 const task = (id: number) => ({
   id,
   kind: 'homework',
@@ -1790,7 +1792,7 @@ test('files: a file without a section has its own counted heading', async () => 
     ]),
   );
   expect(cells('files', '.sect')[1]).toEqual([
-    '☆קובץ 2',
+    'קובץ 2',
     '',
     `${he.hide.message}${he.type_resource.message}`,
   ]);
@@ -1823,9 +1825,9 @@ test.each([
     expect(line()).not.toContain('· Zoom');
   } else {
     silent('week', 'weekZoomOnly');
-    expect(line()).toContain(`${he.nextLesson.message}${he.lessonWaits.message}\u00a0←`);
+    expect(line()).toContain(`${he.nextLesson.message}${he.lessonWaits.message}`);
   }
-  expect(line()).toContain(`${he.nextExam.message}${he.examWaits.message}\u00a0←`);
+  expect(line()).toContain(`${he.nextExam.message}${he.examWaits.message}`);
   await browser.storage.local.set({ lessons: saved([lessonAt(TODAY + 24 * hour)]) });
   await inTab('week', '101');
   silent('week', 'weekMissing', 'weekZoomOnly');
@@ -2025,8 +2027,8 @@ test('the filter keeps one course, tells what it left out, and clears', async ()
   await popupWith([...tasks(9, 2, 5), ...extras]);
   expect([...filterSelect()!.options].map((o) => o.textContent)).toEqual([
     he.filterAll.message,
-    '2027 א קורס לדוגמה כהן דנה (7)',
     'אחר (2)',
+    'קורס לדוגמה כהן דנה (7)',
   ]);
   const status = () => root.querySelector('.filter + [role=status]')!;
   expect([status().textContent, status().className]).toEqual(['', '']);
@@ -2250,8 +2252,8 @@ test('posts: nothing moves after Seen, and the mark of today stays', async () =>
   const older = folded();
   // In sight, above the fold, although they are the oldest.
   expect(older.join()).not.toContain('שנוספה');
-  expect(todayMark()!.textContent).toBe(`◷ ${he.group_today.message}`);
-  expect(todayMark()!.querySelector('[aria-hidden]')!.textContent).toBe('◷');
+  expect(todayMark()!.textContent).toBe(he.group_today.message);
+  expect(todayMark()!.querySelector('.icon')!.getAttribute('aria-hidden')).toBe('true');
   // Bold: today's marathon and what is new, and it stays so after Seen.
   const bold = () =>
     [...panelOf('posts').querySelectorAll('.row .title:not(.plain)')].map((e) => e.textContent);
@@ -2529,7 +2531,7 @@ test('popup next: a lesson with its Zoom meeting is one row, an exam with no hou
   const [exam] = rowsUnder('nextExam');
   expect(exam!.className).toBe('item c4');
   expect(exam!.getAttribute('href')).toMatch(/dashboard\.html#tests\/exams$/);
-  expect(exam!.querySelector('.pill.warn')!.textContent).toBe('◷ מחרתיים');
+  expect(exam!.querySelector('.pill.warn')!.textContent).toBe('מחרתיים');
   const when = exam!.querySelector('.muted')!.textContent!;
   expect(when).not.toContain(':');
   expect(when).toContain(he.roomNotSet.message);
@@ -3044,7 +3046,7 @@ test.each([
   await vi.waitFor(() => expect(button.getAttribute('aria-disabled')).toBe('false'));
   await new Promise((resolve) => setTimeout(resolve, 20));
   // One text, shown where the time stands and announced.
-  expect(status.textContent).toBe(says ? `✓ ${he.updatedNow.message}` : '');
+  expect(status.textContent).toBe(says ? he.updatedNow.message : '');
   if (says) {
     expect(root.querySelector('header .update')!.textContent).toBe(status.textContent);
     await vi.waitFor(() => expect(status.textContent).toBe(''), { timeout: 3500 });
@@ -3059,12 +3061,12 @@ test('header: taking the seen mark back does not wipe what a refresh just said',
     render(<Header marked={marked} onRefresh={async () => true} />, root);
   const said = () => root.querySelector('.said')!.textContent;
   head(true);
-  await vi.waitFor(() => expect(said()).toBe(`✓ ${he.newSeenDone.message}`));
+  await vi.waitFor(() => expect(said()).toBe(he.newSeenDone.message));
   root.querySelector<HTMLButtonElement>('button.refresh')!.click();
-  await vi.waitFor(() => expect(said()).toBe(`✓ ${he.updatedNow.message}`));
+  await vi.waitFor(() => expect(said()).toBe(he.updatedNow.message));
   head(false);
   await new Promise((resolve) => setTimeout(resolve, 20));
-  expect(said()).toBe(`✓ ${he.updatedNow.message}`);
+  expect(said()).toBe(he.updatedNow.message);
 });
 
 test('the file list button keeps the focus while it loads', async () => {
@@ -3167,12 +3169,13 @@ test.each([
         : {},
   );
   // Where there is a next step, the arrow follows the words.
-  const said = (key: typeof lesson | typeof exam) =>
-    he[key].message + (/^lineNo/.test(key) ? '' : '\u00a0←');
+  const said = (key: typeof lesson | typeof exam) => he[key].message;
+  const arrow = (kind: 'lesson' | 'exam') => !!card(kind)!.querySelector('a .onward .icon');
   await vi.waitFor(() =>
     expect(card('lesson')!.querySelector('a')!.textContent).toBe(said(lesson)),
   );
   expect(card('exam')!.querySelector('a')!.textContent).toBe(said(exam));
+  expect([arrow('lesson'), arrow('exam')]).toEqual([lesson, exam].map((k) => !/^lineNo/.test(k)));
   expect(card('exam')!.querySelector('a')!.getAttribute('href')).toBe('#tests/exams');
   vi.mocked(Date.now).mockRestore();
 });
@@ -3614,7 +3617,7 @@ test('cards: a closed homework card says what is late, what is next and how many
     course(2, { activities: [work(5, -200, { status: 'הוגש למתן ציון' })] }),
     course(3, { activities: [], failed: true }),
   ]);
-  await vi.waitFor(() => expect(closed('tasks', 1)).toContain(`! 1 ${he.lineOverdue.message}`));
+  await vi.waitFor(() => expect(closed('tasks', 1)).toContain(`1 ${he.lineOverdue.message}`));
   expect(closed('tasks', 1)).toContain('מטלה 2');
   expect(closed('tasks', 1)).toContain(`${he.tasksMore.message} 2 ${he.tasksOpen.message}`);
   expect(closed('tasks', 2)).toContain(`${he.tasksSubmitted.message}: 1`);
@@ -3670,7 +3673,7 @@ test('cards: a closed card of posts names the new one first, and a marathon ahea
   await vi.waitFor(() => expect(closed('posts', 1)).toContain('חדשה'));
   expect(closed('posts', 1)).toContain(he.newMark.message);
   expect(closed('posts', 1)).not.toContain('ישנה יותר');
-  expect(closed('posts', 2)).toContain(`◷ ${he.cardMarathon.message} מחר`);
+  expect(closed('posts', 2)).toContain(`${he.cardMarathon.message} מחר`);
   vi.mocked(Date.now).mockRestore();
 });
 
@@ -3715,7 +3718,7 @@ test('cards: a closed tests card says the next exam, the grades and a near appea
       `2 ${he.testsGrades.message} · 1 ${he.gradesWithout.message}`,
     ),
   );
-  expect(closed('tests', 1)).toContain(`◷ ${he.cardAppeal.message}`);
+  expect(closed('tests', 1)).toContain(`${he.cardAppeal.message}`);
   // No numeric grade: nothing is counted as one.
   expect(closed('tests', 2)).toContain(`1 ${he.gradesWithout.message}`);
   expect(closed('tests', 2)).not.toContain(he.testsGrades.message);
@@ -4133,7 +4136,7 @@ test('lessons by day: the Zoom link is named with its day and hour', async () =>
   await next({ lessons: saved([lessonAt(TODAY + 2 * hour)]) });
   await vi.waitFor(() =>
     expect(panelOf('week').querySelector('.sem li a[aria-label]')?.getAttribute('aria-label')).toBe(
-      `${he.zoomPage.message}: שיעור לדוגמה, יום א׳, 10 בינו׳ 12:00`,
+      `${he.zoomPage.message}: שיעור לדוגמה, יום א׳, 10 בינו׳, 12:00`,
     ),
   );
   vi.mocked(Date.now).mockRestore();
@@ -4195,7 +4198,7 @@ test('semester view: opens on ב, by day and hour, one colour per course', async
     [
       'יום ב׳',
       '09:00–11:00לוגיקה7',
-      `12:00–14:00בדיות${he.semTutorial.message} · ${he.semNoRoom.message}! ${he.semOverlap.message}`,
+      `12:00–14:00בדיות${he.semTutorial.message} · ${he.semNoRoom.message}${he.semOverlap.message}`,
     ],
     [he.semNoHours.message, 'סדנהיום ד׳', 'פרויקט'],
   ]);

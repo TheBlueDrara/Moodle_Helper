@@ -419,7 +419,7 @@ test('the top card says when all the late work is the student’s own', async ()
   expect(late({ own: [own(1, -1)], items: [item(8, -1)] })).toEqual([2, 1]);
   await dashboard([own(1, -1), own(2, -2)]);
   await vi.waitFor(() =>
-    expect(q('.tile.task .late').textContent).toBe(`! 2 ${word('ownLateMany')}`),
+    expect(q('.tile.task .late').textContent).toBe(`2 ${word('ownLateMany')}`),
   );
 });
 

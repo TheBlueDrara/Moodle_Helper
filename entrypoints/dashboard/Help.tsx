@@ -1,4 +1,5 @@
 /** The help tab: the guides as blocks, or one guide in pictures (docs/HELP-TAB.md). */
+import { Icon } from '../../components/Icon';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { GUIDES, guideKey, type Guide, type Step } from '../../lib/guides';
 import { t } from '../../lib/page';
@@ -58,7 +59,8 @@ function GuideStep({ guide, step, n }: { guide: Guide; step: Step; n: number }) 
 const Back = () => (
   <p class="back">
     <a href="#help">
-      <span aria-hidden="true">→</span> {t('helpBack')}
+      <Icon name="arrow-right" />
+      {t('helpBack')}
     </a>
   </p>
 );

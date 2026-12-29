@@ -9,7 +9,6 @@ const FILES = [
 // Lengths that are part of an alignment, not a step of the scale.
 const ALLOWED = [
   'calc(var(--s1) - 1px)', // a mark with a frame is as tall as one without
-  'calc(var(--s5) + 6px)', // a block with a 1px frame starts where the ones with a 7px edge do
   'calc(var(--s4) + 21px)', // under a card's name: the arrow and its margins
   'calc(20px + var(--s3))', // under the words of a tick box: the box and the gap
 ];
@@ -25,7 +24,7 @@ const offScale = (css: string) =>
     .filter(([, property, value]) => {
       const rest = ALLOWED.reduce((v, a) => v.replaceAll(a, ''), value!.trim());
       return property!.startsWith('font')
-        ? !/^(inherit|var\(--fs-(s|m|l|xl)\))$/.test(rest)
+        ? !/^(inherit|var\(--fs-(s|m|l)\))$/.test(rest)
         : /[1-9]\d*(\.\d+)?(px|r?em)\b|0?\.\d*[1-9]\d*(px|r?em)\b/.test(rest);
     })
     .map(([all]) => all);

@@ -1,10 +1,12 @@
 # Handoff: Moodle Helper
 
-State on 2026-12-27. **Newest first: read the next block, then the older ones.** Rules for working here are in [CLAUDE.md](../CLAUDE.md); the full plan is in [MILESTONES.md](MILESTONES.md).
+State on 2026-12-29. **Newest first: read the next block, then the older ones.** Rules for working here are in [CLAUDE.md](../CLAUDE.md); the full plan is in [MILESTONES.md](MILESTONES.md).
+
+**29 December: 1.9.0 is built into `.output/chrome-mv3`** and waits for the user's first real long recording ([PLANNED.md](PLANNED.md), item 4). 1022 unit and 57 browser tests pass. To go back: `.output/moodle-helper-1.8.0-chrome.zip`.
 
 **27 December, 21:58: new file [PLANNED.md](PLANNED.md)** with the features the user wants later (user: only plan, no code now). Memory was measured: normal, numbers are there. Seen by the user on the real site: an assignment they handed in left the list at once.
 
-**1.9.0 waits for the user's yes (27 December, 19:52): long lessons are made smaller in parts.** Branch `feature/split-long-recordings`, on top of 1.8.0, **not merged**. `.output/chrome-mv3` still holds 1.8.0. **Nothing is being built: the user asked to finish this and stop, and to only plan from here.**
+**1.9.0 waits for the user's yes (27 December, 19:52): long lessons are made smaller in parts.** Branch `feature/split-long-recordings`, on top of 1.8.0, **not merged**.
 - **In it:** the end of [VIDEO.md](VIDEO.md). `partsOf` in `videoRate.ts`, the cut in `videoConvert.ts`, the loop `all()` in `JobBar.tsx`.
 - **Checked:** 1022 unit tests, 57 browser tests, `ux-expert`. **Not checked:** a real long recording, a login lost in the middle of one, three parts on screen.
 - **Known:** sound only sometimes stops at 100% in tests ([PLANNED.md](PLANNED.md), item 3). Older than 1.9.0.

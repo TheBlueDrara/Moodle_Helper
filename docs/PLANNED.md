@@ -35,5 +35,5 @@ Found in tests, 2026-12-27: seen twice in about 25 test runs, on a busy computer
 
 User, 2026-12-28: still gets "ההקלטה ארוכה מדי להקטנה עד 200 MB", "it did not slice it up".
 
-- **Why:** their Chrome has 1.8.0. The slicing is 1.9.0, which is written and tested on `feature/split-long-recordings` but was never built into `.output/chrome-mv3`. In 1.9.0 this message no longer exists.
-- **To do, when the user says so:** build 1.9.0 (`npm run zip`), the user reloads and tries this same recording. Check that all parts came, that each is under 200 MB, and that sound and picture match in part 2.
+- **Why:** their Chrome had 1.8.0. The slicing is 1.9.0, on `feature/split-long-recordings`, built into `.output/chrome-mv3` on 2026-12-29. In 1.9.0 this message no longer exists.
+- **To do:** the user reloads and tries this same recording. Check that all parts came, that each is under 200 MB, and that sound and picture match in part 2.

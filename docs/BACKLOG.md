@@ -28,6 +28,7 @@ The one list of what is being done and what comes next, kept by the `project-man
 11. **1.9.1**, built 2026-12-29, merged 2026-12-29 (user, 2026-12-29: "yes, fix the sound only bug"), branch `fix/stuck-conversion` on top of 1.9.0: a conversion that goes silent starts again once ([VIDEO.md](VIDEO.md)).
 12. **1.9.2**, built 2026-12-29, merged 2026-12-29, branch `fix/ask-as-typed` on top of 1.9.1: the שעת קבלה message is written as typing does it ([D7-SEND.md](D7-SEND.md), last section).
 13. **2.0.0**, built and merged 2026-12-29, branch `feature/restyle`: the new look by the 30 style rules ([PLANNED.md](PLANNED.md), item 4).
+14. **2.0.1**, built 2026-12-29 (user, with a picture of "הקורסים שלי": "this you can delete", "the pop more minimal"), branch `feature/smaller-popup`, waits for the user's yes: the popup without the course list.
 
 Exact values for the look: [LOOK-VALUES.md](LOOK-VALUES.md).
 

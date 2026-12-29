@@ -490,16 +490,17 @@ export function Options() {
         : fresh && yedion === false
           ? [welcome, card, reminders, display, moodle]
           : [reminders, display, moodle, card]}
-      <p key="help">
-        <a href="dashboard.html#help" target="_blank">
+      <nav key="more" class="more" aria-label={t('moreLinks')}>
+        <a class="button" href="dashboard.html#help" target="_blank">
           {t('helpAll')}
         </a>
-      </p>
-      <p key="releases">
-        <a href="releases.html" target="_blank">
+        <a class="button" href="releases.html" target="_blank">
           {t('releasesTitle')}
         </a>
-      </p>
+        <a class="button" href="licenses.txt" target="_blank">
+          {t('license')}
+        </a>
+      </nav>
     </main>
   );
 }

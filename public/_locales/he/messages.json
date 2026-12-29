@@ -125,12 +125,6 @@
   "unread": {
     "message": "לא נקראו"
   },
-  "myCourses": {
-    "message": "הקורסים שלי"
-  },
-  "courseAssignments": {
-    "message": "מטלות"
-  },
   "reminderTitle": {
     "message": "מועד הגשה"
   },
@@ -2267,14 +2261,11 @@
   "releasesMine": {
     "message": "הגרסה שלך"
   },
-  "releasesLicense": {
-    "message": "רישיון"
+  "license": {
+    "message": "רישיון (באנגלית)"
   },
-  "releasesLicenseText": {
-    "message": "עוזר Moodle הוא תוכנת קוד פתוח, ברישיון MIT."
-  },
-  "releasesLicenseLink": {
-    "message": "הרישיונות המלאים (באנגלית)"
+  "moreLinks": {
+    "message": "עוד על התוסף"
   },
   "tabHelp": {
     "message": "עזרה"

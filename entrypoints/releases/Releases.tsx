@@ -1,4 +1,4 @@
-/** What each version added, by day, and the license. */
+/** What each version added, by day. */
 import { t } from '../../lib/page';
 import { RELEASES } from '../../lib/releases';
 
@@ -28,15 +28,6 @@ export function Releases() {
           ))}
         </section>
       ))}
-      <section class="card">
-        <h2>{t('releasesLicense')}</h2>
-        <p>{t('releasesLicenseText')}</p>
-        <p>
-          <a href="/licenses.txt" target="_blank">
-            {t('releasesLicenseLink')}
-          </a>
-        </p>
-      </section>
     </main>
   );
 }

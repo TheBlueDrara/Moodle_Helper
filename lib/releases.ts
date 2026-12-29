@@ -9,6 +9,14 @@ export interface Release {
 
 export const RELEASES: Release[] = [
   {
+    version: '2.0.1',
+    date: '2026-12-29',
+    items: [
+      'החלון הקטן קצר יותר, בלי רשימת הקורסים. הקישור "קורסים" פותח אותם ב-Moodle.',
+      'בהגדרות יש כפתור לרישיון, ליד "מה נוסף בכל גרסה".',
+    ],
+  },
+  {
     version: '2.0.0',
     date: '2026-12-29',
     items: [

@@ -9,6 +9,14 @@ main {
   margin: var(--s6) auto;
 }
 
+/* The guides, the versions and the license. */
+.more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  margin-block-start: var(--s4);
+}
+
 /* Two columns of cards, read down the first and then the second: the document's order. */
 @media (min-width: 62rem) {
   .settings {
@@ -24,6 +32,10 @@ main {
   .settings > .card {
     break-inside: avoid;
     margin-block: 0 var(--s4);
+  }
+
+  .settings > .more {
+    column-span: all;
   }
 }
 

@@ -19,6 +19,50 @@ Judge in this order:
 4. **Look:** one consistent system of spacing, type sizes, colours, buttons and status labels.
 5. **Access:** WCAG AA contrast in light and dark, visible focus, keyboard use, never colour alone.
 
+## Style rules (user, 2026-12-29)
+
+Check every screen against all 30. Breaking one is a "must", unless the user decided otherwise.
+
+**Text**
+1. Delete extra text: no explanatory paragraphs, fields explain themselves.
+2. Write plain copy: simple words, no jargon or marketing speak.
+3. Delete AI words: "delve", "seamless", "elevate" and friends, and their Hebrew likes.
+4. No eyebrow labels: no tiny uppercase label above a heading.
+5. Buttons name the action: "Save changes", not "Submit".
+6. Avoid unusual characters: only those that render everywhere.
+7. Write dates and numbers one way across the product.
+8. Don't invent numbers: real data or nothing, no placeholder stats.
+
+**Colour and decoration**
+9. No coloured side borders: a coloured strip on a card reads as a bug.
+10. No glows or gradients: flat colours.
+11. Use colour only for meaning: it marks state, not decoration.
+12. Badges are for exceptions: "needs attention", not decoration.
+13. No fake live dots: a pulsing dot only when something is truly live.
+14. Emoji are not icons: use a real icon set.
+15. Never use the sparkles icon.
+16. Don't draw photos: real ones, not gradient blobs.
+17. Use fewer borders: separate with spacing, not lines.
+
+**Layout**
+18. Use fewer font sizes: two or three, not six.
+19. Keep every page the same width.
+20. Align everything exactly: one grid, nothing "almost" aligned.
+21. No layout shift: content does not jump while loading.
+22. Use one skeleton: one loading placeholder everywhere.
+23. Fix the scrollbar: style or hide the default one inside cards.
+
+**Behaviour**
+24. Never nest modals: a dialog never opens another dialog.
+25. Make the full row clickable, not just the text.
+26. Highlight rows on hover: show that lists and tables are interactive.
+27. One primary button per page: everything else is secondary.
+
+**How to work**
+28. Reuse components: same button, same card, everywhere.
+29. Study real apps: copy patterns people already know.
+30. Critique it, then delete more: review the screen and cut again.
+
 Limits:
 - The interface is always Hebrew (RTL); there is no English version. Use CSS logical properties. Mixed Hebrew, English and
   numbers must read correctly.

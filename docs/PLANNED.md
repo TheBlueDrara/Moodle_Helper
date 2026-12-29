@@ -37,3 +37,16 @@ User, 2026-12-28: still gets "ההקלטה ארוכה מדי להקטנה עד 2
 
 - **Why:** their Chrome had 1.8.0. The slicing is 1.9.0, on `feature/split-long-recordings`, built into `.output/chrome-mv3` on 2026-12-29. In 1.9.0 this message no longer exists.
 - **To do:** the user reloads and tries this same recording. Check that all parts came, that each is under 200 MB, and that sound and picture match in part 2.
+
+## 5. Next version: restyle everything by the 30 style rules
+
+User, 2026-12-29: "in the next version restyle everything according to this rules". The rules are in [ux-expert.md](../.claude/agents/ux-expert.md), "Style rules".
+
+- **All screens:** popup, side panel, the dashboard's tabs, settings, help, versions. Nothing about what they do changes.
+- **Order:** `ux-expert` checks today's screens against the rules, the user sees a picture of the new look, then the shared styles (`components/base.css`), then screen by screen. New help pictures at the end (`tools/helpPictures.config.ts`).
+- **Already seen in the code** (a first search, not the full check):
+  - Coloured strips at the side of cards and notes: `base.css` 289 and 373, `dashboard/style.css` 64, 576, 1276 and 2445.
+  - Signs used as icons (✓ ✎ ★ ☆) and 🎉 in the popup's empty state: a real icon set, inside the extension, no web font.
+  - Four text sizes (`--fs-s` to `--fs-xl`): two or three.
+- **Ask the user first:** the strip shows each course's own colour (D8, approved 2026-12-24). Rules 9 and 11 take away the strip, and maybe the colours. Suggestion: no strip, keep the colour as a small mark beside the course's name, because it tells courses apart.
+- **Stays:** warnings about old, missing or unchecked data, also when text is cut.

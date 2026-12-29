@@ -1,3 +1,5 @@
+import { CourseMark } from '../../components/CourseMark';
+import { Icon, Onward } from '../../components/Icon';
 import { useCallback, useState } from 'preact/hooks';
 import {
   ChangeLink,
@@ -5,6 +7,7 @@ import {
   Header,
   OpenSettings,
   OwnMark,
+  Skeleton,
   useMoodleData,
 } from '../../components/Page';
 import { colorClass, readCourseColors } from '../../lib/courseColor';
@@ -14,7 +17,7 @@ import {
   shortCourseName,
   withShortNames,
 } from '../../lib/courseName';
-import { dayWords, israelDate, israelDay } from '../../lib/israelTime';
+import { dayAndTime, dayWords, israelDay } from '../../lib/israelTime';
 import {
   dueSoon,
   groupHomework,
@@ -49,34 +52,40 @@ function TimeLeft({ item, now }: { item: Item; now: number }) {
   if (item.kind === 'meeting') {
     if (item.at <= now) return <span class="pill now-on">{t('meetingNow')}</span>;
   } else if (item.at < now) {
-    if (item.actionable) return <span class="pill bad">! {left}</span>;
-  } else if (dueSoon(item.at, now)) return <span class="pill warn">◷ {left}</span>;
+    if (item.actionable)
+      return (
+        <span class="pill bad">
+          <Icon name="circle-alert" />
+          {left}
+        </span>
+      );
+  } else if (dueSoon(item.at, now))
+    return (
+      <span class="pill warn">
+        <Icon name="clock" />
+        {left}
+      </span>
+    );
   return <span class="rel">{left}</span>;
 }
 
 /** `course`: its short name. The full one is the tooltip. */
 function Row(props: { item: Item; course: string; colors: Colors; now: number }) {
   const { item, course, colors, now } = props;
-  const date = item.own
-    ? ownDay(item.at, now)
-    : israelDate(item.at, t('locale'), {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
+  const date = item.own ? ownDay(item.at, now) : dayAndTime(item.at, t('locale'));
+  const colour = colorClass(colors, item.course.id);
   const short = item.kind === 'meeting' && onlyNamesCourse(item.title, course);
   return (
     <li>
       <a
-        class={`item ${colorClass(colors, item.course.id)}`}
+        class={`item ${colour}`}
         href={item.kind === 'meeting' ? joinUrl(item.url) : item.url}
         title={short ? item.title : item.course.name}
         target="_blank"
         rel="noreferrer"
       >
         <b>
+          {short && <CourseMark colour={colour} />}
           <bdi>{short ? course : item.title}</bdi>
         </b>
         <TimeLeft item={item} now={now} />
@@ -88,6 +97,7 @@ function Row(props: { item: Item; course: string; colors: Colors; now: number })
           )}
           {!short && (
             <>
+              <CourseMark colour={colour} />
               <bdi>{course}</bdi> ·{' '}
             </>
           )}
@@ -170,7 +180,8 @@ export function Report({ baseUrl, panel }: { baseUrl: string; panel?: boolean })
     </ul>
   );
   const mine = ownItems(saved?.own ?? []);
-  for (const { course } of mine) {
+  // A course that is not in the list gets its short name too, as on the dashboard.
+  for (const { course } of [...(cache?.items ?? []), ...mine]) {
     if (!names.has(course.id)) names.set(course.id, shortCourseName(course.name, look.known));
   }
   // Own tasks are listed also with no saved homework.
@@ -217,12 +228,12 @@ export function Report({ baseUrl, panel }: { baseUrl: string; panel?: boolean })
     <>
       <Header fetchedAt={cache?.fetchedAt} loading={loading} onRefresh={refresh} />
       {error && <ErrorNotice error={error} baseUrl={baseUrl} saved={!!cache} />}
-      {!cache && loading && <p>{t('loading')}</p>}
+      {!cache && loading && <Skeleton />}
       {filter.line}
       {/* "None" is said only of a list that was read, worked and is under a day old. */}
       {open?.length === 0 &&
         (cache && !error && now - cache.fetchedAt < DAY ? (
-          <p>{t('noOpenHomework')} 🎉</p>
+          <p>{t('noOpenHomework')}</p>
         ) : (
           !loading && <p>{t('tasksUnknown')}</p>
         ))}
@@ -253,8 +264,7 @@ export function Report({ baseUrl, panel }: { baseUrl: string; panel?: boolean })
       {saved && !saved.access && (
         <p class="muted">
           <a href={`${browser.runtime.getURL('/dashboard.html')}#week`} target="_blank">
-            {t('connectLine')}
-            <span aria-hidden="true">{'\u00a0←'}</span>
+            <Onward text={t('connectLine')} />
           </a>
         </p>
       )}

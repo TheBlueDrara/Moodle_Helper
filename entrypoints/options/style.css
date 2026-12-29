@@ -1,12 +1,34 @@
 @import '../../components/base.css';
 
+html {
+  scrollbar-gutter: stable;
+}
+
 main {
-  max-inline-size: 32rem;
+  max-inline-size: 80rem;
   margin: var(--s6) auto;
 }
 
+/* Two columns of cards, read down the first and then the second: the document's order. */
+@media (min-width: 62rem) {
+  .settings {
+    columns: 2;
+    column-gap: var(--s4);
+  }
+
+  .settings > h1 {
+    column-span: all;
+    margin-block-end: var(--s4);
+  }
+
+  .settings > .card {
+    break-inside: avoid;
+    margin-block: 0 var(--s4);
+  }
+}
+
 h1 {
-  font-size: var(--fs-xl);
+  font-size: var(--fs-l);
 }
 
 h2 {
@@ -66,7 +88,7 @@ input[type='url'] {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--s2) var(--s4);
+  gap: var(--s2) var(--s3);
 }
 
 /* The mark stays on the control's line, or it would move the page. A failure needs its own. */
@@ -91,6 +113,11 @@ input[type='url'] {
   flex: none;
   color: var(--ok);
   font-weight: 600;
+}
+
+/* As narrow as the sign it replaced, or the label beside it wraps once more when it appears. */
+.ok-mark .icon {
+  margin-inline-end: var(--s1);
 }
 
 .set .error {
@@ -174,4 +201,13 @@ ol {
 
 .release ul {
   margin: 0;
+}
+
+.release li,
+.card > p {
+  max-inline-size: 65ch;
+}
+
+.mine {
+  font-weight: 400;
 }

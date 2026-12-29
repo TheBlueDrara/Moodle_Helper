@@ -1,3 +1,4 @@
+import { Icon } from '../../components/Icon';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../../lib/page';
@@ -286,7 +287,7 @@ export function Files({ look, tab, files, courses, loaded, total, open }: Props)
               )}
               {packed.length > 0 && (
                 <span class="card-line shut">
-                  <span aria-hidden="true">★ </span>
+                  <Icon name="star" full />
                   <bdi>{packed.length}</bdi> {t('packStar')}
                 </span>
               )}

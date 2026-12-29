@@ -1,4 +1,5 @@
 /** The study pack of a course: stars, notes, and what moves where when one is pressed. */
+import { Icon } from '../../components/Icon';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { changePack, NOTE_MAX, setHidden, type PackFile } from '../../lib/pack';
@@ -25,7 +26,7 @@ export function Star(props: {
       // The second click of a double click must not undo the first.
       onClick={(e) => e.detail > 1 || onPress(e.currentTarget)}
     >
-      <span aria-hidden="true">{packed ? '★' : '☆'}</span>
+      <Icon name="star" full={packed} />
     </button>
   );
 }

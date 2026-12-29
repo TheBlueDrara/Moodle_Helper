@@ -1,3 +1,4 @@
+import { Icon } from '../../components/Icon';
 import { useRef, useState } from 'preact/hooks';
 import { dueSoon, relativeTime } from '../../lib/moodle/items';
 import { t } from '../../lib/page';
@@ -68,13 +69,25 @@ function TaskRow({ task, end, under }: RowProps) {
 function timeLeft(due: number | undefined, now: number) {
   if (due === undefined) return null;
   const left = <bdi>{relativeTime(due, now, t('locale'))}</bdi>;
-  return dueSoon(due, now) ? <span class="pill warn">◷ {left}</span> : left;
+  return dueSoon(due, now) ? (
+    <span class="pill warn">
+      <Icon name="clock" />
+      {left}
+    </span>
+  ) : (
+    left
+  );
 }
 
 // Beside the hand-in button, "still possible to hand in" would be said twice.
 const lateKey = (task: Task) =>
   !task.accepted ? 'statusPastDue' : task.module === 'assign' ? 'lineOverdue' : 'group_overdue';
-const lateMark = (task: Task) => <span class="pill bad">! {t(lateKey(task))}</span>;
+const lateMark = (task: Task) => (
+  <span class="pill bad">
+    <Icon name="circle-alert" />
+    {t(lateKey(task))}
+  </span>
+);
 
 type Block = Tab<Groups>['blocks'][number];
 
@@ -134,12 +147,13 @@ function lines(block: Block, now: number, handed: (task: Task) => boolean) {
         <span class="card-line shut">
           {lateMoodle > 0 && (
             <span class="pill bad">
-              ! <bdi>{lateMoodle}</bdi> {t('lineOverdue')}
+              <Icon name="circle-alert" />
+              <bdi>{lateMoodle}</bdi> {t('lineOverdue')}
             </span>
           )}{' '}
           {lateOwn > 0 && (
             <span class="pill bad">
-              !{' '}
+              <Icon name="circle-alert" />
               {lateOwn === 1 ? (
                 t('ownLateOne')
               ) : (
@@ -280,6 +294,8 @@ export function Tasks({
     onScreen: blocks.flatMap(tasksIn),
     inDates: (at) => filterByDate([at], range, now, 'ahead', () => ({ at })).shown.length > 0,
     onDone,
+    // One primary button: a panel with its own takes it from the page's.
+    plain: hand.openKey !== undefined,
   });
   const taskRow = (task: Task, block: Block, end?: preact.ComponentChildren) =>
     task.own ? (
@@ -311,8 +327,8 @@ export function Tasks({
       {own.top}
       {done && (
         <div class="box done">
-          <p class="tick" aria-hidden="true">
-            ✓
+          <p class="tick">
+            <Icon name="check" />
           </p>
           <p class="big">{t('noOpenHomework')}</p>
           <p class="muted">{t('tasksNewHint')}</p>

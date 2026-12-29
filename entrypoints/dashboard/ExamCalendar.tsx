@@ -1,4 +1,6 @@
 /** מערכת שעות > מבחנים: every exam on its day. The details stay in מבחנים וציונים. */
+import { CourseMark } from '../../components/CourseMark';
+import { Icon } from '../../components/Icon';
 import { examCalendar, lateSitting } from '../../lib/examCalendar';
 import { dayWords, israelDay } from '../../lib/israelTime';
 import type { MoodleTest } from '../../lib/moodle/moodleTests';
@@ -68,7 +70,10 @@ function ToldTile(props: { look: Look; told: MoodleTest; now: number; today: boo
       title={course.name}
     >
       <b>
-        <bdi>{course.name}</bdi>
+        <span>
+          <CourseMark colour={colorClass(look, course)} />
+          <bdi>{course.name}</bdi>
+        </span>
       </b>
       <span class="when">
         <bdi>{name}</bdi>
@@ -80,7 +85,8 @@ function ToldTile(props: { look: Look; told: MoodleTest; now: number; today: boo
       </span>
       {soon && (
         <span class="pill warn">
-          ◷ <bdi>{day}</bdi>
+          <Icon name="clock" />
+          <bdi>{day}</bdi>
         </span>
       )}
     </a>
@@ -117,7 +123,10 @@ function Tile(props: { look: Look; it: Ahead; now: number; today: boolean }) {
       title={name}
     >
       <b>
-        <bdi>{name}</bdi>
+        <span>
+          <CourseMark colour={colorClass(look, course)} />
+          <bdi>{name}</bdi>
+        </span>
       </b>
       <span class="when">
         {sitting && (
@@ -138,7 +147,8 @@ function Tile(props: { look: Look; it: Ahead; now: number; today: boolean }) {
       ) : (
         soon && (
           <span class="pill warn">
-            ◷ <bdi>{day}</bdi>
+            <Icon name="clock" />
+            <bdi>{day}</bdi>
           </span>
         )
       )}
@@ -213,7 +223,7 @@ export function ExamCalendar(props: {
                     </bdi>
                     <bdi class="long">{shortDay(cell.at)}</bdi>
                   </span>
-                  {cell.today && <span class="pill cal-today">{t('group_today')}</span>}
+                  {cell.today && <strong class="cal-today">{t('group_today')}</strong>}
                   {cell.exams.map((it) =>
                     'told' in it ? (
                       <ToldTile

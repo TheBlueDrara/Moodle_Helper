@@ -1,4 +1,5 @@
 /** מערכת שעות: the coming lessons by day, the exam calendar, or a semester's week. */
+import { CourseMark } from '../../components/CourseMark';
 import { Fragment } from 'preact';
 import { useState } from 'preact/hooks';
 import { ChangeLink } from '../../components/Page';
@@ -101,6 +102,7 @@ function Card(props: { look: Look; it: Shown; colour: string; date?: boolean }) 
         </bdi>
         {slot.isNew && <span class="new">{t('newMark')}</span>}
       </b>
+      <CourseMark colour={colour} />
       {course ? <CourseLink look={look} course={course} /> : <bdi>{name}</bdi>}
       <Place slot={slot} />
       {slot.running && (
@@ -359,7 +361,7 @@ export function Week(props: Props) {
                 <section key={day}>
                   <h3>
                     <bdi>{shortDay(own[0]!.slot.start)}</bdi>
-                    {day === today && <span class="pill cal-today">{t('group_today')}</span>}
+                    {day === today && <strong class="cal-today">{t('group_today')}</strong>}
                     {day === today + 1 && (
                       <span class="muted">
                         {' '}

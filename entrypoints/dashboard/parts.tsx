@@ -1,8 +1,9 @@
 /** The pieces that more than one tab uses. */
+import { CourseMark } from '../../components/CourseMark';
 import type { ComponentChildren } from 'preact';
 import { useRef } from 'preact/hooks';
 import { colorClass as slotClass } from '../../lib/courseColor';
-import { dayWords, israelDate } from '../../lib/israelTime';
+import { dayAndTime as israelDayAndTime, dayWords, israelDate } from '../../lib/israelTime';
 import { courseUrl } from '../../lib/moodle/search';
 import { t } from '../../lib/page';
 import type { Lines } from './usePress';
@@ -22,7 +23,7 @@ export const clock = (at: number) =>
   israelDate(at, t('locale'), { hour: '2-digit', minute: '2-digit' });
 export const shortDay = (at: number) =>
   israelDate(at, t('locale'), { weekday: 'short', day: 'numeric', month: 'short' });
-export const dayAndTime = (at: number) => `${shortDay(at)} ${clock(at)}`;
+export const dayAndTime = (at: number) => israelDayAndTime(at, t('locale'));
 /** "24 Dec" */
 export const mediumDay = (at: number) =>
   israelDate(at, t('locale'), { day: 'numeric', month: 'short' });
@@ -59,7 +60,10 @@ export function Group(props: {
   return (
     <section class={`group ${colorClass(look, course)}`}>
       <div class="name">
-        <h2>{course ? <CourseLink look={look} course={course} /> : <bdi>{name}</bdi>}</h2>
+        <h2>
+          <CourseMark colour={colorClass(look, course)} />
+          {course ? <CourseLink look={look} course={course} /> : <bdi>{name}</bdi>}
+        </h2>
         {!course && <p class="muted">{t('courseUnknown')}</p>}
       </div>
       <div class="body">{children}</div>
@@ -151,16 +155,17 @@ export function CourseCard(props: {
   gone?: boolean;
 }) {
   const { look, course, name, id, opened, lines, children, after, gone } = props;
+  const color = gone ? 'none' : colorClass(look, course);
   const head = (
     <>
       <h2 title={course?.fullName}>
+        <CourseMark colour={color} />
         <bdi>{course?.name ?? name}</bdi>
       </h2>
       {!course && <span class="muted">{t('courseUnknown')}</span>}
       {lines}
     </>
   );
-  const color = gone ? 'none' : colorClass(look, course);
   const classes = ['item course-card', color, !children && 'flat', props.class];
   return (
     <div class={classes.filter(Boolean).join(' ')} data-course={course?.id}>
@@ -340,7 +345,7 @@ export function When(props: { at: number; time?: string }) {
       <bdi>{date}</bdi>
       {time && (
         <>
-          {' '}
+          {', '}
           <bdi dir="ltr">{time}</bdi>
         </>
       )}

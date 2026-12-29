@@ -1,3 +1,4 @@
+import { CourseMark } from '../../components/CourseMark';
 import { colorClass } from '../../lib/courseColor';
 import { t } from '../../lib/page';
 import type { Cache } from '../../lib/moodle/refresh';
@@ -69,6 +70,7 @@ export function Courses(props: {
               rel="noreferrer"
             >
               <b>
+                <CourseMark colour={colorClass(colors, id)} />
                 <bdi>{name}</bdi>
               </b>
             </a>

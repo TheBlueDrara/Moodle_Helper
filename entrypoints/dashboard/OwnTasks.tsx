@@ -1,4 +1,5 @@
 /** The student's own tasks in the tasks tab (docs/OWN-TASKS.md): their rows and their one form. */
+import { Icon } from '../../components/Icon';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { OwnMark } from '../../components/Page';
 import { dayWords, israelDate } from '../../lib/israelTime';
@@ -13,7 +14,14 @@ import { Cap, Row } from './parts';
 /** In days, never in hours: an own task has no hour. */
 export function ownLeft(at: number, now: number) {
   const day = <bdi>{dayWords(at, now, t('locale')).day}</bdi>;
-  return dueSoon(at, now) ? <span class="pill warn">◷ {day}</span> : day;
+  return dueSoon(at, now) ? (
+    <span class="pill warn">
+      <Icon name="clock" />
+      {day}
+    </span>
+  ) : (
+    day
+  );
 }
 
 interface Fields {
@@ -46,9 +54,20 @@ interface Props {
   inDates: (at: number) => boolean;
   /** A task is about to be marked as done: it keeps its place. */
   onDone: (id: number) => void;
+  /** Another open panel has the primary button. */
+  plain?: boolean;
 }
 
-export function useOwnTasks({ baseUrl, now, courses, blocks, onScreen, inDates, onDone }: Props) {
+export function useOwnTasks({
+  baseUrl,
+  now,
+  courses,
+  blocks,
+  onScreen,
+  inDates,
+  onDone,
+  plain,
+}: Props) {
   const [form, setForm] = useState<Form>();
   const [status, setStatus] = useState<{ text: string; seen?: boolean }>();
   const [tickFailed, setTickFailed] = useState<number>();
@@ -347,7 +366,12 @@ export function useOwnTasks({ baseUrl, now, courses, blocks, onScreen, inDates, 
 
   return {
     button: !!courses?.length && (
-      <button type="button" class="own-add" data-at="add" onClick={() => open()}>
+      <button
+        type="button"
+        class={form || plain ? 'own-add' : 'own-add primary'}
+        data-at="add"
+        onClick={() => open()}
+      >
         {t('ownAdd')}
       </button>
     ),
@@ -399,7 +423,10 @@ export function useOwnTasks({ baseUrl, now, courses, blocks, onScreen, inDates, 
               {done ? (
                 t('ownIsDone')
               ) : own.at < now ? (
-                <span class="pill bad">! {t('lineOverdue')}</span>
+                <span class="pill bad">
+                  <Icon name="circle-alert" />
+                  {t('lineOverdue')}
+                </span>
               ) : (
                 ownLeft(own.at, now)
               )}

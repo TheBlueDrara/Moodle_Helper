@@ -1,4 +1,5 @@
 /** מבחנים וציונים: exams, the tests of מידע-נט and everything that has a grade. */
+import { Icon } from '../../components/Icon';
 import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import { dayWords, israelDay } from '../../lib/israelTime';
@@ -329,7 +330,8 @@ function ExamRow(props: {
   const { was } = exam;
   const days = soon ? (
     <span class="pill warn">
-      ◷ <bdi>{day}</bdi>
+      <Icon name="clock" />
+      <bdi>{day}</bdi>
     </span>
   ) : (
     <bdi>{day}</bdi>
@@ -531,7 +533,8 @@ function examLines({ exams }: Block, view: TestsView, now: number, noRooms: bool
   const date = <bdi>{exam.timed ? dayAndTime(exam.start) : shortDay(exam.start)}</bdi>;
   const left = soon ? (
     <span class="pill warn">
-      ◷ <bdi>{day}</bdi>
+      <Icon name="clock" />
+      <bdi>{day}</bdi>
     </span>
   ) : (
     <bdi>{day}</bdi>
@@ -649,7 +652,8 @@ function gradeLines(block: Block, now: number) {
         {appeal < Infinity && (
           <span class="card-line shut">
             <span class="pill warn">
-              ◷ {t('cardAppeal')} <bdi>{shortDay(appeal)}</bdi>
+              <Icon name="clock" />
+              {t('cardAppeal')} <bdi>{shortDay(appeal)}</bdi>
             </span>
           </span>
         )}
@@ -780,7 +784,13 @@ export function Tests(props: Props) {
             </>
           )}
           {needTests && <p>{t('testsOpenHint')}</p>}
-          {needTests && (needExams ? <YedionLink /> : <YedionLink button />)}
+          {/* Plain where "load the grades" below is the primary button. */}
+          {needTests &&
+            (needExams || (view === 'grades' && !gradeItems.length) ? (
+              <YedionLink />
+            ) : (
+              <YedionLink button />
+            ))}
         </div>
       )}
       {tools.examLine('exams-main')}

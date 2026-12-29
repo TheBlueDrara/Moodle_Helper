@@ -47,6 +47,10 @@ export function israelDate(at: number, locale: string, options: Intl.DateTimeFor
   return format.format(at);
 }
 
+/** The one form of a date with an hour: "Mon, 28 Dec, 20:15". */
+export const dayAndTime = (at: number, locale: string) =>
+  `${israelDate(at, locale, { weekday: 'short', day: 'numeric', month: 'short' })}, ${israelDate(at, locale, { hour: '2-digit', minute: '2-digit' })}`;
+
 /** "tomorrow" and "Thu, 24 Dec", by the calendar day in Israel. */
 export const dayWords = (at: number, now: number, locale: string) => ({
   day: new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(

@@ -1,3 +1,4 @@
+import { Icon } from '../../components/Icon';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { PREFIX } from '../../lib/courseName';
 import { dayWords, israelDay } from '../../lib/israelTime';
@@ -22,7 +23,6 @@ import {
   Cap,
   ColHead,
   CourseCard,
-  mediumDate,
   mediumDay,
   NewCount,
   Row,
@@ -55,7 +55,14 @@ function MarathonDay({ at, now }: { at: number; now: number }) {
     <>
       {days >= 0 && (
         <>
-          {days < 2 ? <span class="pill warn">◷ {day}</span> : day}
+          {days < 2 ? (
+            <span class="pill warn">
+              <Icon name="clock" />
+              {day}
+            </span>
+          ) : (
+            day
+          )}
           {' · '}
         </>
       )}
@@ -101,7 +108,7 @@ function PostRow(props: { post: Post; withTopic: boolean; bold: boolean; now: nu
         post.at !== undefined && (
           <span class="muted">
             <Cap k="colPosted" />
-            <bdi>{mediumDate(post.at)}</bdi>
+            <bdi>{mediumDay(post.at)}</bdi>
           </span>
         )
       }
@@ -143,7 +150,8 @@ function lines(posts: Post[], now: number) {
       {marathon < Infinity && (
         <span class="card-line shut">
           <span class={israelDay(marathon) - today < 2 ? 'pill warn' : undefined}>
-            ◷ {t('cardMarathon')} <bdi>{dayWords(marathon, now, t('locale')).day}</bdi>
+            <Icon name="clock" />
+            {t('cardMarathon')} <bdi>{dayWords(marathon, now, t('locale')).day}</bdi>
           </span>
         </span>
       )}

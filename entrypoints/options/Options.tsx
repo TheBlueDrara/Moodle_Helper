@@ -1,3 +1,4 @@
+import { Icon } from '../../components/Icon';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { DEFAULT_MOODLE_URL } from '../../lib/moodle/moodleUrl';
 import { t } from '../../lib/page';
@@ -25,7 +26,7 @@ const ERROR_KEYS = {
   failed: 'saveFailed',
 } as const;
 
-/** "✓ נשמר" beside the control that was changed, only once the save worked. */
+/** "נשמר" with its check beside the control that was changed, only once the save worked. */
 function useSaved() {
   const [said, setSaid] = useState<{ ok: boolean }>();
   useEffect(() => {
@@ -38,7 +39,8 @@ function useSaved() {
     // Always there, or a screen reader misses the first words put in it.
     mark: (
       <span role="status" class={said && !said.ok ? 'error' : 'ok-mark'}>
-        {said && (said.ok ? `✓ ${t('savedMark')}` : t('saveFailed'))}
+        {said?.ok && <Icon name="check" />}
+        {said && t(said.ok ? 'savedMark' : 'saveFailed')}
       </span>
     ),
     said: () => setSaid({ ok: true }),
@@ -113,7 +115,7 @@ function Reminders() {
         {lead.mark}
       </div>
       <p id="exam-hint" class="muted">
-        {t('examReminderHint')} {t('appealReminderHint')} {t('ownReminderHint')}
+        {t('examReminderHint')} {t('ownReminderHint')}
       </p>
     </>
   );
@@ -268,8 +270,8 @@ function Display() {
 
 const nothing = async () => ({});
 
-/** Connecting, and the only place that disconnects and deletes. */
-function Yedion({ access }: { access?: boolean }) {
+/** Connecting, and the only place that disconnects and deletes. `plain`: not the page's next step. */
+function Yedion({ access, plain }: { access?: boolean; plain?: boolean }) {
   const [asking, setAsking] = useState(false);
   const [focus, focusNext] = useFocusNext();
   const cancel = () => {
@@ -283,7 +285,8 @@ function Yedion({ access }: { access?: boolean }) {
       {access ? (
         <>
           <p>
-            <span class="pill ok">✓ {t('yedionConnected')}</span>
+            <Icon name="check" />
+            {t('yedionConnected')}
           </p>
           <p class="muted" id="yedion-deletes">
             {t('yedionDeletes')}
@@ -329,7 +332,12 @@ function Yedion({ access }: { access?: boolean }) {
       ) : (
         <>
           <p>{t('yedionFor')}</p>
-          <button type="button" class="primary" ref={focus('connect')} onClick={requestYedion}>
+          <button
+            type="button"
+            class={plain ? undefined : 'primary'}
+            ref={focus('connect')}
+            onClick={requestYedion}
+          >
             {t('testsConnect')}
           </button>
         </>
@@ -380,7 +388,7 @@ export function Options() {
       <div class="set connected">
         {closed && (
           <p>
-            <span aria-hidden="true">✓ </span>
+            <Icon name="check" />
             {t('connectedTo')}
             <bdi>{setup.baseUrl}</bdi>
           </p>
@@ -459,11 +467,11 @@ export function Options() {
     </section>
   );
   const display = <Display key="display" />;
-  const card = <Yedion key="yedion" access={yedion} />;
+  const card = <Yedion key="yedion" access={yedion} plain={!closed || fresh} />;
   const welcome = (
     <section class="card" key="welcome">
       <p class="ok-mark">
-        <span aria-hidden="true">✓ </span>
+        <Icon name="check" />
         {t('moodleConnected')}
       </p>
       <p>
@@ -474,7 +482,7 @@ export function Options() {
     </section>
   );
   return (
-    <main>
+    <main class="settings">
       <h1>{t('settingsTitle')}</h1>
       {/* What people come to change is first; a missing connection comes before it. */}
       {!connected

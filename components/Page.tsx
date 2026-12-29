@@ -9,6 +9,7 @@ import { RELOADABLE } from '../lib/reloadable';
 import { checkMinutes } from '../lib/settings';
 import { useBroken } from '../lib/useBroken';
 import { useSetup } from '../lib/useSetup';
+import { Icon } from './Icon';
 
 const ERROR_KEYS: Record<MoodleErrorCode, string> = {
   NOT_LOGGED_IN: 'notLoggedIn',
@@ -36,7 +37,7 @@ export function ChangeLink({ change, short }: { change: Change; short?: boolean 
 /** On every screen where an own task is shown, so it never looks like Moodle's. */
 export const OwnMark = () => (
   <span class="pill plain">
-    <span aria-hidden="true">✎ </span>
+    <Icon name="pencil" />
     {t('ownMark')}
   </span>
 );
@@ -179,6 +180,15 @@ export function useMoodleData<R extends { ok: true }, T>(
   return { data, error, loading, refresh };
 }
 
+export const Skeleton = () => (
+  <div class="skeleton">
+    <span class="sr">{t('loading')}</span>
+    <div />
+    <div />
+    <div />
+  </div>
+);
+
 /** `saved`: older data is shown under the notice. */
 export function ErrorNotice(props: { error: MoodleErrorCode; baseUrl: string; saved: boolean }) {
   const { error, baseUrl, saved } = props;
@@ -242,7 +252,7 @@ export function Header(props: {
             <span role="status" class="said">
               {said && (
                 <>
-                  <span aria-hidden="true">✓ </span>
+                  <Icon name="check" />
                   {t(said)}
                 </>
               )}

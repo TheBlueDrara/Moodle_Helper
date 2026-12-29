@@ -2,6 +2,7 @@
  * The one long job (the smaller copy, the sound, or all the recordings of a course) and its bar at
  * the bottom of the window (docs/VIDEO.md). The state lives in `App`, so it goes on over every tab.
  */
+import { Icon } from '../../components/Icon';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import {
   came,
@@ -668,7 +669,12 @@ function QueueBar({ long, batch }: { long: ReturnType<typeof useLongJob>; batch:
           </>
         )}
         {phase === 'paused' && <p>{paused}</p>}
-        {!active && <p>{result}</p>}
+        {!active && (
+          <p>
+            {!short && <Icon name="check" />}
+            {result}
+          </p>
+        )}
       </div>
       {active ? (
         <>

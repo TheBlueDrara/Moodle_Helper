@@ -1,4 +1,5 @@
 /** A preview of what goes in the calendar file, and the button that makes it in this page. */
+import { Skeleton } from '../../components/Page';
 import { Fragment } from 'preact';
 import { useState } from 'preact/hooks';
 import { calendarEvents, fileName, icsText, type CalEvent } from '../../lib/calendar';
@@ -13,6 +14,8 @@ import { savedState } from '../../lib/tabs';
 import { clock, fullDate, Notice, When } from './parts';
 
 interface Props {
+  /** The view above has the page's primary button. */
+  plain?: boolean;
   yedion?: { access: boolean; exams?: Saved<Exam> };
   items?: Item[];
   courses?: Tracker['courses'];
@@ -142,7 +145,7 @@ function ExamNotices(props: {
   rows: number;
 }) {
   const { yedion, exams, rows } = props;
-  if (!yedion) return <p>{t('loading')}</p>;
+  if (!yedion) return <Skeleton />;
   const none = <strong>{t('calNoExams')}</strong>;
   // The button that loads them is there.
   const load = <a href="#tests/exams">{t('calLoadExams')}</a>;
@@ -185,7 +188,7 @@ function ExamNotices(props: {
 }
 
 export function Calendar(props: Props) {
-  const { yedion, items, tasksFetchedAt, tasksLoading, tasksError } = props;
+  const { yedion, items, tasksFetchedAt, tasksLoading, tasksError, plain } = props;
   const now = Date.now();
   const ahead = (yedion?.exams?.items ?? [])
     .filter((e) => israelDay(e.start) >= israelDay(now))
@@ -250,7 +253,7 @@ export function Calendar(props: Props) {
               {events.overdue && <p class="muted">{t('calOverdue')}</p>}
               {mine > 0 && <p class="muted">{t('calOwnAllDay')}</p>}
               {!items && tasksLoading ? (
-                <p>{t('loading')}</p>
+                <Skeleton />
               ) : (
                 tasksError && (
                   <Notice>
@@ -305,7 +308,7 @@ export function Calendar(props: Props) {
               {any && <p class="muted">{t('calNotIncluded')}</p>}
               <button
                 type="button"
-                class="primary"
+                class={plain ? 'cal-save' : 'cal-save primary'}
                 disabled={busy || !count}
                 onClick={(e) => {
                   // The second click of a double click must not save a second file.

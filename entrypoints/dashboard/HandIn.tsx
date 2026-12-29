@@ -1,4 +1,5 @@
 /** Handing in one file from a homework row (docs/SUBMIT.md): the button, the panel, the marks. */
+import { Icon } from '../../components/Icon';
 import { Fragment } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { dayWords } from '../../lib/israelTime';
@@ -819,7 +820,8 @@ export function useHandIn({ baseUrl, shown, onHandedIn }: Props) {
             {result(
               <p>
                 <strong>
-                  ✓ {t('handDone')} <bdi>{(out as { name: string }).name}</bdi>
+                  <Icon name="check" />
+                  {t('handDone')} <bdi>{(out as { name: string }).name}</bdi>
                 </strong>
               </p>,
             )}
@@ -1006,12 +1008,25 @@ export function useHandIn({ baseUrl, shown, onHandedIn }: Props) {
       const under = !!mine && box();
       // The page's clock stands still while the panel is open, and its texts already say "late".
       if (mine && list === 'open' && task.due !== undefined && task.due < Date.now()) {
-        end = <span class="pill bad">! {t('lineOverdue')}</span>;
+        end = (
+          <span class="pill bad">
+            <Icon name="circle-alert" />
+            {t('lineOverdue')}
+          </span>
+        );
       }
       // Beside a chosen file it would read as a second way to hand in.
       const hidden = !!mine && !!(mine.file || mine.step);
       if (mark === 'done')
-        return { end: <span class="pill ok">✓ {t('handMarkDone')}</span>, under };
+        return {
+          end: (
+            <span class="pill ok">
+              <Icon name="check" />
+              {t('handMarkDone')}
+            </span>
+          ),
+          under,
+        };
       if (mark) {
         return {
           end: (

@@ -80,8 +80,8 @@ test('what can be tried again', () => {
 });
 
 test('the words of the end, for one and for many', () => {
-  expect(summary(['done'], 1, false)).toBe('✓ ההקלטה ירדה למחשב.');
-  expect(summary(['done', 'done'], 2, false)).toBe('✓ 2 הקלטות ירדו למחשב.');
+  expect(summary(['done'], 1, false)).toBe('ההקלטה ירדה למחשב.');
+  expect(summary(['done', 'done'], 2, false)).toBe('2 הקלטות ירדו למחשב.');
   expect(summary(['done', 'done', 'save'], 3, false)).toBe('ירדו 2 מתוך 3 הקלטות.');
   expect(summary(['done', 'save'], 12, true)).toBe('ההורדה נעצרה. ירדה הקלטה אחת מתוך 12.');
   expect(summary(['save'], 1, false)).toBe('לא ירדה אף הקלטה.');

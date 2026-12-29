@@ -2,11 +2,13 @@
 
 State on 2026-12-29. **Newest first: read the next block, then the older ones.** Rules for working here are in [CLAUDE.md](../CLAUDE.md); the full plan is in [MILESTONES.md](MILESTONES.md).
 
+**29 December, merged: everything up to 1.9.2 is in `main`** (user: "it works, merge everything into main"), with `fix/github-checks`. The merged branches are deleted, so "not merged" and "waits for the user's yes" in the blocks below are history. **Next:** the restyle by the 30 rules ([PLANNED.md](PLANNED.md), item 4), when the user says so.
+
 **29 December, last: 1.9.2 waits for the user's yes.** Branch `fix/ask-as-typed`, on top of 1.9.1, **not merged**, in `.output/chrome-mv3`. The שעת קבלה message gets a paragraph for each line, as when typed. **Not proven to be the cause** of the one-word message: that takes a real request ([D7-SEND.md](D7-SEND.md), last section).
 
-**29 December, later: 1.9.1 waits for the user's yes.** Branch `fix/stuck-conversion`, on top of 1.9.0, **not merged**. A sound-only file or a smaller copy that goes silent is started again once ([VIDEO.md](VIDEO.md), last section). The cause was not found. Nothing the user sees was added, so no `ux-expert`. Also new: 30 style rules from the user in `.claude/agents/ux-expert.md`, and a restyle by them for the next version ([PLANNED.md](PLANNED.md), item 5), not started.
+**29 December, later: 1.9.1 waits for the user's yes.** Branch `fix/stuck-conversion`, on top of 1.9.0, **not merged**. A sound-only file or a smaller copy that goes silent is started again once ([VIDEO.md](VIDEO.md), last section). The cause was not found. Nothing the user sees was added, so no `ux-expert`. Also new: 30 style rules from the user in `.claude/agents/ux-expert.md`, and a restyle by them for the next version ([PLANNED.md](PLANNED.md), item 4), not started.
 
-**29 December: 1.9.0 is built into `.output/chrome-mv3`** and waits for the user's first real long recording ([PLANNED.md](PLANNED.md), item 4). 1022 unit and 57 browser tests pass. To go back: `.output/moodle-helper-1.8.0-chrome.zip`.
+**29 December: 1.9.0 is built into `.output/chrome-mv3`** and waits for the user's first real long recording. 1022 unit and 57 browser tests pass. To go back: `.output/moodle-helper-1.8.0-chrome.zip`.
 
 **27 December, 21:58: new file [PLANNED.md](PLANNED.md)** with the features the user wants later (user: only plan, no code now). Memory was measured: normal, numbers are there. Seen by the user on the real site: an assignment they handed in left the list at once.
 

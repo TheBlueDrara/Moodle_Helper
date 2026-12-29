@@ -31,14 +31,7 @@ Measured on 2026-12-27 with 1.8.0, real saved course data, no network, Chromium 
 
 Seen twice in tests on 2026-12-27, on a busy computer, never on the real site. Since 1.9.1 such a job is started again by itself, once. **The cause is still not known.** What was tried is in [VIDEO.md](VIDEO.md), "When it goes silent". Look again only if it is seen again.
 
-## 4. Long recordings in parts: give it to the user and try it
-
-User, 2026-12-28: still gets "ההקלטה ארוכה מדי להקטנה עד 200 MB", "it did not slice it up".
-
-- **Why:** their Chrome had 1.8.0. The slicing is 1.9.0, on `feature/split-long-recordings`, built into `.output/chrome-mv3` on 2026-12-29. In 1.9.0 this message no longer exists.
-- **To do:** the user reloads and tries this same recording. Check that all parts came, that each is under 200 MB, and that sound and picture match in part 2.
-
-## 5. Next version: restyle everything by the 30 style rules
+## 4. Next version: restyle everything by the 30 style rules
 
 User, 2026-12-29: "in the next version restyle everything according to this rules". The rules are in [ux-expert.md](../.claude/agents/ux-expert.md), "Style rules".
 

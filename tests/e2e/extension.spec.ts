@@ -5196,6 +5196,86 @@ test('all the recordings of a course, made small and as sound, saved from Moodle
   videos.close();
 });
 
+test('a conversion that goes silent is started again by itself, once', async ({ moodle }, info) => {
+  test.setTimeout(90_000);
+  const q = await recordingsQueue(info, moodle);
+  const { videos, context, page, card, button, panel, bar, tabs, clean, files } = q;
+  const maker = await context.newPage();
+  await maker.goto(`${moodle.url}/login`);
+  videos.state.file = await makeVideo(maker, { seconds: 5 });
+  await maker.close();
+  await page.bringToFront();
+  // The first `silent` runs say 100% and then nothing. Their minute of waiting is made short.
+  await page.evaluate(() => {
+    const w = window as unknown as { silent: number; runs: number };
+    const connect = chrome.tabs.connect.bind(chrome.tabs);
+    const later = window.setTimeout.bind(window);
+    let quiet = false;
+    window.setTimeout = ((f: () => void, ms?: number) =>
+      later(f, quiet && ms === 60_000 ? 1000 : ms)) as typeof window.setTimeout;
+    chrome.tabs.connect = ((...args: Parameters<typeof connect>) => {
+      w.runs++;
+      quiet = w.silent-- > 0;
+      if (!quiet) return connect(...args);
+      return {
+        onMessage: {
+          addListener: (f: (note: object) => void) =>
+            later(() => f({ type: 'progress', done: 1 }), 100),
+        },
+        onDisconnect: { addListener: () => {} },
+        postMessage: () => {},
+        disconnect: () => {},
+      };
+    }) as unknown as typeof connect;
+  });
+  const silent = (n: number) =>
+    page.evaluate((n) => void Object.assign(window, { silent: n, runs: 0 }), n);
+  const runs = () => page.evaluate(() => (window as unknown as { runs: number }).runs);
+
+  // In a queue: both recordings come, each once.
+  await silent(1);
+  await button.click();
+  await panel.getByLabel('איכות').selectOption({ label: 'רק קול' });
+  await panel.locator('.nb-files input').nth(2).uncheck();
+  await panel.locator('.nb-files input').nth(3).uncheck();
+  await panel.locator('.ask-acts .primary').click();
+  await expect(bar).toContainText('שומרים את הקול: 100%.');
+  await expect(bar).toContainText('✓ 2 הקלטות ירדו למחשב.', { timeout: 30_000 });
+  expect(await runs()).toBe(3);
+  await clean();
+  expect(files()).toHaveLength(2);
+  await bar.getByRole('button', { name: 'סגירה' }).click();
+
+  // Silent again after the restart: it says so, and does not go on for ever.
+  const one = async () => {
+    await card
+      .locator('.row')
+      .nth(1)
+      .getByRole('button', { name: /^הורדה/ })
+      .click();
+    await card.getByLabel('איכות').selectOption({ label: 'רק קול' });
+    await card.getByRole('button', { name: 'התחלת ההורדה' }).click();
+  };
+  await silent(9);
+  await one();
+  await expect(bar).toContainText('שמירת הקול נכשלה', { timeout: 30_000 });
+  expect(await runs()).toBe(2);
+  await clean();
+  await bar.getByRole('button', { name: 'סגירה' }).click();
+
+  // A cancel while it is silent does not start another.
+  await silent(9);
+  await one();
+  await expect(bar).toContainText('שומרים את הקול: 100%.');
+  await bar.getByRole('button', { name: 'ביטול' }).click();
+  await expect(bar).toContainText('הפעולה בוטלה');
+  await clean();
+  expect(await runs()).toBe(1);
+  expect(tabs()).toHaveLength(0);
+  expect(files()).toHaveLength(2);
+  videos.close();
+});
+
 /**
  * A lesson too long for one file. The split needs `seconds * (sound + 40 kbps)` over the 165 MB that
  * are aimed at, so instead of a switch in the code the video is ten hours long, with a picture every

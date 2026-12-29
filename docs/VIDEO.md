@@ -326,3 +326,14 @@ Not chosen: sound encoded again (worse voice, and not every Chrome can encode AA
 - Names end with the part and how many there are. The bar shows which part runs, and one progress for the whole lesson.
 - Stopped or failed after a part was saved: the bar says that this part is saved, never "לא נשמר קובץ". Another try goes on from the missing part.
 - "Too long" is gone, also from the queue of a course.
+
+## When it goes silent (1.9.1)
+
+Seen twice in tests on 2026-12-27: the second sound file of a queue stood at 100%, and Chrome never got a file. No message for a minute counts as stuck. Now a new tab starts it again, once for each recording; silent again, it says that it failed, as before.
+
+**Not reproduced on 2026-12-29,** so the cause is not known. No stall in:
+
+- about 1200 sound files in the test browser, alone and in a queue, with up to six browsers, in fresh and in warm ones, and beside others that encode video;
+- 885 runs of the library's copy in Node, with the file in pieces of random size and delay.
+
+That the script "sends no end" was a conclusion; what was seen is only the 100% and the missing file. "100%" is rounded, so it can also be the last 0.15 seconds of a 30 second file.

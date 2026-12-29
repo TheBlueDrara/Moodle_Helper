@@ -27,9 +27,9 @@ Measured on 2026-12-27 with 1.8.0, real saved course data, no network, Chromium 
 - **Probably the heavy part, not measured:** making a recording smaller. From the code, the finished file (up to 200 MB) is held in memory, and copied once more when it is saved.
 - **To do:** measure that and a refresh with a login. If it is high, write the file to disk while it is made. Leave the rest alone.
 
-## 3. Sound only sometimes stops at 100%
+## 3. Why sound only sometimes stops at 100%
 
-Found in tests, 2026-12-27: seen twice in about 25 test runs, on a busy computer, never on the real site. The script in the video tab sends no end and Chrome gets no file; after a minute the bar says it failed and offers another try. Find where the conversion stops, then fix it. The smaller copy may have it too.
+Seen twice in tests on 2026-12-27, on a busy computer, never on the real site. Since 1.9.1 such a job is started again by itself, once. **The cause is still not known.** What was tried is in [VIDEO.md](VIDEO.md), "When it goes silent". Look again only if it is seen again.
 
 ## 4. Long recordings in parts: give it to the user and try it
 

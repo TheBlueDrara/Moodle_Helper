@@ -25,6 +25,7 @@ The one list of what is being done and what comes next, kept by the `project-man
 8. **1.7.0**, built 2026-12-26, waits for the user's yes (user, 2026-12-26), branch `feature/download-all-files`: separate files save every type, also Excel, with a note for those NotebookLM does not take ([DOWNLOADS.md](DOWNLOADS.md)).
 9. **1.8.0**, built 2026-12-26, waits for the user's yes (user, 2026-12-26), branch `feature/download-course-recordings`: all the recordings of a course in one go, choosing which ones and the quality, with a note that it takes long ([VIDEO.md](VIDEO.md)).
 10. **1.9.0**, built 2026-12-27, waits for the user's yes (user, 2026-12-27, with a picture of "ההקלטה ארוכה מדי להקטנה": "need to somehow solve this"), branch `feature/split-long-recordings` on top of 1.8.0: a very long lesson is made smaller in two or more parts, each under 200 MB ([VIDEO.md](VIDEO.md)).
+11. **1.9.1**, built 2026-12-29, waits for the user's yes (user, 2026-12-29: "yes, fix the sound only bug"), branch `fix/stuck-conversion` on top of 1.9.0: a conversion that goes silent starts again once ([VIDEO.md](VIDEO.md)).
 
 Exact values for the look: [LOOK-VALUES.md](LOOK-VALUES.md).
 

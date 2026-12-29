@@ -4,6 +4,10 @@ What each version added. The Hebrew list for students is in [lib/releases.ts](..
 
 Built from 22 to 25 December 2026. Before 0.9.0 nothing was numbered.
 
+## 29 December 2026
+
+- **1.9.1** A smaller copy or a sound-only file that goes silent for a minute is started again by itself, once, in a new tab ([VIDEO.md](VIDEO.md)). Before, it failed and waited for a press. Why it goes silent is not known.
+
 ## 27 December 2026
 
 - **1.9.0** A lesson too long for one file under 200 MB is made smaller in the fewest equal parts that fit, each a video of its own, with the sound copied as it is ([VIDEO.md](VIDEO.md)). Each part runs in a Moodle tab of its own. After a failure or a cancel, the next try goes on from the missing part. Not yet tried on the real site.

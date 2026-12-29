@@ -114,7 +114,8 @@ async function full(pageUrl: string, name: string, to: Follow): Promise<End> {
   }
 }
 
-type Ended = { saved?: Saved } &
+/** `stuck`: it failed because the script went silent. */
+type Ended = { saved?: Saved; stuck?: true } &
   /** `of`: from one run. `sizes`: of the whole, one for each part. */
   (
     | { state: 'done' | 'small' | 'over'; bytes: number; of?: number; sizes?: number[] }
@@ -257,7 +258,7 @@ export function useLongJob() {
         watch();
         port!.postMessage(start);
       });
-      if (note === 'stuck') return { state: 'failed' };
+      if (note === 'stuck') return { state: 'failed', stuck: true };
       if (note === 'gone') {
         // A closed tab takes a moment to be gone.
         await new Promise((resolve) => setTimeout(resolve, 300));
@@ -324,8 +325,14 @@ export function useLongJob() {
     const sizes = [...(request.saved?.sizes ?? [])];
     let of = request.saved?.of ?? 1;
     const speed: { left?: number } = {};
+    let restarted = false;
     for (;;) {
       const end = await work(request, sizes.length + 1, show, cancelled, speed, queued);
+      // Rare, and the cause is not known (docs/VIDEO.md). A new tab gets it going, tried once.
+      if (end.stuck && !restarted && !stopped()) {
+        restarted = true;
+        continue;
+      }
       if (end.state !== 'done' && end.state !== 'over') {
         return { ...end, saved: sizes.length ? { of, sizes } : undefined };
       }

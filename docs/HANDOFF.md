@@ -1,6 +1,33 @@
 # Handoff: Moodle Helper
 
-State on 2026-12-26. **Newest first: read the next block, then the older ones.** Rules for working here are in [CLAUDE.md](../CLAUDE.md); the full plan is in [MILESTONES.md](MILESTONES.md).
+State on 2026-12-29. **Newest first: read the next block, then the older ones.** Rules for working here are in [CLAUDE.md](../CLAUDE.md); the full plan is in [MILESTONES.md](MILESTONES.md).
+
+**29 December, merged: everything up to 1.9.2 is in `main`** (user: "it works, merge everything into main"), with `fix/github-checks`. The merged branches are deleted, so "not merged" and "waits for the user's yes" in the blocks below are history. **Next:** the restyle by the 30 rules ([PLANNED.md](PLANNED.md), item 4), when the user says so.
+
+**29 December, last: 1.9.2 waits for the user's yes.** Branch `fix/ask-as-typed`, on top of 1.9.1, **not merged**, in `.output/chrome-mv3`. The שעת קבלה message gets a paragraph for each line, as when typed. **Not proven to be the cause** of the one-word message: that takes a real request ([D7-SEND.md](D7-SEND.md), last section).
+
+**29 December, later: 1.9.1 waits for the user's yes.** Branch `fix/stuck-conversion`, on top of 1.9.0, **not merged**. A sound-only file or a smaller copy that goes silent is started again once ([VIDEO.md](VIDEO.md), last section). The cause was not found. Nothing the user sees was added, so no `ux-expert`. Also new: 30 style rules from the user in `.claude/agents/ux-expert.md`, and a restyle by them for the next version ([PLANNED.md](PLANNED.md), item 4), not started.
+
+**29 December: 1.9.0 is built into `.output/chrome-mv3`** and waits for the user's first real long recording. 1022 unit and 57 browser tests pass. To go back: `.output/moodle-helper-1.8.0-chrome.zip`.
+
+**27 December, 21:58: new file [PLANNED.md](PLANNED.md)** with the features the user wants later (user: only plan, no code now). Memory was measured: normal, numbers are there. Seen by the user on the real site: an assignment they handed in left the list at once.
+
+**1.9.0 waits for the user's yes (27 December, 19:52): long lessons are made smaller in parts.** Branch `feature/split-long-recordings`, on top of 1.8.0, **not merged**.
+- **In it:** the end of [VIDEO.md](VIDEO.md). `partsOf` in `videoRate.ts`, the cut in `videoConvert.ts`, the loop `all()` in `JobBar.tsx`.
+- **Checked:** 1022 unit tests, 57 browser tests, `ux-expert`. **Not checked:** a real long recording, a login lost in the middle of one, three parts on screen.
+- **Known:** sound only sometimes stops at 100% in tests ([PLANNED.md](PLANNED.md), item 3). Older than 1.9.0. Starts again by itself since 1.9.1.
+- **Seen by the user on the real site:** the "חדש" mark on a new class file works.
+- **Order of merging, each after a yes:** `fix/github-checks`, 1.7.0, 1.8.0, 1.9.0, 1.9.1.
+
+**1.8.0 waits for the user's yes (26 December, 14:41): all the recordings of a course in one go.** Branch `feature/download-course-recordings`, on top of 1.7.0, pushed, **not merged**; `.output/chrome-mv3` holds it (with 1.7.0 in it). Merge 1.7.0 first.
+- **In it:** docs/VIDEO.md, last sections. The queue is in `JobBar.tsx`, `followDownload.ts` and `lib/moodle/videoQueue.ts`. A file counts only when Chrome says it is complete; tested for small and sound files too.
+- **Hidden page:** Chrome stretches a hidden page's timers to a minute, so the wait for a video page looks once more before it gives up and wakes when a tab changes. The dashboard holds a lock and is not discarded during a queue.
+- **Checked:** 1020 unit and 56 browser tests, `ux-expert`, clean install. **Not checked:** the real site (try two short recordings first), Chrome's "ask where to save" window, a queue of an hour, the real permission question.
+
+**1.7.0 waits for the user's yes (26 December, 14:24): separate files save every type, also Excel.** Branch `feature/download-all-files`, pushed, **not merged**.
+- **In it:** docs/DOWNLOADS.md, last two sections. Files NotebookLM does not take are saved and listed with the reason.
+- **Checked:** 1013 unit and 54 browser tests, `ux-expert`, clean install. **Not checked:** a download from the real Moodle (my window's login had run out).
+- **Also waiting for a yes:** branch `fix/github-checks`: browser tests on Israel's clock, checks on every branch, failed tests named. GitHub's checks pass there; on `main` two browser tests fail only because of the clock.
 
 **On GitHub since 26 December, 13:24:** `git@github.com:TheBlueDrara/Moodle_Helper.git`, public. Before the first push the whole history was compared with the real lecturers' names and all committed pictures were looked at: nothing personal. **From now on each feature has its own branch and is merged only after the user confirms it** (CLAUDE.md, "Branches"). 1.6.1 was already on `main` and still waits for the first real press.
 

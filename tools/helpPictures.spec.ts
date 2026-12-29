@@ -48,7 +48,7 @@ async function launch(profile: string) {
     args: [
       `--disable-extensions-except=${EXTENSION}`,
       `--load-extension=${EXTENSION}`,
-      `--host-resolver-rules=MAP mock.colman.ac.il 127.0.0.1, MAP wwwi.colman.ac.il 127.0.0.1:${yedion.port}, MAP colmanstreaming.openapp.co.il 127.0.0.1:${videos.port}`,
+      `--host-resolver-rules=MAP mock.colman.ac.il 127.0.0.1, MAP wwwi.colman.ac.il 127.0.0.1:${yedion.port}, MAP is.colman.ac.il 127.0.0.1:${yedion.port}, MAP colmanstreaming.openapp.co.il 127.0.0.1:${videos.port}`,
       '--no-proxy-server',
       '--ignore-certificate-errors',
     ],

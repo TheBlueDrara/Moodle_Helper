@@ -3,8 +3,15 @@ import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { ErrorNotice } from '../../components/Page';
 import { israelDate } from '../../lib/israelTime';
 import type { MoodleErrorCode } from '../../lib/moodle/moodleClient';
-import { listUrl, readCourse, type Problem, type Recording } from '../../lib/moodle/recordings';
+import {
+  listUrl,
+  readCourse,
+  type Problem,
+  type Recording,
+  type View,
+} from '../../lib/moodle/recordings';
 import { VIDEO_ORIGIN, videoName } from '../../lib/moodle/videoFile';
+import { estimate, pickLink, queueNames, type Quality } from '../../lib/moodle/videoQueue';
 import { t } from '../../lib/page';
 import { filterByDate, type Course } from '../../lib/tabs';
 import { ALL_DATES, DateLine, DateStatus } from './DateFilter';
@@ -95,6 +102,14 @@ const viewWords = (view: Recording['links'][number]['view']) =>
 type Link = Recording['links'][number] & { url: string };
 const linksOf = (r: Recording) => r.links.filter((l): l is Link => !!l.url);
 
+const nameOf = (r: Recording, course: Course, link: Link, small?: boolean) => [
+  course.name,
+  // Noon in Israel, so the same date in UTC.
+  r.day === undefined ? r.name : new Date(r.day).toISOString().slice(0, 10),
+  link.view && viewWords(link.view),
+  small ? t('recSuffixSmall') : undefined,
+];
+
 /** The one download that was asked for: its lesson, by the first link, and where it stands. */
 interface Job {
   key: string;
@@ -107,14 +122,6 @@ function useDownload(long: ReturnType<typeof useLongJob>) {
   const [job, setJob] = useState<Job>();
   const running = useRef(false);
   const trigger = useRef<HTMLElement | undefined>(undefined);
-
-  const nameOf = (r: Recording, course: Course, link: Link, small?: boolean) => [
-    course.name,
-    // Noon in Israel, so the same date in UTC.
-    r.day === undefined ? r.name : new Date(r.day).toISOString().slice(0, 10),
-    link.view && viewWords(link.view),
-    small ? t('recSuffixSmall') : undefined,
-  ];
 
   async function run(r: Recording, course: Course, link: Link) {
     if (running.current) return;
@@ -177,8 +184,6 @@ const SAID = {
   access: 'recAccess',
 };
 
-type Quality = 'full' | 'small' | 'sound';
-
 const HINTS = { full: 'recHintFull', small: 'recHintSmall', sound: 'recHintSound' };
 
 /** The panel under the row: the quality, the view when there are two, and the start. */
@@ -191,7 +196,8 @@ function Choose(props: { r: Recording; course: Course; download: ReturnType<type
   useEffect(() => first.current?.focus(), []);
   const hint = useId();
   const wait = useId();
-  const busy = quality !== 'full' && download.long.running;
+  // A queue of a whole course takes everything, full quality too.
+  const busy = download.long.batching || (quality !== 'full' && download.long.running);
   return (
     <div class="video-job" onKeyDown={(e) => e.key === 'Escape' && download.cancel()}>
       <div class="video-choice">
@@ -287,6 +293,206 @@ function Download(props: {
   );
 }
 
+/** Asked in one press, before anything else, or Chrome refuses. */
+const ACCESS = { permissions: ['downloads' as const], origins: [VIDEO_ORIGIN] };
+
+/** The line of a recording in the queue's list: what tells it from the others. */
+const labelOf = (r: Recording) =>
+  [
+    titleOf(r),
+    r.day === undefined && r.at !== undefined && `${t('recUploaded')} ${day(r.at)}`,
+    minutes(r.length),
+    // "קבוצה 2" stays on one line.
+    r.group.replaceAll(' ', '\u00a0'),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+/** The panel of a course's card: which recordings, in what quality, all one after another. */
+function AllPanel(props: {
+  course: Course;
+  /** What the date filter shows, and how many the course has. */
+  rows: Recording[];
+  total: number;
+  filtering: boolean;
+  baseUrl: string;
+  long: ReturnType<typeof useLongJob>;
+  close: () => void;
+}) {
+  const { course, rows, long, close } = props;
+  const [off, setOff] = useState<string[]>([]);
+  const [quality, setQuality] = useState<Quality>('full');
+  const [view, setView] = useState<View>('shared');
+  const [said, setSaid] = useState<'recAllPick' | 'nbRefused'>();
+  const [allowed, setAllowed] = useState(true);
+  const touched = useRef(false);
+  const title = useRef<HTMLHeadingElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const wait = useId();
+  useEffect(() => {
+    title.current?.focus();
+    void browser.permissions.contains(ACCESS).then(setAllowed);
+  }, []);
+  const usable = rows.filter((r) => linksOf(r).length);
+  const cant = rows.filter((r) => !linksOf(r).length);
+  const key = (r: Recording) => linksOf(r)[0]!.url;
+  const chosen = usable.filter((r) => !off.includes(key(r)));
+  const two = chosen.filter((r) => linksOf(r).length > 1).length;
+  const tick = (keys: string[], on: boolean) => {
+    touched.current = true;
+    setSaid(undefined);
+    setOff((old) => (on ? old.filter((k) => !keys.includes(k)) : [...old, ...keys]));
+  };
+
+  async function start() {
+    if (long.running) return;
+    if (!chosen.length) {
+      setSaid('recAllPick');
+      list.current?.querySelector('input')?.focus();
+      return;
+    }
+    // First: nothing may be awaited before it.
+    const asked = browser.permissions.request(ACCESS);
+    if (!(await asked.catch(() => false))) return setSaid('nbRefused');
+    const picked = chosen.map((r) => ({ r, link: pickLink(r.links, sound ? 'shared' : view)! }));
+    const names = (small: boolean) =>
+      queueNames(
+        picked.map(({ r, link }) => ({ parts: nameOf(r, course, link, small), group: r.group })),
+        sound ? 'm4a' : 'mp4',
+      );
+    const full = names(false);
+    const own = quality === 'small' ? names(true) : full;
+    close();
+    void long.startQueue(
+      {
+        kind: quality,
+        course: course.name,
+        baseUrl: props.baseUrl,
+        items: picked.map(({ r, link }, i) => ({
+          label: labelOf(r),
+          pageUrl: link.url,
+          name: own[i]!,
+          fullName: full[i]!,
+        })),
+      },
+      document.querySelector<HTMLElement>(`[data-at="rec-all-${course.id}"]`) ?? undefined,
+    );
+  }
+  const sound = quality === 'sound';
+
+  return (
+    <div
+      class="panelbox hand-in nb rec-all"
+      onKeyDown={(e) => e.key === 'Escape' && !touched.current && close()}
+    >
+      <h3 class="ask-title" ref={title} tabIndex={-1}>
+        {t('recAllButton')}
+      </h3>
+      <div class="video-choice">
+        <label>
+          {t('recQuality')}
+          <select value={quality} onChange={(e) => setQuality(e.currentTarget.value as Quality)}>
+            <option value="full">{t('recFull')}</option>
+            <option value="small">{t('recSmall')}</option>
+            <option value="sound">{t('recSound')}</option>
+          </select>
+        </label>
+        {!sound && two > 0 && (
+          <label>
+            {t('recView')}
+            <select value={view} onChange={(e) => setView(e.currentTarget.value as View)}>
+              <option value="shared">{t('recShared')}</option>
+              <option value="active">{t('recActive')}</option>
+            </select>
+          </label>
+        )}
+        {!sound && two > 0 && two < chosen.length && <p class="muted">{t('recAllOneView')}</p>}
+      </div>
+      <fieldset>
+        <legend>{t('nbWhat')}</legend>
+        {props.filtering && (
+          <p class="muted">
+            {t('recAllFiltered')} <bdi>{rows.length}</bdi> {t('recOf')} <bdi>{props.total}</bdi>{' '}
+            {t('recCount')}.
+          </p>
+        )}
+        <label class="nb-tick">
+          <input
+            type="checkbox"
+            checked={usable.length > 0 && chosen.length === usable.length}
+            onChange={(e) => tick(usable.map(key), e.currentTarget.checked)}
+          />
+          <span>
+            {t('nbAll')} (<bdi>{usable.length}</bdi>)
+          </span>
+        </label>
+        <div class="nb-files" ref={list}>
+          {usable.map((r) => (
+            <label key={key(r)} class="nb-tick">
+              <input
+                type="checkbox"
+                checked={!off.includes(key(r))}
+                onChange={(e) => tick([key(r)], e.currentTarget.checked)}
+              />
+              <bdi>{labelOf(r)}</bdi>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {cant.length > 0 && (
+        <details>
+          <summary>
+            {t('nbCant')} (<bdi>{cant.length}</bdi>)
+          </summary>
+          <ul>
+            {cant.map((r, i) => (
+              <li key={i}>
+                <bdi>{labelOf(r)}</bdi>
+                <span class="muted nb-why">{t('recNoLink')}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <p aria-live="polite">
+        {estimate(
+          quality,
+          chosen.map((r) => r.length),
+        )}
+      </p>
+      {!allowed && <p class="muted">{t('recAllAccess')}</p>}
+      {said && (
+        <p class="field-error" role="alert">
+          {t(said)}
+        </p>
+      )}
+      {long.running && <p id={wait}>{t('recBusy')}</p>}
+      <div class="ask-acts">
+        <button
+          type="button"
+          class="primary"
+          aria-disabled={long.running}
+          aria-describedby={long.running ? wait : undefined}
+          onClick={(e) => e.detail > 1 || void start()}
+        >
+          {!chosen.length ? (
+            t('nbGet')
+          ) : chosen.length === 1 ? (
+            t('recAllGetOne')
+          ) : (
+            <>
+              {t('nbGetMany')} <bdi>{chosen.length}</bdi> {t('recCount')}
+            </>
+          )}
+        </button>
+        <button type="button" onClick={close}>
+          {t('cancel')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function row(r: Recording, i: number, course: Course, download: ReturnType<typeof useDownload>) {
   const title = titleOf(r);
   const first = linksOf(r)[0]?.url;
@@ -362,6 +568,12 @@ export function Recordings(props: {
   const { results, progress, at, update } = useRecordings(look.baseUrl, open, ids);
   const opened = useRef(new Set<string>()).current;
   const download = useDownload(props.long);
+  /** The course whose "all recordings" panel is open. */
+  const [panel, setPanel] = useState<number>();
+  const closePanel = (id: number) => {
+    setPanel(undefined);
+    document.querySelector<HTMLElement>(`[data-at="rec-all-${id}"]`)?.focus();
+  };
   // Never saved: a forgotten filter must not hide anything after a reload.
   const [range, setRange] = useState(ALL_DATES);
 
@@ -429,7 +641,40 @@ export function Recordings(props: {
           )
         }
       >
-        {rows.length > 0 && <ul>{rows.map((r, i) => row(r, i, course, download))}</ul>}
+        {(rows.length > 0 || panel === course.id) && (
+          <>
+            {(panel === course.id || rows.filter((r) => linksOf(r).length).length > 1) && (
+              <p class="line">
+                <button
+                  type="button"
+                  data-at={`rec-all-${course.id}`}
+                  aria-label={`${t('recAllButton')}: ${course.name}`}
+                  aria-expanded={panel === course.id}
+                  onClick={(e) => {
+                    if (e.detail > 1) return;
+                    // While something long runs, its bar is what there is to see.
+                    if (props.long.running) return props.long.focus();
+                    setPanel(panel === course.id ? undefined : course.id);
+                  }}
+                >
+                  {t('recAllButton')}
+                </button>
+              </p>
+            )}
+            {panel === course.id && (
+              <AllPanel
+                course={course}
+                rows={rows}
+                total={read?.rows.length ?? 0}
+                filtering={filtering}
+                baseUrl={look.baseUrl}
+                long={props.long}
+                close={() => closePanel(course.id)}
+              />
+            )}
+            {rows.length > 0 && <ul>{rows.map((r, i) => row(r, i, course, download))}</ul>}
+          </>
+        )}
       </CourseCard>
     );
   }

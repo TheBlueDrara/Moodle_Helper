@@ -166,10 +166,10 @@ function editor(html = '', value = '') {
   return fake;
 }
 
-test('fills only an empty box, as escaped text with line breaks', async () => {
+test('fills only an empty box, as escaped text, a paragraph for each line', async () => {
   const fake = editor('<p><br></p>');
   expect(await fillEditor('א\n<img src=x> "ב"')).toBe('filled');
-  expect(fake.html).toBe('<p>א<br>&#60;img src=x&#62; &#34;ב&#34;</p>');
+  expect(fake.html).toBe('<p>א</p><p>&#60;img src=x&#62; &#34;ב&#34;</p>');
   expect(fake.save).toHaveBeenCalled();
 
   for (const [html, value] of [
@@ -185,20 +185,21 @@ test('fills only an empty box, as escaped text with line breaks', async () => {
 
 test('the edited text replaces only exactly what was put there', async () => {
   const fake = editor();
-  // The stand-in's text format, for the read back.
-  fake.getContent = (options?: object) =>
-    options ? fake.html.replace(/<br>/g, '\n').replace(/<[^>]*>/g, '') : fake.html;
   fake.save.mockImplementation(() => (document.querySelector('textarea')!.value = fake.html));
   expect(await fillEditor('א\nב')).toBe('filled');
   expect(await fillEditor('ג\nד', true)).toBe('filled');
-  expect(document.querySelector('textarea')!.value).toBe('<p>ג<br>ד</p>');
+  expect(document.querySelector('textarea')!.value).toBe('<p>ג</p><p>ד</p>');
+  expect(await fillEditor('ג\n\nד', true)).toBe('filled');
+  expect(fake.html).toBe('<p>ג</p><p>&nbsp;</p><p>ד</p>');
+
+  expect(await fillEditor('א & ב < ג', true)).toBe('filled');
 
   fake.html += '<p>של הסטודנט</p>';
   expect(await fillEditor('ה', true)).toBe('failed');
   expect(fake.html).toContain('של הסטודנט');
 
   // An editor that does not keep what it is given.
-  fake.html = '<p>ג<br>ד</p>';
+  fake.html = '<p>ג</p><p>&nbsp;</p><p>ד</p>';
   fake.setContent = () => {};
   expect(await fillEditor('ה', true)).toBe('failed');
 });

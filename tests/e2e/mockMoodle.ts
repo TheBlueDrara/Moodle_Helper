@@ -299,6 +299,8 @@ export async function startMoodle() {
     videoViews: 0,
     /** The `<video>` source on the video page; empty: the page has no video. */
     videoSrc: 'https://colmanstreaming.openapp.co.il/videos/lesson.mp4',
+    /** Video pages that have no video, by their id. */
+    videoBroken: [] as string[],
     /** When course 101's board and files last changed (seconds). */
     changedAt: Math.floor(Date.now() / 1000) - 3600,
     files: ['סיכום הרצאה 1'],
@@ -343,7 +345,7 @@ export async function startMoodle() {
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       // No preload: the test counts the requests for the file itself.
       res.end(
-        state.videoSrc
+        state.videoSrc && !state.videoBroken.includes(url.searchParams.get('id')!)
           ? `<video preload="none" controls><source src="${state.videoSrc}" type="video/mp4"></video>`
           : '<p>x</p>',
       );

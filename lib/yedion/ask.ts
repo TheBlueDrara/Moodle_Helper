@@ -124,18 +124,25 @@ export async function fillEditor(text: string, replace = false): Promise<FillRes
     if (box?.value.replace(/<[^>]*>|&nbsp;/g, '').trim()) return 'notEmpty';
   }
   const escaped = text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-  editor.setContent(`<p>${escaped.replaceAll('\n', '<br>')}</p>`);
+  // As typed by hand, where Enter starts a new paragraph.
+  editor.setContent(
+    escaped
+      .split('\n')
+      .map((line) => `<p>${line.trim() ? line : '&nbsp;'}</p>`)
+      .join(''),
+  );
   editor.save();
   page.moodleHelperFilled = editor.getContent();
   if (!replace) return 'filled';
-  // Read back. HTML may fold spaces, but the words and the lines must be the same.
-  const lines = (value: string) =>
-    value
-      .split('\n')
-      .map((line) => line.replace(/\s+/g, ' ').trim())
-      .join('\n')
-      .trim();
-  return lines(editor.getContent({ format: 'text' })) === lines(text) &&
+  // Read back, from the paragraphs: the form's maths add-on spoils "&" and "<" in the text format.
+  // HTML may fold spaces, but the words and the lines must be the same.
+  const same = (lines: (string | null)[]) =>
+    lines
+      .map((line) => line!.replace(/\s+/g, ' ').trim())
+      .filter(Boolean)
+      .join('\n');
+  const { body } = new DOMParser().parseFromString(page.moodleHelperFilled, 'text/html');
+  return same([...body.children].map((p) => p.textContent)) === same(text.split('\n')) &&
     box!.value === page.moodleHelperFilled
     ? 'filled'
     : 'failed';

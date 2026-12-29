@@ -8,7 +8,7 @@ It is a personal project and is not connected to the college. The screens are in
 ## What it does
 - **Popup:** open homework sorted by deadline, the next lesson and exam, quick links and your courses. A long list can be filtered by course.
 - **Side panel:** a button in the popup keeps the homework list open next to any page. It updates by itself.
-- **Dashboard with seven tabs:** homework, messages by topic, tests and grades (with filters for each), course files with search and what was added lately, lesson recordings with links to Moodle, the timetable with Zoom links for Sunday lessons, a calendar of the exams and each semester's week, and help with short guides in pictures. Courses are cards that open on a press, each in its own colour.
+- **Dashboard with seven tabs:** homework, messages by topic, tests and grades (with filters for each), course files with search and what was added lately, lesson recordings with links to Moodle and downloads (one lesson, or all of a course one after another), the timetable with Zoom links for Sunday lessons, a calendar of the exams and each semester's week, and help with short guides in pictures. Courses are cards that open on a press, each in its own colour.
 - **Changes you can't miss:** a lesson is marked "יש הודעה על שינוי" when a message's title says something about its day (only the title is read), and an exam says when its date, hour or room changed in מידע-נט.
 - **Reminders:** before a homework deadline, an exam or the last day to appeal a test (you choose 1, 2, 3, 5 or 7 days; 3 at first), and when a new grade is published in Moodle. Both can be turned off.
 - **Handing in one file:** from a homework row, only when you press "הגשת הקובץ". "הוגש" is said only when Moodle's own page shows it. Moodle's own simple questions (a choice, a list, a tick, a short or long text) and the submission statement are answered there, with Moodle's words; nothing is chosen for you, and the answers are not saved. The college's AI declaration and originality tick are filled in there too and sent before the file; a declaration form the extension does not know is filled in on Moodle. Anything unusual (typed text, a group, a time limit, a question that depends on another, an earlier submission) is left to Moodle.
@@ -37,7 +37,7 @@ You need Google Chrome 123 or newer on a computer.
 ## Class files and NotebookLM
 1. In the course files tab, open a course and press **הורדת קבצים**.
 2. Tick files and folders. Several of them download as one ZIP, in `Moodle Helper/`; a single file is saved as it is. Chrome asks once to let the extension manage downloads.
-3. For NotebookLM, which does not take a ZIP, choose **קבצים נפרדים**: the files land in `Moodle Helper/<course>/`, and **הצגת התיקייה** opens it.
+3. For NotebookLM, which does not take a ZIP, choose **קבצים נפרדים**: the files land in `Moodle Helper/<course>/`, and **הצגת התיקייה** opens it. Every type is saved; the result marks those NotebookLM does not take (Excel, for example, or over 200 MB).
 4. In [NotebookLM](https://notebook.google.com/), open a notebook, press **הוספת מקורות** and drag the files in, or choose them with **העלאת מקור**.
 
 The extension does not connect to NotebookLM or to Google, and does not know what you added. The help tab of the dashboard has a short guide for it, linked from the panel. If Chrome's "Ask where to save each file" is on, Chrome may ask for every file.
@@ -47,7 +47,7 @@ The extension does not connect to NotebookLM or to Google, and does not know wha
 |---|---|
 | Access to your Moodle address | Reads your courses, homework, grades and message titles with your normal login. Asked for on the settings page |
 | Access to `wwwi.colman.ac.il` (optional) | Reads tests, exams and lessons on the מידע-נט pages that you, or a button you press, open. Asked for only when you connect it |
-| Access to `colmanstreaming.openapp.co.il` (optional) | Saves a lesson's video, a smaller copy of it (under 200 MB) or only its sound, only after a press. Asked for at the first download |
+| Access to `colmanstreaming.openapp.co.il` (optional) | Saves a lesson's video, a smaller copy of it (under 200 MB, in parts for a very long lesson) or only its sound, only after a press. Asked for at the first download |
 | `declarativeNetRequestWithHostAccess` | Gives a downloaded video its name, or lets Moodle's own video page read it for the smaller copy and the sound, by changing the headers of the video server's answer |
 | `downloads` (optional) | Saves the class files you tick together in one folder, and shows that folder. Asked for at the first such download |
 | `storage` | Keeps your settings and the last loaded data on this computer |

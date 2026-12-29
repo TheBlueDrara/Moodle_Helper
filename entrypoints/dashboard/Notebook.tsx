@@ -10,6 +10,7 @@ import {
   type Download,
   type Outcome,
   type Result,
+  type Unfit,
 } from '../../lib/notebook/download';
 import { t } from '../../lib/page';
 import type { Block, FileEntry, Files } from '../../lib/tabs';
@@ -60,15 +61,18 @@ function cantReason(file: Listed, baseUrl: string): string | undefined {
   return ['url', 'page'].includes(file.module) ? `nbCant_${file.module}` : 'nbCant_other';
 }
 
-const sizeMb = (bytes: number) => Math.ceil(bytes / 1_048_576);
+const reason = (result: Result) => t(`nbNo_${result.kind}`);
 
-function reason(result: Result): string {
-  if (result.kind === 'type') return `${t('nbNo_type')} \u2068${result.type}\u2069.`;
-  if (result.kind === 'big') {
-    return `${t('nbNo_big')} \u200e${sizeMb(result.size)} MB. ${t('nbNo_bigMax')}`;
-  }
-  return t(`nbNo_${result.kind}`);
-}
+const unfitReason = (unfit: Unfit) =>
+  unfit.kind === 'big' ? (
+    t('nbUnfit_big')
+  ) : unfit.type ? (
+    <>
+      {t('nbUnfit_type')} <bdi>{unfit.type}</bdi>
+    </>
+  ) : (
+    t('nbUnfit_unknown')
+  );
 
 const came = (rows: Outcome['rows']) => rows.filter((r) => r.result.kind === 'done').length;
 
@@ -477,6 +481,12 @@ export function useNotebook(baseUrl: string) {
     const one = done.length === 1;
     const again = rest.some((r) => AGAIN.includes(r.result.kind));
     const loose = mode === 'loose';
+    // Only separate files are marked: what NotebookLM takes, and what it does not.
+    const fit = done.filter((r) => r.result.kind === 'done' && !r.result.unfit);
+    const unfit = done.flatMap(({ name, url, result }) =>
+      result.kind === 'done' && result.unfit ? [{ name, url, why: result.unfit }] : [],
+    );
+    const forNotebook = loose && fit.length > 0;
     const show =
       last?.kind === 'done' &&
       press(
@@ -534,15 +544,32 @@ export function useNotebook(baseUrl: string) {
         {loose && done.length > 0 && (
           <>
             <p>
-              {t(one ? 'nbWhereOne' : 'nbWhereMany')} <bdi>{course}</bdi>.{' '}
-              {t(one ? 'nbNotYetOne' : 'nbNotYetMany')}
+              {t(one ? 'nbWhereOne' : 'nbWhereMany')} <bdi>{course}</bdi>.
+              {forNotebook && ` ${t(fit.length === 1 ? 'nbNotYetOne' : 'nbNotYetMany')}`}
             </p>
-            <p class="muted">{t('nbOldToo')}</p>
-            {done.length > MAX_SOURCES && (
+            {forNotebook && <p class="muted">{t('nbOldToo')}</p>}
+            {fit.length > MAX_SOURCES && (
               <Notice>
-                {t('nbSomeDown')} <bdi>{done.length}</bdi> {t('nbOverLimit')}
+                {t('nbSomeDown')} <bdi>{fit.length}</bdi> {t('nbOverLimit')}
               </Notice>
             )}
+          </>
+        )}
+        {unfit.length > 0 && (
+          <>
+            <p>
+              <strong>
+                {t(unfit.length === 1 ? 'nbUnfitOne' : 'nbUnfitMany')} (<bdi>{unfit.length}</bdi>)
+              </strong>
+            </p>
+            <ul>
+              {unfit.map(({ name, url, why }) => (
+                <li key={url}>
+                  <bdi>{shownName(name)}</bdi>
+                  <span class="muted nb-why">{unfitReason(why)}</span>
+                </li>
+              ))}
+            </ul>
           </>
         )}
         {listedRest.length > 0 && (
@@ -564,13 +591,13 @@ export function useNotebook(baseUrl: string) {
             </ul>
           </>
         )}
-        {loose && done.length > 0 && (
+        {forNotebook && (
           <details>
             <summary>
-              {t('nbDoneList')} (<bdi>{done.length}</bdi>)
+              {t(unfit.length ? 'nbFitList' : 'nbDoneList')} (<bdi>{fit.length}</bdi>)
             </summary>
             <ul>
-              {done.map(({ name, url }) => (
+              {fit.map(({ name, url }) => (
                 <li key={url}>
                   <bdi>{shownName(name)}</bdi>
                 </li>
@@ -578,7 +605,7 @@ export function useNotebook(baseUrl: string) {
             </ul>
           </details>
         )}
-        {loose ? (
+        {loose && (forNotebook || !done.length) ? (
           <>
             <div class="ask-acts">
               {show}

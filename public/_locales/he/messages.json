@@ -1502,8 +1502,65 @@
   "jobOver": {
     "message": "הסרטון הוקטן, אבל הקובץ עדיין גדול מ-‎200 MB‏:"
   },
-  "jobTooLong": {
-    "message": "ההקלטה ארוכה מדי להקטנה עד ‎200 MB. אפשר להוריד באיכות מלאה או רק את הקול."
+  "jobLong": {
+    "message": "ההקלטה ארוכה, ולכן היא נשמרת"
+  },
+  "jobTwoParts": {
+    "message": "בשני חלקים"
+  },
+  "jobIn": {
+    "message": "ב-"
+  },
+  "jobParts": {
+    "message": "חלקים"
+  },
+  "jobPart": {
+    "message": "חלק"
+  },
+  "jobNow": {
+    "message": "עכשיו חלק"
+  },
+  "jobDoneParts": {
+    "message": "הסרטון המוקטן מוכן"
+  },
+  "jobShouldMany": {
+    "message": "הם אמורים להופיע בהורדות של Chrome."
+  },
+  "jobPartOver": {
+    "message": "לפחות חלק אחד גדול מ-‎200 MB."
+  },
+  "jobKeepParts": {
+    "message": "צריך להשאיר פתוחים את הדף הזה ואת לשוניות Moodle שנפתחות."
+  },
+  "recAllKeepTabs": {
+    "message": "צריך להשאיר פתוחים את הדף הזה ואת לשוניות Moodle שנפתחות, ואת המחשב דולק."
+  },
+  "jobStopped": {
+    "message": "הפעולה בוטלה."
+  },
+  "jobStoppedFailed": {
+    "message": "ההקטנה נכשלה."
+  },
+  "jobStoppedClosed": {
+    "message": "לשונית Moodle נסגרה, ולכן הפעולה נעצרה."
+  },
+  "jobGotOne": {
+    "message": "כבר אמור להופיע בהורדות של Chrome."
+  },
+  "jobGotMany": {
+    "message": "כבר אמורים להופיע בהורדות של Chrome."
+  },
+  "jobResume": {
+    "message": "המשך מחלק"
+  },
+  "jobOnlyOne": {
+    "message": "ירד רק חלק"
+  },
+  "jobOnlyMany": {
+    "message": "ירדו רק חלקים"
+  },
+  "recAllLastCut": {
+    "message": "מההקלטה האחרונה"
   },
   "jobCancelled": {
     "message": "הפעולה בוטלה. לא נשמר קובץ."
@@ -1980,7 +2037,7 @@
     "message": "לא קובץ"
   },
   "nbKinds": {
-    "message": "רק PDF, Word, PowerPoint, טקסט, תמונות וקול, עד ‎200 MB לקובץ."
+    "message": "כל מה שסומן יורד. NotebookLM מקבל רק PDF, Word, PowerPoint, טקסט, תמונות וקול, עד ‎200 MB לקובץ."
   },
   "nbHow": {
     "message": "איך להוריד?"
@@ -1989,7 +2046,7 @@
     "message": "קובץ ZIP אחד"
   },
   "nbLoose": {
-    "message": "קבצים נפרדים, לגרירה ל-NotebookLM"
+    "message": "קבצים נפרדים"
   },
   "nbTracked": {
     "message": "ההורדה עלולה לסמן"
@@ -2112,7 +2169,7 @@
     "message": "שם הקובץ:"
   },
   "nbNoZip": {
-    "message": "NotebookLM לא מקבל ZIP. צריך לחלץ אותו קודם, או להוריד כקבצים נפרדים."
+    "message": "NotebookLM לא מקבל ZIP. צריך לחלץ אותו קודם, או להוריד כקבצים נפרדים. קובצי Excel לא יתקבלו גם אחרי החילוץ."
   },
   "nbWhereMany": {
     "message": "הם בתיקיית ההורדות, בתוך Moodle Helper, בתיקייה"
@@ -2153,15 +2210,6 @@
   "nbDoneList": {
     "message": "ירדו"
   },
-  "nbNo_type": {
-    "message": "NotebookLM לא מקבל קבצים מסוג"
-  },
-  "nbNo_big": {
-    "message": "גדול מדי:"
-  },
-  "nbNo_bigMax": {
-    "message": "אפשר עד ‎200 MB."
-  },
   "nbNo_page": {
     "message": "נפתח כדף ולא כקובץ."
   },
@@ -2179,6 +2227,24 @@
   },
   "nbNo_stopped": {
     "message": "לא ירד: ההורדה נעצרה."
+  },
+  "nbFitList": {
+    "message": "מתאימים ל-NotebookLM"
+  },
+  "nbUnfitMany": {
+    "message": "ירדו, אבל NotebookLM לא מקבל אותם"
+  },
+  "nbUnfitOne": {
+    "message": "ירד, אבל NotebookLM לא מקבל אותו"
+  },
+  "nbUnfit_type": {
+    "message": "קובץ"
+  },
+  "nbUnfit_unknown": {
+    "message": "סוג לא ידוע"
+  },
+  "nbUnfit_big": {
+    "message": "גדול מ-‎200 MB"
   },
   "nbFileName": {
     "message": "קובץ"
@@ -2773,5 +2839,122 @@
   },
   "opensNewTab": {
     "message": "נפתח בלשונית חדשה"
+  },
+  "recAllButton": {
+    "message": "הורדת הקלטות"
+  },
+  "recAllOneView": {
+    "message": "כשיש רק תצוגה אחת, היא תרד."
+  },
+  "recAllFiltered": {
+    "message": "לפי סינון התאריכים:"
+  },
+  "recAllMany": {
+    "message": "יש הרבה קבצים, ולכן זה ייקח זמן"
+  },
+  "recAllLong": {
+    "message": "זה ייקח זמן"
+  },
+  "recAllAbout": {
+    "message": "בערך"
+  },
+  "recAllAtLeast": {
+    "message": "לפחות"
+  },
+  "recAllUpTo": {
+    "message": "עד"
+  },
+  "recAllTwoHours": {
+    "message": "שעתיים"
+  },
+  "recAllHours": {
+    "message": "שעות"
+  },
+  "recAllAccess": {
+    "message": "Chrome יבקש אישור לנהל הורדות ולגשת לאתר ההקלטות: colmanstreaming.openapp.co.il‏."
+  },
+  "recAllGetOne": {
+    "message": "הורדת הקלטה אחת"
+  },
+  "recAllPick": {
+    "message": "צריך לבחור לפחות הקלטה אחת."
+  },
+  "recAllItem": {
+    "message": "הקלטה"
+  },
+  "recAllDownloading": {
+    "message": "מורידים את ההקלטה"
+  },
+  "recAllKeep": {
+    "message": "צריך להשאיר את הדף הזה פתוח ואת המחשב דולק."
+  },
+  "recAllKeepTab": {
+    "message": "צריך להשאיר פתוחים את הדף הזה ואת לשונית Moodle שנפתחה, ואת המחשב דולק."
+  },
+  "recAllPaused": {
+    "message": "צריך להתחבר ל-Moodle ואז ללחוץ על \"המשך\"."
+  },
+  "recAllWaitOne": {
+    "message": "הקלטה אחת מחכה."
+  },
+  "recAllWaitMany": {
+    "message": "הקלטות מחכות."
+  },
+  "recAllOpen": {
+    "message": "פתיחת Moodle"
+  },
+  "recAllGotOne": {
+    "message": "✓ ההקלטה ירדה למחשב."
+  },
+  "recAllGotMany": {
+    "message": "הקלטות ירדו למחשב."
+  },
+  "recAllSome": {
+    "message": "ירדו"
+  },
+  "recAllOneOf": {
+    "message": "ירדה הקלטה אחת מתוך"
+  },
+  "recAllGotNoneWhole": {
+    "message": "לא ירדה אף הקלטה במלואה."
+  },
+  "recAllMissingWhole": {
+    "message": "לא ירדו במלואן"
+  },
+  "recAllGotNone": {
+    "message": "לא ירדה אף הקלטה."
+  },
+  "recAllStopped": {
+    "message": "ההורדה נעצרה."
+  },
+  "recAllMissing": {
+    "message": "לא ירדו"
+  },
+  "recAllWhyPage": {
+    "message": "דף הסרטון לא נפתח."
+  },
+  "recAllWhyVideo": {
+    "message": "לא נמצא קובץ וידאו."
+  },
+  "recAllWhySound": {
+    "message": "אין קול שאפשר לשמור."
+  },
+  "recAllWhySave": {
+    "message": "הקובץ לא נשמר."
+  },
+  "recAllWhyFailed": {
+    "message": "ההורדה נכשלה."
+  },
+  "recAllAgain": {
+    "message": "ניסיון נוסף ל-"
+  },
+  "recAllAgainOne": {
+    "message": "ניסיון נוסף להקלטה אחת"
+  },
+  "recAllOverOne": {
+    "message": "אחת מהן גדולה מ-‎200 MB."
+  },
+  "recAllOverMany": {
+    "message": "מהן גדולות מ-‎200 MB."
   }
 }

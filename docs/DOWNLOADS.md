@@ -90,7 +90,7 @@ Loose files: today's result, with `<folder> – <file>` names.
 
 ## Design of the help page by `help-expert`, 2026-12-25
 
-For step 1 the label is the one of the panel: `קבצים נפרדים, לגרירה ל-NotebookLM`.
+For step 1 the label is the one of the panel: `קבצים נפרדים` (until 1.7.0 with "לגרירה ל-NotebookLM").
 
 ### 1. The page
 
@@ -212,3 +212,19 @@ Choose someone who has not used NotebookLM. Give them the extension and one sent
 - After `ux-expert` saw the pictures: a stopped or unsaved ZIP shows only its summary and buttons; names that end in a digit get an invisible mark on the screen (never in the file's name); `· תיקייה`; the limits line is indented under its choice.
 - After `help-expert` saw the built page: the opening line names the button, the pictures are shorter (612:540), and the drawn folder has the course name of picture 2.
 - The user saw the page and asked to remove the card "לפני שמעלים" and the line about recordings; "the rest is perfect". The panel still says what may be uploaded. Don't bring them back.
+
+## Every file, also as separate files (1.7.0)
+
+User, 2026-12-26: "if I want to install and download the files one by one or zip, even if notebook LM does not accept XLSX files, I still want it to able to download these files and just add a note that notebook does not accept those."
+
+- One ZIP already took every type. Separate files skipped what NotebookLM does not take, by type or over 200 MB. Now both save everything, and such a file is marked in the result.
+- The real ending is known only when Moodle answers, so the mark comes after the download, not while choosing.
+
+### Screen (`ux-expert`, 2026-12-26)
+
+- **Choosing:** `nbLoose` is `קבצים נפרדים`; `nbKinds` is `כל מה שסומן יורד. NotebookLM מקבל רק PDF, Word, PowerPoint, טקסט, תמונות וקול, עד ‎200 MB לקובץ.` No mark on single files.
+- **Result of separate files:** such files count as downloaded, and the summary stays `✓ 12 קבצים ירדו למחשב.` Before `לא ירדו`, an open list with a plain bold heading, no warning colour: `ירדו, אבל NotebookLM לא מקבל אותם (2)`, for one `ירד, אבל NotebookLM לא מקבל אותו (1)`. The reason under each name: `קובץ XLSX`, `סוג לא ידוע` or `גדול מ-‎200 MB`.
+- The closed list then holds only the accepted ones, as `מתאימים ל-NotebookLM (10)`; with none left out it stays `ירדו`. The notice about 50 sources counts accepted files only.
+- **None accepted:** no NotebookLM lines, button, help link or closed list. The place and `הצגת התיקייה` stay.
+- **Same folder**, no subfolder: the list names what not to drag.
+- **ZIP:** `nbNoZip` ends with `קובצי Excel לא יתקבלו גם אחרי החילוץ.` A single file gets no note.

@@ -274,3 +274,66 @@ Still open:
 Six tabs with two "1 חדש" at 1440, 780, 400 and 320; cards while loading, loaded, none, failed, partly failed, long name; an open card with both sources, no date, no password; under a row each question, refusal and state; page changed, update failed, logged out, a filter that hides something. Dark and light, real course colours.
 
 Still open besides that: whether other videos have more than one quality (`type`).
+
+## All the recordings of a course (1.8.0)
+
+User, 2026-12-26: "I don't want to download one by one, I want another option to download all the videos from the whole course with the same features of the quality and to choose like what I want to download. Just add a note that it will take time because it's a lot of files."
+
+- **In the course's card:** one button for the whole course. It opens a panel: a tick for each recording (all ticked or none, as in "הורדת קבצים"), one quality for all (full, up to 200 MB, sound only) and one view (shared screen or speaker; a lesson with only one view gives that one). One date filter for the tab stays as it is.
+- **The note:** it takes long because there are many files, with a rough size for full quality. Measured: 442 MB for 155 minutes and 231 MB for 74, so about 3 MB a minute. Shrinking took 2 to 5 minutes a lesson.
+- **One after another**, on the job bar that exists: "3 of 12", the lesson, progress, cancel. One failure does not stop the rest. At the end: how many came down, which did not, and one more try for those only.
+- **Full quality:** the next one starts only after Chrome finished the last, or several GB would run at once. Knowing that needs the `downloads` permission, which is optional already and asked at the press (as for class files).
+- **As before:** only on a press, Moodle's own page asks for the file, no address is saved or logged, no partial file after a cancel. The page must stay open. Logged out in the middle: it pauses, as class files do.
+- Real check: two short recordings, never a whole course.
+
+### Screen (`ux-expert`, 2026-12-26)
+
+**Button:** `הורדת הקלטות`, first line in the open card like `הורדת קבצים` (`aria-expanded`, course in the `aria-label`). Hidden when fewer than two shown rows have a link.
+
+**Panel** (`panelbox nb`, `nb-tick`, `nb-files`), in this order:
+
+1. Title `הורדת הקלטות`, focused on opening.
+2. `איכות`: the same three, default full. `תצוגה`: default `מסך משותף`; only if a ticked lesson has two views, and hidden for sound. If some have one: `כשיש רק תצוגה אחת, היא תרד.`
+3. `מה להוריד?`, `בחירת הכול (12)`, the list (max 16rem), **all ticked**. Row: `יום ג׳, 22 בדצמ׳ · 74 דקות · קבוצה 2`; no date: name, then `הועלה: …`. No link: a closed `אי אפשר להוריד מכאן (2)`, reason `הקישור חסר ב-Moodle`. Under a date filter only its rows: `לפי סינון התאריכים: 5 מתוך 12 הקלטות.`
+4. The note, one live line. Full: `יש הרבה קבצים, ולכן זה ייקח זמן: בערך 5.4 GB.` Small and sound: `יש הרבה קבצים, ולכן זה ייקח זמן: עד 60 דקות בערך.` For 2 to 4 ticked `זה ייקח זמן: בערך 900 MB.` / `זה ייקח זמן: עד 15 דקות בערך.`, for one only the amount. Full is 3 MB a minute (`לפחות` when a length is missing), small 5 minutes each, sound 2; above 60 minutes rounded up to hours: `שעתיים`, `3 שעות`.
+5. While a permission is missing: `Chrome יבקש אישור לנהל הורדות ולגשת לאתר ההקלטות: colmanstreaming.openapp.co.il‏.` One `permissions.request` with `downloads` and the video address, first in the press. Refused: `nbRefused`, and the panel and ticks stay.
+6. `הורדת 12 הקלטות` / `הורדת הקלטה אחת` / with none `הורדה`, which says `צריך לבחור לפחות הקלטה אחת.` Then `ביטול`. Escape closes only if no tick was changed.
+
+**Bar:** title: the course. `הקלטה 3 מתוך 12 · יום ג׳, 22 בדצמ׳`, then `מורידים את ההקלטה: 40%.` / `מקטינים את הסרטון: 40%.` / `שומרים את הקול: 40%.` One progress for the whole queue, no "minutes left". Full: `nbAskEach`; an open save window is not "stuck", and closing it means not saved. `צריך להשאיר את הדף הזה פתוח ואת המחשב דולק.`; small and sound: `צריך להשאיר פתוחים את הדף הזה ואת לשונית Moodle שנפתחה, ואת המחשב דולק.` Button `עצירה`: finished files stay, the partial one is removed. A real logout only: `צריך להתחבר ל-Moodle ואז ללחוץ על "המשך". 9 הקלטות מחכות.` (`הקלטה אחת מחכה.`), `פתיחת Moodle`, `המשך`, `עצירה`.
+
+**End:** `✓ 12 הקלטות ירדו למחשב.` / `✓ ההקלטה ירדה למחשב.` Some, amber: `ירדו 10 מתוך 12 הקלטות.` / `ירדה הקלטה אחת מתוך 12.` / `לא ירדה אף הקלטה.` Stopped: `ההורדה נעצרה.` first. `לא ירדו (2)`: closed list, max 8rem, links with a reason: `דף הסרטון לא נפתח.` `לא נמצא קובץ וידאו.` `אין קול שאפשר לשמור.` `ארוכה מדי להקטנה. אפשר באיכות מלאה.` `הקובץ לא נשמר.` `ההורדה נכשלה.` None after a stop. `ניסיון נוסף ל-2 הקלטות` / `ניסיון נוסף להקלטה אחת`, only what can still work. Over the limit: `2 מהן גדולות מ-‎200 MB.` / `אחת מהן גדולה מ-‎200 MB.` `ירדו` only for what Chrome reports complete.
+
+**Rows' own buttons** stay pressable; their panel says `recBusy`, now for full quality too. While a job runs, `הורדת הקלטות` moves the focus to the bar.
+
+**Focus:** start to the bar, pause to its message, end to the summary, close to the course's button. The status says start, pause and end only. At 320 to 400px no sideways scroll, and the bar never covers a focused control.
+
+**Found while building:** Chrome reports small and sound files as complete too, so `ירדו` is said for them as well.
+
+**Later:** both views at once. **Must solve:** two groups on one day get the same file name; Chrome numbers them, so add the group to the name.
+
+## Long lessons in parts (1.9.0)
+
+User, 2026-12-27, about "ההקלטה ארוכה מדי להקטנה עד 200 MB": "add to the plan, need to somehow solve this".
+
+**Cause:** the sound is copied as it is and the picture needs at least 40 kbps. With sound of 76 kbps, a lesson above about 190 minutes does not fit in the 165 MB that are aimed at; with louder sound even earlier.
+
+**Solution:** split it into the fewest equal parts that fit, each a video of its own under 200 MB. The sound stays untouched and the picture gets more bits than in one file. NotebookLM takes each part as a source.
+
+Not chosen: sound encoded again (worse voice, and not every Chrome can encode AAC), a picture under 40 kbps (text gets hard to read).
+
+- The cut is at the edge of a sound packet, so no sound is lost or doubled between parts.
+- **Each part is a run of its own, in a new Moodle tab:** Chrome may ask before a second download from the same tab, and that tab is hidden. It also keeps only one part in memory.
+- Names end with the part and how many there are. The bar shows which part runs, and one progress for the whole lesson.
+- Stopped or failed after a part was saved: the bar says that this part is saved, never "לא נשמר קובץ". Another try goes on from the missing part.
+- "Too long" is gone, also from the queue of a course.
+
+## When it goes silent (1.9.1)
+
+Seen twice in tests on 2026-12-27: the second sound file of a queue stood at 100%, and Chrome never got a file. No message for a minute counts as stuck. Now a new tab starts it again, once for each recording; silent again, it says that it failed, as before.
+
+**Not reproduced on 2026-12-29,** so the cause is not known. No stall in:
+
+- about 1200 sound files in the test browser, alone and in a queue, with up to six browsers, in fresh and in warm ones, and beside others that encode video;
+- 885 runs of the library's copy in Node, with the file in pieces of random size and delay.
+
+That the script "sends no end" was a conclusion; what was seen is only the 100% and the missing file. "100%" is rounded, so it can also be the last 0.15 seconds of a 30 second file.

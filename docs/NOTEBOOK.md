@@ -8,7 +8,7 @@
 2. **Where:** the browser's downloads folder, in `Moodle Helper/<course>/`, so that all of them lie together for one drag. This needs Chrome's `downloads` permission: optional, asked for in the press on the download button. A file with the same name is never overwritten (Chrome adds a number).
 3. **File name:** the name in Moodle plus the real file's ending; `<section> – <name>` when two files of the course have the same name. Characters that Windows forbids are replaced.
 4. **Reading from Moodle:** one at a time, by our own request, and only then given to Chrome to save. It is a file only when the final address is on Moodle's own origin under `/pluginfile.php/`; otherwise a login page would be saved as a file. No login: paused, with the rest kept.
-5. **Only what NotebookLM takes** ([its help](https://support.google.com/notebooklm/answer/16215270), read 2026-12-25): pdf, docx, pptx, txt, md, csv, epub, images (avif, bmp, gif, heic, heif, ico, jp2, jpe, jpeg, jpg, png, tif, tiff, webp), sound (3g2, 3gp, aac, aif, aifc, aiff, amr, au, avi, cda, m4a, mid, mp3, mp4, mpeg, ogg, opus, ra, ram, snd, wav, wma). Up to 200 MB and 500,000 words each, 50 sources in a free notebook. Others are not downloaded, with the reason.
+5. **Only what NotebookLM takes** ([its help](https://support.google.com/notebooklm/answer/16215270), read 2026-12-25): pdf, docx, pptx, txt, md, csv, epub, images (avif, bmp, gif, heic, heif, ico, jp2, jpe, jpeg, jpg, png, tif, tiff, webp), sound (3g2, 3gp, aac, aif, aifc, aiff, amr, au, avi, cda, m4a, mid, mp3, mp4, mpeg, ogg, opus, ra, ram, snd, wav, wma). Up to 200 MB and 500,000 words each, 50 sources in a free notebook. Others are downloaded too, and the result marks them with the reason (1.7.0, [DOWNLOADS.md](DOWNLOADS.md)).
 6. **At the end:** what was downloaded and what was not, `הצגת התיקייה` (Chrome shows the folder), a link to `https://notebook.google.com/`, a link to the help page. "Downloaded" only when Chrome says the download is complete. We never say that anything reached NotebookLM: we cannot know.
 7. **Nothing is saved** about what was downloaded.
 8. **Help page** (`help.html`, Hebrew, short): what NotebookLM is good for, how to download from here, how to add the files there by dragging or by choosing them, what it accepts, the "רק קול" copy of a recording, and that its answers can be wrong. With a GIF made of screenshots. NotebookLM's own Hebrew words: `נוטבוק`, `הוספת מקורות`, `העלאת מקור`. Dragging is not mentioned in Google's help, so choosing the files is always given too.
@@ -67,8 +67,6 @@ Files that did not come down are open, above the closed fold `ירדו (9)`. **S
 
 | Case | Reason |
 |---|---|
-| Type | `NotebookLM לא מקבל קבצים מסוג XLSX.` |
-| Size | `גדול מדי: 240 MB. אפשר עד 200 MB.` |
 | Web page | `נפתח כדף ולא כקובץ.` |
 | Moodle | `לא ניתן היה להוריד מ-Moodle.` |
 | Chrome | `Chrome לא הצליח לשמור את הקובץ.` |

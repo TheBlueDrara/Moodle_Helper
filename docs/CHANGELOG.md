@@ -4,8 +4,19 @@ What each version added. The Hebrew list for students is in [lib/releases.ts](..
 
 Built from 22 to 25 December 2026. Before 0.9.0 nothing was numbered.
 
+## 29 December 2026
+
+- **1.9.2** The שעת קבלה message is written into the college's form as typing by hand does it, a paragraph for each line instead of one with line breaks ([D7-SEND.md](D7-SEND.md), last section). A lecturer is said to have got one word only; that this was the cause is not proven. A message with "&" or "<" is no longer refused.
+- **1.9.1** A smaller copy or a sound-only file that goes silent for a minute is started again by itself, once, in a new tab ([VIDEO.md](VIDEO.md)). Before, it failed and waited for a press. Why it goes silent is not known.
+
+## 27 December 2026
+
+- **1.9.0** A lesson too long for one file under 200 MB is made smaller in the fewest equal parts that fit, each a video of its own, with the sound copied as it is ([VIDEO.md](VIDEO.md)). Each part runs in a Moodle tab of its own. After a failure or a cancel, the next try goes on from the missing part. Not yet tried on the real site.
+
 ## 26 December 2026
 
+- **1.8.0** All the recordings of a course, or the chosen ones, are downloaded one after another in one quality, from a button in the course's card ([VIDEO.md](VIDEO.md)). The next starts only after Chrome has the last file; one failure does not stop the rest, and a lost login pauses. Not yet tried on the real site.
+- **1.7.0** Downloading separate files saves every file, also a type NotebookLM does not take (Excel) or over 200 MB, as the ZIP already did; the result lists these with the reason ([DOWNLOADS.md](DOWNLOADS.md)).
 - **1.6.1** The Zoom link of a lesson joins the meeting itself (Moodle's `loadmeeting.php`) instead of opening its Moodle page ([WEEK-ZOOM.md](WEEK-ZOOM.md)). Too early, Moodle leads back to that page and says when.
 - **1.6.0** Dark mode can be chosen in the settings: as the computer (the default), on or off, for all the extension's pages ([THEME.md](THEME.md)). The choice is kept on this computer and open pages follow it. Moodle's own pages do not change.
 - **1.5.0** A task with the college's AI declaration and originality tick is handed in from the panel ([DECLARATION.md](DECLARATION.md)). Nothing is chosen beforehand, the declaration is sent only after the press on the sending button and before the file is saved, and if Moodle refuses it or does not answer the file is not handed in. Any other form, field or rule still leads to Moodle. Not yet tried on the real site.

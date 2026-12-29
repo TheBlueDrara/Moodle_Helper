@@ -4,8 +4,14 @@ export const LIMIT = 200_000_000;
 export const AIM = 165_000_000;
 const MIN_RATE = 40_000;
 
+/** In how many equal parts a lesson must be saved, so that the picture of each keeps `MIN_RATE`. */
+export function partsOf(source: { seconds: number; audioRate: number }, aim = AIM) {
+  const { seconds, audioRate } = source;
+  return Math.max(1, Math.ceil(((audioRate + MIN_RATE) * seconds) / (aim * 8)));
+}
+
 /**
- * The picture's bit rate and frame rate. Undefined: too long to fit. No frame rate: the source's own,
+ * The picture's bit rate and frame rate, for one file or one part. No frame rate: the source's own,
  * which is never raised.
  */
 export function plan(
@@ -14,8 +20,8 @@ export function plan(
 ) {
   const { seconds, bytes, audioRate, fps } = source;
   const own = (bytes * 8) / seconds - audioRate;
-  const bitrate = Math.round(Math.min(own, (aim * 8) / seconds - audioRate));
-  if (!(bitrate >= MIN_RATE)) return undefined;
+  const budget = (aim * 8) / seconds - audioRate;
+  const bitrate = Math.round(Math.max(MIN_RATE, Math.min(own, budget)));
   const lower = bitrate < 150_000 ? 5 : 10;
   return { bitrate, frameRate: fps > lower ? lower : undefined };
 }
@@ -46,13 +52,18 @@ export interface Start {
   url: string;
   name: string;
   limit: number;
+  /** Which part of a long lesson, from 1. Each run makes one. */
+  part: number;
 }
 
-/** What the script sends back. All but `progress` end the job. */
+/**
+ * What the script sends back. All but `progress` end the job. `done` of a progress is of the whole
+ * lesson, and `part` and `of` come once it is known that there are parts.
+ */
 export type Note =
-  | { type: 'progress'; done: number }
-  | { type: 'done'; bytes: number }
+  | { type: 'progress'; done: number; part?: number; of?: number }
+  | { type: 'done'; bytes: number; part: number; of: number }
   | { type: 'small'; bytes: number }
-  | { type: 'tooLong' | 'noSound' | 'unsupported' | 'failed' };
+  | { type: 'noSound' | 'unsupported' | 'failed' };
 
 export const PORT = 'videoJob';

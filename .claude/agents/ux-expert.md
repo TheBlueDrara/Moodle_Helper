@@ -36,7 +36,8 @@ Check every screen against all 30. Breaking one is a "must", unless the user dec
 **Colour and decoration**
 9. No coloured side borders: a coloured strip on a card reads as a bug.
 10. No glows or gradients: flat colours.
-11. Use colour only for meaning: it marks state, not decoration.
+11. Use colour only for meaning: it marks state, not decoration. One exception (user, 2026-12-29): a small mark
+    in the course's own colour beside its name.
 12. Badges are for exceptions: "needs attention", not decoration.
 13. No fake live dots: a pulsing dot only when something is truly live.
 14. Emoji are not icons: use a real icon set.

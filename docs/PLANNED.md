@@ -48,5 +48,5 @@ User, 2026-12-29: "in the next version restyle everything according to this rule
   - Coloured strips at the side of cards and notes: `base.css` 289 and 373, `dashboard/style.css` 64, 576, 1276 and 2445.
   - Signs used as icons (✓ ✎ ★ ☆) and 🎉 in the popup's empty state: a real icon set, inside the extension, no web font.
   - Four text sizes (`--fs-s` to `--fs-xl`): two or three.
-- **Ask the user first:** the strip shows each course's own colour (D8, approved 2026-12-24). Rules 9 and 11 take away the strip, and maybe the colours. Suggestion: no strip, keep the colour as a small mark beside the course's name, because it tells courses apart.
+- **Course colours** (user, 2026-12-29: "remove the strip, keep a small color mark"): no strip at the side of a card. Each course keeps its own colour (D8) as a small mark beside its name, the same in every tab.
 - **Stays:** warnings about old, missing or unchecked data, also when text is cut.

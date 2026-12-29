@@ -376,6 +376,7 @@ input[type='checkbox'] {
 
 /* The course's colour, before its name (components/CourseMark.tsx). */
 .mark {
+  flex: none;
   display: inline-block;
   inline-size: 12px;
   block-size: 12px;
@@ -383,6 +384,12 @@ input[type='checkbox'] {
   border-radius: 3px;
   background: var(--edge, var(--c));
   forced-color-adjust: none;
+}
+
+/* The second line of a long name starts under the first, not under the mark. */
+:is(h2, b):has(> .mark) {
+  display: flex;
+  align-items: baseline;
 }
 
 .icon {

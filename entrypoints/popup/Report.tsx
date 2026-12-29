@@ -34,7 +34,7 @@ import { useYedion } from '../../lib/useYedion';
 import { joinUrl } from '../../lib/zoomLink';
 import type { Exam, Lesson, Saved } from '../../lib/yedion/schedule';
 import { useCourseFilter } from './CourseFilter';
-import { Courses, DashboardLink, QuickLinks } from './Links';
+import { DashboardLink, QuickLinks } from './Links';
 import { Next } from './Next';
 import { readCache, type RefreshResult } from '../../lib/moodle/refresh';
 
@@ -282,9 +282,6 @@ export function Report({ baseUrl, panel }: { baseUrl: string; panel?: boolean })
         <>
           <OpenPanel />
           <QuickLinks baseUrl={baseUrl} cache={cache} />
-          {courses.length > 0 && (
-            <Courses baseUrl={baseUrl} courses={courses} colors={look.colors} />
-          )}
           {/* The notice for a missing permission has its own way there. */}
           {error !== 'NO_PERMISSION' && <OpenSettings quiet />}
         </>

@@ -220,7 +220,7 @@ test('popup never says "none" from own tasks alone, with no homework list ever r
   expect(root.textContent).not.toContain(he.noOpenHomework.message);
 });
 
-test('popup links to Moodle pages, unread counts and courses', async () => {
+test('popup links to Moodle pages and unread counts', async () => {
   const baseUrl = 'https://moodle.example.ac.il';
   await browser.storage.local.set({ baseUrl });
   const courses = [{ id: 101, name: 'קורס לדוגמה' }];
@@ -236,15 +236,10 @@ test('popup links to Moodle pages, unread counts and courses', async () => {
     },
   });
   render(<App />, root);
-  await shows('קורס לדוגמה');
+  await shows(he.linkCourses.message);
   expect(root.querySelectorAll('nav a')).toHaveLength(6);
   expect(root.querySelector('nav a')!.getAttribute('href')).toMatch(/dashboard\.html#posts\/help$/);
   expect([...root.querySelectorAll('.badge')].map((b) => b.textContent)).toEqual(['2']);
-  const links = [...root.querySelectorAll('.courses a')].map((a) => a.getAttribute('href'));
-  expect(links).toEqual([
-    `${baseUrl}/course/view.php?id=101`,
-    `${baseUrl}/mod/assign/index.php?id=101`,
-  ]);
 });
 
 const popupItem = (id: number, at: number, extra: object = {}) => ({
@@ -289,11 +284,6 @@ test('popup: course colour by ID and short name, which arrive with the first ref
   // Not in the course list, and without a saved colour: its own name, and no guess.
   expect(popupRow(2).className.trim()).toBe('item');
   expect(popupRow(2).querySelector('.muted bdi')!.textContent).toBe('קורס אחר');
-  const course = root.querySelector('.courses li')!;
-  expect(course.className).toBe('item c4');
-  expect(course.querySelector('.course-links')!.getAttribute('aria-label')).toBe(
-    `${he.courseAssignments.message}: קורס לדוגמה`,
-  );
 });
 
 test('popup: what stands beside the title', async () => {
@@ -1872,16 +1862,14 @@ afterEach(() => void vi.useRealTimers());
 test('the panel shows the list and the dashboard link only; the popup has it all', async () => {
   await openPanelPage();
   const has = () =>
-    ['.dashboard-link', '.open-panel', '.quick', '.courses'].map((s) => !!root.querySelector(s));
-  expect(has()).toEqual([true, false, false, false]);
+    ['.dashboard-link', '.open-panel', '.quick'].map((s) => !!root.querySelector(s));
+  expect(has()).toEqual([true, false, false]);
   render(null, root);
   render(<App />, root);
-  await vi.waitFor(() => expect(has()).toEqual([true, true, true, true]));
+  await vi.waitFor(() => expect(has()).toEqual([true, true, true]));
   expect(
-    [...root.querySelectorAll('.dashboard-link, .open-panel, .quick, .courses')].map(
-      (e) => e.classList[0],
-    ),
-  ).toEqual(['dashboard-link', 'open-panel', 'quick', 'courses']);
+    [...root.querySelectorAll('.dashboard-link, .open-panel, .quick')].map((e) => e.classList[0]),
+  ).toEqual(['dashboard-link', 'open-panel', 'quick']);
 });
 
 test('the panel follows a new saved list and drops the old error', async () => {

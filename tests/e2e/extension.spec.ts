@@ -213,8 +213,6 @@ test('first run: settings, login, then the homework report', async ({ moodle }, 
   await expect(popup.locator('section.later li')).toContainText(['בעוד 38 ימים']);
   await expect(popup.getByText('באיחור, ההגשה סגורה (2)')).toBeVisible();
   await expect(popup.getByRole('link', { name: 'התראות 2' })).toBeVisible();
-  await popup.getByText('הקורסים שלי (9)').click();
-  await expect(popup.locator('.courses li')).toHaveCount(9);
   await shoot(popup, info, 'popup');
   await shootUrgent(popup, info, moodle.state);
   await options.reload();
@@ -409,9 +407,7 @@ test(`popup states`, async ({ moodle }, info) => {
     await page.goto(`chrome-extension://${extension.id}/popup.html`);
     await expect(page.locator('.dashboard-link')).toBeVisible();
     await openFolds(page);
-    await expect(page.locator('a.item, li.item')).toHaveCount(
-      items ? items.length + courses.length : 0,
-    );
+    await expect(page.locator('a.item, li.item')).toHaveCount(items?.length ?? 0);
     expect(await fitsWidth(page)).toBe(true);
     await shoot(page, info, `popup-${name}`);
   };

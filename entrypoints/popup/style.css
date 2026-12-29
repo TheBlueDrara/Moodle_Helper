@@ -153,22 +153,6 @@ a.item:hover b {
   background: color-mix(in oklab, var(--text) 7%, var(--surface));
 }
 
-/* The row is not a link: each of its two is, on its own. */
-.courses a {
-  text-decoration: none;
-}
-
-.courses a:hover {
-  text-decoration: underline;
-}
-
-.courses .course-links {
-  margin-block: calc(-1 * var(--s2));
-  padding-block: var(--s2);
-  font-size: var(--fs-s);
-  text-decoration: underline;
-}
-
 main > .quiet {
   display: block;
   margin-block-start: var(--s3);
